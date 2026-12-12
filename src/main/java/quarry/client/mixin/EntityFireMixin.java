@@ -1,0 +1,27 @@
+package quarry.client.mixin;
+
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.entity.Entity;
+import net.minecraft.client.MinecraftClient;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import quarry.client.NoRender;
+
+@Environment(EnvType.CLIENT)
+@Mixin({Entity.class})
+public class EntityFireMixin {
+   @Inject(
+      method = {"isOnFire"},
+      at = {@At("HEAD")},
+      cancellable = true,
+      require = 0
+   )
+   private void quarry$hideFire(CallbackInfoReturnable<Boolean> cir) {
+      if (NoRender.hideFire() && this == MinecraftClient.getInstance().player) {
+         cir.setReturnValue(false);
+      }
+   }
+}

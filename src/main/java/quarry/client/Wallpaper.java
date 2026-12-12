@@ -1,0 +1,30 @@
+package quarry.client;
+
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.Environment;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.util.Identifier;
+
+/**
+ * Фон главного меню: картинка из ресурсов мода (assets/quarry_client/textures/gui/menu_bg.png).
+ * Рисуется обычной текстурой через DrawContext, поэтому всегда лежит ПОД кнопками.
+ * Масштаб "cover": картинка заполняет весь экран без растягивания, лишнее по краям обрезается.
+ */
+@Environment(EnvType.CLIENT)
+public final class Wallpaper {
+   /** Размер файла menu_bg.png. Если заменишь картинку на другую, поменяй эти два числа. */
+   private static final int TW = 1600;
+   private static final int TH = 841;
+   private static final Identifier BG = Identifier.of("quarry_client", "textures/gui/menu_bg.png");
+
+   public static void draw(DrawContext g, int w, int h) {
+      // сколько пикселей текстуры попадает на экран при масштабе cover
+      double scale = Math.max((double)w / TW, (double)h / TH);
+      int rw = Math.min(TW, (int)Math.ceil(w / scale));
+      int rh = Math.min(TH, (int)Math.ceil(h / scale));
+      float u = (TW - rw) / 2.0F;
+      float v = (TH - rh) / 2.0F;
+      g.drawTexture(RenderLayer::getGuiTextured, BG, 0, 0, u, v, w, h, rw, rh, TW, TH);
+   }
+}
