@@ -250,7 +250,7 @@ public class Nametags {
       ctx.getMatrices().scale(size, size, 1.0F);
       int x = -w / 2;
       int y = -h - (items ? 15 : 3);
-      Ui.panel(ctx, x, y, w, h, 8, -804123381, acc & 16777215 | 1342177280);
+      Ui.glass(ctx, x, y, w, h, 8);
       Ui.rrect(ctx, x + 6, y + 6, 2, 7, 1, acc);
       if (quarry) {
          Ui.draw(ctx, font, "\u25c6", x + 12, y + 5, acc, false);
@@ -259,7 +259,7 @@ public class Nametags {
       Ui.text(ctx, font, name, x + 12 + bw, y + 5, Friends.is(p.getName().getString()) ? -8593270 : -1, 1.0F, true, false);
       Ui.draw(ctx, font, hs, x + w - 8 - hw, y + 5, hc, false);
       if (bar) {
-         Ui.rrect(ctx, x + 8, y + 17, w - 16, 3, 1, -14015456);
+         Ui.rrect(ctx, x + 8, y + 17, w - 16, 3, 1, 0x30FFFFFF);
          Ui.rrect(ctx, x + 8, y + 17, Math.max(2, Math.round((float)(w - 16) * shown)), 3, 1, hc);
       }
 
@@ -267,7 +267,7 @@ public class Nametags {
          int rw = ni * 12 + 6;
          int rx = -rw / 2;
          int ry = y + h + 3;
-         Ui.rrect(ctx, rx, ry, rw, 13, 6, -1072558837);
+         Ui.glass(ctx, rx, ry, rw, 13, 6);
 
          for (int i = 0; i < ni; i++) {
             if (!stacks[i].isEmpty()) {

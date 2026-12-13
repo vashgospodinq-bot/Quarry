@@ -96,41 +96,39 @@ public class MenuScreen extends Screen {
       ctx.getMatrices().translate((float)(-this.width) / 2.0F, (float)(-this.height) / 2.0F, 0.0F);
       int px = (this.width - 480) / 2;
       int py = (this.height - 300) / 2 - 24;
-      Ui.shadow(ctx, px, py, 480, 300, 18);
-      Ui.panel(ctx, px, py, 480, 300, 18, -266726896, -12899549);
+      Ui.glass(ctx, px, py, 480, 36, 18);
+      Ui.glass(ctx, px, py + 44, 480, 256, 22);
       if (xmas && Config.setting("christmas", "garland") == 1) {
          this.garland(ctx, px, py);
       }
 
-      int tx = px + 22;
+      int tx = px + 26;
 
       for (int i = 0; i < TAB_RU.length; i++) {
          boolean sel = tab == i && page == 0 && this.query.isEmpty();
          String nm = TAB_RU[i];
          int w = Ui.width(this.textRenderer, nm, sel);
-         Ui.text(ctx, this.textRenderer, nm, tx, py + 20, sel ? -1 : -5202544, 1.0F, sel, false);
          if (sel) {
-            Ui.rrect(ctx, tx, py + 32, w, 2, 1, acc);
+            Ui.rrect(ctx, tx - 10, py + 5, w + 20, 26, 13, acc & 16777215 | 0x55000000);
+            Ui.ring(ctx, tx - 10, py + 5, w + 20, 26, 13, acc & 16777215 | 0xAA000000);
          }
 
+         Ui.text(ctx, this.textRenderer, nm, tx, py + 14, sel ? -1 : -5202544, 1.0F, sel, false);
          int idx = i;
-         this.hits.add(new MenuScreen.Hit(tx - 4, py + 12, w + 8, 24, () -> {
+         this.hits.add(new MenuScreen.Hit(tx - 10, py + 5, w + 20, 26, () -> {
             tab = idx;
             page = 0;
             this.query = "";
             this.scroll = 0;
          }, null, false));
-         tx += w + 10;
-         if (i < TAB_RU.length - 1) {
-            Ui.draw(ctx, this.textRenderer, "/", tx, py + 20, -9742260, false);
-            tx += Ui.w(this.textRenderer, "/") + 10;
-         }
+         tx += w + 24;
       }
 
       int sbx = px + 480 - 176;
-      int sby = py + 11;
+      int sby = py + 6;
       int sbw = 156;
-      Ui.panel(ctx, sbx, sby, sbw, 24, 12, -14411500, this.searching ? acc : -12899549);
+      Ui.rrect(ctx, sbx, sby, sbw, 24, 12, 0x30FFFFFF);
+      Ui.ring(ctx, sbx, sby, sbw, 24, 12, this.searching ? acc : 0x55FFFFFF);
       Ui.glyph(ctx, "search", sbx + 9, sby + 7, 10, -5202544);
       boolean caret = this.searching && System.currentTimeMillis() / 500L % 2L == 0L;
       if (this.query.isEmpty() && !this.searching) {
@@ -140,7 +138,6 @@ public class MenuScreen extends Screen {
       }
 
       this.hits.add(new MenuScreen.Hit(sbx, sby, sbw, 24, () -> this.searching = true, null, false));
-      Ui.fill(ctx, px + 16, py + 46, px + 480 - 16, py + 47, -12899549);
       this.clipTop = py + 56;
       this.clipBottom = py + 300 - 12;
       ctx.enableScissor(px + 8, this.clipTop, px + 480 - 8, this.clipBottom);
@@ -154,7 +151,8 @@ public class MenuScreen extends Screen {
             boolean selx = i == Config.theme();
             int c1 = Config.THEME_COLORS[i];
             int c2 = Config.THEME_COLORS2[i];
-            Ui.panel(ctx, bx, by, cardW, 68, 16, selx ? -13819621 : -14411500, selx ? c1 : -13162207);
+            Ui.rrect(ctx, bx, by, cardW, 68, 16, selx ? c1 & 16777215 | 0x40000000 : 0x26FFFFFF);
+            Ui.ring(ctx, bx, by, cardW, 68, 16, selx ? c1 : 0x44FFFFFF);
             Ui.rrect(ctx, bx + cardW / 2 - 14, by + 9, 28, 28, 14, c1);
             int gx = bx + cardW / 2 - 18;
 
@@ -200,21 +198,20 @@ public class MenuScreen extends Screen {
       if (this.maxScroll > 0) {
          int trackH = this.clipBottom - this.clipTop;
          int barH = Math.max(24, trackH * trackH / (trackH + this.maxScroll));
-         Ui.rrect(ctx, px + 480 - 12, this.clipTop + (trackH - barH) * this.scroll / this.maxScroll, 3, barH, 1, -11584720);
+         Ui.rrect(ctx, px + 480 - 12, this.clipTop + (trackH - barH) * this.scroll / this.maxScroll, 3, barH, 1, 0x66FFFFFF);
       }
 
       int dw = 106;
       int dh = 46;
       int dx = (this.width - dw) / 2;
       int dy = py + 300 + 14;
-      Ui.shadow(ctx, dx, dy, dw, dh, 18);
-      Ui.panel(ctx, dx, dy, dw, dh, 18, -266726896, -12899549);
+      Ui.glass(ctx, dx, dy, dw, dh, 23);
       String[] dockIcons = new String[]{"gear", "palette"};
 
       for (int i = 0; i < 2; i++) {
          int bx = dx + 12 + i * 46;
          boolean selx = page == i;
-         Ui.rrect(ctx, bx, dy + 6, 34, 34, 17, selx ? acc : -14937071);
+         Ui.rrect(ctx, bx, dy + 6, 34, 34, 17, selx ? acc : 0x30FFFFFF);
          Ui.glyph(ctx, dockIcons[i], bx + 8, dy + 14, 18, selx ? -16051946 : -5202544);
          int pg = i;
          this.hits.add(new MenuScreen.Hit(bx, dy + 6, 34, 34, () -> {
@@ -250,7 +247,7 @@ public class MenuScreen extends Screen {
          int tw = Ui.w(this.textRenderer, this.tip) + 14;
          int tipX = Math.min(this.width - tw - 4, mouseX + 12);
          int tipY = mouseY + 14;
-         Ui.panel(ctx, tipX, tipY, tw, 18, 8, -266069740, -11913685);
+         Ui.glass(ctx, tipX, tipY, tw, 18, 8);
          Ui.draw(ctx, this.textRenderer, this.tip, tipX + 7, tipY + 5, -594716, false);
       }
 
@@ -302,7 +299,13 @@ public class MenuScreen extends Screen {
          }
       }
 
-      Ui.panel(ctx, bx, by, w, 36, 18, hov ? -13754342 : -14411500, Ui.lerp(hov ? -11913685 : -13162207, acc, a * 0.85F));
+      Ui.rrect(ctx, bx, by, w, 36, 18, hov ? 0x3CFFFFFF : 0x26FFFFFF);
+      if (a > 0.02F) {
+         Ui.rrect(ctx, bx, by, w, 36, 18, acc & 16777215 | (int)(a * 52.0F) << 24);
+      }
+
+      Ui.gradV(ctx, bx + 18, by + 1, bx + w - 18, by + 12, 0x22FFFFFF, 0x00FFFFFF);
+      Ui.ring(ctx, bx, by, w, 36, 18, Ui.lerp(hov ? 0x77FFFFFF : 0x44FFFFFF, acc, a * 0.85F));
       if (a > 0.02F) {
          Ui.rrect(ctx, bx + 7, by + 9, 3, 18, 1, acc & 16777215 | (int)(255.0F * a) << 24);
       }
@@ -310,7 +313,7 @@ public class MenuScreen extends Screen {
       Ui.draw(ctx, this.textRenderer, f[2], bx + 16, by + 14, on ? -1 : -7505040, false);
       int tx = bx + w - 46;
       int ty = by + 10;
-      Ui.rrect(ctx, tx, ty, 34, 16, 8, Ui.lerp(-12965085, acc, a));
+      Ui.rrect(ctx, tx, ty, 34, 16, 8, Ui.lerp(0x40FFFFFF, acc, a));
       Ui.rrect(ctx, tx + 2 + Math.round(a * 18.0F), ty + 2, 12, 12, 6, -1);
       if (Config.SETTINGS.containsKey(f[1])) {
          for (int i = 0; i < 3; i++) {
@@ -361,8 +364,7 @@ public class MenuScreen extends Screen {
             this.sy = py + 40;
          }
 
-         Ui.shadow(ctx, this.sx, this.sy, this.sw, this.sh, 14);
-         Ui.panel(ctx, this.sx, this.sy, this.sw, this.sh, 14, -266726896, -12899549);
+         Ui.glass(ctx, this.sx, this.sy, this.sw, this.sh, 18);
          Ui.text(ctx, this.textRenderer, feat[2], this.sx + 16, this.sy + 14, -1, 1.1F, true, true);
          int ry = this.sy + 40;
          if (list.isEmpty()) {
@@ -374,7 +376,8 @@ public class MenuScreen extends Screen {
                   Ui.draw(ctx, this.textRenderer, s.label(), this.sx + 16, ry + 11, -594716, false);
                   int pw = 92;
                   int pxx = this.sx + this.sw - 16 - pw;
-                  Ui.panel(ctx, pxx, ry + 2, pw, 24, 12, -14937071, -12965085);
+                  Ui.rrect(ctx, pxx, ry + 2, pw, 24, 12, 0x30FFFFFF);
+                  Ui.ring(ctx, pxx, ry + 2, pw, 24, 12, 0x55FFFFFF);
                   String val = s.choices()[v];
                   Ui.draw(ctx, this.textRenderer, val, pxx + 10, ry + 10, acc, false);
                   Ui.fill(ctx, pxx + pw - 16, ry + 12, pxx + pw - 9, ry + 13, -5202544);
@@ -386,11 +389,11 @@ public class MenuScreen extends Screen {
                   Ui.draw(ctx, this.textRenderer, s.label(), this.sx + 16, ry + 4, -594716, false);
                   String val = String.valueOf(v);
                   int bw = Ui.w(this.textRenderer, val) + 14;
-                  Ui.rrect(ctx, this.sx + this.sw - 16 - bw, ry, bw, 18, 9, -14937071);
+                  Ui.rrect(ctx, this.sx + this.sw - 16 - bw, ry, bw, 18, 9, 0x30FFFFFF);
                   Ui.draw(ctx, this.textRenderer, val, this.sx + this.sw - 16 - bw + 7, ry + 5, -1, false);
                   int trackX = this.sx + 16;
                   int trackW = this.sw - 32;
-                  Ui.rrect(ctx, trackX, ry + 31, trackW, 4, 2, -12965085);
+                  Ui.rrect(ctx, trackX, ry + 31, trackW, 4, 2, 0x40FFFFFF);
                   float frac = (float)(v - s.min()) / (float)Math.max(1, s.max() - s.min());
                   int fw = Math.round((float)trackW * frac);
                   Ui.rrect(ctx, trackX, ry + 31, Math.max(4, fw), 4, 2, acc);

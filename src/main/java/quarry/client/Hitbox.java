@@ -384,29 +384,30 @@ public class Hitbox {
    }
 
    /**
-    * Ghost V2: четыре "жирных" светящихся призрака (круглая голова + толстый сужающийся хвост),
-    * хаотично летают вокруг цели вверх-вниз и в разные стороны. Хвост идёт по пройденному пути.
+    * Ghost V2: четыре "жирных" призрака-листика (светлое ядро, насыщенное тело, короткий шлейф),
+    * хаотично летают вокруг цели вверх-вниз и в разные стороны. Без широкого свечения.
     */
    private static void ghostV2(double x, double y, double z, double w, double h, double ts, int choice, float fade, double sc) {
       int ghosts = 4;
-      int n = 16;
+      int n = 6;
 
       for (int i = 0; i < ghosts; i++) {
          int col = espColor(choice, (double)i / (double)ghosts);
-         int white = Ui.lerp(col, -1, 0.75F);
+         int white = Ui.lerp(col, -1, 0.8F);
          double speed = 2.2 + 0.25 * (double)i;
+         double a0 = ts * speed;
 
          for (int k = n - 1; k >= 0; k--) {
-            double a = ts * speed - (double)k * 0.045;
+            double a = a0 - (double)k * 0.035;
             double[] p = ghostPath(i, a, x, y, z, w, h, sc);
+            double[] q = ghostPath(i, a - 0.05, x, y, z, w, h, sc);
             double f = (double)k / (double)(n - 1);
-            double rad = (0.20 - 0.14 * Math.pow(f, 0.65)) * sc;
-            float al = (float)Math.pow(1.0 - f, 1.2);
-            disc(p[0], p[1], p[2], rad * 2.4, col, al * 0.16F * fade);
-            disc(p[0], p[1], p[2], rad * 1.25, col, al * 0.55F * fade);
+            double len = (0.24 - 0.10 * f) * sc;
+            double wid = (0.12 - 0.05 * f) * sc;
+            float al = (float)Math.pow(1.0 - f, 1.3);
+            leaf(p[0], p[1], p[2], p[0] - q[0], p[1] - q[1], p[2] - q[2], len, wid, col, al * 0.6F * fade, 0.3F);
             if (k == 0) {
-               disc(p[0], p[1], p[2], rad * 3.4, col, 0.20F * fade);
-               disc(p[0], p[1], p[2], rad * 0.7, white, 0.95F * fade);
+               leaf(p[0], p[1], p[2], p[0] - q[0], p[1] - q[1], p[2] - q[2], len * 0.55, wid * 0.55, white, 0.95F * fade, 0.15F);
             }
          }
       }
@@ -553,6 +554,49 @@ public class Hitbox {
                int i1 = 2 * i + 1;
                int i2 = (2 * i + 2) % 8;
                quad(vc, m, rgb, x, y, z, a, px[i0], py[i0], pz[i0], 0, px[i1], py[i1], pz[i1], 0, px[i2], py[i2], pz[i2], 0);
+            }
+         }));
+      }
+   }
+
+   /**
+    * Мягкий "листик": billboard-эллипс, вытянутый вдоль направления движения (vx, vy, vz).
+    * В центре яркий, к краю гаснет до rimFrac от центральной яркости.
+    */
+   private static void leaf(double x, double y, double z, double vx, double vy, double vz, double len, double wid, int rgb, float alpha, float rimFrac) {
+      if (!(alpha < 0.004F) && !(len <= 0.0)) {
+         int a = Math.round(Math.min(1.0F, alpha) * 255.0F);
+         int ar = Math.round(Math.min(1.0F, alpha * rimFrac) * 255.0F);
+         ITEMS.add(new Hitbox.Item(x * x + y * y + z * z, (vc, m) -> {
+            double vr = vx * RX + vy * RY + vz * RZ;
+            double vu = vx * UX + vy * UY + vz * UZ;
+            double l = Math.sqrt(vr * vr + vu * vu);
+            double c = l > 1.0E-6 ? vr / l : 1.0;
+            double sn = l > 1.0E-6 ? vu / l : 0.0;
+            double ax = c * RX + sn * UX;
+            double ay = c * RY + sn * UY;
+            double az = c * RZ + sn * UZ;
+            double bx = -sn * RX + c * UX;
+            double by = -sn * RY + c * UY;
+            double bz = -sn * RZ + c * UZ;
+            double[] px = new double[8];
+            double[] py = new double[8];
+            double[] pz = new double[8];
+
+            for (int k = 0; k < 8; k++) {
+               double ang = (double)k * Math.PI / 4.0;
+               double ca = Math.cos(ang) * len;
+               double sa = Math.sin(ang) * wid;
+               px[k] = x + ax * ca + bx * sa;
+               py[k] = y + ay * ca + by * sa;
+               pz[k] = z + az * ca + bz * sa;
+            }
+
+            for (int i = 0; i < 4; i++) {
+               int i0 = 2 * i;
+               int i1 = 2 * i + 1;
+               int i2 = (2 * i + 2) % 8;
+               quad(vc, m, rgb, x, y, z, a, px[i0], py[i0], pz[i0], ar, px[i1], py[i1], pz[i1], ar, px[i2], py[i2], pz[i2], ar);
             }
          }));
       }

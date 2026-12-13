@@ -118,8 +118,7 @@ public class QTitleScreen extends Screen {
             g.getMatrices().translate((float)x + 20.0F, (float)y + 20.0F, 0.0F);
             g.getMatrices().scale(s, s, 1.0F);
             g.getMatrices().translate(-20.0F, -20.0F, 0.0F);
-            Ui.rrect(g, 0, 0, 40, 40, 20, Ui.lerp(1477448736, acc & 16777215 | -939524096, h));
-            Ui.rrect(g, 0, 0, 40, 1, 0, 0);
+            Ui.glass(g, 0, 0, 40, 40, 20, acc & 16777215 | (int)(h * 100.0F) << 24);
             Ui.glyph(g, ICONS[i], 10, 10, 20, Ui.lerp(-1512718, -1, h));
             g.getMatrices().pop();
             Ui.GA = 1.0F;
@@ -135,7 +134,7 @@ public class QTitleScreen extends Screen {
          Ui.GA = cin;
          boolean ov = mx >= this.width - 100 && mx < this.width - 10 && my >= this.height - 32 && my < this.height - 12;
          float ah = this.accHov.to(ov ? 1.0F : 0.0F, 14.0F);
-         Ui.rrect(g, this.width - 100, this.height - 32, 90, 20, 10, Ui.lerp(1477448736, acc & 16777215 | -1342177280, ah));
+         Ui.glass(g, this.width - 100, this.height - 32, 90, 20, 10, acc & 16777215 | (int)(ah * 100.0F) << 24);
          Ui.draw(g, this.textRenderer, "Accounts", this.width - 55 - Ui.w(this.textRenderer, "Accounts") / 2, this.height - 26, -1, false);
          Ui.GA = 1.0F;
       }

@@ -96,8 +96,7 @@ public class Hud {
    }
 
    static void card(int x, int y, int w, int h, int r) {
-      Ui.rrectLow(G, x - 1, y + 2, w + 2, h, r + 1, 805306368);
-      Ui.panel(G, x, y, w, h, r, -1071967728, 788529151);
+      Ui.glass(G, x, y, w, h, r);
    }
 
    public static boolean scaleAt(double mx, double my, int dir) {
@@ -248,7 +247,7 @@ public class Hud {
 
          String hint = "Drag to move   \u00b7   Right click to reset";
          int w = Ui.w(TR, hint) + 22;
-         Ui.rrect(G, SW / 2 - w / 2, 28 + Math.round(shift), w, 19, 9, -1071967728);
+         Ui.glass(G, SW / 2 - w / 2, 28 + Math.round(shift), w, 19, 9);
          Ui.draw(G, TR, hint, SW / 2 - w / 2 + 11, 34 + Math.round(shift), -1, false);
          String sh2 = "Wheel over an element = its size";
          int sw2 = Ui.w(TR, sh2) + 22;
@@ -257,7 +256,7 @@ public class Hud {
          if (Config.get("hands")) {
             String hh = "Hands: LMB drag = main hand, Shift + LMB = off hand   \u00b7   RMB drag or wheel = size";
             int hw = Ui.w(TR, hh) + 22;
-            Ui.rrect(G, SW / 2 - hw / 2, SH - 48, hw, 19, 9, -1071967728);
+            Ui.glass(G, SW / 2 - hw / 2, SH - 48, hw, 19, 9);
             Ui.draw(G, TR, hh, SW / 2 - hw / 2 + 11, SH - 42, handsMode != 0 ? ACC : -1, false);
          }
       }
@@ -539,7 +538,7 @@ public class Hud {
             Ui.rrect(ctx, tx + 6, ty + 8, 2, 8, 1, acc);
             Ui.draw(ctx, tr, tgtName, tx + 13, ty + 8, -1, false);
             Ui.draw(ctx, tr, ds, tx + wx - 10 - Ui.w(tr, ds), ty + 8, acc, false);
-            Ui.rrect(ctx, tx + 10, ty + 22, wx - 20, 8, 4, -14275782);
+            Ui.rrect(ctx, tx + 10, ty + 22, wx - 20, 8, 4, 0x30FFFFFF);
             Ui.rrect(ctx, tx + 10, ty + 22, Math.max(4, Math.round((float)(wx - 20) * frac)), 8, 4, hc);
             Ui.draw(ctx, tr, hs, tx + 13, ty + 40, -6641480, false);
             Ui.GA = 1.0F;
@@ -589,7 +588,7 @@ public class Hud {
             int wx = Ui.w(tr, s) + 18;
             int wy = 26 + Math.round(shift) - Math.round((1.0F - pw) * 8.0F);
             Ui.GA = pw;
-            Ui.rrect(ctx, sw / 2 - wx / 2, wy, wx, 17, 8, -800058344);
+            Ui.glass(ctx, sw / 2 - wx / 2, wy, wx, 17, 8);
             Ui.draw(ctx, tr, s, sw / 2 - wx / 2 + 9, wy + 5, -30070, false);
             Ui.GA = 1.0F;
          }
@@ -712,7 +711,7 @@ public class Hud {
          int x = SW / 2 - w / 2;
          int y = 52 + Math.round(shift) - Math.round((1.0F - p) * 10.0F);
          Ui.GA = p;
-         Ui.rrect(ctx, x, y, w, 19, 9, -800058344);
+         Ui.glass(ctx, x, y, w, 19, 9);
          Ui.rrect(ctx, x + 8, y + 7, 5, 5, 2, Ui.lerp(-38037, -20304, pulse));
          Ui.draw(ctx, TR, lastAlert, x + 18, y + 6, -25958, false);
          Ui.GA = 1.0F;
@@ -750,7 +749,7 @@ public class Hud {
 
    private static void key(String id, String s, int x, int y, int w, int h, boolean down) {
       float p = sm("k_" + id).to(down ? 1.0F : 0.0F, 26.0F);
-      Ui.rrect(G, x, y, w, h, 7, Ui.lerp(-1071967728, ACC, p));
+      Ui.glass(G, x, y, w, h, 7, ACC & 16777215 | (int)(p * 110.0F) << 24);
       int tc = Ui.lerp(-1, -16506069, p);
       if (s.isEmpty()) {
          Ui.rrect(G, x + w / 2 - 12, y + h / 2 - 1, 24, 2, 1, tc);
@@ -792,7 +791,7 @@ public class Hud {
             int col = Ui.lerp(ACC, ACC2, u);
             Ui.GA = p;
             if (bg) {
-               Ui.rrect(G, px, py, w, 14, 6, -1071967728);
+               Ui.glass(G, px, py, w, 14, 6);
             }
 
             Ui.draw(G, TR, fx[2], px + 7, py + 3, col, false);

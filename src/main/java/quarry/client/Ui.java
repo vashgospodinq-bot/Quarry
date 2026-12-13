@@ -150,6 +150,85 @@ public class Ui {
       rrect(c, x + 1, y + 1, w - 2, h - 2, r - 1, fill);
    }
 
+   /** Вертикальный градиент с учётом общей прозрачности (GA). */
+   public static void gradV(DrawContext c, int x1, int y1, int x2, int y2, int top, int bottom) {
+      top = fade(top);
+      bottom = fade(bottom);
+      if ((top >>> 24 != 0 || bottom >>> 24 != 0) && x2 > x1 && y2 > y1) {
+         c.fillGradient(x1, y1, x2, y2, top, bottom);
+      }
+   }
+
+   /** Тонкая скруглённая рамка (только контур), рисуется в физических пикселях. */
+   public static void ring(DrawContext c, int x, int y, int w, int h, int r, int col) {
+      col = fade(col);
+      if (col >>> 24 != 0 && w > 2 && h > 2) {
+         int k = (int)Math.max(1L, Math.round(MinecraftClient.getInstance().getWindow().getScaleFactor()));
+         int t = Math.max(1, k / 2);
+         int X = x * k;
+         int Y = y * k;
+         int W = w * k;
+         int H = h * k;
+         int R = Math.max(0, Math.min(r * k, Math.min(W, H) / 2));
+         c.getMatrices().push();
+         c.getMatrices().scale(1.0F / (float)k, 1.0F / (float)k, 1.0F);
+         c.fill(X + R, Y, X + W - R, Y + t, col);
+         c.fill(X + R, Y + H - t, X + W - R, Y + H, col);
+         c.fill(X, Y + R, X + t, Y + H - R, col);
+         c.fill(X + W - t, Y + R, X + W, Y + H - R, col);
+         double innerR = (double)(R - t);
+
+         for (int i = 0; i < R; i++) {
+            double dy = (double)R - ((double)i + 0.5);
+            int outer = (int)Math.ceil((double)R - Math.sqrt(Math.max(0.0, (double)(R * R) - dy * dy)));
+            int inner;
+            if (dy > innerR) {
+               inner = R;
+            } else {
+               inner = (int)Math.ceil((double)t + (innerR - Math.sqrt(Math.max(0.0, innerR * innerR - dy * dy))));
+               inner = Math.min(R, Math.max(outer + 1, inner));
+            }
+
+            if (inner > outer) {
+               c.fill(X + outer, Y + i, X + inner, Y + i + 1, col);
+               c.fill(X + W - inner, Y + i, X + W - outer, Y + i + 1, col);
+               c.fill(X + outer, Y + H - 1 - i, X + inner, Y + H - i, col);
+               c.fill(X + W - inner, Y + H - 1 - i, X + W - outer, Y + H - i, col);
+            }
+         }
+
+         c.getMatrices().pop();
+      }
+   }
+
+   public static void glass(DrawContext c, int x, int y, int w, int h, int r) {
+      glass(c, x, y, w, h, r, 0);
+   }
+
+   /**
+    * Стеклянная панель: мягкая тень, полупрозрачное холодное тело, верхний блик,
+    * тонкая светлая рамка и яркая верхняя кромка. tint = 0 или ARGB-подсветка (alpha = сила).
+    */
+   public static void glass(DrawContext c, int x, int y, int w, int h, int r, int tint) {
+      if (w > 2 && h > 2) {
+         r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+         rrectLow(c, x - 1, y + 3, w + 2, h + 1, r + 1, 0x28000000);
+         rrect(c, x, y, w, h, r, 0x8C101822);
+         if (tint >>> 24 != 0) {
+            rrect(c, x, y, w, h, r, tint);
+         }
+
+         if (h >= 12 && w > 2 * r + 4) {
+            gradV(c, x + r, y + 1, x + w - r, y + Math.max(4, h / 2), 0x30FFFFFF, 0x00FFFFFF);
+         }
+
+         ring(c, x, y, w, h, r, 0x55FFFFFF);
+         if (w > 2 * r + 2) {
+            fill(c, x + r, y, x + w - r, y + 1, 0x80FFFFFF);
+         }
+      }
+   }
+
    public static void shadow(DrawContext c, int x, int y, int w, int h, int r) {
       for (int k = 9; k >= 1; k--) {
          int a = (int)(26.0 * (1.0 - (double)k / 10.0));
