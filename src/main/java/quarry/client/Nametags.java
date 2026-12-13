@@ -182,7 +182,7 @@ public class Nametags {
    private static void tags(DrawContext ctx, MinecraftClient mc, TextRenderer font, int sw, int sh) {
       double range = (double)Config.setting("nametags", "range");
       boolean own = Config.setting("nametags", "self") == 1 && !mc.options.getPerspective().isFirstPerson();
-      List list = new ArrayList<>();
+      List<Nametags.Tag> list = new ArrayList<>();
 
       for (PlayerEntity p : mc.world.getPlayers()) {
          if ((p != mc.player || own) && !p.isSpectator() && !p.isInvisibleTo(mc.player)) {

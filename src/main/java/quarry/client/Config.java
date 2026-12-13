@@ -740,7 +740,7 @@ public class Config {
    }
 
    public static int setting(String feature, String key) {
-      List list = SETTINGS.get(feature);
+      List<Config.Setting> list = SETTINGS.get(feature);
       if (list == null) {
          return 0;
       } else {
@@ -803,7 +803,7 @@ public class Config {
             }
          }
 
-         for (Entry e : SETTINGS.entrySet()) {
+         for (Entry<String, List<Config.Setting>> e : SETTINGS.entrySet()) {
             for (Config.Setting s : e.getValue()) {
                String k = "s_" + e.getKey() + "." + s.key();
                if (o.has(k)) {
@@ -815,13 +815,13 @@ public class Config {
          HUD_POS.clear();
          HUD_SCALE.clear();
 
-         for (Entry en : o.entrySet()) {
+         for (Entry<String, JsonElement> en : o.entrySet()) {
             if (en.getKey().startsWith("scale.")) {
                HUD_SCALE.put(en.getKey().substring(6), (float)en.getValue().getAsDouble());
             }
          }
 
-         for (Entry enx : o.entrySet()) {
+         for (Entry<String, JsonElement> enx : o.entrySet()) {
             String k = enx.getKey();
             if (k.startsWith("pos.") && k.endsWith(".x")) {
                String id = k.substring(4, k.length() - 2);
@@ -847,7 +847,7 @@ public class Config {
             o.addProperty(f[1], get(f[1]));
          }
 
-         for (Entry e : SETTINGS.entrySet()) {
+         for (Entry<String, List<Config.Setting>> e : SETTINGS.entrySet()) {
             for (Config.Setting s : e.getValue()) {
                o.addProperty("s_" + e.getKey() + "." + s.key(), setting(e.getKey(), s.key()));
             }
@@ -855,11 +855,11 @@ public class Config {
 
          o.addProperty("theme", theme);
 
-         for (Entry e : HUD_SCALE.entrySet()) {
+         for (Entry<String, Float> e : HUD_SCALE.entrySet()) {
             o.addProperty("scale." + e.getKey(), e.getValue());
          }
 
-         for (Entry e : HUD_POS.entrySet()) {
+         for (Entry<String, double[]> e : HUD_POS.entrySet()) {
             o.addProperty("pos." + e.getKey() + ".x", e.getValue()[0]);
             o.addProperty("pos." + e.getKey() + ".y", e.getValue()[1]);
          }

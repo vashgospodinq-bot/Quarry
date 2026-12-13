@@ -121,9 +121,9 @@ public class Commands {
                            return 1;
                         }))))
                      .then(ClientCommandManager.literal("list").executes(c -> {
-                        List names = new ArrayList<>();
+                        List<String> names = new ArrayList<>();
 
-                        try (Stream s = Files.exists(dir()) ? Files.list(dir()) : Stream.empty()) {
+                        try (Stream<java.nio.file.Path> s = Files.exists(dir()) ? Files.list(dir()) : Stream.<java.nio.file.Path>empty()) {
                            s.forEach(p -> {
                               String f = p.getFileName().toString();
                               if (f.endsWith(".json")) {

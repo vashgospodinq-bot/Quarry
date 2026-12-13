@@ -44,7 +44,7 @@ public class AltScreen extends Screen {
       Ui.GA = e;
       int acc = Config.accent();
       g.fill(0, 0, this.width, this.height, (int)(176.0F * e) << 24);
-      List names = Alts.list();
+      List<String> names = Alts.list();
       int rows = Math.min(8, names.size());
       int w = 300;
       int h = 124 + Math.max(1, rows) * 24;

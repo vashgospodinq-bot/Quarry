@@ -336,7 +336,7 @@ public class MenuScreen extends Screen {
       if (feat == null) {
          this.settingsFor = null;
       } else {
-         List list = Config.SETTINGS.getOrDefault(this.settingsFor, List.of());
+         List<Config.Setting> list = Config.SETTINGS.getOrDefault(this.settingsFor, List.of());
          int ph = 46;
 
          for (Config.Setting s : list) {

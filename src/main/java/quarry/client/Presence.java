@@ -90,8 +90,8 @@ public class Presence {
          .timeout(Duration.ofSeconds(6L))
          .GET()
          .build();
-      HttpResponse resp = HTTP.send(r, BodyHandlers.ofString());
-      Set found = new HashSet<>();
+      HttpResponse<String> resp = HTTP.send(r, BodyHandlers.ofString());
+      Set<String> found = new HashSet<>();
 
       for (String line : resp.body().split("\n")) {
          line = line.trim();

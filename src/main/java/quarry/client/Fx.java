@@ -340,7 +340,7 @@ public class Fx {
                   int mode = Config.setting("jumpcircles", "color");
                   double size = (double)Config.setting("jumpcircles", "size") / 10.0;
                   long now = System.currentTimeMillis();
-                  Iterator it = CIRCLES.iterator();
+                  Iterator<double[]> it = CIRCLES.iterator();
 
                   while (it.hasNext()) {
                      double[] c = it.next();
@@ -363,7 +363,7 @@ public class Fx {
 
                if (sparks) {
                   long nowS = System.currentTimeMillis();
-                  Iterator si = SPARKS.iterator();
+                  Iterator<double[]> si = SPARKS.iterator();
 
                   while (si.hasNext()) {
                      double[] sp = si.next();
@@ -389,7 +389,7 @@ public class Fx {
                if (bursts) {
                   int bm = Config.setting("killfx", "color");
                   long nowK = System.currentTimeMillis();
-                  Iterator ki = KILLS.iterator();
+                  Iterator<double[]> ki = KILLS.iterator();
 
                   while (ki.hasNext()) {
                      double[] k = ki.next();
@@ -459,7 +459,7 @@ public class Fx {
                if (hitsOn) {
                   int hm = Config.setting("hit_fx", "color");
                   long nowH = System.currentTimeMillis();
-                  Iterator hi = HITS.iterator();
+                  Iterator<double[]> hi = HITS.iterator();
 
                   while (hi.hasNext()) {
                      double[] h = hi.next();
@@ -560,7 +560,7 @@ public class Fx {
 
    private static void ribbon(MinecraftClient mc, Vec3d cam, float pt, double time) {
       int mode = trailType() == 1 ? 1 : 0;
-      List pts = new ArrayList<>(TRAIL);
+      List<double[]> pts = new ArrayList<>(TRAIL);
       pts.add(
          new double[]{
             MathHelper.lerp((double)pt, mc.player.prevX, mc.player.getX()),
