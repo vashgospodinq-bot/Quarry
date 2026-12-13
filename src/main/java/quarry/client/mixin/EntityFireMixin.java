@@ -20,7 +20,7 @@ public class EntityFireMixin {
       require = 0
    )
    private void quarry$hideFire(CallbackInfoReturnable<Boolean> cir) {
-      if (NoRender.hideFire() && this == MinecraftClient.getInstance().player) {
+      if (NoRender.hideFire() && (Object)this == MinecraftClient.getInstance().player) {
          cir.setReturnValue(false);
       }
    }

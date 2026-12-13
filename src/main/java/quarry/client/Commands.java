@@ -50,7 +50,7 @@ public class Commands {
                               return 1;
                            }))))
                         .then(ClientCommandManager.literal("list").executes(c -> {
-                           List l = Waypoints.names(MinecraftClient.getInstance());
+                           List<String> l = Waypoints.names(MinecraftClient.getInstance());
                            ((FabricClientCommandSource)c.getSource())
                               .sendFeedback(Text.literal(l.isEmpty() ? "No waypoints" : String.join("\n", l)));
                            return 1;

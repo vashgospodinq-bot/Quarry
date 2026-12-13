@@ -123,7 +123,7 @@ public class Nametags {
             LAST_HP.clear();
          } else {
             double range = num ? (double)Config.setting("dmgnum", "range") : 24.0;
-            Set seen = new HashSet<>();
+            Set<Integer> seen = new HashSet<>();
 
             for (Entity en : mc.world.getEntities()) {
                if (en instanceof LivingEntity) {

@@ -41,7 +41,7 @@ public class Waypoints {
 
    private static void save() {
       try {
-         List out = new ArrayList<>();
+         List<String> out = new ArrayList<>();
 
          for (Waypoints.Wp w : LIST) {
             out.add(w.world() + ";" + w.name() + ";" + w.x() + ";" + w.y() + ";" + w.z());
@@ -81,7 +81,7 @@ public class Waypoints {
 
    public static List<String> names(MinecraftClient mc) {
       load();
-      List r = new ArrayList<>();
+      List<String> r = new ArrayList<>();
       String w = world(mc);
 
       for (Waypoints.Wp p : LIST) {

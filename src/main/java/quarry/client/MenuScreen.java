@@ -170,7 +170,7 @@ public class MenuScreen extends Screen {
 
          this.maxScroll = 0;
       } else {
-         List shown = new ArrayList<>();
+         List<String[]> shown = new ArrayList<>();
          String q = this.query.toLowerCase();
 
          for (String[] f : Config.FEATURES) {

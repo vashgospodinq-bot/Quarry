@@ -286,7 +286,7 @@ public class Hud {
          int sh = ctx.getScaledWindowHeight();
          SW = sw;
          SH = sh;
-         List tmp = prevHits;
+         List<Hud.Box> tmp = prevHits;
          prevHits = hits;
          hits = tmp;
          hits.clear();
@@ -608,8 +608,8 @@ public class Hud {
    }
 
    private static void potions(DrawContext ctx, MinecraftClient mc, int sh) {
-      List rows = new ArrayList<>();
-      List cols = new ArrayList<>();
+      List<String[]> rows = new ArrayList<>();
+      List<Integer> cols = new ArrayList<>();
       if (Config.get("hud_effects")) {
          for (StatusEffectInstance e : mc.player.getStatusEffects()) {
             if (!Config.get("fullbright") || !e.getEffectType().equals(StatusEffects.NIGHT_VISION)) {
