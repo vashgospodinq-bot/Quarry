@@ -216,8 +216,9 @@ public class MenuScreen extends Screen {
          boolean selx = page == i;
          Ui.rrect(ctx, bx, dy + 6, 34, 34, 17, selx ? acc : -14937071);
          Ui.glyph(ctx, dockIcons[i], bx + 8, dy + 14, 18, selx ? -16051946 : -5202544);
+         int pg = i;
          this.hits.add(new MenuScreen.Hit(bx, dy + 6, 34, 34, () -> {
-            page = i;
+            page = pg;
             this.query = "";
             this.scroll = 0;
          }, null, false));
