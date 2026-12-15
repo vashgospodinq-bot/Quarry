@@ -3,6 +3,17 @@
   "minVersion": "0.8",
   "package": "quarry.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["ZoomMixin", "NameTagMixin", "HitTintMixin", "CrosshairMixin", "HandsMixin", "TabMixin", "WallOverlayMixin", "BossBarAccessor", "UserAccessor"],
-  "injectors": { "defaultRequire": 0 }
+  "client": [
+    "NameTagMixin",
+    "HitTintMixin",
+    "CrosshairMixin",
+    "HandsMixin",
+    "TabMixin",
+    "WallOverlayMixin",
+    "BossBarAccessor",
+    "UserAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
 }

@@ -3,6 +3,11 @@
   "minVersion": "0.8",
   "package": "quarry.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["EntityFireMixin"],
-  "injectors": { "defaultRequire": 1 }
+  "client": [
+    "EntityFireMixin",
+    "ZoomMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }

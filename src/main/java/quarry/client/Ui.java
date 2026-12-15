@@ -201,6 +201,21 @@ public class Ui {
       }
    }
 
+   /** HUD panel surface without a drop shadow; keeps the same glass fill and border. */
+   public static void glassFlat(DrawContext c, int x, int y, int w, int h, int r) {
+      if (w > 2 && h > 2) {
+         r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+         rrect(c, x, y, w, h, r, 0x8C101822);
+         if (h >= 12 && w > 2 * r + 4) {
+            gradV(c, x + r, y + 1, x + w - r, y + Math.max(4, h / 2), 0x30FFFFFF, 0x00FFFFFF);
+         }
+         ring(c, x, y, w, h, r, 0x55FFFFFF);
+         if (w > 2 * r + 2) {
+            fill(c, x + r, y, x + w - r, y + 1, 0x80FFFFFF);
+         }
+      }
+   }
+
    public static void glass(DrawContext c, int x, int y, int w, int h, int r) {
       glass(c, x, y, w, h, r, 0);
    }
@@ -226,6 +241,13 @@ public class Ui {
          if (w > 2 * r + 2) {
             fill(c, x + r, y, x + w - r, y + 1, 0x80FFFFFF);
          }
+      }
+   }
+
+   public static void glassFlat(DrawContext c, int x, int y, int w, int h, int r, int tint) {
+      glassFlat(c, x, y, w, h, r);
+      if ((tint >>> 24) != 0 && w > 2 && h > 2) {
+         rrect(c, x, y, w, h, r, tint);
       }
    }
 
