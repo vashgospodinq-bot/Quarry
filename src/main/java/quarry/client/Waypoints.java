@@ -2,6 +2,7 @@ package quarry.client;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.api.EnvType;
@@ -28,9 +29,19 @@ public class Waypoints {
          try {
             if (Files.exists(FILE)) {
                for (String l : Files.readAllLines(FILE)) {
-                  String[] p = l.split(";");
-                  if (p.length == 5) {
-                     LIST.add(new Waypoints.Wp(p[0], p[1], Double.parseDouble(p[2]), Double.parseDouble(p[3]), Double.parseDouble(p[4])));
+                  try {
+                     String[] p = l.split(";", -1);
+                     if (p.length != 5 || p[0].isBlank() || p[1].isBlank()) {
+                        continue;
+                     }
+                     double x = Double.parseDouble(p[2]);
+                     double y = Double.parseDouble(p[3]);
+                     double z = Double.parseDouble(p[4]);
+                     if (Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z)) {
+                        LIST.add(new Waypoints.Wp(p[0], p[1], x, y, z));
+                     }
+                  } catch (RuntimeException ignored) {
+                     // Ignore a malformed entry without losing valid waypoints.
                   }
                }
             }
@@ -47,7 +58,14 @@ public class Waypoints {
             out.add(w.world() + ";" + w.name() + ";" + w.x() + ";" + w.y() + ";" + w.z());
          }
 
-         Files.write(FILE, out);
+         Files.createDirectories(FILE.getParent());
+         Path temp = FILE.resolveSibling(FILE.getFileName().toString() + ".tmp");
+         Files.write(temp, out);
+         try {
+            Files.move(temp, FILE, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+         } catch (java.nio.file.AtomicMoveNotSupportedException ignored) {
+            Files.move(temp, FILE, StandardCopyOption.REPLACE_EXISTING);
+         }
       } catch (Exception var3) {
       }
    }
