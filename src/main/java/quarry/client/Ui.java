@@ -244,6 +244,13 @@ public class Ui {
       }
    }
 
+   public static void glassFlat(DrawContext c, int x, int y, int w, int h, int r, int tint) {
+      glassFlat(c, x, y, w, h, r);
+      if ((tint >>> 24) != 0 && w > 2 && h > 2) {
+         rrect(c, x, y, w, h, r, tint);
+      }
+   }
+
    public static void shadow(DrawContext c, int x, int y, int w, int h, int r) {
       for (int k = 9; k >= 1; k--) {
          int a = (int)(26.0 * (1.0 - (double)k / 10.0));
