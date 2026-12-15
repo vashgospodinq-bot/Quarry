@@ -31,6 +31,10 @@ public class Commands {
                                           .executes(
                                              c -> {
                                                 MinecraftClient mc = MinecraftClient.getInstance();
+                                                if (mc.player == null || mc.world == null) {
+                                                   ((FabricClientCommandSource)c.getSource()).sendFeedback(Text.literal("Join a world before adding a waypoint"));
+                                                   return 0;
+                                                }
                                                 Waypoints.add(
                                                    mc,
                                                    StringArgumentType.getString(c, "name"),
