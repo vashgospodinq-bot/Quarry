@@ -157,6 +157,8 @@ public class QTitleScreen extends Screen {
       Ui.GA = fin;
       String user = mc.getSession().getUsername();
       Ui.draw(g, this.textRenderer, user, this.width / 2 - Ui.w(this.textRenderer, user) / 2, this.height - 22, -5202544, false);
+      Ui.themeBand(g,8,9,91,20,8,Config.theme(),.65F);
+      Ui.text(g,textRenderer,"BETA   /   Hub",19,15,-1,1F,true,false);
       String brand = "Quarry  v" + Config.VERSION;
 
       for (int ix = 0; ix < brand.length(); ix++) {
@@ -179,6 +181,10 @@ public class QTitleScreen extends Screen {
       double my = click.y();
       int button = click.button();
       MinecraftClient mc = MinecraftClient.getInstance();
+      if (button==0 && mx>=8 && mx<99 && my>=9 && my<29) {
+         mc.setScreen(new BetaScreen(this));
+         return true;
+      }
       if (Config.get("alts")
          && mx >= (double)(this.width - 100)
          && mx < (double)(this.width - 10)

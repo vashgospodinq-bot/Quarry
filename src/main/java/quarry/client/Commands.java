@@ -2,7 +2,7 @@ package quarry.client;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -182,9 +182,7 @@ public class Commands {
          String n = safe(a[1]);
 
          try {
-            Config.save();
-            Files.createDirectories(dir());
-            Files.copy(Config.file(), dir().resolve(n + ".json"), StandardCopyOption.REPLACE_EXISTING);
+            BetaSystem.saveProfile(n);
             say("Профиль сохранён: " + n);
          } catch (Exception e) {
             say("Не удалось сохранить профиль");
@@ -199,8 +197,7 @@ public class Commands {
                return;
             }
 
-            Files.copy(f, Config.file(), StandardCopyOption.REPLACE_EXISTING);
-            Config.load();
+            BetaSystem.loadProfile(n);
             say("Профиль загружен: " + n);
          } catch (Exception e) {
             say("Не удалось загрузить профиль");
@@ -209,7 +206,7 @@ public class Commands {
    }
 
    private static Path dir() {
-      return Config.file().getParent().resolve("quarry_profiles");
+      return BetaSystem.profiles();
    }
 
    private static String safe(String s) {

@@ -1,0 +1,104 @@
+package quarry.client;
+
+import com.google.gson.JsonObject;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.util.List;
+import java.util.Set;
+
+final class BetaSystem {
+   private static final Path ROOT=Config.file().getParent().resolve("quarry_beta");
+   private static final Path SAFE=ROOT.resolve("safe-mode");
+   private static final Path WELCOME=ROOT.resolve("welcome-v1");
+   private static final Path UNDO=ROOT.resolve("previous.json");
+   private static final Set<String> BASIC=Set.of("hud_watermark","hud_fps","hud_armor","hud_coords","hudscale","configs","pvpsafe");
+   static boolean safe=Boolean.getBoolean("quarry.safe") || Files.exists(SAFE);
+   static boolean welcome=safe || !Files.exists(WELCOME);
+   static boolean damaged;
+   static boolean allowed(String id) { return BASIC.contains(id); }
+
+   static void recover() {
+      damaged=true;
+      safe=true;
+      welcome=true;
+      try {
+         Files.createDirectories(ROOT);
+         Files.copy(Config.file(),ROOT.resolve("invalid-"+System.currentTimeMillis()+".json"));
+      } catch (IOException ignored) { /* Keep the original intact if no backup can be made. */
+         locked=true;
+      }
+   }
+
+   private static boolean locked;
+   static void write(Path target,String data) throws IOException {
+      if (locked && target.equals(Config.file())) throw new IOException("Backup unavailable");
+      Files.createDirectories(target.getParent());
+      Path tmp=Files.createTempFile(target.getParent(),"quarry-",".tmp");
+      try {
+         Files.writeString(tmp,data);
+         try {
+            Files.move(tmp,target,StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+         } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+            Files.move(tmp,target,StandardCopyOption.REPLACE_EXISTING);
+         }
+      } finally { Files.deleteIfExists(tmp); }
+   }
+
+   static void dismiss() throws IOException {
+      write(WELCOME,"1");
+      welcome=false;
+   }
+   static void toggleSafe() throws IOException {
+      if (safe) Files.deleteIfExists(SAFE);
+      else write(SAFE,"1");
+      safe=!safe;
+   }
+
+   static Path profiles() { return Config.file().getParent().resolve("quarry_profiles"); }
+   private static Path file(String name) {
+      if (!name.matches("[A-Za-z0-9_-]{1,96}")) throw new IllegalArgumentException("Invalid name");
+      return profiles().resolve(name+".json");
+   }
+   static List<String> names() throws IOException {
+      if (!Files.exists(profiles())) return List.of();
+      try (var files=Files.list(profiles())) {
+         return files.filter(Files::isRegularFile).map(p->p.getFileName().toString())
+            .filter(n->n.matches("[A-Za-z0-9_-]{1,96}[.]json"))
+            .map(n->n.substring(0,n.length()-5)).sorted(String.CASE_INSENSITIVE_ORDER).toList();
+      }
+   }
+   static void saveProfile(String name) throws IOException { write(file(name),Config.snapshot().toString()); }
+   static void loadProfile(String name) throws IOException { replace(Config.read(file(name))); }
+   static boolean hasUndo() { return Files.exists(UNDO); }
+   static void undo() throws IOException { replace(Config.read(UNDO)); }
+
+   private static void replace(JsonObject next) throws IOException {
+      JsonObject previous=Config.snapshot();
+      Config.apply(next);
+      try {
+         write(UNDO,previous.toString());
+         write(Config.file(),Config.snapshot().toString());
+      } catch (IOException | RuntimeException failure) {
+         Config.apply(previous);
+         throw failure;
+      }
+   }
+
+   // Presets touch presentation only. Keep key bindings, helpers, cosmetics and HUD geometry.
+   private static final Set<String> CONTROLLED=Set.of("galaxyhand","liquidglass","weaponglow","crystalweapons",
+      "customfog","skyfx","dynamicsky","aurora","butterflies","soultrail","bladetrail","projtrails",
+      "jumpcircles","killfx","hud_keys","hud_graph","hud_ping","edge_glow","glassgui","hud_armor","hud_fps");
+   static void preset(int index) throws IOException {
+      Set<String> active=switch(index) {
+         case 0 -> Set.of("hud_fps","hud_armor","hud_ping");
+         case 1 -> Set.of("hud_fps","hud_armor","hud_keys","hud_ping","weaponglow","projtrails","jumpcircles");
+         case 2 -> Set.of("dynamicsky","customfog","butterflies","galaxyhand","glassgui","edge_glow","hud_armor","hud_fps");
+         default -> throw new IllegalArgumentException();
+      };
+      JsonObject o=Config.snapshot();
+      for (String key:CONTROLLED) o.addProperty(key,active.contains(key));
+      replace(o);
+   }
+}

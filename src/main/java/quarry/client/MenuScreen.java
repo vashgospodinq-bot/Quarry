@@ -194,8 +194,11 @@ public class MenuScreen extends Screen {
       Ui.rrect(ctx, x, py + 7, w, H - 14, 20, 0x407089B4);
       Ui.ring(ctx, x, py + 7, w, H - 14, 20, 0x40FFFFFF);
       Ui.text(ctx, this.textRenderer, "Quarry", x + w / 2 - (int)(Ui.width(this.textRenderer, "Quarry", true) * 0.75F), py + 19, -1, 1.5F, true, true);
-      String ver = "v" + Config.VERSION;
-      Ui.draw(ctx, this.textRenderer, ver, x + w / 2 - Ui.w(this.textRenderer, ver) / 2, py + 36, 0xB0FFFFFF, false);
+      String ver = BetaSystem.safe ? "SAFE   >" : "BETA   >";
+      int badge=x+w/2-30;
+      Ui.themeBand(ctx,badge,py+33,60,15,6,Config.theme(),.65F);
+      Ui.draw(ctx,textRenderer,ver,x+w/2-Ui.w(textRenderer,ver)/2,py+37,-1,false);
+      hits.add(new Hit(badge,py+33,60,15,()->client.setScreen(new BetaScreen(this)),null));
       Ui.rrect(ctx, x + 8, py + 52, w - 16, 22, 8, 0x80283044);
       Ui.ring(ctx, x + 8, py + 52, w - 16, 22, 8, this.searching ? acc : 0x22FFFFFF);
       Ui.glyph(ctx, "search", x + 15, py + 58, 10, 0xC0FFFFFF);
@@ -579,6 +582,13 @@ public class MenuScreen extends Screen {
       ctx.getMatrices().popMatrix();
       int tx = bx + CARD_W - 32;
       int ty = by + 11;
+      if (f[1].equals("configs")) {
+         Ui.themeBand(ctx,tx,ty,26,14,7,Config.theme(),.75F);
+         Ui.draw(ctx,textRenderer,">",tx+10,ty+3,-1,false);
+         Runnable open=()->client.setScreen(new BetaScreen(this,1));
+         hits.add(new Hit(bx,by,CARD_W,36,open,open));
+         return;
+      }
       if (a > .01F) Ui.themeBand(ctx, tx, ty, 26, 14, 7, Config.theme(), a);
       else Ui.rrect(ctx, tx, ty, 26, 14, 7, 0xC0141A28);
       Ui.rrect(ctx, tx + 2 + Math.round(a * 12.0F), ty + 2, 10, 10, 5, -1);

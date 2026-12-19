@@ -480,7 +480,7 @@ public class Config {
             "Helper",
             "configs",
             "Config Manager",
-            "\u041f\u0440\u043e\u0444\u0438\u043b\u0438 \u043d\u0430\u0441\u0442\u0440\u043e\u0435\u043a. \u041a\u043e\u043c\u0430\u043d\u0434\u044b: /quarry save|load|list <\u0438\u043c\u044f>"
+            "Сохранить, загрузить или восстановить профиль"
       },
       {
             "Helper",
@@ -874,7 +874,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 0;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.4";
+   public static final String VERSION = "1.5.0-beta.1";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -914,6 +914,7 @@ public class Config {
    }
 
    public static boolean get(String id) {
+      if (BetaSystem.safe && !BetaSystem.allowed(id)) return false;
       Map<String,Boolean> preview = StudioScreen.preview;
       if (preview != null && preview.containsKey(id)) return preview.get(id);
       return saved(id);
@@ -924,7 +925,7 @@ public class Config {
    }
 
    public static void toggle(String id) {
-      boolean enable = !get(id);
+      boolean enable = !saved(id);
       if (enable && id.equals("galaxyhand")) ON.put("liquidglass", false);
       if (enable && id.equals("liquidglass")) ON.put("galaxyhand", false);
       if (enable && id.equals("dynamicsky")) ON.put("skyfx", false);
@@ -1008,81 +1009,113 @@ public class Config {
             return;
          }
 
-         JsonObject o = (JsonObject)new Gson().fromJson(Files.readString(FILE), JsonObject.class);
-
-         for (String[] f : FEATURES) {
-            if (o.has(f[1])) {
-               ON.put(f[1], o.get(f[1]).getAsBoolean());
-            }
-         }
-
-         for (Entry<String, List<Config.Setting>> e : SETTINGS.entrySet()) {
-            for (Config.Setting s : e.getValue()) {
-               String k = "s_" + e.getKey() + "." + s.key();
-               if (o.has(k)) {
-                  VAL.put(e.getKey() + "." + s.key(), o.get(k).getAsInt());
-               }
-            }
-         }
-
-         HUD_POS.clear();
-         HUD_SCALE.clear();
-
-         for (Entry<String, JsonElement> en : o.entrySet()) {
-            if (en.getKey().startsWith("scale.")) {
-               HUD_SCALE.put(en.getKey().substring(6), (float)en.getValue().getAsDouble());
-            }
-         }
-
-         for (Entry<String, JsonElement> enx : o.entrySet()) {
-            String k = enx.getKey();
-            if (k.startsWith("pos.") && k.endsWith(".x")) {
-               String id = k.substring(4, k.length() - 2);
-               String ky = "pos." + id + ".y";
-               if (o.has(ky)) {
-                  HUD_POS.put(id, new double[]{enx.getValue().getAsDouble(), o.get(ky).getAsDouble()});
-               }
-            }
-         }
-
-         if (o.has("customA")) customA = o.get("customA").getAsInt() | 0xFF000000;
-         if (o.has("customB")) customB = o.get("customB").getAsInt() | 0xFF000000;
-         if (o.has("theme")) {
-            theme = Math.max(0, Math.min(CUSTOM, o.get("theme").getAsInt()));
-         }
-      } catch (Exception var6) {
+         apply(read(FILE));
+      } catch (Exception invalid) {
+         BetaSystem.recover();
       }
+   }
+
+   static JsonObject read(Path path) throws java.io.IOException {
+      if (Files.size(path)>1048576) throw new java.io.IOException("Config too large");
+      JsonObject o = new Gson().fromJson(Files.readString(path),JsonObject.class);
+      if (o==null || (!o.has("theme") && !o.has("hud_armor"))) throw new java.io.IOException("Unknown config");
+      return o;
+   }
+
+   static void apply(JsonObject o) {
+      Map<String,Boolean> flags = new HashMap<>();
+      Map<String,Integer> values = new HashMap<>();
+      Map<String,double[]> positions = new HashMap<>();
+      Map<String,Float> scales = new HashMap<>();
+
+      for (String[] f : FEATURES) {
+         if (o.has(f[1])) {
+            if (!o.get(f[1]).isJsonPrimitive() || !o.getAsJsonPrimitive(f[1]).isBoolean())
+               throw new IllegalArgumentException("Invalid module flag");
+            flags.put(f[1], o.get(f[1]).getAsBoolean());
+         }
+      }
+
+      for (Entry<String, List<Config.Setting>> e : SETTINGS.entrySet()) {
+         for (Config.Setting s : e.getValue()) {
+            String k = "s_" + e.getKey() + "." + s.key();
+            if (o.has(k)) {
+               values.put(e.getKey() + "." + s.key(), o.get(k).getAsInt());
+            }
+         }
+      }
+
+
+      for (Entry<String, JsonElement> en : o.entrySet()) {
+         if (en.getKey().startsWith("scale.")) {
+            scales.put(en.getKey().substring(6), (float)en.getValue().getAsDouble());
+         }
+      }
+
+      for (Entry<String, JsonElement> enx : o.entrySet()) {
+         String k = enx.getKey();
+         if (k.startsWith("pos.") && k.endsWith(".x")) {
+            String id = k.substring(4, k.length() - 2);
+            String ky = "pos." + id + ".y";
+            if (o.has(ky)) {
+               positions.put(id, new double[]{enx.getValue().getAsDouble(), o.get(ky).getAsDouble()});
+            }
+         }
+      }
+
+      int first = o.has("customA") ? o.get("customA").getAsInt() | 0xFF000000 : 0xFF9768FF;
+      int second = o.has("customB") ? o.get("customB").getAsInt() | 0xFF000000 : 0xFF4ADDEC;
+      int selected = o.has("theme") ? Math.clamp(o.get("theme").getAsInt(),0,CUSTOM) : 0;
+      if (scales.values().stream().anyMatch(v -> !Float.isFinite(v) || v<=0)
+         || positions.values().stream().anyMatch(v -> !Double.isFinite(v[0]) || !Double.isFinite(v[1])))
+         throw new IllegalArgumentException("Invalid HUD geometry");
+      ON.clear();
+      ON.putAll(flags);
+      VAL.clear();
+      VAL.putAll(values);
+      HUD_POS.clear();
+      HUD_POS.putAll(positions);
+      HUD_SCALE.clear();
+      HUD_SCALE.putAll(scales);
+      customA=first;
+      customB=second;
+      theme=selected;
+   }
+
+   static JsonObject snapshot() {
+      JsonObject o = new JsonObject();
+
+      for (String[] f : FEATURES) {
+         o.addProperty(f[1], saved(f[1]));
+      }
+
+      for (Entry<String, List<Config.Setting>> e : SETTINGS.entrySet()) {
+         for (Config.Setting s : e.getValue()) {
+            o.addProperty("s_" + e.getKey() + "." + s.key(), setting(e.getKey(), s.key()));
+         }
+      }
+
+      o.addProperty("theme", theme);
+      o.addProperty("customA", customA);
+      o.addProperty("customB", customB);
+
+      for (Entry<String, Float> e : HUD_SCALE.entrySet()) {
+         o.addProperty("scale." + e.getKey(), e.getValue());
+      }
+
+      for (Entry<String, double[]> e : HUD_POS.entrySet()) {
+         o.addProperty("pos." + e.getKey() + ".x", e.getValue()[0]);
+         o.addProperty("pos." + e.getKey() + ".y", e.getValue()[1]);
+      }
+
+      return o;
    }
 
    public static void save() {
       try {
-         JsonObject o = new JsonObject();
-
-         for (String[] f : FEATURES) {
-            o.addProperty(f[1], saved(f[1]));
-         }
-
-         for (Entry<String, List<Config.Setting>> e : SETTINGS.entrySet()) {
-            for (Config.Setting s : e.getValue()) {
-               o.addProperty("s_" + e.getKey() + "." + s.key(), setting(e.getKey(), s.key()));
-            }
-         }
-
-         o.addProperty("theme", theme);
-         o.addProperty("customA", customA);
-         o.addProperty("customB", customB);
-
-         for (Entry<String, Float> e : HUD_SCALE.entrySet()) {
-            o.addProperty("scale." + e.getKey(), e.getValue());
-         }
-
-         for (Entry<String, double[]> e : HUD_POS.entrySet()) {
-            o.addProperty("pos." + e.getKey() + ".x", e.getValue()[0]);
-            o.addProperty("pos." + e.getKey() + ".y", e.getValue()[1]);
-         }
-
-         Files.writeString(FILE, new Gson().toJson(o));
-      } catch (Exception var5) {
+         BetaSystem.write(FILE,snapshot().toString());
+      } catch (java.io.IOException error) {
+         Hud.notice("Cannot save Quarry settings");
       }
    }
 
