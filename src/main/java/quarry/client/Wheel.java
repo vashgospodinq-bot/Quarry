@@ -36,16 +36,8 @@ public class Wheel {
          if (mc.currentScreen instanceof ChatScreen) {
             double mx = mc.mouse.getX() * (double)mc.getWindow().getScaledWidth() / (double)mc.getWindow().getWidth();
             double my = mc.mouse.getY() * (double)mc.getWindow().getScaledHeight() / (double)mc.getWindow().getHeight();
-            if (Hud.scaleAt(mx, my, dir)) {
-               return true;
-            }
-
-            if (Config.get("hands")) {
-               long win = mc.getWindow().getHandle();
-               boolean shift = GLFW.glfwGetKey(win, 340) == 1 || GLFW.glfwGetKey(win, 344) == 1;
-               change("hands", shift ? "oscale" : "scale", 50, 150, 5 * dir, shift ? "Off hand size" : "Main hand size");
-               return true;
-            }
+            if(Hud.grabbedHand()==null && Hud.scaleAt(mx,my,dir))return true;
+            return Hud.handWheel(mc,mx,my,dir);
          }
 
          if (mc.currentScreen == null && Config.get("wheelbind")) {

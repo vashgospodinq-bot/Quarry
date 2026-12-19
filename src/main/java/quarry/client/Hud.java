@@ -51,7 +51,7 @@ public class Hud {
    private static int handsMode = 0;
    private static float hx;
    private static float hy;
-   private static float hs;
+   private static String hoveredHand;
    private static String handsPre = "";
    private static DrawContext G;
    private static TextRenderer TR;
@@ -331,33 +331,22 @@ public class Hud {
             if (!inEditor()) Config.save();
          }
 
-         if (!inEditor() && Config.get("hands") && over == null && dragId == null && handsMode == 0) {
-            boolean offH = GLFW.glfwGetKey(win, 340) == 1 || GLFW.glfwGetKey(win, 344) == 1;
-            if (down && !wasDown) {
-               handsMode = 1;
-               handsPre = offH ? "o" : "";
-               hx = (float)Config.setting("hands", handsPre + "x");
-               hy = (float)Config.setting("hands", handsPre + "y");
-            } else if (rdown && !wasRight) {
-               handsMode = 2;
-               handsPre = offH ? "o" : "";
-               hs = (float)Config.setting("hands", handsPre + "scale");
-            }
+         hoveredHand=over==null && dragId==null ? HandPicker.hover(mc,mx,my) : null;
+         if(handsMode!=0 && (!down || inEditor() || !Config.get("hands"))){
+            handsMode=0;
+            Config.save();
          }
-
-         if (handsMode == 1 && down) {
-            hx = hx + (float)(mx - lastMx) * 0.35F;
-            hy = hy - (float)(my - lastMy) * 0.35F;
-            Config.setSettingQuiet("hands", handsPre + "x", clamp(Math.round(hx), -50, 50));
-            Config.setSettingQuiet("hands", handsPre + "y", clamp(Math.round(hy), -50, 50));
-         } else if (handsMode == 2 && rdown) {
-            hs = hs - (float)(my - lastMy) * 0.5F;
-            Config.setSettingQuiet("hands", handsPre + "scale", clamp(Math.round(hs), 50, 150));
-         }
-
-         if (handsMode == 1 && !down || handsMode == 2 && !rdown) {
-            handsMode = 0;
-            if (!inEditor()) Config.save();
+         if(down && !wasDown && hoveredHand!=null){
+            handsMode=1;
+            handsPre=hoveredHand;
+            hx=Config.setting("hands",handsPre+"x");
+            hy=Config.setting("hands",handsPre+"y");
+         }else if(handsMode==1 && down){
+            float sensitivity=(72F-Config.setting("hands",handsPre+"z"))/(.714F*Math.max(1,ctx.getScaledWindowHeight()));
+            hx=Math.clamp(hx+(float)(mx-lastMx)*sensitivity,-50F,50F);
+            hy=Math.clamp(hy-(float)(my-lastMy)*sensitivity,-50F,50F);
+            Config.setSettingQuiet("hands",handsPre+"x",Math.round(hx));
+            Config.setSettingQuiet("hands",handsPre+"y",Math.round(hy));
          }
 
          if (rdown && !wasRight && over != null) {
@@ -373,6 +362,18 @@ public class Hud {
          wasDown = down;
          wasRight = rdown;
       }
+   }
+
+   static String grabbedHand(){return handsMode==1?handsPre:null;}
+
+   static boolean handWheel(MinecraftClient mc,double mx,double my,int dir){
+      if(!Config.get("hands") || dragId!=null)return false;
+      String hand=handsMode==1?handsPre:HandPicker.hover(mc,mx,my);
+      if(hand==null)return false;
+      String key=hand+"scale";
+      int old=Config.setting("hands",key),size=Math.clamp(old+5*dir,50,150);
+      if(size!=old)Config.setSetting("hands",key,size);
+      return true;
    }
 
    private static void editOverlay() {
@@ -391,6 +392,14 @@ public class Hud {
             Ui.fill(G, b.x() + b.w(), b.y(), b.x() + b.w() + 1, b.y() + b.h(), c);
          }
 
+         String target=handsMode==1?handsPre:hoveredHand;
+         if(target!=null && !inEditor()){
+            String info=(target.isEmpty()?"Main":"Off")+"  ·  "+Config.setting("hands",target+"scale")+"%  ·  Scroll";
+            int w=Ui.w(TR,info)+14,x=clamp((int)lastMx-w/2,1,SW-w-1),y=clamp((int)lastMy-25,2,SH-35);
+            card(x,y,w,17,6);
+            Ui.ring(G,x,y,w,17,6,ACC);
+            Ui.draw(G,TR,info,x+7,y+4,-1,false);
+         }
          if (dragId!=null) {
             Box drag=boxOf(dragId);
             if (drag!=null) {

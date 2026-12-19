@@ -46,7 +46,7 @@ public final class WeaponGlow {
       visible = false;
       captured = hand = false;
       if (!Config.get("liquidglass")) releaseScene();
-      if (failed && !Config.get("weaponglow") && !Config.get("galaxyhand")
+      if (failed && !Config.get("prismforge") && !Config.get("weaponglow") && !Config.get("galaxyhand")
          && !Config.get("liquidglass") && !Config.get("crystalweapons")) failed = false;
    }
 
@@ -84,11 +84,12 @@ public final class WeaponGlow {
    }
 
    public static void draw() {
+      HandPicker.sample(hand);
       if (!hand || failed) return;
       boolean outline = visible && Config.get("weaponglow");
-      int mode = visible && Config.get("crystalweapons") ? 2 : captured ? 3 : Config.get("galaxyhand") ? 1 : 0;
+      int mode = Config.get("prismforge") ? 4+Config.setting("prismforge","style") : visible && Config.get("crystalweapons") ? 2 : captured ? 3 : Config.get("galaxyhand") ? 1 : 0;
       if (mode == 0 && !outline) return;
-      String feature = mode == 2 ? "crystalweapons" : mode == 3 ? "liquidglass" : "galaxyhand";
+      String feature = mode >= 4 ? "prismforge" : mode == 2 ? "crystalweapons" : mode == 3 ? "liquidglass" : "galaxyhand";
       MinecraftClient mc = MinecraftClient.getInstance();
       if (!mc.options.getPerspective().isFirstPerson() || mc.options.hudHidden) return;
       var target = mc.getFramebuffer();
@@ -154,6 +155,7 @@ public final class WeaponGlow {
    }
 
    public static void close() {
+      HandPicker.close();
       releaseScene();
       if (settings != null) settings.close();
       settings = null;

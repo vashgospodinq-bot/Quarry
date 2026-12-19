@@ -75,6 +75,67 @@ vec3 glass(vec2 uv, vec2 p, vec2 px, float time) {
     return mix(refraction,palette.rgb,.13)+.16*glint+.48*length(normal);
 }
 
+// The material lives inside the depth silhouette. Coordinates are aspect-correct.
+vec3 forge(vec2 p,vec2 uv,vec2 px,float t,int style){
+    vec3 ink=palette.rgb;
+    vec3 mist=mix(ink,vec3(.88,.97,1.),.72);
+    float n=noise(p*6.+vec2(t*.23,-t*.4));
+    vec3 c=ink*.09;
+    if(style==4){
+        vec2 q=p+vec2(.06*sin(t+p.y*8.),n*.11);
+        for(int i=0;i<3;i++){
+            float k=float(i);
+            float arc=q.y+.13*sin(q.x*6.+t*.62+k)+.035*cos(q.x*15.-t+k)-.13*k+.35;
+            vec3 band=mix(ink,vec3(.13,.99,.95),.5+.5*sin(q.x*6.+k+t*.6));
+            c+=band*(.46*exp(-abs(arc)*12.)+.56*exp(-abs(arc)*115.));
+            c+=mist*.26*exp(-abs(arc+.018)*215.);
+        }
+    }else if(style==5){
+        vec2 q=p*6.+vec2(.26*t,-.45*t);
+        q+=vec2(n,noise(q+.2*t))*1.3;
+        float fissure=abs(noise(q)+.24*noise(q*3.)-.62);
+        c+=ink*.29*noise(q*4.)+vec3(1.,.12,.024)*exp(-fissure*11.);
+        c+=vec3(1.,.79,.21)*exp(-fissure*49.);
+    }else if(style==6){
+        vec2 q=vec2(p.x*8.,p.y*2.-t);
+        q.x+=1.35*n+.38*sin(p.y*21.-t*3.);
+        float f=noise(q)+.24*noise(q*2.8);
+        c+=mix(ink,vec3(.1,.96,1.),smoothstep(.3,.86,f))*smoothstep(.28,.87,f);
+        c+=mist*.85*exp(-abs(f-.66)*29.);
+    }else if(style==7){
+        vec2 q=vec2(abs(p.x)-.46,p.y+.24);
+        q=mat2(.94,-.342,.342,.94)*q;
+        float r=length(q);
+        float angle=atan(q.y,q.x);
+        float orbit=length(q*vec2(1.,3.4));
+        float dust=.66+.34*sin(7.*angle+19.*r-2.*t);
+        c+=ink*exp(-abs(r-.105)*16.);
+        c+=mist*exp(-abs(r-.102)*210.);
+        c*=smoothstep(.086,.1,r);
+        c+=mix(ink,vec3(1.,.63,.35),dust)*exp(-abs(orbit-.19)*29.)*dust*(q.y<0.?1.4:smoothstep(.08,.13,r));
+    }else{
+        c+=mix(ink,vec3(1.,.26,.51),.72)*(.17+.49*n);
+        for(int i=0;i<2;i++){
+            float k=float(i);
+            vec2 q=p*(8.+k*5.)+vec2(.55*t+.29*sin(p.y*12.+t),t*(.71+k*.26));
+            float a=hash(floor(q));
+            vec2 d=fract(q)-.5;
+            float angle=t*(.8+a)+a*22.;
+            d=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*d;
+            d.x*=1.45+.44*sin(t*2.+a*6.);
+            float petal=length(d)+.18*abs(d.y)+.11*exp(-abs(d.x)*27.)*step(0.,d.y);
+            c=mix(c,mix(vec3(1.,.4,.65),vec3(1.,.98,1.),clamp(.53+d.y*1.6,0.,1.)),step(.57,a)*(1.-smoothstep(.24,.29,petal)));
+        }
+    }
+    vec2 cell=p*85.;
+    float star=hash(floor(cell));
+    vec2 d=abs(fract(cell)-.5);
+    c+=mist*step(.964,star)*(.5+.5*sin(t*3.+star*430.))*exp(-min(d.x,d.y)*32.-length(d)*5.);
+    float edge=0.;
+    for(int i=0;i<4;i++)edge+=1.-coverage(uv+px*rays[i]*2.);
+    return c+mist*min(1.,edge)*(.62+.27*sin(p.y*14.+t*2.));
+}
+
 void main() {
     vec2 size = vec2(textureSize(HandDepth,0));
     vec2 uv = gl_FragCoord.xy/size;
@@ -86,7 +147,8 @@ void main() {
         if (material.x > .5) {
             if (material.x < 1.5) base = galaxy(p,material.y);
             else if (material.x < 2.5) base = crystal(p,material.y);
-            else base = glass(uv,p,2.0/size,material.y);
+            else if(material.x<3.5) base = glass(uv,p,2.0/size,material.y);
+            else base = forge(p,uv,1./size,material.y,int(material.x));
             opacity = material.z;
         }
         fragColor = vec4(base,opacity);

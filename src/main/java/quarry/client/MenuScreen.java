@@ -32,10 +32,10 @@ public class MenuScreen extends Screen {
    private int dropY;
    private int dropScroll = 0;
    private long dropAt = 0L;
-   private static int tab = 0;
-   private static boolean themes = false;
+   private static int tab = MenuMemory.tab;
+   private static boolean themes = MenuMemory.themes;
    private boolean cosmeticsTab = false;
-   private int cosCat = 1;
+   private int cosCat = MenuMemory.category;
    private boolean syncDialog,portrait=true;
    private boolean dragPreview = false;
    private int pvX;
@@ -46,7 +46,7 @@ public class MenuScreen extends Screen {
    private int maxScroll = 0;
    private int setScroll = 0;
    private int setMaxScroll = 0;
-   private String query = "";
+   private String query = MenuMemory.query;
    private boolean searching = false;
    private String settingsFor = null;
    private int sx;
@@ -55,7 +55,7 @@ public class MenuScreen extends Screen {
    private int sh;
    private float fit = 1.0F;
    private float lift;
-   private boolean onlyActive,stars,wardrobe;
+   private boolean onlyActive=MenuMemory.active,stars=MenuMemory.stars,wardrobe;
    private int overwrite=-1;
    private int hoverX,hoverY;
    private String hintId="";
@@ -78,7 +78,19 @@ public class MenuScreen extends Screen {
 
    public MenuScreen() {
       super(Text.literal("Quarry"));
+      if(cosCat==0 || cosCat==3)desiredYaw=160;
       MenuAudio.play("open");
+   }
+
+   @Override public void removed(){
+      MenuMemory.tab=tab;
+      MenuMemory.themes=themes;
+      MenuMemory.category=cosCat;
+      MenuMemory.query=query;
+      MenuMemory.active=onlyActive;
+      MenuMemory.stars=stars;
+      MenuMemory.save();
+      super.removed();
    }
 
    public boolean shouldPause() {
@@ -225,7 +237,7 @@ public class MenuScreen extends Screen {
       Ui.symbol(ctx,13,x+15,py+59,11,0xFFC0CADE);
       if (!query.isEmpty()) {
          Ui.symbol(ctx,15,x+w-24,py+59,10,-1);
-         hits.add(new Hit(x+w-29,py+53,21,23,()->{query="";scroll=0;},null));
+         hits.add(new Hit(x+w-29,py+53,21,23,()->{query="";},null));
       } else if (!searching) Ui.text(ctx,textRenderer,"Ctrl F",x+w-37,py+61,0x99D1D9ED,.75F,false,false);
       boolean caret = this.searching && System.currentTimeMillis() / 500L % 2L == 0L;
       String shown = this.query.isEmpty() && !this.searching ? "Search" : this.query + (caret ? "|" : "");
@@ -253,7 +265,7 @@ public class MenuScreen extends Screen {
             themes = false;
             cosmeticsTab = false;
             this.query = "";
-            this.scroll = 0;
+
             this.settingsFor = null;
          }, null));
          y += 28;
@@ -616,7 +628,7 @@ public class MenuScreen extends Screen {
       Ui.text(ctx,textRenderer,"RMB settings",x+144,y+9,0xFF9CAAC3,.78F,false,false);
       Ui.rrect(ctx,x+214,y+2,22,20,7,stars?0xFF5B492C:0xFF242C40);
       Ui.symbol(ctx,22,x+218,y+5,14,stars?0xFFFFD36B:0xFFBFC9DE);
-      hits.add(new Hit(x+214,y+2,22,20,()->{stars=!stars;onlyActive=false;scroll=0;settingsFor=null;},null));
+      hits.add(new Hit(x+214,y+2,22,20,()->{stars=!stars;onlyActive=false;settingsFor=null;},null));
       for (int i=0;i<2;i++) {
          boolean filter=i==1;
          int bx=x+239+i*52;
@@ -625,7 +637,7 @@ public class MenuScreen extends Screen {
          if (selected) Ui.themeBand(ctx,bx,y+2,49,20,7,Config.theme(),.49F);
          else Ui.rrect(ctx,bx,y+2,49,20,7,0xFF242C40);
          Ui.draw(ctx,textRenderer,label,bx+(49-Ui.w(textRenderer,label))/2,y+8,-1,false);
-         hits.add(new Hit(bx,y+2,49,20,()->{onlyActive=filter;scroll=0;settingsFor=null;},null));
+         hits.add(new Hit(bx,y+2,49,20,()->{onlyActive=filter;settingsFor=null;},null));
       }
       for (int i=0;i<found.size();i+=2) lines.add(found.subList(i,Math.min(i+2,found.size())));
       y+=32;
@@ -633,18 +645,20 @@ public class MenuScreen extends Screen {
       if (lines.isEmpty()) {
          Ui.draw(ctx, this.textRenderer, onlyActive?"No active modules. Choose All to browse.":stars?"Click a module icon to save a favorite.":"Nothing found", x, y + 8, 0xB0FFFFFF, false);
          this.maxScroll = 0;
+         page="";
          return;
       }
 
       final int rowHeight=42;
       maxScroll=Math.max(0,lines.size()-h/rowHeight);
-      scroll=Math.clamp(scroll,0,maxScroll);
-      String now=tab+"|"+q+onlyActive+stars;
+      String now=(q.isEmpty()?"":"?"+q+"|")+(stars?"favorites":CATS[tab])+(onlyActive?".active":".all");
       if (!now.equals(page)) {
          page=now;
          pageAnim.snap(0);
-         scrollAnim.snap(0);
+         scroll=Math.clamp(MenuMemory.get(now),0,maxScroll);
+         scrollAnim.snap(scroll*rowHeight);
       }
+      scroll=Math.clamp(scroll,0,maxScroll);
 
       float in = this.pageAnim.to(1.0F, 11.0F);
       float off=scrollAnim.to(scroll*rowHeight,17F);
@@ -848,7 +862,7 @@ public class MenuScreen extends Screen {
 
       this.hits.add(new MenuScreen.Hit(bx, by, CARD_W, 37, () -> Config.toggle(f[1]), () -> {
          this.settingsFor = f[1].equals(this.settingsFor) ? null : f[1];
-         this.setScroll = 0;
+         this.setScroll = MenuMemory.get("settings."+f[1]);
       }));
    }
 
@@ -1135,8 +1149,10 @@ public class MenuScreen extends Screen {
          this.dropScroll -= step;
       } else if (this.inSettings(this.localX(mx), this.localY(my))) {
          this.setScroll = Math.max(0, Math.min(this.setMaxScroll, this.setScroll - step));
+         MenuMemory.put("settings."+settingsFor,setScroll);
       } else {
          this.scroll = Math.max(0, Math.min(this.maxScroll, this.scroll - step));
+         if((!themes || !query.isEmpty()) && maxScroll>0)MenuMemory.put(page,scroll);
       }
 
       return true;
@@ -1146,7 +1162,7 @@ public class MenuScreen extends Screen {
 
       if (this.searching && !Character.isISOControl(input.codepoint()) && this.query.length() < 24) {
          this.query += Character.toString(input.codepoint());
-         this.scroll = 0;
+
          return true;
       } else {
          return super.charTyped(input);
@@ -1182,7 +1198,7 @@ public class MenuScreen extends Screen {
       } else {
          if (keyCode == 259 && !this.query.isEmpty()) {
             this.query = this.query.substring(0, this.query.offsetByCodePoints(this.query.length(),-1));
-            this.scroll = 0;
+
          } else if (keyCode == 256 || keyCode == 257) {
             this.searching = false;
          }

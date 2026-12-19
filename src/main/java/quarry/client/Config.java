@@ -31,6 +31,7 @@ public class Config {
       {"Interface","island","Dynamic Island","Уведомления и смена трека в верхней панели"},
       {"Interface","uifont","UI Font","Шрифт интерфейса и HUD"},
       {"Interface","uisounds","Menu Sounds","Звуки нажатий и открытия меню"},
+      {"New","prismforge","Prism Forge","Живые материалы рук и предметов: полярный шёлк, лава, призрачное пламя, затмение и сакура"},
       {"New","glasswater","Crystal Water","Бирюзовые переливы и отражение процедурного неба на открытой воде"},
       {"New","sunpaths","Sun Glitter","Солнечная дорожка из бегущих бликов на воде"},
       {"New","waterlace","Water Caustics","Световая сетка на поверхности воды"},
@@ -434,7 +435,7 @@ public class Config {
             "Visuals",
             "hands",
             "Custom Hands",
-            "\u041e\u0441\u043d\u043e\u0432\u043d\u0430\u044f \u0438 \u0432\u0442\u043e\u0440\u0430\u044f \u0440\u0443\u043a\u0430 \u043d\u0430\u0441\u0442\u0440\u0430\u0438\u0432\u0430\u044e\u0442\u0441\u044f \u043f\u043e \u043e\u0442\u0434\u0435\u043b\u044c\u043d\u043e\u0441\u0442\u0438. \u0412 \u0447\u0430\u0442\u0435: \u041b\u041a\u041c \u0442\u0430\u0449\u0438\u0442 \u043e\u0441\u043d\u043e\u0432\u043d\u0443\u044e \u0440\u0443\u043a\u0443, Shift+\u041b\u041a\u041c \u0432\u0442\u043e\u0440\u0443\u044e, \u043a\u043e\u043b\u0435\u0441\u043e \u043c\u0435\u043d\u044f\u0435\u0442 \u0440\u0430\u0437\u043c\u0435\u0440 (Shift: \u0432\u0442\u043e\u0440\u043e\u0439 \u0440\u0443\u043a\u0438)"
+            "В чате наведи на руку или предмет. ЛКМ — двигать, колесо — размер. Shift выбирает вторую руку при наложении."
       },
       {
             "Visuals",
@@ -809,6 +810,11 @@ public class Config {
       Map.entry("grasstint", List.of(new Config.Setting("color", "Color", new String[]{"Default", "Autumn", "Gold", "Pink", "Purple", "Blue", "Cyan", "Theme"}, 0, 0, 1))),
       Map.entry("foliagetint", List.of(new Config.Setting("color", "Color", new String[]{"Default", "Autumn", "Gold", "Pink", "Purple", "Blue", "Cyan", "Theme"}, 0, 0, 1))),
       Map.entry("chunkborders", List.of(new Config.Setting("range", "Range", null, 1, 3, 1))),
+      Map.entry("prismforge", List.of(
+         new Setting("style","Material",new String[]{"Polar Silk","Solar Veins","Ghost Flame","Eclipse","Sakura"},0,0,0),
+         new Setting("strength","Strength",null,5,100,85),
+         new Setting("speed","Speed",null,0,100,48),
+         new Setting("color","Palette",new String[]{"Aurora","Theme","Ice","Rose","Solar"},0,0,0))),
       Map.entry("galaxyhand", material(78, 50)),
       Map.entry("crystalweapons", material(68, 45)),
       Map.entry("liquidglass", material(85, 40)),
@@ -955,7 +961,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.6.0-beta.5";
+   public static final String VERSION = "1.6.0-beta.6";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1007,6 +1013,10 @@ public class Config {
 
    public static void toggle(String id) {
       boolean enable = !saved(id);
+      if(enable && id.equals("prismforge")){
+         ON.put("galaxyhand",false);ON.put("liquidglass",false);ON.put("crystalweapons",false);
+      }
+      if(enable && (id.equals("galaxyhand") || id.equals("liquidglass") || id.equals("crystalweapons")))ON.put("prismforge",false);
       if (enable && id.equals("galaxyhand")) ON.put("liquidglass", false);
       if (enable && id.equals("liquidglass")) ON.put("galaxyhand", false);
       if (enable && id.equals("dynamicsky")) ON.put("skyfx", false);

@@ -48,7 +48,11 @@ public abstract class HandsMixin {
             (float)Config.setting("hands", p + "z") / 100.0F
          );
          float s = (float)Config.setting("hands", p + "scale") / 100.0F;
-         poseStack.scale(s, s, s);
+         // Scaling about the camera cancels out under perspective projection.
+         float grip=(player.getMainArm()==Arm.RIGHT ^ off)?.56F:-.56F;
+         poseStack.translate(grip,-.52F,-.72F);
+         poseStack.scale(s,s,s);
+         poseStack.translate(-grip,.52F,.72F);
       }
 
       if (Config.get("swinganim") && hand == Hand.MAIN_HAND && swing > 0.0F) {
