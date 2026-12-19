@@ -26,6 +26,61 @@ public class Config {
       -11930, -12599446, -5705544, -30133, -25994, -11826177, -33839, -13244720, -11826177, -12599446, -3557633, -19641
    };
    public static final String[][] FEATURES = new String[][]{
+      {"New", "freelook", "Freelook", "Зажмите Alt: камера уходит в F5 и вы осматриваетесь, а персонаж идёт прямо"},
+      {"New", "cinematic", "Cinematic Camera", "Плавная камера для красивых кадров (клавиша V включает и выключает)"},
+      {"New", "camdist", "Third Person Distance", "Своя дистанция камеры в третьем лице"},
+      {"New", "watertint", "Water Tint", "Свой цвет воды в мире (после смены нажмите F3+A)"},
+      {"Interface", "hud_inventory", "Inventory HUD", "Инвентарь прямо на экране"},
+      {"Interface", "hud_graph", "Performance Graph", "График FPS или пинга"},
+      {"Interface", "hud_minimap", "Minimap Lite", "Простая мини-карта вокруг игрока"},
+      {"Interface", "chatfx", "Chat+", "Время у сообщений, подсветка вашего ника и друзей"},
+      {"New", "grasstint", "Grass Tint", "Свой цвет травы (после смены нажмите F3+A)"},
+      {"New", "foliagetint", "Foliage Tint", "Свой цвет листвы (после смены нажмите F3+A)"},
+      {"New", "chunkborders", "Chunk Borders", "Светящиеся границы чанков вокруг вас"},
+      {"New", "weaponglow", "Weapon Glow", "Искры и свечение вокруг оружия в руке"},
+      {"New", "hitsparks", "Hit Sparks", "Искры при ударе, цвет зависит от материала оружия"},
+      {"New", "camshake", "Camera Shake", "Тряска камеры, когда вы получаете урон"},
+      {"New", "cambreath", "Camera Breathing", "Лёгкое дыхание камеры, когда вы стоите на месте"},
+      {"New", "sprintfov", "Sprint FOV", "Плавное расширение обзора во время спринта"},
+      {"New", "companion", "Spirit Companion", "Светящийся дух летает вокруг вас"},
+      {"New", "pollen", "Pollen", "Лёгкая пыльца в воздухе днём"},
+      {"New", "stepfx", "Step Particles", "Частицы при ходьбе: сердечки, ноты, огонь, снег, звёзды"},
+      {"New", "halo", "Halo", "Светящийся нимб над головой (видно в F5)"},
+      {"New", "orbs", "Orbit Orbs", "Сферы со шлейфами летают вокруг вас (видно в F5)"},
+      {"New", "saturn", "Saturn Rings", "Наклонные кольца, как у Сатурна (видно в F5)"},
+      {"New", "tornado", "Tornado Aura", "Вихрь из света вокруг персонажа (видно в F5)"},
+      {"New", "sakura", "Sakura", "Падающие лепестки сакуры"},
+      {"New", "bubbles", "Bubbles", "Мыльные пузыри, плывущие вверх"},
+      {"New", "constellation", "Constellation", "Созвездие из точек и линий вокруг вас"},
+      {"New", "lanterns", "Sky Lanterns", "Небесные фонарики улетают вверх"},
+      {"New", "targetbeam", "Target Beam", "Столб света над целью"},
+      {"New", "hitslash", "Hit Slash", "Росчерк клинка на цели при ударе"},
+      {"New", "shockwave", "Landing Wave", "Ударная волна при приземлении"},
+      {"New", "speedlines", "Speed Lines", "Линии скорости на экране во время бега"},
+      {"New", "vignette", "Vignette", "Мягкое свечение по краям экрана"},
+      {"New", "cinebars", "Cinematic Bars", "Чёрные полосы, как в кино"},
+      {"New", "hitmarker", "Hit Marker", "Крестик у прицела при попадании"},
+      {"Interface", "glassgui", "Glass GUI", "Треснутое стекло в меню и HUD, цвет не зависит от темы"},
+      {"New", "skyfx", "Sky Shaders", "Своё небо с картинкой: пасмурно, закат, облака или северное сияние. Меняется только когда вы выберете другой стиль"},
+      {"New", "rainbow", "Rainbow", "Большая радуга на небе в ясную погоду днём"},
+      {"New", "thunder", "Thunder Sky", "Далёкие молнии с вспышкой на экране"},
+      {"New", "lootbeams", "Loot Beams", "Световые столбы над выпавшими предметами, цвет по редкости"},
+      {"New", "shield", "Energy Shield", "Энергетический купол вокруг вас (вид от третьего лица)"},
+      {"New", "glitter", "Glitter Dust", "Мерцающая пыль в воздухе вокруг вас"},
+      {"New", "dmgflash", "Damage Flash", "Цветная вспышка по краям экрана, когда вы получаете урон"},
+      {"New", "radar", "Radar", "Круглый радар: игроки, враги и звери вокруг вас"},
+      {"New", "meteors", "Meteor Shower", "Метеоры с огненными хвостами по всему небу"},
+      {"New", "wings", "Wings", "Светящиеся машущие крылья за спиной (видно в F5)"},
+      {"New", "magiccircle", "Magic Circle", "Вращающаяся магическая печать под ногами (видно в F5)"},
+      {"New", "dragon", "Dragon Aura", "Два световых дракона кружат вокруг вас по спирали (видно в F5)"},
+      {"New", "fireflies", "Fireflies", "Светлячки, мерцающие вокруг вас"},
+      {"New", "footsteps", "Footsteps", "Светящиеся следы, которые плавно гаснут"},
+      {"New", "phantom", "Phantom Dash", "Световые силуэты позади при беге и прыжках (видно в F5)"},
+      {"New", "bladetrail", "Blade Trail", "Энергетический шлейф за оружием при ударе"},
+      {"New", "projtrails", "Projectile Trails", "Цветные следы за стрелами, жемчугом и другими снарядами"},
+      {"New", "customfog", "Custom Fog", "Свой цвет и плотность тумана"},
+      {"New", "swinganim", "Swing Animations", "Новые анимации удара в виде от первого лица"},
+      {"New", "itemphysics", "Item Physics", "Выброшенные предметы лежат на земле, а не крутятся в воздухе"},
       {
             "Interface",
             "hud_watermark",
@@ -243,7 +298,7 @@ public class Config {
             "Visuals",
             "killfx",
             "Kill Effect",
-            "\u042d\u0444\u0444\u0435\u043a\u0442, \u043a\u043e\u0433\u0434\u0430 \u0432\u044b \u0434\u043e\u0431\u0438\u0432\u0430\u0435\u0442\u0435 \u0446\u0435\u043b\u044c: \u0432\u0441\u043f\u044b\u0448\u043a\u0430, \u0434\u0443\u0445 \u0438\u043b\u0438 \u0432\u043e\u043b\u043d\u044b"
+            "\u042d\u0444\u0444\u0435\u043a\u0442, \u043a\u043e\u0433\u0434\u0430 \u0432\u044b \u0434\u043e\u0431\u0438\u0432\u0430\u0435\u0442\u0435 \u0446\u0435\u043b\u044c: вспышка, дух, волны, чёрная дыра или молния"
       },
       {
             "Visuals",
@@ -445,6 +500,54 @@ public class Config {
       }
    };
    public static final Map<String, List<Config.Setting>> SETTINGS = Map.ofEntries(
+      Map.entry("halo", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 4))),
+      Map.entry("orbs", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("count", "Amount", null, 1, 8, 3))),
+      Map.entry("saturn", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
+      Map.entry("tornado", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
+      Map.entry("sakura", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("count", "Amount", null, 20, 200, 80))),
+      Map.entry("bubbles", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 5))),
+      Map.entry("constellation", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
+      Map.entry("targetbeam", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
+      Map.entry("hitslash", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 2))),
+      Map.entry("shockwave", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
+      Map.entry("hitmarker", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 2))),
+      Map.entry("vignette", List.of(new Config.Setting("power", "Power", null, 10, 100, 45))),
+      Map.entry("cinebars", List.of(new Config.Setting("size", "Size", null, 4, 20, 10))),
+      Map.entry("skyfx", List.of(
+         new Config.Setting("style", "Style", new String[]{"Overcast", "Sunset", "Clouds", "Aurora"}, 0, 0, 1),
+         new Config.Setting("intensity", "Brightness", null, 10, 100, 100),
+         new Config.Setting("night", "Night Only", onOff(), 0, 0, 0),
+         new Config.Setting("drift", "Cloud Drift", onOff(), 0, 0, 0))),
+      Map.entry("rainbow", List.of(new Config.Setting("power", "Intensity", null, 10, 100, 70))),
+      Map.entry("thunder", List.of(
+         new Config.Setting("color", "Color", fxColors(), 0, 0, 2),
+         new Config.Setting("freq", "Frequency", null, 1, 10, 5),
+         new Config.Setting("flash", "Screen Flash", null, 0, 50, 25),
+         new Config.Setting("rain", "Only In Rain", onOff(), 0, 0, 0))),
+      Map.entry("lootbeams", List.of(new Config.Setting("min", "Rarity", new String[]{"All", "Uncommon+", "Rare+"}, 0, 0, 0))),
+      Map.entry("shield", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 5))),
+      Map.entry("glitter", List.of(
+         new Config.Setting("color", "Color", fxColors(), 0, 0, 2),
+         new Config.Setting("density", "Density", null, 1, 4, 2))),
+      Map.entry("dmgflash", List.of(
+         new Config.Setting("color", "Color", fxColors(), 0, 0, 3),
+         new Config.Setting("power", "Power", null, 10, 100, 60))),
+      Map.entry("radar", List.of(
+         new Config.Setting("corner", "Corner", new String[]{"Top Left", "Top Right", "Bottom Left", "Bottom Right"}, 0, 0, 3),
+         new Config.Setting("size", "Size", null, 64, 140, 90),
+         new Config.Setting("range", "Range", null, 8, 64, 32),
+         new Config.Setting("show", "Show", new String[]{"Players", "Players + Hostile", "All"}, 0, 0, 1))),
+      Map.entry("meteors", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 4), new Config.Setting("count", "Amount", null, 1, 16, 6))),
+      Map.entry("wings", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("size", "Size", null, 60, 160, 100))),
+      Map.entry("magiccircle", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("size", "Size", null, 8, 30, 15))),
+      Map.entry("dragon", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
+      Map.entry("fireflies", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 4), new Config.Setting("count", "Amount", null, 10, 120, 45))),
+      Map.entry("footsteps", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
+      Map.entry("phantom", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
+      Map.entry("bladetrail", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("weapons", "Weapons Only", onOff(), 0, 0, 1))),
+      Map.entry("projtrails", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
+      Map.entry("customfog", List.of(new Config.Setting("color", "Color", new String[]{"Theme", "Purple", "Pink", "Blue", "Red", "Green", "White", "Black"}, 0, 0, 0), new Config.Setting("density", "Density", null, 0, 100, 50))),
+      Map.entry("swinganim", List.of(new Config.Setting("style", "Style", new String[]{"Slash", "Spin", "Stab", "Chop", "Smooth"}, 0, 0, 0))),
       Map.entry(
          "christmas",
          List.of(
@@ -500,8 +603,8 @@ public class Config {
       Map.entry(
          "killfx",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse"}, 0, 0, 0),
-            new Config.Setting("color", "Color", new String[]{"Theme", "Rainbow"}, 0, 0, 0),
+            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder"}, 0, 0, 0),
+            new Config.Setting("color", "Color", fxColors(), 0, 0, 0),
             new Config.Setting("sound", "Sound", onOff(), 0, 0, 1)
          )
       ),
@@ -511,6 +614,7 @@ public class Config {
             new Config.Setting("hat", "Hat", new String[]{"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears"}, 0, 0, 0),
             new Config.Setting("mask", "Mask", new String[]{"None", "Visor", "Ninja", "Oni"}, 0, 0, 0),
             new Config.Setting("cape", "Cape", onOff(), 0, 0, 0),
+            new Config.Setting("capestyle", "Cape Style", new String[]{"Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose"}, 0, 0, 0),
             new Config.Setting("self", "On Me", onOff(), 0, 0, 1),
             new Config.Setting("others", "On Quarry Users", onOff(), 0, 0, 1)
          )
@@ -590,7 +694,32 @@ public class Config {
       Map.entry("customtime", List.of(new Config.Setting("hour", "Hour", null, 0, 23, 12))),
       Map.entry("customweather", List.of(new Config.Setting("type", "Weather", new String[]{"Clear", "Rain", "Thunder"}, 0, 0, 0))),
       Map.entry("hud_target", List.of(new Config.Setting("mode", "Position", new String[]{"Fixed", "Follow"}, 0, 0, 0))),
-      Map.entry("zoom", List.of(new Config.Setting("fov", "Zoom FOV", null, 30, 60, 30))),
+      Map.entry("zoom", List.of(new Config.Setting("fov", "Zoom FOV", null, 10, 60, 30), new Config.Setting("scroll", "Scroll Zoom", onOff(), 0, 0, 1))),
+      Map.entry("grasstint", List.of(new Config.Setting("color", "Color", new String[]{"Default", "Autumn", "Gold", "Pink", "Purple", "Blue", "Cyan", "Theme"}, 0, 0, 1))),
+      Map.entry("foliagetint", List.of(new Config.Setting("color", "Color", new String[]{"Default", "Autumn", "Gold", "Pink", "Purple", "Blue", "Cyan", "Theme"}, 0, 0, 1))),
+      Map.entry("chunkborders", List.of(new Config.Setting("range", "Range", null, 1, 3, 1))),
+      Map.entry("weaponglow", List.of(new Config.Setting("style", "Style", new String[]{"Theme", "Sparks", "Fire"}, 0, 0, 0))),
+      Map.entry("hitsparks", List.of()),
+      Map.entry("camshake", List.of(new Config.Setting("strength", "Strength", null, 1, 10, 5))),
+      Map.entry("cambreath", List.of()),
+      Map.entry("sprintfov", List.of(new Config.Setting("amount", "Amount", null, 2, 30, 10))),
+      Map.entry("companion", List.of(new Config.Setting("style", "Style", new String[]{"Light", "Fire", "Frost"}, 0, 0, 0))),
+      Map.entry("pollen", List.of()),
+      Map.entry("stepfx", List.of(new Config.Setting("style", "Particle", new String[]{"Hearts", "Notes", "Flames", "Snow", "Stars"}, 0, 0, 0))),
+      Map.entry("freelook", List.of(new Config.Setting("f5", "Auto F5", onOff(), 0, 0, 1))),
+      Map.entry("cinematic", List.of()),
+      Map.entry("camdist", List.of(new Config.Setting("distance", "Distance", null, 2, 16, 4))),
+      Map.entry("watertint", List.of(new Config.Setting("color", "Color", new String[]{"Default", "Cyan", "Blue", "Purple", "Pink", "Green", "Theme"}, 1, 0, 0))),
+      Map.entry("hud_inventory", List.of(new Config.Setting("pos", "Position", new String[]{"Top Left", "Top Right", "Bottom Left", "Bottom Right"}, 0, 0, 2))),
+      Map.entry("hud_graph", List.of(new Config.Setting("mode", "Graph", new String[]{"FPS", "Ping"}, 0, 0, 0), new Config.Setting("pos", "Position", new String[]{"Top Left", "Top Right", "Bottom Left", "Bottom Right"}, 0, 0, 1))),
+      Map.entry("hud_minimap", List.of(
+         new Config.Setting("size", "Size", new String[]{"Small", "Medium", "Large"}, 0, 0, 1),
+         new Config.Setting("zoom", "Zoom", new String[]{"1x", "2x", "3x"}, 0, 0, 1),
+         new Config.Setting("pos", "Position", new String[]{"Top Left", "Top Right", "Bottom Left", "Bottom Right"}, 0, 0, 1))),
+      Map.entry("chatfx", List.of(
+         new Config.Setting("time", "Timestamps", onOff(), 0, 0, 1),
+         new Config.Setting("mention", "Highlight Mentions", onOff(), 0, 0, 1),
+         new Config.Setting("friends", "Highlight Friends", onOff(), 0, 0, 1))),
       Map.entry("ring", List.of(new Config.Setting("radius", "Ring Radius", null, 4, 16, 8))),
       Map.entry("edge_glow", List.of(new Config.Setting("power", "Intensity", null, 10, 100, 50))),
       Map.entry(
@@ -605,7 +734,7 @@ public class Config {
       Map.entry(
          "target_esp",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2"}, 0, 0, 0),
+            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades"}, 0, 0, 8),
             new Config.Setting("color", "Color", espColors(), 0, 0, 0),
             new Config.Setting("dust", "Floating Dots", onOff(), 0, 0, 1),
             new Config.Setting("size", "Size", null, 5, 20, 10),
@@ -665,6 +794,7 @@ public class Config {
       )
    );
    private static final Set<String> DEFAULT_ON = Set.of(
+      "zoom",
       "hud_fps",
       "hud_coords",
       "hud_armor",
@@ -701,7 +831,11 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 0;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "0.9";
+   public static final String VERSION = "1.4";
+
+   private static String[] fxColors() {
+      return new String[]{"Theme", "Rainbow", "White", "Red", "Gold", "Cyan", "Black"};
+   }
 
    private static String[] onOff() {
       return new String[]{"Off", "On"};
@@ -770,6 +904,15 @@ public class Config {
 
    public static int accent() {
       return THEME_COLORS[theme];
+   }
+
+   /** Цвет меню и HUD: при Glass GUI не зависит от темы. */
+   public static int uiAccent() {
+      return get("glassgui") ? 0xFF8FB4D8 : accent();
+   }
+
+   public static int uiAccent2() {
+      return get("glassgui") ? 0xFFD5E6F5 : accent2();
    }
 
    public static int accent2() {

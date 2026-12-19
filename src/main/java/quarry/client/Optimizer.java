@@ -6,7 +6,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.option.CloudRenderMode;
 import net.minecraft.particle.ParticlesMode;
-import net.minecraft.client.option.GraphicsMode;
 
 @Environment(EnvType.CLIENT)
 public class Optimizer {
@@ -20,7 +19,6 @@ public class Optimizer {
    private static boolean oVsync;
    private static ParticlesMode oParticles;
    private static CloudRenderMode oClouds;
-   private static GraphicsMode oGfx;
 
    private static int signature() {
       int h = 7;
@@ -62,7 +60,6 @@ public class Optimizer {
          o.getEnableVsync().setValue(oVsync);
          o.getParticles().setValue(oParticles);
          o.getCloudRenderMode().setValue(oClouds);
-         o.getGraphicsMode().setValue(oGfx);
          applied = false;
       }
    }
@@ -76,7 +73,6 @@ public class Optimizer {
       oVsync = (Boolean)o.getEnableVsync().getValue();
       oParticles = (ParticlesMode)o.getParticles().getValue();
       oClouds = (CloudRenderMode)o.getCloudRenderMode().getValue();
-      oGfx = (GraphicsMode)o.getGraphicsMode().getValue();
    }
 
    private static void apply(GameOptions o) {
@@ -104,7 +100,6 @@ public class Optimizer {
       }
 
       if (Config.setting("optimize", "gfx") == 0) {
-         o.getGraphicsMode().setValue(GraphicsMode.FAST);
       }
 
       if (Config.setting("optimize", "fps") == 0) {

@@ -2,10 +2,9 @@ package quarry.client;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
@@ -84,14 +83,14 @@ public class Aurora {
       }
 
       VertexConsumerProvider consumers = ctx.consumers();
-      MatrixStack ps = ctx.matrixStack();
+      MatrixStack ps = ctx.matrices();
       if (consumers == null || ps == null) {
          return;
       }
 
-      float pt = mc.getRenderTickCounter().getTickDelta(false);
+      float pt = mc.getRenderTickCounter().getTickProgress(false);
       // 0 днём, 1 в полночь
-      double night = clamp01((-Math.cos(mc.world.getSkyAngle(pt) * Math.PI * 2.0) - 0.02) * 3.5);
+      double night = clamp01((-Math.cos(((mc.world.getTimeOfDay() + pt) / 24000.0 - 0.25) * Math.PI * 2.0) - 0.02) * 3.5);
       boolean nightOnly = Config.setting("aurora", "night") == 1;
       double base = nightOnly ? night : Math.max(night, 0.4);
       double rain = mc.world.getRainGradient(pt);
@@ -113,7 +112,7 @@ public class Aurora {
 
       ps.push();
       Matrix4f m = ps.peek().getPositionMatrix();
-      VertexConsumer vc = consumers.getBuffer(RenderLayer.getLightning());
+      VertexConsumer vc = consumers.getBuffer(net.minecraft.client.render.RenderLayers.lightning());
 
       for (int layer = 0; layer < 2; layer++) {
          double r = radius * (1.0 - 0.18 * (double)layer);

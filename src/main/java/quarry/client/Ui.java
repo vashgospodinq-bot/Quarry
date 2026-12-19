@@ -1,5 +1,6 @@
 package quarry.client;
 
+import net.minecraft.client.gl.RenderPipelines;
 import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -59,7 +60,7 @@ public class Ui {
    }
 
    public static Text comp(String s, boolean bold) {
-      return Text.literal(s).fillStyle(Style.EMPTY.withFont(bold ? FONT_BOLD : FONT));
+      return Text.literal(s).fillStyle(Style.EMPTY.withFont(new net.minecraft.text.StyleSpriteSource.Font(bold ? FONT_BOLD : FONT)));
    }
 
    public static void draw(DrawContext c, TextRenderer f, String s, int x, int y, int col, boolean shadow) {
@@ -94,11 +95,11 @@ public class Ui {
    public static void text(DrawContext c, TextRenderer f, String s, int x, int y, int col, float scale, boolean bold, boolean shadow) {
       col = fade(col);
       if (col >>> 24 >= 5) {
-         c.getMatrices().push();
-         c.getMatrices().translate((float)x, (float)y, 0.0F);
-         c.getMatrices().scale(scale, scale, 1.0F);
+         c.getMatrices().pushMatrix();
+         c.getMatrices().translate((float)x, (float)y);
+         c.getMatrices().scale(scale, scale);
          c.drawText(f, comp(s, bold), 0, 0, col, shadow);
-         c.getMatrices().pop();
+         c.getMatrices().popMatrix();
       }
    }
 
@@ -107,10 +108,10 @@ public class Ui {
       if (col >>> 24 != 0 && w > 0 && h > 0) {
          int k = (int)Math.max(1L, Math.round(MinecraftClient.getInstance().getWindow().getScaleFactor()));
          if (k > 1) {
-            c.getMatrices().push();
-            c.getMatrices().scale(1.0F / (float)k, 1.0F / (float)k, 1.0F);
+            c.getMatrices().pushMatrix();
+            c.getMatrices().scale(1.0F / (float)k, 1.0F / (float)k);
             rr(c, x * k, y * k, w * k, h * k, r * k, col);
-            c.getMatrices().pop();
+            c.getMatrices().popMatrix();
          } else {
             rr(c, x, y, w, h, r, col);
          }
@@ -170,8 +171,8 @@ public class Ui {
          int W = w * k;
          int H = h * k;
          int R = Math.max(0, Math.min(r * k, Math.min(W, H) / 2));
-         c.getMatrices().push();
-         c.getMatrices().scale(1.0F / (float)k, 1.0F / (float)k, 1.0F);
+         c.getMatrices().pushMatrix();
+         c.getMatrices().scale(1.0F / (float)k, 1.0F / (float)k);
          c.fill(X + R, Y, X + W - R, Y + t, col);
          c.fill(X + R, Y + H - t, X + W - R, Y + H, col);
          c.fill(X, Y + R, X + t, Y + H - R, col);
@@ -181,6 +182,15 @@ public class Ui {
          for (int i = 0; i < R; i++) {
             double dy = (double)R - ((double)i + 0.5);
             int outer = (int)Math.ceil((double)R - Math.sqrt(Math.max(0.0, (double)(R * R) - dy * dy)));
+            double exact = (double)R - Math.sqrt(Math.max(0.0, (double)(R * R) - dy * dy));
+            if (outer > 0) {
+               int edge = col & 16777215 | (int)((col >>> 24) * Math.max(0.0, Math.min(1.0, outer - exact))) << 24;
+               c.fill(X + outer - 1, Y + i, X + outer, Y + i + 1, edge);
+               c.fill(X + W - outer, Y + i, X + W - outer + 1, Y + i + 1, edge);
+               c.fill(X + outer - 1, Y + H - 1 - i, X + outer, Y + H - i, edge);
+               c.fill(X + W - outer, Y + H - 1 - i, X + W - outer + 1, Y + H - i, edge);
+            }
+
             int inner;
             if (dy > innerR) {
                inner = R;
@@ -197,7 +207,7 @@ public class Ui {
             }
          }
 
-         c.getMatrices().pop();
+         c.getMatrices().popMatrix();
       }
    }
 
@@ -205,28 +215,114 @@ public class Ui {
       glass(c, x, y, w, h, r, 0);
    }
 
+   private static final Identifier GLASS = Identifier.of("quarry_client", "textures/gui/glass.png");
+   private static final Identifier GLASS_HUD = Identifier.of("quarry_client", "textures/gui/glass_hud.png");
+   private static final int GW = 1024;
+   private static final int GH = 620;
+
+   /** Крупные трещины для меню функций (только с Glass GUI). */
+   public static void cracks(DrawContext c, int x, int y, int w, int h, int r, int alpha) {
+      if (Config.get("glassgui")) {
+         shards(c, GLASS, x, y, w, h, r, alpha, 3.0F);
+      }
+   }
+
    /**
-    * Стеклянная панель: мягкая тень, полупрозрачное холодное тело, верхний блик,
-    * тонкая светлая рамка и яркая верхняя кромка. tint = 0 или ARGB-подсветка (alpha = сила).
+    * Трещины стекла внутри скруглённой плашки. Кусок картинки зависит от места на экране:
+    * плашка в левом верхнем углу берёт угол картинки, остальные другие участки.
+    */
+   public static void shards(DrawContext c, Identifier tex, int x, int y, int w, int h, int r, int alpha, float scale) {
+      int col = fade(alpha << 24 | 0xFFFFFF);
+      if (col >>> 24 < 5 || w <= 2 || h <= 2) {
+         return;
+      }
+
+      r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+      int k = (int)Math.max(1L, Math.round(MinecraftClient.getInstance().getWindow().getScaleFactor()));
+      // пикселей картинки на один пиксель интерфейса
+      float zoom = Math.min(scale, Math.min((float)GW / w, (float)GH / h));
+      int u = Math.floorMod((x - 6) * 5, Math.max(1, GW - (int)(w * zoom)));
+      int v = Math.floorMod((y - 6) * 7, Math.max(1, GH - (int)(h * zoom)));
+      int pw = w * k;
+      int ph = h * k;
+      int pr = r * k;
+      float unit = k / zoom;
+      int tw = Math.round(GW * unit);
+      int th = Math.round(GH * unit);
+      float pu = u * unit;
+      float pv = v * unit;
+      c.getMatrices().pushMatrix();
+      c.getMatrices().translate((float)x, (float)y);
+      c.getMatrices().scale(1.0F / k, 1.0F / k);
+      if (ph > 2 * pr) {
+         c.drawTexture(RenderPipelines.GUI_TEXTURED, tex, 0, pr, pu, pv + pr, pw, ph - 2 * pr, tw, th, col);
+      }
+
+      for (int i = 0; i < pr; i++) {
+         double dy = pr - (i + 0.5);
+         int inset = (int)Math.ceil(pr - Math.sqrt(Math.max(0.0, (double)pr * pr - dy * dy)));
+         int lw = pw - 2 * inset;
+         if (lw > 0) {
+            c.drawTexture(RenderPipelines.GUI_TEXTURED, tex, inset, i, pu + inset, pv + i, lw, 1, tw, th, col);
+            c.drawTexture(RenderPipelines.GUI_TEXTURED, tex, inset, ph - 1 - i, pu + inset, pv + ph - 1 - i, lw, 1, tw, th, col);
+         }
+      }
+
+      c.getMatrices().popMatrix();
+   }
+
+   /**
+    * Плашка HUD. С Glass GUI: нейтральное стекло с мелкими трещинами. Без него: тёмное, как обычно.
+    * tint = 0 или ARGB-подсветка (alpha = сила).
     */
    public static void glass(DrawContext c, int x, int y, int w, int h, int r, int tint) {
       if (w > 2 && h > 2) {
          r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
-         rrectLow(c, x - 1, y + 3, w + 2, h + 1, r + 1, 0x28000000);
-         rrect(c, x, y, w, h, r, 0x8C101822);
+         boolean crack = Config.get("glassgui");
+         rrect(c, x, y, w, h, r, crack ? 0x9A4A5466 : 0x8C101822);
          if (tint >>> 24 != 0) {
             rrect(c, x, y, w, h, r, tint);
          }
 
-         if (h >= 12 && w > 2 * r + 4) {
-            gradV(c, x + r, y + 1, x + w - r, y + Math.max(4, h / 2), 0x30FFFFFF, 0x00FFFFFF);
+         if (crack) {
+            shards(c, GLASS_HUD, x, y, w, h, r, 0x8C, 2.4F);
          }
 
-         ring(c, x, y, w, h, r, 0x55FFFFFF);
-         if (w > 2 * r + 2) {
-            fill(c, x + r, y, x + w - r, y + 1, 0x80FFFFFF);
-         }
+         ring(c, x, y, w, h, r, crack ? 0x66E8F4FF : 0x55FFFFFF);
       }
+   }
+
+   /** Гладкая картинка с линейной фильтрацией, растянутая в w x h и окрашенная в col. */
+   public static void tex(DrawContext c, String name, float x, float y, float w, float h, int size, int col) {
+      col = fade(col);
+      if (col >>> 24 < 4 || w <= 0.0F || h <= 0.0F) {
+         return;
+      }
+
+      Identifier id = Identifier.of("quarry_client", "textures/gui/" + name + ".png");
+      c.getMatrices().pushMatrix();
+      c.getMatrices().translate(x, y);
+      c.getMatrices().scale(w / size, h / size);
+      c.drawTexture(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0.0F, 0.0F, size, size, size, size, col);
+      c.getMatrices().popMatrix();
+   }
+
+   /** Гладкая капсула из двух половинок круга и середины. */
+   public static void pill(DrawContext c, int x, int y, int w, int h, int col) {
+      int fc = fade(col);
+      if (fc >>> 24 < 4 || w < h) {
+         return;
+      }
+
+      Identifier id = Identifier.of("quarry_client", "textures/gui/circle.png");
+      c.getMatrices().pushMatrix();
+      c.getMatrices().translate((float)x, (float)y);
+      c.getMatrices().scale(h / 256.0F, h / 256.0F);
+      int total = Math.round(w * 256.0F / h);
+      c.drawTexture(RenderPipelines.GUI_TEXTURED, id, 0, 0, 0.0F, 0.0F, 128, 256, 256, 256, fc);
+      c.drawTexture(RenderPipelines.GUI_TEXTURED, id, total - 128, 0, 128.0F, 0.0F, 128, 256, 256, 256, fc);
+      c.fill(128, 2, total - 128, 254, fc);
+      c.getMatrices().popMatrix();
    }
 
    public static void shadow(DrawContext c, int x, int y, int w, int h, int r) {
@@ -255,8 +351,8 @@ public class Ui {
       int[] a = Glyphs.sample(name, p);
       if (a != null) {
          int ca = col >>> 24 & 0xFF;
-         c.getMatrices().push();
-         c.getMatrices().scale(1.0F / (float)k, 1.0F / (float)k, 1.0F);
+         c.getMatrices().pushMatrix();
+         c.getMatrices().scale(1.0F / (float)k, 1.0F / (float)k);
 
          for (int py = 0; py < p; py++) {
             int px = 0;
@@ -279,7 +375,7 @@ public class Ui {
             }
          }
 
-         c.getMatrices().pop();
+         c.getMatrices().popMatrix();
       }
    }
 

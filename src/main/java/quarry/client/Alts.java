@@ -11,7 +11,6 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.session.Session;
 import net.minecraft.util.Uuids;
-import net.minecraft.client.session.Session.AccountType;
 import quarry.client.mixin.UserAccessor;
 
 @Environment(EnvType.CLIENT)
@@ -66,7 +65,7 @@ public class Alts {
 
    public static boolean use(MinecraftClient mc, String name) {
       try {
-         Session u = new Session(name, Uuids.getOfflinePlayerUuid(name), "0", Optional.empty(), Optional.empty(), AccountType.LEGACY);
+         Session u = new Session(name, Uuids.getOfflinePlayerUuid(name), "0", Optional.empty(), Optional.empty());
          ((UserAccessor)mc).quarry$setUser(u);
          return true;
       } catch (Throwable var3) {

@@ -1,9 +1,9 @@
 package quarry.client;
 
+import net.minecraft.client.gl.RenderPipelines;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.util.Identifier;
 
 /**
@@ -25,6 +25,6 @@ public final class Wallpaper {
       int rh = Math.min(TH, (int)Math.ceil(h / scale));
       float u = (TW - rw) / 2.0F;
       float v = (TH - rh) / 2.0F;
-      g.drawTexture(RenderLayer::getGuiTextured, BG, 0, 0, u, v, w, h, rw, rh, TW, TH);
+      g.drawTexture(RenderPipelines.GUI_TEXTURED, BG, 0, 0, u, v, w, h, rw, rh, TW, TH);
    }
 }

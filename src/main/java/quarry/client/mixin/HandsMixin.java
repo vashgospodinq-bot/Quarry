@@ -3,6 +3,8 @@ package quarry.client.mixin;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.util.Hand;
+import net.minecraft.util.Arm;
+import net.minecraft.util.math.RotationAxis;
 import net.minecraft.item.ItemStack;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -46,6 +48,35 @@ public abstract class HandsMixin {
          );
          float s = (float)Config.setting("hands", p + "scale") / 100.0F;
          poseStack.scale(s, s, s);
+      }
+
+      if (Config.get("swinganim") && hand == Hand.MAIN_HAND && swing > 0.0F) {
+         float k = (float)Math.sin(Math.sqrt(swing) * Math.PI);
+         float side = player.getMainArm() == Arm.RIGHT ? 1.0F : -1.0F;
+         int style = Config.setting("swinganim", "style");
+         // вращаем вокруг руки, а не вокруг камеры
+         poseStack.translate(0.56F * side, -0.52F, -0.72F);
+         switch (style) {
+            case 0:
+               poseStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(55.0F * k * side));
+               poseStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(35.0F * k * side));
+               break;
+            case 1:
+               poseStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-360.0F * swing));
+               break;
+            case 2:
+               poseStack.translate(-0.25F * k * side, 0.12F * k, -0.55F * k);
+               break;
+            case 3:
+               poseStack.translate(0.0F, 0.3F * k, 0.0F);
+               poseStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-70.0F * k));
+               break;
+            default:
+               poseStack.translate(-0.18F * k * side, 0.08F * k, 0.0F);
+               poseStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(30.0F * k * side));
+         }
+
+         poseStack.translate(-0.56F * side, 0.52F, 0.72F);
       }
    }
 

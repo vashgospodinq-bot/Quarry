@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import net.minecraft.client.gui.PlayerSkinDrawer;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.entity.effect.StatusEffect;
@@ -85,14 +87,32 @@ public class Hud {
    }
 
    private static void begin(int x, int y, float sc) {
-      G.getMatrices().push();
-      G.getMatrices().translate((float)x, (float)y, 0.0F);
-      G.getMatrices().scale(sc, sc, 1.0F);
-      G.getMatrices().translate((float)(-x), (float)(-y), 0.0F);
+      G.getMatrices().pushMatrix();
+      G.getMatrices().translate((float)x, (float)y);
+      G.getMatrices().scale(sc, sc);
+      G.getMatrices().translate((float)(-x), (float)(-y));
    }
 
    private static void end() {
-      G.getMatrices().pop();
+      G.getMatrices().popMatrix();
+   }
+
+   private static final java.util.Map<String, Integer> WIDTHS = new java.util.HashMap<>();
+
+   /** Ширина, которая не прыгает: цифры считаются нулями, и плашка никогда не сжимается. */
+   private static int stable(String key, String value, String template) {
+      String norm = value.replaceAll("[0-9]", "0");
+      return WIDTHS.merge(key, Math.max(Ui.width(TR, norm, true), Ui.width(TR, template, true)), Math::max);
+   }
+
+   private static String template(String id) {
+      if (id.contains("coord")) {
+         return "0000  000  0000  south";
+      } else if (id.contains("speed")) {
+         return "00.0 b/s";
+      } else {
+         return "000";
+      }
    }
 
    static void card(int x, int y, int w, int h, int r) {
@@ -277,9 +297,9 @@ public class Hud {
          TextRenderer tr = mc.textRenderer;
          G = ctx;
          TR = tr;
-         int acc = Config.accent();
+         int acc = Config.uiAccent();
          ACC = acc;
-         ACC2 = Config.accent2();
+         ACC2 = Config.uiAccent2();
          int accDim = acc & 16777215;
          int sw = ctx.getScaledWindowWidth();
          int sh = ctx.getScaledWindowHeight();
@@ -324,6 +344,7 @@ public class Hud {
          Crosshair.render(ctx, mc);
          Crosshair.attack(ctx, mc);
          Crosshair.targetHealth(ctx, mc);
+         More.hud(ctx, mc, sw, sh);
          int bars = 0;
 
          try {
@@ -339,37 +360,37 @@ public class Hud {
          if (pf > 0.01F) {
             String brand = "Quarry";
             String user = mc.player.getName().getString();
-            String fps = mc.getCurrentFps() + " FPS";
+            String fps = String.valueOf(mc.getCurrentFps());
             int bw = Ui.width(tr, brand, true);
             int uw = Ui.w(tr, user);
-            int fw = Ui.w(tr, fps);
-            int w = 20 + (showName ? bw + uw + 21 : 0) + (showFps ? fw + (showName ? 11 : 0) : 0);
+            int fw = stable("fps", fps, "0000");
+            int lw = Ui.w(tr, "FPS");
+            int w = 24 + (showName ? bw + uw + 14 : 0) + (showFps ? fw + lw + 3 + (showName ? 14 : 0) : 0) + 9;
             int ox = sw / 2 - w / 2;
             int oy = Math.round(islandY) - Math.round((1.0F - pf) * 10.0F);
             Ui.GA = pf;
-            card(ox, oy, w, 19, 9);
-            int cx = ox + 10;
+            card(ox, oy, w, 21, 10);
+            // точка-индикатор с мягким ореолом
+            Ui.rrect(ctx, ox + 7, oy + 6, 9, 9, 4, accDim | 0x50000000);
+            Ui.rrect(ctx, ox + 9, oy + 8, 5, 5, 2, acc);
+            int cx = ox + 22;
             if (showName) {
-               for (int i = 0; i < brand.length(); i++) {
-                  float u = (float)i / (float)Math.max(1, brand.length() - 1);
-                  String ch = brand.substring(i, i + 1);
-                  Ui.text(ctx, tr, ch, cx + Ui.width(tr, brand.substring(0, i), true), oy + 6, Ui.lerp(acc, ACC2, u), 1.0F, true, false);
-               }
-
-               cx += bw + 7;
-               Ui.rrect(ctx, cx, oy + 5, 1, 9, 0, 1358954495);
-               cx += 7;
-               Ui.draw(ctx, tr, user, cx, oy + 6, -1, false);
-               cx += uw + 7;
+               Ui.text(ctx, tr, brand, cx, oy + 7, -1, 1.0F, true, false);
+               cx += bw + 5;
+               Ui.rrect(ctx, cx, oy + 9, 3, 3, 1, 0x80FFFFFF);
+               cx += 9;
+               Ui.draw(ctx, tr, user, cx, oy + 7, -1, false);
+               cx += uw + 5;
             }
 
             if (showFps) {
                if (showName) {
-                  Ui.rrect(ctx, cx, oy + 5, 1, 9, 0, 1358954495);
-                  cx += 7;
+                  Ui.rrect(ctx, cx, oy + 9, 3, 3, 1, 0x80FFFFFF);
+                  cx += 9;
                }
 
-               Ui.draw(ctx, tr, fps, cx, oy + 6, acc, false);
+               Ui.text(ctx, tr, fps, cx, oy + 7, -1, 1.0F, true, false);
+               Ui.draw(ctx, tr, "FPS", cx + fw + 3, oy + 7, 0xB0FFFFFF, false);
             }
 
             Ui.GA = 1.0F;
@@ -389,7 +410,7 @@ public class Hud {
                   + "  "
                   + (int)Math.floor(mc.player.getZ())
                   + "  "
-                  + mc.player.getHorizontalFacing().getName()
+                  + mc.player.getHorizontalFacing().asString()
          );
          on = Config.get("hud_speed");
          String spv = "";
@@ -507,7 +528,7 @@ public class Hud {
          if (pt > 0.01F) {
             String hs = String.format("%.1f / %.0f", tgtHp, tgtMax);
             String ds = String.format("%.1f m", tgtDist);
-            int wx = Math.max(130, Math.max(Ui.w(tr, tgtName), Ui.w(tr, hs)) + Ui.w(tr, ds) + 34);
+            int wx = 172;
             double[] tf = Config.HUD_POS.get("tgt");
             int tx = tf != null ? (int)Math.round(tf[0]) : sw / 2 + 28 + Math.round((1.0F - pt) * 14.0F);
             int ty = tf != null ? (int)Math.round(tf[1]) : sh / 2 + 20;
@@ -528,19 +549,29 @@ public class Hud {
 
             float tsc = scaleOf("tgt");
             tx = clamp(tx, 0, sw - Math.round((float)wx * tsc));
-            ty = clamp(ty, 0, sh - Math.round(52.0F * tsc));
-            hits.add(new Hud.Box("tgt", tx, ty, Math.round((float)wx * tsc), Math.round(52.0F * tsc)));
+            ty = clamp(ty, 0, sh - Math.round(42.0F * tsc));
+            hits.add(new Hud.Box("tgt", tx, ty, Math.round((float)wx * tsc), Math.round(42.0F * tsc)));
             begin(tx, ty, tsc);
             float frac = sm("hp").to(Math.min(1.0F, tgtHp / tgtMax), 9.0F);
             int hc = frac > 0.5F ? -8593270 : (frac > 0.25F ? -14249 : -38037);
             Ui.GA = pt;
-            card(tx, ty, wx, 38, 10);
-            Ui.rrect(ctx, tx + 6, ty + 8, 2, 8, 1, acc);
-            Ui.draw(ctx, tr, tgtName, tx + 13, ty + 8, -1, false);
-            Ui.draw(ctx, tr, ds, tx + wx - 10 - Ui.w(tr, ds), ty + 8, acc, false);
-            Ui.rrect(ctx, tx + 10, ty + 22, wx - 20, 8, 4, 0x30FFFFFF);
-            Ui.rrect(ctx, tx + 10, ty + 22, Math.max(4, Math.round((float)(wx - 20) * frac)), 8, 4, hc);
-            Ui.draw(ctx, tr, hs, tx + 13, ty + 40, -6641480, false);
+            card(tx, ty, wx, 42, 12);
+            LivingEntity te = Combat.target;
+            if (te instanceof AbstractClientPlayerEntity pl && tgtName.equals(pl.getName().getString())) {
+               if (pt > 0.5F) {
+                  PlayerSkinDrawer.draw(ctx, pl.getSkin(), tx + 7, ty + 7, 28);
+               }
+            } else {
+               Ui.rrect(ctx, tx + 7, ty + 7, 28, 28, 8, 0x70202A40);
+               String letter = tgtName.isEmpty() ? "?" : tgtName.substring(0, 1);
+               Ui.text(ctx, tr, letter, tx + 21 - (int)(Ui.width(tr, letter, true) * 0.8F), ty + 15, -1, 1.6F, true, false);
+            }
+
+            Ui.text(ctx, tr, Ui.trim(tr, tgtName, wx - 92), tx + 41, ty + 8, -1, 1.0F, true, false);
+            Ui.draw(ctx, tr, ds, tx + wx - 9 - Ui.w(tr, ds), ty + 8, 0xB0FFFFFF, false);
+            Ui.draw(ctx, tr, hs, tx + 41, ty + 20, 0xC8FFFFFF, false);
+            Ui.rrect(ctx, tx + 41, ty + 32, wx - 50, 5, 2, 0x70202A40);
+            Ui.rrect(ctx, tx + 41, ty + 32, Math.max(3, Math.round((float)(wx - 50) * frac)), 5, 2, hc);
             Ui.GA = 1.0F;
             end();
          }
@@ -601,6 +632,7 @@ public class Hud {
          alerts(mc, ctx, sh);
          notice(ctx, sh);
          keystrokes(mc, sh);
+         Widgets.render(ctx, mc, sw, sh);
          editOverlay();
          toasts();
       }
@@ -639,6 +671,7 @@ public class Hud {
             w = Math.max(w, Ui.w(TR, r[0]) + Ui.w(TR, r[1]) + 44);
          }
 
+         w = WIDTHS.merge("potions", Math.max(w, 110), Math::max);
          int h = 24 + potRows.size() * 15;
          double[] f = Config.HUD_POS.get("potions");
          int x = f != null ? (int)Math.round(f[0]) : 6 - Math.round((1.0F - p) * 16.0F);
@@ -749,7 +782,7 @@ public class Hud {
 
    private static void key(String id, String s, int x, int y, int w, int h, boolean down) {
       float p = sm("k_" + id).to(down ? 1.0F : 0.0F, 26.0F);
-      Ui.glass(G, x, y, w, h, 7, ACC & 16777215 | (int)(p * 110.0F) << 24);
+      Ui.glass(G, x, y, w, h, 9, ACC & 16777215 | (int)(p * 110.0F) << 24);
       int tc = Ui.lerp(-1, -16506069, p);
       if (s.isEmpty()) {
          Ui.rrect(G, x + w / 2 - 12, y + h / 2 - 1, 24, 2, 1, tc);
@@ -873,9 +906,9 @@ public class Hud {
             String[] t = Hud.LAST.get(id);
             if (t != null) {
                float sc = Hud.scaleOf(id);
-               int w = Ui.w(Hud.TR, t[0]) + (t[1].isEmpty() ? 0 : Ui.w(Hud.TR, t[1]) + 7) + 20;
+               int w = Ui.w(Hud.TR, t[0]) + (t[1].isEmpty() ? 0 : Hud.stable("p_" + id, t[1], Hud.template(id)) + 7) + 26;
                int ws = Math.round((float)w * sc);
-               int hs = Math.round(17.0F * sc);
+               int hs = Math.round(19.0F * sc);
                double[] f = Config.HUD_POS.get(id);
                int px;
                int py;
@@ -893,18 +926,17 @@ public class Hud {
                Hud.hits.add(new Hud.Box(id, px, py, ws, hs));
                Hud.begin(px, py, sc);
                Ui.GA = p;
-               Hud.card(px, py, w, 17, 8);
-               Ui.rrect(Hud.G, px + 5, py + 5, 2, 4, 1, Hud.ACC);
-               Ui.rrect(Hud.G, px + 5, py + 8, 2, 4, 1, Hud.ACC2);
-               Ui.draw(Hud.G, Hud.TR, t[0], px + 11, py + 5, Hud.ACC, false);
+               Hud.card(px, py, w, 19, 9);
+               Ui.rrect(Hud.G, px + 8, py + 7, 5, 5, 2, Hud.ACC);
+               Ui.draw(Hud.G, Hud.TR, t[0], px + 18, py + 6, 0xC8FFFFFF, false);
                if (!t[1].isEmpty()) {
-                  Ui.draw(Hud.G, Hud.TR, t[1], px + 11 + Ui.w(Hud.TR, t[0]) + 7, py + 5, -1, false);
+                  Ui.text(Hud.G, Hud.TR, t[1], px + 18 + Ui.w(Hud.TR, t[0]) + 7, py + 6, -1, 1.0F, true, false);
                }
 
                Ui.GA = 1.0F;
                Hud.end();
                if (f == null) {
-                  this.y += 20.0F * p * sc;
+                  this.y += 22.0F * p * sc;
                }
             }
          }

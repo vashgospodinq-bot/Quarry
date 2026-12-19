@@ -15,11 +15,24 @@ import quarry.client.QuarryClient;
 public abstract class ZoomMixin {
    @Inject(method = {"getFov"}, at = {@At("RETURN")}, cancellable = true, require = 0)
    private void quarry$zoom(Camera camera, float tickDelta, boolean changingFov, CallbackInfoReturnable<Float> cir) {
-      float k = QuarryClient.zoomProgress();
+      if (changingFov) {
+         float boost = quarry.client.CamFx.fovBoost();
+         if (boost != 0.0F) {
+            cir.setReturnValue(cir.getReturnValue() + boost);
+         }
+
+         QuarryClient.worldFov = cir.getReturnValue();
+      }
+      QuarryClient.zoomMixinHit = true;
+      float k = QuarryClient.zoomProgress(tickDelta);
       if (k > 0.001F) {
          float base = cir.getReturnValue();
          float target = Math.min(base, QuarryClient.zoomFov());
-         cir.setReturnValue(base + (target - base) * k);
+         float zoomed = base + (target - base) * k;
+         cir.setReturnValue(zoomed);
+         if (changingFov) {
+            QuarryClient.worldFov = zoomed;
+         }
       }
    }
 }

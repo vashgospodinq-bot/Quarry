@@ -125,13 +125,13 @@ public class Waypoints {
                   double d = Math.sqrt(mc.player.squaredDistanceTo(p.x(), p.y(), p.z()));
                   String label = dist ? p.name() + "  " + Math.round(d) + "m" : p.name();
                   int tw = Ui.w(font, label);
-                  ctx.getMatrices().push();
-                  ctx.getMatrices().translate(s[0], s[1], 0.0F);
-                  ctx.getMatrices().scale(size, size, 1.0F);
+                  ctx.getMatrices().pushMatrix();
+                  ctx.getMatrices().translate(s[0], s[1]);
+                  ctx.getMatrices().scale(size, size);
                   Ui.rrect(ctx, -tw / 2 - 7, -22, tw + 14, 17, 8, -1071967728);
                   Ui.draw(ctx, font, label, -tw / 2, -17, -1, false);
                   Ui.draw(ctx, font, "\u25c6", -Ui.w(font, "\u25c6") / 2, -5, acc, false);
-                  ctx.getMatrices().pop();
+                  ctx.getMatrices().popMatrix();
                }
             }
          }

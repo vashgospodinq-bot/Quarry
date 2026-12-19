@@ -4,12 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.client.MinecraftClient;
@@ -17,7 +16,6 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexRendering;
 import org.joml.Matrix4f;
 
 @Environment(EnvType.CLIENT)
@@ -126,10 +124,10 @@ public class Hitbox {
          MinecraftClient mc = MinecraftClient.getInstance();
          if (mc.world != null && mc.player != null) {
             VertexConsumerProvider consumers = ctx.consumers();
-            MatrixStack ps = ctx.matrixStack();
+            MatrixStack ps = ctx.matrices();
             if (consumers != null && ps != null) {
-               Vec3d cam = ctx.camera().getPos();
-               float pt = mc.getRenderTickCounter().getTickDelta(false);
+               Vec3d cam = net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getCameraPos();
+               float pt = mc.getRenderTickCounter().getTickProgress(false);
                LivingEntity target = null;
                float fade = 0.0F;
                if (esp) {
@@ -158,7 +156,7 @@ public class Hitbox {
                int style = Config.setting("target_esp", "style");
                boolean boxStyle = style == 5 || style == 6;
                if (boxes || target != null && boxStyle) {
-                  VertexConsumer vc = consumers.getBuffer(RenderLayer.getLines());
+                  VertexConsumer vc = consumers.getBuffer(net.minecraft.client.render.RenderLayers.lines());
                   ps.push();
                   ps.translate(-cam.x, -cam.y, -cam.z);
                   if (boxes) {
@@ -174,7 +172,7 @@ public class Hitbox {
                         if ((e != mc.player || !mc.options.getPerspective().isFirstPerson()) && !(e.squaredDistanceTo(mc.player) > range * range)) {
                            boolean isPlayer = e instanceof PlayerEntity;
                            if ((which != 0 || isPlayer) && (which != 1 || e instanceof LivingEntity && !isPlayer)) {
-                              VertexRendering.drawBox(ps, vc, movedBox(e, pt), r, g, b, alpha);
+                              Lines.box(ps, vc, movedBox(e, pt), r, g, b, alpha);
                            }
                         }
                      }
@@ -208,16 +206,16 @@ public class Hitbox {
          dashedBox(ps, vc, box, r, g, b, fade, dash, dash * 0.7, phase);
          dashedBox(ps, vc, box.expand(0.012), r, g, b, fade, dash, dash * 0.7, phase);
       } else {
-         VertexRendering.drawBox(ps, vc, box.expand(0.06), r, g, b, 0.3F * fade);
-         VertexRendering.drawBox(ps, vc, box, r, g, b, fade);
-         VertexRendering.drawBox(ps, vc, box.expand(0.012), r, g, b, fade);
+         Lines.box(ps, vc, box.expand(0.06), r, g, b, 0.3F * fade);
+         Lines.box(ps, vc, box, r, g, b, fade);
+         Lines.box(ps, vc, box.expand(0.012), r, g, b, fade);
       }
    }
 
    private static Box movedBox(Entity e, float pt) {
-      double dx = MathHelper.lerp((double)pt, e.prevX, e.getX()) - e.getX();
-      double dy = MathHelper.lerp((double)pt, e.prevY, e.getY()) - e.getY();
-      double dz = MathHelper.lerp((double)pt, e.prevZ, e.getZ()) - e.getZ();
+      double dx = MathHelper.lerp((double)pt, e.lastX, e.getX()) - e.getX();
+      double dy = MathHelper.lerp((double)pt, e.lastY, e.getY()) - e.getY();
+      double dz = MathHelper.lerp((double)pt, e.lastZ, e.getZ()) - e.getZ();
       return e.getBoundingBox().offset(dx, dy, dz);
    }
 
@@ -275,7 +273,7 @@ public class Hitbox {
                Box seg = new Box(
                   x1 + (x2 - x1) * f0, y1 + (y2 - y1) * f0, z1 + (z2 - z1) * f0, x1 + (x2 - x1) * f1, y1 + (y2 - y1) * f1, z1 + (z2 - z1) * f1
                );
-               VertexRendering.drawBox(ps, vc, seg, r, g, b, a);
+               Lines.box(ps, vc, seg, r, g, b, a);
             }
          }
       }
@@ -286,8 +284,8 @@ public class Hitbox {
       double speed = (double)Config.setting("target_esp", "speed") / 8.0;
       double sc = (double)Config.setting("target_esp", "size") / 10.0;
       boolean dust = Config.setting("target_esp", "dust") == 1;
-      double yaw = Math.toRadians((double)ctx.camera().getYaw());
-      double pitch = Math.toRadians((double)ctx.camera().getPitch());
+      double yaw = Math.toRadians((double)net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getYaw());
+      double pitch = Math.toRadians((double)net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getPitch());
       double lx = -Math.sin(yaw) * Math.cos(pitch);
       double ly = -Math.sin(pitch);
       double lz = Math.cos(yaw) * Math.cos(pitch);
@@ -297,9 +295,9 @@ public class Hitbox {
       UX = RY * lz - RZ * ly;
       UY = RZ * lx - RX * lz;
       UZ = RX * ly - RY * lx;
-      double x = MathHelper.lerp((double)pt, t.prevX, t.getX()) - cam.x;
-      double y = MathHelper.lerp((double)pt, t.prevY, t.getY()) - cam.y;
-      double z = MathHelper.lerp((double)pt, t.prevZ, t.getZ()) - cam.z;
+      double x = MathHelper.lerp((double)pt, t.lastX, t.getX()) - cam.x;
+      double y = MathHelper.lerp((double)pt, t.lastY, t.getY()) - cam.y;
+      double z = MathHelper.lerp((double)pt, t.lastZ, t.getZ()) - cam.z;
       double w = (double)t.getWidth();
       double h = (double)t.getHeight();
       double ts = (double)(System.currentTimeMillis() % 1000000L) / 1000.0 * speed;
@@ -317,6 +315,9 @@ public class Hitbox {
          case 3:
             halo(x, y, z, w, h, ts, espColor(choice, 0.0), fade, sc);
             break;
+         case 8:
+            blades(x, y, z, w, h, ts, choice, fade, sc);
+            break;
          case 7:
             ghostV2(x, y, z, w, h, ts, choice, fade, sc);
             break;
@@ -331,7 +332,7 @@ public class Hitbox {
       ITEMS.sort((a, b) -> Double.compare(b.dist(), a.dist()));
       ps.push();
       Matrix4f m = ps.peek().getPositionMatrix();
-      VertexConsumer gv = consumers.getBuffer(RenderLayer.getLightning());
+      VertexConsumer gv = consumers.getBuffer(net.minecraft.client.render.RenderLayers.lightning());
 
       for (Hitbox.Item it : ITEMS) {
          it.e().run(gv, m);
@@ -368,49 +369,88 @@ public class Hitbox {
       }
    }
 
-   /** Позиция одного призрака Ghost V2 в момент времени a: хаотичный полёт вокруг цели, вверх-вниз и в стороны. */
-   private static double[] ghostPath(int i, double a, double x, double y, double z, double w, double h, double sc) {
-      double radius = (w * 0.5 + 0.55) * sc;
-      double fi = (double)i;
-      double dx = Math.sin(a * 1.30 + fi * 1.7) + 0.5 * Math.sin(a * 2.70 + fi * 0.9);
-      double dz = Math.cos(a * 1.10 + fi * 2.3) + 0.5 * Math.cos(a * 2.30 + fi * 1.3);
-      double rk = 0.65 + 0.35 * Math.sin(a * 0.70 + fi * 2.0);
-      double u = 0.5 + 0.5 * Math.sin(a * 0.90 + fi * 2.1) * Math.cos(a * 0.37 + fi);
+   /** Позиция призрака Ghost V2: круг вокруг цели плюс полный ход от ног до макушки. */
+   private static double[] ghostPos(double th, double phase, double x, double y, double z, double h, double radius) {
       return new double[]{
-         x + dx / 1.5 * radius * rk,
-         y + h * (-0.05 + 1.15 * u),
-         z + dz / 1.5 * radius * rk
+         x + Math.cos(th) * radius,
+         y + h * (0.5 + 0.5 * Math.sin(th * 1.25 + phase * 2.0)),
+         z + Math.sin(th) * radius
       };
    }
 
-   /**
-    * Ghost V2: четыре "жирных" призрака-листика (светлое ядро, насыщенное тело, короткий шлейф),
-    * хаотично летают вокруг цели вверх-вниз и в разные стороны. Без широкого свечения.
-    */
+   /** Ghost V2: как Ghosts, но толще и ярче, с длинным шлейфом, летают по кругу и вверх-вниз. */
    private static void ghostV2(double x, double y, double z, double w, double h, double ts, int choice, float fade, double sc) {
-      int ghosts = 4;
-      int n = 6;
+      int n = 44;
+      double radius = (w * 0.5 + 0.45) * sc;
 
-      for (int i = 0; i < ghosts; i++) {
-         int col = espColor(choice, (double)i / (double)ghosts);
-         int white = Ui.lerp(col, -1, 0.8F);
-         double speed = 2.2 + 0.25 * (double)i;
-         double a0 = ts * speed;
+      for (int g = 0; g < 3; g++) {
+         double phase = (double)g * 2.0944;
+         int col = espColor(choice, (double)g / 3.0);
+         double head = ts * 2.6 + phase;
 
          for (int k = n - 1; k >= 0; k--) {
-            double a = a0 - (double)k * 0.035;
-            double[] p = ghostPath(i, a, x, y, z, w, h, sc);
-            double[] q = ghostPath(i, a - 0.05, x, y, z, w, h, sc);
+            double[] p = ghostPos(head - (double)k * 0.032, phase, x, y, z, h, radius);
             double f = (double)k / (double)(n - 1);
-            double len = (0.24 - 0.10 * f) * sc;
-            double wid = (0.12 - 0.05 * f) * sc;
-            float al = (float)Math.pow(1.0 - f, 1.3);
-            leaf(p[0], p[1], p[2], p[0] - q[0], p[1] - q[1], p[2] - q[2], len, wid, col, al * 0.6F * fade, 0.3F);
-            if (k == 0) {
-               leaf(p[0], p[1], p[2], p[0] - q[0], p[1] - q[1], p[2] - q[2], len * 0.55, wid * 0.55, white, 0.95F * fade, 0.15F);
-            }
+            double rad = (0.25 - 0.19 * f) * sc;
+            float al = (float)(Math.pow(1.0 - f, 1.2) * 0.5) * fade;
+            disc(p[0], p[1], p[2], rad, col, al);
+            disc(p[0], p[1], p[2], rad * 0.5, col, al);
          }
+
+         double[] p = ghostPos(head, phase, x, y, z, h, radius);
+         disc(p[0], p[1], p[2], 0.34 * sc, col, 0.45F * fade);
+         disc(p[0], p[1], p[2], 0.13 * sc, Ui.lerp(col, -1, 0.75F), 0.95F * fade);
       }
+   }
+
+   /** Blades: изогнутые светящиеся "кометы"-серпы, крутящиеся вокруг цели. */
+   private static void blades(double x, double y, double z, double w, double h, double ts, int choice, float fade, double sc) {
+      double radius = (w * 0.5 + 0.38) * sc;
+
+      for (int i = 0; i < 4; i++) {
+         int col = espColor(choice, (double)i / 4.0);
+         double head = ts * 3.4 + (double)i * Math.PI / 2.0;
+         double baseY = y + h * (0.28 + 0.17 * (double)i) + h * 0.12 * Math.sin(ts * 2.1 + (double)i * 1.9);
+         double tilt = (i % 2 == 0 ? 1.0 : -1.0) * h * 0.2;
+         blade(x, baseY, z, radius, head, tilt, 0.2 * sc, col, 0.22F * fade);
+         blade(x, baseY, z, radius, head, tilt, 0.1 * sc, col, 0.85F * fade);
+         blade(x, baseY, z, radius, head, tilt, 0.035 * sc, Ui.lerp(col, -1, 0.75F), 0.95F * fade);
+         disc(x + Math.cos(head - 0.3) * radius, baseY + tilt * 0.2, z + Math.sin(head - 0.3) * radius, 0.2 * sc, col, 0.5F * fade);
+      }
+   }
+
+   private static void blade(double x, double y, double z, double radius, double head, double tilt, double half, int rgb, float alpha) {
+      if (alpha < 0.004F) {
+         return;
+      }
+
+      ITEMS.add(new Hitbox.Item(x * x + y * y + z * z, (vc, m) -> {
+         int n = 18;
+
+         for (int k = 0; k < n; k++) {
+            double f0 = (double)k / n;
+            double f1 = (double)(k + 1) / n;
+            double a0 = head - f0 * 1.5;
+            double a1 = head - f1 * 1.5;
+            double w0 = half * Math.sin(Math.PI * Math.pow(f0, 0.6));
+            double w1 = half * Math.sin(Math.PI * Math.pow(f1, 0.6));
+            double x0 = x + Math.cos(a0) * radius;
+            double z0 = z + Math.sin(a0) * radius;
+            double x1 = x + Math.cos(a1) * radius;
+            double z1 = z + Math.sin(a1) * radius;
+            double y0 = y + tilt * (f0 - 0.5);
+            double y1 = y + tilt * (f1 - 0.5);
+            int al0 = Math.round(255.0F * alpha * (float)(1.0 - f0 * 0.8));
+            int al1 = Math.round(255.0F * alpha * (float)(1.0 - f1 * 0.8));
+            quad(vc, m, rgb, x0, y0, z0, al0, x0, y0 + w0, z0, 0, x1, y1 + w1, z1, 0, x1, y1, z1, al1);
+            quad(vc, m, rgb, x0, y0, z0, al0, x0, y0 - w0, z0, 0, x1, y1 - w1, z1, 0, x1, y1, z1, al1);
+            // горизонтальная плоскость, чтобы серп был виден и сверху
+            double o0 = (radius + w0) / radius;
+            double o1 = (radius + w1) / radius;
+            quad(vc, m, rgb, x0, y0, z0, al0, x + (x0 - x) * o0, y0, z + (z0 - z) * o0, 0,
+                  x + (x1 - x) * o1, y1, z + (z1 - z) * o1, 0, x1, y1, z1, al1);
+         }
+      }));
    }
 
    private static void diamond(double x, double y, double z, double h, double ts, int col, float fade, double sc) {
@@ -554,49 +594,6 @@ public class Hitbox {
                int i1 = 2 * i + 1;
                int i2 = (2 * i + 2) % 8;
                quad(vc, m, rgb, x, y, z, a, px[i0], py[i0], pz[i0], 0, px[i1], py[i1], pz[i1], 0, px[i2], py[i2], pz[i2], 0);
-            }
-         }));
-      }
-   }
-
-   /**
-    * Мягкий "листик": billboard-эллипс, вытянутый вдоль направления движения (vx, vy, vz).
-    * В центре яркий, к краю гаснет до rimFrac от центральной яркости.
-    */
-   private static void leaf(double x, double y, double z, double vx, double vy, double vz, double len, double wid, int rgb, float alpha, float rimFrac) {
-      if (!(alpha < 0.004F) && !(len <= 0.0)) {
-         int a = Math.round(Math.min(1.0F, alpha) * 255.0F);
-         int ar = Math.round(Math.min(1.0F, alpha * rimFrac) * 255.0F);
-         ITEMS.add(new Hitbox.Item(x * x + y * y + z * z, (vc, m) -> {
-            double vr = vx * RX + vy * RY + vz * RZ;
-            double vu = vx * UX + vy * UY + vz * UZ;
-            double l = Math.sqrt(vr * vr + vu * vu);
-            double c = l > 1.0E-6 ? vr / l : 1.0;
-            double sn = l > 1.0E-6 ? vu / l : 0.0;
-            double ax = c * RX + sn * UX;
-            double ay = c * RY + sn * UY;
-            double az = c * RZ + sn * UZ;
-            double bx = -sn * RX + c * UX;
-            double by = -sn * RY + c * UY;
-            double bz = -sn * RZ + c * UZ;
-            double[] px = new double[8];
-            double[] py = new double[8];
-            double[] pz = new double[8];
-
-            for (int k = 0; k < 8; k++) {
-               double ang = (double)k * Math.PI / 4.0;
-               double ca = Math.cos(ang) * len;
-               double sa = Math.sin(ang) * wid;
-               px[k] = x + ax * ca + bx * sa;
-               py[k] = y + ay * ca + by * sa;
-               pz[k] = z + az * ca + bz * sa;
-            }
-
-            for (int i = 0; i < 4; i++) {
-               int i0 = 2 * i;
-               int i1 = 2 * i + 1;
-               int i2 = (2 * i + 2) % 8;
-               quad(vc, m, rgb, x, y, z, a, px[i0], py[i0], pz[i0], ar, px[i1], py[i1], pz[i1], ar, px[i2], py[i2], pz[i2], ar);
             }
          }));
       }

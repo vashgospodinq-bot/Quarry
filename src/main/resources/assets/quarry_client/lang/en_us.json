@@ -1,1 +1,8 @@
-{ "key.quarry.menu": "Open Quarry menu", "key.quarry.zoom": "Quarry zoom", "category.quarry": "Quarry" }
+{
+  "key.quarry.menu": "Open Quarry menu",
+  "key.quarry.zoom": "Quarry zoom",
+  "category.quarry": "Quarry",
+  "key.category.quarry_client.main": "Quarry Client",
+  "key.quarry.freelook": "Freelook",
+  "key.quarry.cinematic": "Cinematic Camera"
+}

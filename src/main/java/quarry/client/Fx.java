@@ -6,11 +6,10 @@ import java.util.Iterator;
 import java.util.List;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
@@ -24,7 +23,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.VertexRendering;
 import net.minecraft.util.hit.HitResult.Type;
 import org.joml.Matrix4f;
 
@@ -164,14 +162,18 @@ public class Fx {
    private static void kill(MinecraftClient mc) {
       kills++;
       streak++;
+      Extras.onKill(kx, ky + kh * 0.5, kz);
       if (Config.get("killfx")) {
-         KILLS.add(new double[]{kx, ky + kh * 0.5, kz, (double)System.currentTimeMillis(), (double)Config.setting("killfx", "style")});
+         if (Config.setting("killfx", "style") < 3) {
+            KILLS.add(new double[]{kx, ky + kh * 0.5, kz, (double)System.currentTimeMillis(), (double)Config.setting("killfx", "style")});
+         }
+
          if (KILLS.size() > 4) {
             KILLS.remove(0);
          }
 
          if (Config.setting("killfx", "sound") == 1) {
-            mc.getSoundManager().play(PositionedSoundInstance.master(net.minecraft.sound.SoundEvent.of(net.minecraft.util.Identifier.of("minecraft", "entity.player.attack.crit")), 1.7F, 0.5F));
+            mc.getSoundManager().play(PositionedSoundInstance.ui(net.minecraft.sound.SoundEvent.of(net.minecraft.util.Identifier.of("minecraft", "entity.player.attack.crit")), 1.7F, 0.5F));
          }
       }
    }
@@ -218,7 +220,13 @@ public class Fx {
       }
    }
 
+   private static int forced = -1;
+
    private static int mix(int mode, double u, double time) {
+      if (forced >= 0) {
+         return forced;
+      }
+
       return mode == 1
          ? hsv((float)(u + time * 0.15), 0.6F, 1.0F)
          : Ui.lerp(Config.accent(), Config.accent2(), (float)(0.5 + 0.5 * Math.sin(u * 12.566 + time * 2.0)));
@@ -298,7 +306,7 @@ public class Fx {
       MinecraftClient mc = MinecraftClient.getInstance();
       if (mc.world != null && mc.player != null) {
          VertexConsumerProvider consumers = ctx.consumers();
-         MatrixStack ps = ctx.matrixStack();
+         MatrixStack ps = ctx.matrices();
          if (consumers != null && ps != null) {
             boolean circles;
             boolean ribbon;
@@ -322,11 +330,11 @@ public class Fx {
             boolean bursts = !KILLS.isEmpty() && Config.get("killfx");
             boolean hitsOn = !HITS.isEmpty() && Config.get("hit_fx");
             if (circles || ribbon || sparks || outline || bursts || hitsOn) {
-               Vec3d cam = ctx.camera().getPos();
-               float pt = mc.getRenderTickCounter().getTickDelta(false);
+               Vec3d cam = net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getCameraPos();
+               float pt = mc.getRenderTickCounter().getTickProgress(false);
                double time = (double)(System.currentTimeMillis() % 1000000L) / 1000.0;
-               double yaw = Math.toRadians((double)ctx.camera().getYaw());
-               double pitch = Math.toRadians((double)ctx.camera().getPitch());
+               double yaw = Math.toRadians((double)net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getYaw());
+               double pitch = Math.toRadians((double)net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getPitch());
                double lx = -Math.sin(yaw) * Math.cos(pitch);
                double ly = -Math.sin(pitch);
                double lz = Math.cos(yaw) * Math.cos(pitch);
@@ -387,7 +395,9 @@ public class Fx {
                }
 
                if (bursts) {
-                  int bm = Config.setting("killfx", "color");
+                  int bc = Config.setting("killfx", "color");
+                  int bm = bc == 1 ? 1 : 0;
+                  forced = bc >= 2 && bc <= 5 ? Gfx.color("killfx", 0.0) & 0xFFFFFF : -1;
                   long nowK = System.currentTimeMillis();
                   Iterator<double[]> ki = KILLS.iterator();
 
@@ -455,6 +465,8 @@ public class Fx {
                      }
                   }
                }
+
+               forced = -1;
 
                if (hitsOn) {
                   int hm = Config.setting("hit_fx", "color");
@@ -527,11 +539,11 @@ public class Fx {
                      float rx = (float)(col >> 16 & 0xFF) / 255.0F;
                      float g = (float)(col >> 8 & 0xFF) / 255.0F;
                      float bl = (float)(col & 0xFF) / 255.0F;
-                     VertexConsumer lv = consumers.getBuffer(RenderLayer.getLines());
+                     VertexConsumer lv = consumers.getBuffer(net.minecraft.client.render.RenderLayers.lines());
                      ps.push();
                      ps.translate(-cam.x, -cam.y, -cam.z);
-                     VertexRendering.drawBox(ps, lv, box, rx, g, bl, 1.0F);
-                     VertexRendering.drawBox(ps, lv, box.expand(0.003), rx, g, bl, 0.5F);
+                     Lines.box(ps, lv, box, rx, g, bl, 1.0F);
+                     Lines.box(ps, lv, box.expand(0.003), rx, g, bl, 0.5F);
                      ps.pop();
                      if (Config.setting("blockoutline", "fill") == 1) {
                         int a = (int)((0.12 + 0.05 * Math.sin(time * 3.0)) * 255.0);
@@ -544,7 +556,7 @@ public class Fx {
                   ITEMS.sort((x, y) -> Double.compare(y.dist(), x.dist()));
                   ps.push();
                   Matrix4f m = ps.peek().getPositionMatrix();
-                  VertexConsumer gv = consumers.getBuffer(RenderLayer.getLightning());
+                  VertexConsumer gv = consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads());
 
                   for (Fx.Item it : ITEMS) {
                      it.e().run(gv, m);
@@ -563,9 +575,9 @@ public class Fx {
       List<double[]> pts = new ArrayList<>(TRAIL);
       pts.add(
          new double[]{
-            MathHelper.lerp((double)pt, mc.player.prevX, mc.player.getX()),
-            MathHelper.lerp((double)pt, mc.player.prevY, mc.player.getY()),
-            MathHelper.lerp((double)pt, mc.player.prevZ, mc.player.getZ())
+            MathHelper.lerp((double)pt, mc.player.lastX, mc.player.getX()),
+            MathHelper.lerp((double)pt, mc.player.lastY, mc.player.getY()),
+            MathHelper.lerp((double)pt, mc.player.lastZ, mc.player.getZ())
          }
       );
       int n = pts.size() - 1;

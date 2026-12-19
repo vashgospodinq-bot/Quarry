@@ -40,14 +40,14 @@ public class Crosshair {
                : (c == 2 ? -41892 : (c == 3 ? Fx.hsv((float)((double)(System.currentTimeMillis() % 6000L) / 6000.0), 0.6F, 1.0F) : Config.accent()));
             boolean over = Config.setting("crosshair", "target") == 1 && mc.targetedEntity instanceof LivingEntity;
             col = Ui.lerp(col, -41892, RED.to(over ? 1.0F : 0.0F, 14.0F));
-            ctx.getMatrices().push();
-            ctx.getMatrices().scale(1.0F / (float)k, 1.0F / (float)k, 1.0F);
+            ctx.getMatrices().pushMatrix();
+            ctx.getMatrices().scale(1.0F / (float)k, 1.0F / (float)k);
             if (outline) {
                shape(ctx, cx, cy, style, len, gap, th, -1342177280, 1);
             }
 
             shape(ctx, cx, cy, style, len, gap, th, col, 0);
-            ctx.getMatrices().pop();
+            ctx.getMatrices().popMatrix();
          }
       }
    }
@@ -104,8 +104,8 @@ public class Crosshair {
             int rad = Config.setting("attackind", "size") * k;
             int col = Config.accent();
             Ui.GA = vis;
-            ctx.getMatrices().push();
-            ctx.getMatrices().scale(1.0F / (float)k, 1.0F / (float)k, 1.0F);
+            ctx.getMatrices().pushMatrix();
+            ctx.getMatrices().scale(1.0F / (float)k, 1.0F / (float)k);
             int th = Math.max(2, k);
             if (Config.setting("attackind", "style") == 0) {
                int n = 72;
@@ -123,7 +123,7 @@ public class Crosshair {
                Ui.fill(ctx, cx - rad, y, cx - rad + Math.round((float)w * f), y + th, col);
             }
 
-            ctx.getMatrices().pop();
+            ctx.getMatrices().popMatrix();
             Ui.GA = 1.0F;
          }
       }

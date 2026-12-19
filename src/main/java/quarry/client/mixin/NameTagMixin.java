@@ -4,9 +4,7 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.text.Text;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,7 +21,8 @@ public abstract class NameTagMixin {
       cancellable = true,
       require = 0
    )
-   private void quarry$hideNameTag(EntityRenderState state, Text name, MatrixStack poseStack, VertexConsumerProvider buffers, int light, CallbackInfo ci) {
+   private void quarry$hideNameTag(EntityRenderState state, MatrixStack poseStack, net.minecraft.client.render.command.OrderedRenderCommandQueue queue,
+         net.minecraft.client.render.state.CameraRenderState camera, CallbackInfo ci) {
       if (state instanceof PlayerEntityRenderState && Config.get("nametags")) {
          ci.cancel();
       }

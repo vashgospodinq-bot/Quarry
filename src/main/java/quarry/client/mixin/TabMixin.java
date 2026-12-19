@@ -23,7 +23,7 @@ public abstract class TabMixin {
       require = 0
    )
    private void quarry$badge(PlayerListEntry info, CallbackInfoReturnable<Text> cir) {
-      if (Config.get("quarryusers") && Presence.isUser(info.getProfile().getName())) {
+      if (Config.get("quarryusers") && Presence.isUser(info.getProfile().name())) {
          Text badge = Text.literal("\u25c6 ").fillStyle(Style.EMPTY.withColor(Config.accent() & 16777215));
          cir.setReturnValue(badge.copy().append((Text)cir.getReturnValue()));
       }

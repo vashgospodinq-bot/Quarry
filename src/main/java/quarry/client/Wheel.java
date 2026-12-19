@@ -60,7 +60,7 @@ public class Wheel {
                      change("hands", "scale", 50, 150, 5 * dir, "Hands size");
                      break;
                   case 1:
-                     change("zoom", "fov", 30, 60, 2 * dir, "Zoom FOV");
+                     change("zoom", "fov", 10, 60, 2 * dir, "Zoom FOV");
                      break;
                   case 2:
                      change("crosshair", "size", 2, 20, dir, "Crosshair size");

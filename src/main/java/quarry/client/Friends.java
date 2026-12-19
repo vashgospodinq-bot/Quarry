@@ -30,7 +30,7 @@ public class Friends {
       }
 
       AttackEntityCallback.EVENT.register((AttackEntityCallback)(player, world, hand, entity, hit) -> {
-         if (world.isClient && Config.get("pvpsafe") && entity instanceof PlayerEntity p && is(p.getName().getString())) {
+         if (world.isClient() && Config.get("pvpsafe") && entity instanceof PlayerEntity p && is(p.getName().getString())) {
             return ActionResult.FAIL;
          }
 

@@ -112,7 +112,7 @@ public class Combat {
          };
          float vol = (float)Config.setting("hitsound", "volume") / 5.0F;
          float pitch = (float)Config.setting("hitsound", "pitch") / 10.0F;
-         mc.getSoundManager().play(PositionedSoundInstance.master(sounds[Config.setting("hitsound", "type")], pitch, vol));
+         mc.getSoundManager().play(PositionedSoundInstance.ui(sounds[Config.setting("hitsound", "type")], pitch, vol));
       }
 
       if (Config.get("hit_fx")) {

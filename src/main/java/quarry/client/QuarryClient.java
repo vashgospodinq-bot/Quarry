@@ -26,19 +26,43 @@ import net.minecraft.client.util.InputUtil.Type;
 
 @Environment(EnvType.CLIENT)
 public class QuarryClient implements ClientModInitializer {
+   public static float worldFov = 70.0F;
+   private static final KeyBinding.Category CATEGORY = KeyBinding.Category.create(net.minecraft.util.Identifier.of("quarry_client", "main"));
    private static final ArrayDeque<Long> CLICKS = new ArrayDeque<>();
    private static KeyBinding menuKey;
    private static KeyBinding zoomKey;
+   private static KeyBinding freelookKey;
+   private static KeyBinding cinematicKey;
    private static float zoomK = 0.0F;
    private static boolean prevAttack = false;
    private static boolean fbOn = false;
 
-   public static float zoomProgress() {
-      return zoomK;
+   private static float zoomPrev = 0.0F;
+   /** Ставится в true из ZoomMixin: значит, FOV подменяется там и запасной способ не нужен. */
+   public static boolean zoomMixinHit = false;
+   private static int worldTicks = 0;
+   private static int fovBackup = -1;
+
+   /** Прогресс зума 0..1, плавный между тиками. */
+   public static float zoomProgress(float pt) {
+      float k = zoomPrev + (zoomK - zoomPrev) * pt;
+      k = Math.max(0.0F, Math.min(1.0F, k));
+      return k * k * (3.0F - 2.0F * k);
+   }
+
+   private static void restoreFov(MinecraftClient mc) {
+      if (fovBackup > 0) {
+         mc.options.getFov().setValue(fovBackup);
+         fovBackup = -1;
+      }
    }
 
    public static float zoomFov() {
-      return (float)Config.setting("zoom", "fov");
+      return Math.max(5.0F, Math.min(80.0F, (float)Config.setting("zoom", "fov") + CamFx.zoomAdj));
+   }
+
+   public static boolean zoomScrollActive() {
+      return zoomK > 0.3F && Config.get("zoom") && Config.setting("zoom", "scroll") == 1;
    }
 
    public static int cps() {
@@ -47,14 +71,20 @@ public class QuarryClient implements ClientModInitializer {
 
    public void onInitializeClient() {
       Config.load();
-      menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.menu", Type.KEYSYM, 344, "category.quarry"));
-      zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.zoom", Type.KEYSYM, 67, "category.quarry"));
+      menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.menu", Type.KEYSYM, 344, CATEGORY));
+      zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.zoom", Type.KEYSYM, 67, CATEGORY));
+      freelookKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.freelook", Type.KEYSYM, 342, CATEGORY));
+      cinematicKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.cinematic", Type.KEYSYM, 86, CATEGORY));
       ClientTickEvents.END_CLIENT_TICK.register(QuarryClient::tick);
       ClientLifecycleEvents.CLIENT_STOPPING.register(Optimizer::restore);
+      ClientLifecycleEvents.CLIENT_STOPPING.register(QuarryClient::restoreFov);
       HudRenderCallback.EVENT.register(Hud::render);
       ClientLifecycleEvents.CLIENT_STOPPING.register(NoRender::restore);
       Hitbox.init();
+      Borders.init();
+      Vfx.init();
       Aurora.init();
+      Extras.init();
       Friends.init();
       Commands.init();
       Fx.init();
@@ -95,6 +125,8 @@ public class QuarryClient implements ClientModInitializer {
       Fx.killTick(mc);
       Waypoints.tick(mc);
       Fx.tick(mc);
+      Extras.tick(mc);
+      Vfx.tick(mc);
       Nametags.tick(mc);
       Presence.tick(mc);
       NoRender.tick(mc);
@@ -111,9 +143,34 @@ public class QuarryClient implements ClientModInitializer {
       }
 
       boolean wantZoom = Config.get("zoom") && mc.currentScreen == null && zoomKey.isPressed();
+      boolean cinePressed = false;
+      while (cinematicKey.wasPressed()) {
+         cinePressed = true;
+      }
+
+      CamFx.tick(mc, freelookKey.isPressed(), cinePressed, wantZoom);
+      zoomPrev = zoomK;
       zoomK += ((wantZoom ? 1.0F : 0.0F) - zoomK) * 0.35F;
       if (zoomK < 0.002F) {
          zoomK = 0.0F;
+      }
+
+      worldTicks = mc.world != null ? worldTicks + 1 : 0;
+      if (zoomK > 0.01F && worldTicks > 60 && !zoomMixinHit) {
+         // запасной способ: миксин не подцепился, меняем настройку FOV напрямую (минимум у игры 30)
+         int cur = mc.options.getFov().getValue();
+         if (fovBackup < 0) {
+            fovBackup = cur;
+         }
+
+         float e = zoomK * zoomK * (3.0F - 2.0F * zoomK);
+         int goal = Math.max(30, Math.min(fovBackup, Math.round(zoomFov())));
+         int target = Math.round(fovBackup + (goal - fovBackup) * e);
+         if (target != cur) {
+            mc.options.getFov().setValue(target);
+         }
+      } else if (fovBackup > 0 && zoomK <= 0.01F) {
+         restoreFov(mc);
       }
 
       ClientPlayerEntity p = mc.player;
@@ -160,7 +217,7 @@ public class QuarryClient implements ClientModInitializer {
                double sz = p.getZ() + (mc.world.getRandom().nextDouble() - 0.5) * 36.0;
                double sy = p.getY() - 2.0 + mc.world.getRandom().nextDouble() * 10.0;
                if (mc.world.isSkyVisible(BlockPos.ofFloored(sx, sy, sz))) {
-                  mc.worldRenderer.addParticle(ParticleTypes.SNOWFLAKE, true, sx, sy, sz, 0.0, 0.0, 0.0);
+                  mc.world.addParticleClient(ParticleTypes.SNOWFLAKE, sx, sy, sz, 0.0, 0.0, 0.0);
                }
             }
          }

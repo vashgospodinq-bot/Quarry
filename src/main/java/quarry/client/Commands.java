@@ -1,145 +1,208 @@
 package quarry.client;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
-import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.stream.Stream;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandManager;
-import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
-import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
-import net.minecraft.text.Text;
+import net.fabricmc.fabric.api.client.message.v1.ClientSendMessageEvents;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.text.Text;
+import net.minecraft.util.Formatting;
 
+/**
+ * Команды через точку прямо в чате (на сервер не уходят):
+ * .help, .way, .friend, .quarry, .toggle, .set, .sky, .zoom, .modules, а также .<функция> [on|off|значение].
+ */
 @Environment(EnvType.CLIENT)
 public class Commands {
+   /** Короткие имена: что набрал игрок -> id функции. */
+   private static final Map<String, String> ALIAS = Map.ofEntries(
+      Map.entry("sky", "skyfx"),
+      Map.entry("shaders", "skyfx"),
+      Map.entry("fb", "fullbright"),
+      Map.entry("bright", "fullbright"),
+      Map.entry("wp", "waypoints"),
+      Map.entry("esp", "target_esp"),
+      Map.entry("tags", "nametags"),
+      Map.entry("hp", "crosshairhp"),
+      Map.entry("fog", "customfog"),
+      Map.entry("time", "customtime"),
+      Map.entry("weather", "customweather"),
+      Map.entry("loot", "lootbeams"),
+      Map.entry("storm", "thunder"),
+      Map.entry("dust", "glitter"),
+      Map.entry("flash", "dmgflash"),
+      Map.entry("hitboxes", "hitbox")
+   );
+
    public static void init() {
-      ClientCommandRegistrationCallback.EVENT
-         .register(
-            (ClientCommandRegistrationCallback)(dispatcher, registry) -> {
-               dispatcher.register(
-                  (LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommandManager.literal("wp")
-                              .then(
-                                 ClientCommandManager.literal("add")
-                                    .then(
-                                       ClientCommandManager.argument("name", StringArgumentType.word())
-                                          .executes(
-                                             c -> {
-                                                MinecraftClient mc = MinecraftClient.getInstance();
-                                                Waypoints.add(
-                                                   mc,
-                                                   StringArgumentType.getString(c, "name"),
-                                                   mc.player.getX(),
-                                                   mc.player.getY(),
-                                                   mc.player.getZ()
-                                                );
-                                                ((FabricClientCommandSource)c.getSource()).sendFeedback(Text.literal("Waypoint added"));
-                                                return 1;
-                                             }
-                                          )
-                                    )
-                              ))
-                           .then(ClientCommandManager.literal("del").then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(c -> {
-                              boolean ok = Waypoints.remove(MinecraftClient.getInstance(), StringArgumentType.getString(c, "name"));
-                              ((FabricClientCommandSource)c.getSource()).sendFeedback(Text.literal(ok ? "Waypoint removed" : "No such waypoint"));
-                              return 1;
-                           }))))
-                        .then(ClientCommandManager.literal("list").executes(c -> {
-                           List<String> l = Waypoints.names(MinecraftClient.getInstance());
-                           ((FabricClientCommandSource)c.getSource())
-                              .sendFeedback(Text.literal(l.isEmpty() ? "No waypoints" : String.join("\n", l)));
-                           return 1;
-                        })))
-                     .then(ClientCommandManager.literal("clear").executes(c -> {
-                        Waypoints.clear(MinecraftClient.getInstance());
-                        ((FabricClientCommandSource)c.getSource()).sendFeedback(Text.literal("Waypoints cleared"));
-                        return 1;
-                     }))
-               );
-               dispatcher.register(
-                  (LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommandManager.literal("friend")
-                           .then(ClientCommandManager.literal("add").then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(c -> {
-                              Friends.add(StringArgumentType.getString(c, "name"));
-                              ((FabricClientCommandSource)c.getSource()).sendFeedback(Text.literal("Friend added"));
-                              return 1;
-                           }))))
-                        .then(ClientCommandManager.literal("del").then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(c -> {
-                           boolean ok = Friends.remove(StringArgumentType.getString(c, "name"));
-                           ((FabricClientCommandSource)c.getSource()).sendFeedback(Text.literal(ok ? "Friend removed" : "No such friend"));
-                           return 1;
-                        }))))
-                     .then(
-                        ClientCommandManager.literal("list")
-                           .executes(
-                              c -> {
-                                 ((FabricClientCommandSource)c.getSource())
-                                    .sendFeedback(Text.literal(Friends.all().isEmpty() ? "No friends" : String.join(", ", Friends.all())));
-                                 return 1;
-                              }
-                           )
-                     )
-               );
-               dispatcher.register(
-                  (LiteralArgumentBuilder)((LiteralArgumentBuilder)((LiteralArgumentBuilder)ClientCommandManager.literal("quarry")
-                           .then(ClientCommandManager.literal("save").then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(c -> {
-                              String n = safe(StringArgumentType.getString(c, "name"));
+      ClientSendMessageEvents.ALLOW_CHAT.register(message -> !run(message));
+   }
 
-                              try {
-                                 Config.save();
-                                 Path dir = dir();
-                                 Files.createDirectories(dir);
-                                 Files.copy(Config.file(), dir.resolve(n + ".json"), StandardCopyOption.REPLACE_EXISTING);
-                                 ((FabricClientCommandSource)c.getSource()).sendFeedback(Text.literal("Profile saved: " + n));
-                              } catch (Exception var3) {
-                                 ((FabricClientCommandSource)c.getSource()).sendFeedback(Text.literal("Could not save profile"));
-                              }
+   private static void say(String text) {
+      MinecraftClient mc = MinecraftClient.getInstance();
+      if (mc.player != null) {
+         for (String line : text.split("\n")) {
+            mc.player.sendMessage(Text.literal("[Quarry] ").formatted(Formatting.AQUA).append(Text.literal(line).formatted(Formatting.WHITE)), false);
+         }
+      }
+   }
 
-                              return 1;
-                           }))))
-                        .then(ClientCommandManager.literal("load").then(ClientCommandManager.argument("name", StringArgumentType.word()).executes(c -> {
-                           String n = safe(StringArgumentType.getString(c, "name"));
+   /** true, если это наша команда: тогда сообщение не уходит на сервер. */
+   private static boolean run(String message) {
+      if (message.length() < 2 || message.charAt(0) != '.' || !Character.isLetter(message.charAt(1))) {
+         return false;
+      }
 
-                           try {
-                              Path f = dir().resolve(n + ".json");
-                              if (!Files.exists(f)) {
-                                 ((FabricClientCommandSource)c.getSource()).sendFeedback(Text.literal("No such profile"));
-                                 return 1;
-                              }
+      MinecraftClient mc = MinecraftClient.getInstance();
+      if (mc.player == null) {
+         return false;
+      }
 
-                              Files.copy(f, Config.file(), StandardCopyOption.REPLACE_EXISTING);
-                              Config.load();
-                              ((FabricClientCommandSource)c.getSource()).sendFeedback(Text.literal("Profile loaded: " + n));
-                           } catch (Exception var3) {
-                              ((FabricClientCommandSource)c.getSource()).sendFeedback(Text.literal("Could not load profile"));
-                           }
+      String[] parts = message.substring(1).trim().split(" +");
+      String head = parts[0].toLowerCase(Locale.ROOT);
+      String[] args = new String[parts.length - 1];
+      System.arraycopy(parts, 1, args, 0, args.length);
 
-                           return 1;
-                        }))))
-                     .then(ClientCommandManager.literal("list").executes(c -> {
-                        List<String> names = new ArrayList<>();
-
-                        try (Stream<java.nio.file.Path> s = Files.exists(dir()) ? Files.list(dir()) : Stream.<java.nio.file.Path>empty()) {
-                           s.forEach(p -> {
-                              String f = p.getFileName().toString();
-                              if (f.endsWith(".json")) {
-                                 names.add(f.substring(0, f.length() - 5));
-                              }
-                           });
-                        } catch (Exception var7) {
-                        }
-
-                        ((FabricClientCommandSource)c.getSource())
-                           .sendFeedback(Text.literal(names.isEmpty() ? "No profiles" : String.join(", ", names)));
-                        return 1;
-                     }))
-               );
+      try {
+         switch (head) {
+            case "help", "h", "commands" -> help();
+            case "way", "waypoint", "waypoints" -> way(mc, args);
+            case "friend", "friends", "f" -> friend(args);
+            case "quarry", "cfg", "config", "profile" -> profile(args);
+            case "modules", "list", "m" -> modules(args);
+            case "toggle", "t" -> {
+               if (args.length == 0) {
+                  say("Использование: .toggle <функция>");
+               } else {
+                  toggleFeature(args[0], null);
+               }
             }
-         );
+            case "set" -> {
+               if (args.length < 3) {
+                  say("Использование: .set <функция> <настройка> <значение>");
+               } else {
+                  setting(args[0], args[1], args[2]);
+               }
+            }
+            default -> feature(head, args);
+         }
+      } catch (Exception e) {
+         say("Ошибка команды. Напишите .help");
+      }
+
+      return true;
+   }
+
+   private static void help() {
+      say("Команды (через точку):\n"
+         + ".<функция> [on|off]  включить/выключить, например .sky или .zoom\n"
+         + ".<функция> <настройка> <значение>  например .sky style sunset\n"
+         + ".sky <overcast|sunset|clouds|aurora|1-4>  выбрать небо\n"
+         + ".zoom <10-60>  угол зума\n"
+         + ".toggle <функция>  |  .set <функция> <настройка> <значение>\n"
+         + ".modules [visuals|new|interface|helper]  список функций\n"
+         + ".way [add <имя> | del <имя> | list | clear]\n"
+         + ".friend add|del|list <ник>   .quarry save|load|list <имя>");
+   }
+
+   // ---------------------------------------------------------------- метки
+
+   private static void way(MinecraftClient mc, String[] a) {
+      if (a.length == 0 || a[0].equalsIgnoreCase("list")) {
+         List<String> l = Waypoints.names(mc);
+         say(l.isEmpty() ? "Меток нет. Поставить: .way add <имя>" : "Метки:\n" + String.join("\n", l));
+      } else if (a[0].equalsIgnoreCase("clear")) {
+         Waypoints.clear(mc);
+         say("Все метки удалены");
+      } else if (a[0].equalsIgnoreCase("del") || a[0].equalsIgnoreCase("remove")) {
+         if (a.length < 2) {
+            say("Использование: .way del <имя>");
+         } else {
+            say(Waypoints.remove(mc, a[1]) ? "Метка удалена: " + a[1] : "Нет такой метки");
+         }
+      } else {
+         String name = a[0].equalsIgnoreCase("add") ? (a.length > 1 ? a[1] : "") : a[0];
+         if (name.isEmpty()) {
+            say("Использование: .way add <имя>");
+         } else {
+            Waypoints.add(mc, name, mc.player.getX(), mc.player.getY(), mc.player.getZ());
+            say("Метка добавлена: " + name);
+         }
+      }
+   }
+
+   private static void friend(String[] a) {
+      if (a.length == 0 || a[0].equalsIgnoreCase("list")) {
+         say(Friends.all().isEmpty() ? "Друзей нет" : "Друзья: " + String.join(", ", Friends.all()));
+      } else if (a.length < 2) {
+         say("Использование: .friend add|del <ник>");
+      } else if (a[0].equalsIgnoreCase("add")) {
+         Friends.add(a[1]);
+         say("Друг добавлен: " + a[1]);
+      } else if (a[0].equalsIgnoreCase("del") || a[0].equalsIgnoreCase("remove")) {
+         say(Friends.remove(a[1]) ? "Друг удалён: " + a[1] : "Такого друга нет");
+      } else {
+         say("Использование: .friend add|del|list <ник>");
+      }
+   }
+
+   // ---------------------------------------------------------------- профили
+
+   private static void profile(String[] a) {
+      if (a.length == 0) {
+         say("Использование: .quarry save|load|list <имя>");
+      } else if (a[0].equalsIgnoreCase("list")) {
+         List<String> names = new ArrayList<>();
+
+         try (Stream<Path> s = Files.exists(dir()) ? Files.list(dir()) : Stream.<Path>empty()) {
+            s.forEach(p -> {
+               String f = p.getFileName().toString();
+               if (f.endsWith(".json")) {
+                  names.add(f.substring(0, f.length() - 5));
+               }
+            });
+         } catch (Exception e) {
+            // пусто
+         }
+
+         say(names.isEmpty() ? "Профилей нет" : "Профили: " + String.join(", ", names));
+      } else if (a.length < 2) {
+         say("Использование: .quarry " + a[0] + " <имя>");
+      } else if (a[0].equalsIgnoreCase("save")) {
+         String n = safe(a[1]);
+
+         try {
+            Config.save();
+            Files.createDirectories(dir());
+            Files.copy(Config.file(), dir().resolve(n + ".json"), StandardCopyOption.REPLACE_EXISTING);
+            say("Профиль сохранён: " + n);
+         } catch (Exception e) {
+            say("Не удалось сохранить профиль");
+         }
+      } else if (a[0].equalsIgnoreCase("load")) {
+         String n = safe(a[1]);
+
+         try {
+            Path f = dir().resolve(n + ".json");
+            if (!Files.exists(f)) {
+               say("Нет такого профиля");
+               return;
+            }
+
+            Files.copy(f, Config.file(), StandardCopyOption.REPLACE_EXISTING);
+            Config.load();
+            say("Профиль загружен: " + n);
+         } catch (Exception e) {
+            say("Не удалось загрузить профиль");
+         }
+      }
    }
 
    private static Path dir() {
@@ -148,5 +211,148 @@ public class Commands {
 
    private static String safe(String s) {
       return s.replaceAll("[^A-Za-z0-9_-]", "_");
+   }
+
+   // ---------------------------------------------------------------- функции
+
+   private static String norm(String s) {
+      return s.toLowerCase(Locale.ROOT).replace(" ", "").replace("_", "").replace("-", "").replace("+", "");
+   }
+
+   /** Ищет функцию по id, названию или короткому имени. */
+   private static String[] find(String key) {
+      String k = ALIAS.getOrDefault(key.toLowerCase(Locale.ROOT), key);
+      String n = norm(k);
+
+      for (String[] f : Config.FEATURES) {
+         if (norm(f[1]).equals(n) || norm(f[2]).equals(n)) {
+            return f;
+         }
+      }
+
+      return null;
+   }
+
+   private static void feature(String head, String[] a) {
+      String[] f = find(head);
+      if (f == null) {
+         say("Неизвестная команда или функция: ." + head + "  (список: .help, .modules)");
+         return;
+      }
+
+      if (a.length == 0) {
+         toggleFeature(head, null);
+      } else if (a[0].equalsIgnoreCase("on") || a[0].equalsIgnoreCase("off")) {
+         toggleFeature(head, a[0].equalsIgnoreCase("on"));
+      } else if (a.length >= 2) {
+         setting(f[1], a[0], a[1]);
+      } else {
+         // одно значение: считаем его первой настройкой (например .sky sunset или .zoom 20)
+         List<Config.Setting> list = Config.SETTINGS.get(f[1]);
+         if (list == null || list.isEmpty()) {
+            say(f[2] + " не имеет настроек. Включить/выключить: ." + head);
+         } else {
+            if (!Config.get(f[1])) {
+               Config.toggle(f[1]);
+            }
+
+            setting(f[1], list.get(0).key(), a[0]);
+         }
+      }
+   }
+
+   private static void toggleFeature(String key, Boolean want) {
+      String[] f = find(key);
+      if (f == null) {
+         say("Нет такой функции: " + key);
+         return;
+      }
+
+      if (want == null || Config.get(f[1]) != want) {
+         Config.toggle(f[1]);
+      }
+
+      say(f[2] + ": " + (Config.get(f[1]) ? "ON" : "OFF"));
+   }
+
+   private static void setting(String featureKey, String settingKey, String value) {
+      String[] f = find(featureKey);
+      if (f == null) {
+         say("Нет такой функции: " + featureKey);
+         return;
+      }
+
+      List<Config.Setting> list = Config.SETTINGS.get(f[1]);
+      if (list == null) {
+         say(f[2] + " не имеет настроек");
+         return;
+      }
+
+      Config.Setting target = null;
+      for (Config.Setting s : list) {
+         if (norm(s.key()).equals(norm(settingKey)) || norm(s.label()).equals(norm(settingKey))) {
+            target = s;
+            break;
+         }
+      }
+
+      if (target == null) {
+         StringBuilder names = new StringBuilder();
+         for (Config.Setting s : list) {
+            names.append(names.length() == 0 ? "" : ", ").append(s.key());
+         }
+
+         say("У " + f[2] + " есть настройки: " + names);
+         return;
+      }
+
+      int v;
+      if (target.choices() != null) {
+         v = -1;
+         String nv = norm(value);
+
+         for (int i = 0; i < target.choices().length; i++) {
+            if (norm(target.choices()[i]).equals(nv)) {
+               v = i;
+               break;
+            }
+         }
+
+         if (v < 0) {
+            try {
+               v = Integer.parseInt(value) - 1;
+            } catch (NumberFormatException e) {
+               v = -1;
+            }
+         }
+
+         if (v < 0 || v >= target.choices().length) {
+            say(target.label() + ": " + String.join(", ", target.choices()) + " (или номер 1-" + target.choices().length + ")");
+            return;
+         }
+      } else {
+         try {
+            v = Math.max(target.min(), Math.min(target.max(), Integer.parseInt(value)));
+         } catch (NumberFormatException e) {
+            say(target.label() + ": число от " + target.min() + " до " + target.max());
+            return;
+         }
+      }
+
+      Config.setSetting(f[1], target.key(), v);
+      say(f[2] + " / " + target.label() + " = " + (target.choices() != null ? target.choices()[v] : String.valueOf(v)));
+   }
+
+   private static void modules(String[] a) {
+      String cat = a.length > 0 ? norm(a[0]) : "visuals";
+      StringBuilder sb = new StringBuilder();
+
+      for (String[] f : Config.FEATURES) {
+         if (norm(f[0]).equals(cat) || cat.equals("all")) {
+            sb.append(sb.length() == 0 ? "" : ", ").append(Config.get(f[1]) ? "+" : "-").append(norm(f[2]));
+         }
+      }
+
+      say(sb.length() == 0 ? "Категории: visuals, new, interface, helper, all" : "(+ вкл, - выкл)\n" + sb);
    }
 }
