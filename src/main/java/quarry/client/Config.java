@@ -31,8 +31,31 @@ public class Config {
       {"Interface","island","Dynamic Island","Уведомления и смена трека в верхней панели"},
       {"Interface","uifont","UI Font","Шрифт интерфейса и HUD"},
       {"Interface","uisounds","Menu Sounds","Звуки нажатий и открытия меню"},
+      {"New","rain","Rain","Шейдерный дождь, мокрые поверхности, лужи и круги от капель"},
       {"New","liquidarmor","Liquid Armor","Переливы на надетых частях брони"},
       {"New","crystalwings","Crystal Wings","Крылья из вращающихся кристаллов"},
+      {"New","realitybreak","Reality Break","Трещины в пространстве при убийстве"},
+      {"New","celestialdragon","Celestial Dragon","Звёздный дракон облетает игрока в F5"},
+      {"New","blacksun","Black Sun","Затмение с огненной короной"},
+      {"New","voidsteps","Void Steps","Тёмные порталы под ногами"},
+      {"New","animeslash","Anime Slash","Двойной разрез при взмахе оружия"},
+      {"New","soulstealer","Soul Stealer","Душа летит от поверженной цели к игроку"},
+      {"New","oceansky","Ocean Sky","Подводные лучи и каустика в небе"},
+      {"New","timefracture","Time Fracture","Разлетающийся циферблат при убийстве"},
+      {"New","neonrain","Neon Rain","Неоновые капли с отражениями"},
+      {"New","superjump","Supernova Jump","Вспышка и волна под ногами при прыжке"},
+      {"New","lotusland","Lotus Landing","Распускающийся лотос при приземлении"},
+      {"New","icebloom","Ice Bloom","Ледяные пики вокруг цели при ударе"},
+      {"New","runebelt","Rune Belt","Вращающийся пояс рун в F5"},
+      {"New","cometwake","Comet Wake","Шлейф из трёх комет при спринте в F5"},
+      {"New","skylanterns","Sky Lanterns","Парящие огненные фонарики"},
+      {"New","fireflygrove","Firefly Grove","Рой светлячков в траве"},
+      {"New","starmap","Star Map","Движущиеся созвездия над миром"},
+      {"New","astralkoi","Astral Koi","Две светящиеся рыбы вокруг игрока в F5"},
+      {"New","jellyfish","Dream Jellyfish","Медузы с полупрозрачными щупальцами"},
+      {"New","stormcage","Storm Cage","Электрическая клетка при попадании"},
+      {"New","origami","Origami Burst","Бумажные птицы разлетаются при убийстве"},
+      {"New","moonarch","Moon Gate","Лунные врата при телепортации"},
       {"New","wormhole","Wormhole","Порталы в точках телепортации"},
       {"New","crystalrain","Crystal Rain","Дождь из кристаллов"},
       {"New","spaceaura","Space Aura","Орбиты планет вокруг игрока"},
@@ -530,6 +553,7 @@ public class Config {
       }
    };
    public static final Map<String, List<Config.Setting>> SETTINGS = Map.ofEntries(
+      Map.entry("rain",List.of(new Setting("density","Rain density",null,10,100,78),new Setting("wet","Wet ground",null,0,100,85),new Setting("ripples","Ripples",null,0,100,85))),
       Map.entry("liquidui",List.of(new Setting("bend","Refraction",null,0,100,68),new Setting("shade","Shade %",null,15,95,56))),
       Map.entry("menustyle",List.of(new Setting("motion","Animation",new String[]{"Float","Slide","Zoom","Instant"},0,0,0),new Setting("opacity","Opacity %",null,30,100,95),
          new Setting("speed","Animation %",null,50,200,100))),
@@ -901,7 +925,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 0;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.6.0-beta.3";
+   public static final String VERSION = "1.6.0-beta.4";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

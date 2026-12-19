@@ -134,6 +134,7 @@ public class Extras {
 
       ps.push();
       // картинка неба рисуется первой (обычное смешивание), остальное свечение поверх
+      Rain.draw(mc,cam,ps.peek().getPositionMatrix(),pt);
       Sky.dome(mc, consumers, ps.peek().getPositionMatrix(), net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getYaw(), net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getPitch(), pt, t);
       Gfx.begin(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()), ps.peek().getPositionMatrix(),
             net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getYaw(), net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getPitch());

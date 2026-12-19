@@ -18,10 +18,11 @@ final class AuroraEffects {
    static void tick(MinecraftClient mc) {
       var p=mc.player;
       if (mc.world!=world || p!=player) {
-         queue.clear(); tick=0; world=mc.world; player=p;
+         queue.clear(); Spectacle.clear(); tick=0; world=mc.world; player=p;
       }
       if (p==null || world==null || mc.isPaused()) return;
       tick++;
+      Spectacle.tick(p,tick);
       double x=p.getX(),y=p.getY(),z=p.getZ();
       boolean now=p.isTouchingWater();
       if (tick>1) {
@@ -42,14 +43,16 @@ final class AuroraEffects {
       while (queue.size()>=(Config.get("optimize")?4:10)) queue.removeFirst();
       queue.addLast(new Burst(id,x,y,z,tick,duration));
    }
-   static void hit(LivingEntity e) { add("rift",e.getX(),e.getY()+e.getHeight()*.55,e.getZ(),14); }
+   static void hit(LivingEntity e) { Spectacle.hit(e,tick); add("rift",e.getX(),e.getY()+e.getHeight()*.55,e.getZ(),14); }
    static void kill(LivingEntity e) {
+      Spectacle.kill(e,tick);
       int mode=Config.setting("killfx","style");
       if (mode==7 || mode==8) add("killfx",e.getX(),e.getY()+.72,e.getZ(),mode==7?44:33);
    }
    static void draw(Vec3d cam,double x,double y,double z,float pt,boolean third) {
       if (player==null) return;
       double time=(tick+pt)*.05;
+      Spectacle.draw(cam,x,y,z,tick+pt,third);
       if (Config.get("crystalrain")) rain(x,y,z,time);
       if (third && Config.get("spaceaura")) planets(x,y,z,time);
       if (third && Config.get("swordorbit")) swords(x,y,z,time);

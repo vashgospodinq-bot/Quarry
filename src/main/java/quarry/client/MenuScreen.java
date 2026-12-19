@@ -61,7 +61,7 @@ public class MenuScreen extends Screen {
    private String hintId="";
    private long hintSince;
    private float desiredYaw=12,desiredPitch;
-   private final Smooth rotation=new Smooth(12),tilt=new Smooth();
+   private final Smooth rotation=new Smooth(12),tilt=new Smooth(),faceFocus=new Smooth();
    private String tip = null;
    private MenuScreen.Row dragRow = null;
    private final long opened = System.currentTimeMillis();
@@ -431,7 +431,7 @@ public class MenuScreen extends Screen {
       }
       Ui.tex(ctx, "cosmetic/star", pad + pw * .13F, top + h * .21F, 10, 10, 64, -1);
       Ui.tex(ctx, "cosmetic/star", pad + pw * .81F, top + h * .62F, 7, 7, 64, -1);
-      CosmeticsPreview.draw(ctx, pad + 3, top + (cosCat==2?20:3), pad + pw - 3, top + h - 18, rotation.to(desiredYaw,dragPreview?30:11), tilt.to(desiredPitch,dragPreview?30:11),cosCat==2 && portrait);
+      CosmeticsPreview.draw(ctx, pad + 3, top + (cosCat==2?20:3), pad + pw - 3, top + h - 18, rotation.to(desiredYaw,dragPreview?30:11), tilt.to(desiredPitch,dragPreview?30:11),faceFocus.to(cosCat==2 && portrait?1:0,11));
       centered(ctx,cosCat==2?"Drag to rotate":pw>172?"Drag to rotate   /   RMB reset":pw>120?"Drag to rotate":"Rotate",cx,top+h-15,0xFFC7C9E1);
       hits.add(new Hit(pad,top,pw,h,()->{},()->{
          if(cosCat==2)portrait=!portrait;

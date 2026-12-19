@@ -46,7 +46,8 @@ final class Cape {
       long now = System.nanoTime();
       double dt = s.last == 0L ? 0.016 : Math.min(0.05, (now - s.last) / 1.0e9);
       if (dt >= 0.001) {
-         step(s, pl, dt, sneak);
+         int steps=Math.max(1,(int)Math.ceil(dt*120));
+         for(int n=0;n<steps;n++)step(s,pl,dt/steps,sneak);
          s.last = now;
       }
 

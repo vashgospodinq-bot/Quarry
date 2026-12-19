@@ -29,6 +29,7 @@ abstract class WeaponGlowMixin {
    @Inject(method = "close", at = @At("HEAD"))
    private void quarry$freeGlow(CallbackInfo ci) {
       quarry.client.LiquidUI.close();
+      quarry.client.Rain.close();
       WeaponGlow.close();
    }
 }
