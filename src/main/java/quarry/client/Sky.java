@@ -139,10 +139,15 @@ final class Sky {
 
    /** Рисует купол с картинкой. Вызывается до остальных эффектов, поверх ванильного неба. */
    static void dome(MinecraftClient mc, VertexConsumerProvider consumers, Matrix4f matrix, double yaw, double pitch, float pt, double t) {
-      if (!Config.get("skyfx") || mc.world == null || !mc.world.getDimension().hasSkyLight()) {
+      if ((!Config.get("skyfx") && !Config.get("dynamicsky")) || mc.world == null || !mc.world.getDimension().hasSkyLight()) {
          return;
       }
 
+      if (Config.get("dynamicsky")) {
+         Gfx.begin(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()), matrix, yaw, pitch);
+         dynamic(mc, Math.max(32, mc.options.getClampedViewDistance()*15.5), pt, (float)((mc.world.getTime()%120000L + pt)/20.0));
+         return;
+      }
       tables();
       int style = Math.max(0, Math.min(STYLES.length - 1, Config.setting("skyfx", "style")));
       long now = System.currentTimeMillis();
@@ -176,6 +181,73 @@ final class Sky {
       }
 
       draw(GRIDS[style], radius * (fade < 1.0F ? 0.995 : 1.0), bright, alpha * fade, drift, mc);
+   }
+
+   private static final int SKY_COLS = 96;
+   private static final int SKY_ROWS = 26;
+   private static final int[][] GRADIENT = new int[SKY_ROWS+1][SKY_COLS];
+
+   /** Low resolution sky mesh with a continuous horizon and a single zenith color. */
+   private static void dynamic(MinecraftClient mc, double radius, float partial, float time) {
+      double day = switch (Config.setting("dynamicsky","system")) {
+         case 1 -> ((mc.world.getTime() % 2400L) + partial) / 2400.0;
+         case 2 -> .49;
+         case 3 -> .75;
+         default -> ((mc.world.getTimeOfDay() % 24000L) + partial) / 24000.0;
+      };
+      double angle = day * 2 * Math.PI;
+      float sun = (float)Math.sin(angle);
+      float daylight = Math.clamp(.5F + sun*2.3F, 0F, 1F);
+      float sunset = (float)Math.exp(-sun*sun*16);
+      float rain = mc.world.getRainGradient(partial);
+      float alpha = Config.setting("dynamicsky","intensity")*.01F;
+      int top = mix(0x100D34, 0x326ECE, daylight);
+      int base = mix(0x504580, 0xB2E6FF, daylight);
+      for (int i=0; i<SKY_COLS; i++) {
+         double az = i * 2*Math.PI/SKY_COLS;
+         float warmth = sunset * (.64F+.36F*(float)(Math.cos(az)*Math.cos(angle)));
+         int horizon = mix(base,0xFF9966,warmth);
+         float ripple = (float)(.35 + .08*Math.sin(az*3+time*.23)+.045*Math.sin(az*7-time*.17));
+         int ribbon = mix(0x43F8D2,0xBD75FF,.5F+.5F*(float)Math.sin(az*4+time*.36));
+         for (int j=0; j<=SKY_ROWS; j++) {
+            float f = j/(float)SKY_ROWS;
+            float delta = f-ripple;
+            int color = mix(horizon,top,(float)Math.sqrt(f));
+            color = mix(color,0xEC76A5, warmth * (1-f)*.58F);
+            color = mix(color,ribbon,(1-daylight)*(1-sunset)*.47F*(float)Math.exp(-delta*delta*135));
+            GRADIENT[j][i] = mix(color,0x65748C,rain*.68F);
+         }
+      }
+      for (int j=0; j<SKY_ROWS; j++) {
+         double y0=radius*Math.sin(j*Math.PI/(2*SKY_ROWS)), y1=radius*Math.sin((j+1)*Math.PI/(2*SKY_ROWS));
+         double r0=radius*Math.cos(j*Math.PI/(2*SKY_ROWS)), r1=radius*Math.cos((j+1)*Math.PI/(2*SKY_ROWS));
+         float a0 = alpha * Math.min(1F,j*.5F), a1 = alpha * Math.min(1F,(j+1)*.5F);
+         for (int i=0; i<SKY_COLS; i++) {
+            int n = (i+1)%SKY_COLS;
+            double x0 = DX[i], z0 = DZ[i], x1 = DX[n], z1 = DZ[n];
+            if ((x0*Gfx.fx+z0*Gfx.fz)*r0+y0*Gfx.fy < -radius*.15) continue;
+            Gfx.quad(x0*r0,y0,z0*r0,GRADIENT[j][i],a0, x1*r0,y0,z1*r0,GRADIENT[j][n],a0,
+               x1*r1,y1,z1*r1,GRADIENT[j+1][n],a1, x0*r1,y1,z0*r1,GRADIENT[j+1][i],a1);
+         }
+      }
+      float stars = alpha*(1-daylight)*(1-rain)*(1-sunset);
+      if (stars < .02F) return;
+      for (int i=1;i<=260;i++) {
+         double y = .13+.87*i/261.0;
+         double r = Math.sqrt(1-y*y);
+         double x = r*Math.cos(i*2.399963), z=r*Math.sin(i*2.399963);
+         if (x*Gfx.fx+y*Gfx.fy+z*Gfx.fz < .05) continue;
+         double d = radius*.986;
+         Gfx.glow(d*x,d*y,d*z,d*(.0025+.001*(i%3)),0xF1F5FF, stars*(.72F+.27F*(float)Math.sin(i+time*1.5)));
+      }
+   }
+
+   private static final double[] DX = new double[SKY_COLS], DZ = new double[SKY_COLS];
+   static {
+      for (int i=0;i<SKY_COLS;i++) {
+         DX[i] = Math.cos(2*Math.PI*i/SKY_COLS);
+         DZ[i] = Math.sin(2*Math.PI*i/SKY_COLS);
+      }
    }
 
    private static void draw(int[][] grid, double radius, float bright, float alpha, double drift, MinecraftClient mc) {

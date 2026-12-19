@@ -61,7 +61,7 @@ final class Widgets {
       int h = 3 * 18 + 8;
       int x = px("hud_inventory", sw, w);
       int y = py("hud_inventory", sh, h);
-      Ui.glass(ctx, x, y, w, h, 10);
+      Hud.card(x, y, w, h, 10);
       for (int i = 0; i < 27; i++) {
          ItemStack st = mc.player.getInventory().getStack(9 + i);
          if (!st.isEmpty()) {
@@ -80,7 +80,7 @@ final class Widgets {
       int h = 46;
       int x = px("hud_graph", sw, w);
       int y = py("hud_graph", sh, h);
-      Ui.glass(ctx, x, y, w, h, 10);
+      Hud.card(x, y, w, h, 10);
       int max = 1;
       for (int v : data) {
          max = Math.max(max, v);
@@ -110,7 +110,7 @@ final class Widgets {
          refresh(mc, bpc);
       }
 
-      Ui.glass(ctx, x, y, size + 8, size + 8, 10);
+      Hud.card(x, y, size + 8, size + 8, 10);
       int ox = x + 4;
       int oy = y + 4;
       for (int gz = 0; gz < CELLS; gz++) {

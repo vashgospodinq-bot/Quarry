@@ -6,6 +6,8 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
+import com.mojang.blaze3d.textures.GpuTexture;
+import com.mojang.blaze3d.textures.GpuTextureView;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -25,12 +27,16 @@ public final class WeaponGlow {
    private static final RenderPipeline PIPELINE = RenderPipeline.builder()
       .withLocation(Identifier.of("quarry_client", "pipeline/weapon_glow"))
       .withVertexShader(SHADER).withFragmentShader(SHADER)
-      .withSampler("HandDepth").withUniform("GlowSettings", UniformType.UNIFORM_BUFFER)
+      .withSampler("HandDepth").withSampler("Scene").withUniform("GlowSettings", UniformType.UNIFORM_BUFFER)
       .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
       .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withDepthWrite(false)
       .withCull(false).withBlend(BlendFunction.TRANSLUCENT).build();
-   private static final ByteBuffer DATA = ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder());
+   private static final ByteBuffer DATA = ByteBuffer.allocateDirect(64).order(ByteOrder.nativeOrder());
    private static GpuBuffer settings;
+   private static GpuTexture scene;
+   private static GpuTextureView sceneView;
+   private static boolean captured;
+   private static boolean hand;
    private static boolean visible;
    private static boolean failed;
 
@@ -38,18 +44,51 @@ public final class WeaponGlow {
 
    public static void beginFrame() {
       visible = false;
-      if (failed && !Config.get("weaponglow")) failed = false;
+      captured = hand = false;
+      if (!Config.get("liquidglass")) releaseScene();
+      if (failed && !Config.get("weaponglow") && !Config.get("galaxyhand")
+         && !Config.get("liquidglass") && !Config.get("crystalweapons")) failed = false;
+   }
+
+   public static void captureBackground() {
+      if (failed || !Config.get("liquidglass")) return;
+      MinecraftClient mc = MinecraftClient.getInstance();
+      if (mc.options.hudHidden || !mc.options.getPerspective().isFirstPerson()) return;
+      var source = mc.getFramebuffer().getColorAttachment();
+      if (source == null) return;
+      int w = source.getWidth(0), h = source.getHeight(0);
+      if (w < 1 || h < 1) return;
+      try {
+         var device = RenderSystem.getDevice();
+         if (scene == null || scene.getWidth(0) != w || scene.getHeight(0) != h || scene.getFormat() != source.getFormat()) {
+            releaseScene();
+            scene = device.createTexture("Quarry glass background", GpuTexture.USAGE_COPY_DST | GpuTexture.USAGE_TEXTURE_BINDING,
+               source.getFormat(), w, h, 1, 1);
+            sceneView = device.createTextureView(scene);
+         }
+         device.createCommandEncoder().copyTextureToTexture(source, scene, 0, 0, 0, 0, 0, w, h);
+         captured = true;
+      } catch (RuntimeException ex) {
+         releaseScene();
+         failed = true;
+         LoggerFactory.getLogger("Quarry").warn("Cannot capture Liquid Glass background", ex);
+      }
    }
 
    public static void track(ItemStack s) {
-      if (s.isEmpty() || !Config.get("weaponglow")) return;
+      hand = true;
+      if (s.isEmpty() || (!Config.get("weaponglow") && !Config.get("crystalweapons"))) return;
       visible |= s.isIn(ItemTags.SWORDS) || s.isIn(ItemTags.AXES) || s.isIn(ItemTags.PICKAXES)
          || s.isIn(ItemTags.SHOVELS) || s.isIn(ItemTags.HOES) || s.isIn(ItemTags.SPEARS)
          || s.isOf(Items.MACE) || s.isOf(Items.TRIDENT) || s.isOf(Items.BOW) || s.isOf(Items.CROSSBOW);
    }
 
    public static void draw() {
-      if (!visible || failed) return;
+      if (!hand || failed) return;
+      boolean outline = visible && Config.get("weaponglow");
+      int mode = visible && Config.get("crystalweapons") ? 2 : captured ? 3 : Config.get("galaxyhand") ? 1 : 0;
+      if (mode == 0 && !outline) return;
+      String feature = mode == 2 ? "crystalweapons" : mode == 3 ? "liquidglass" : "galaxyhand";
       MinecraftClient mc = MinecraftClient.getInstance();
       if (!mc.options.getPerspective().isFirstPerson() || mc.options.hudHidden) return;
       var target = mc.getFramebuffer();
@@ -63,14 +102,27 @@ public final class WeaponGlow {
          case 2 -> Ui.lerp(Config.accent(), Config.accent2(), 0.5F + wave * 0.5F);
          case 3 -> 0x84EEFF;
          case 4 -> 0xFF8054;
+         case 5 -> Fx.hsv((System.nanoTime() % 6000000000L) / 6000000000F, .58F, 1F);
          default -> 0xFF9AF4;
       };
+      int palette = switch (Config.setting(feature, "color")) {
+         case 1 -> Config.uiAccent();
+         case 2 -> 0x61DAFF;
+         case 3 -> 0xFF77BC;
+         case 4 -> 0xFF9E44;
+         default -> 0x9767FF;
+      };
+      float time = mc.world == null ? 0 : (mc.world.getTime()%120000L + mc.getRenderTickCounter().getTickProgress(false)) *
+         (Config.setting(feature,"speed") / 1000F);
       DATA.clear();
       DATA.putFloat((rgb >> 16 & 255) / 255F).putFloat((rgb >> 8 & 255) / 255F)
          .putFloat((rgb & 255) / 255F).putFloat(Config.setting("weaponglow", "tint") / 100F);
       DATA.putFloat(Config.setting("weaponglow", "width"))
          .putFloat(Config.setting("weaponglow", "bloom") / 100F)
-         .putFloat(style == 2 ? 1F + wave * 0.18F : 1F).putFloat(0F).flip();
+         .putFloat(style == 2 ? 1F + wave * 0.18F : 1F).putFloat(outline ? 1F : 0F);
+      DATA.putFloat(mode).putFloat(time).putFloat(Config.setting(feature,"strength")/100F).putFloat(style == 5 ? 1F : 0F);
+      DATA.putFloat((palette >> 16 & 255)/255F).putFloat((palette >> 8 & 255)/255F)
+         .putFloat((palette & 255)/255F).putFloat(1F).flip();
       try {
          var device = RenderSystem.getDevice();
          if (settings == null) {
@@ -84,6 +136,8 @@ public final class WeaponGlow {
             pass.setPipeline(PIPELINE);
             pass.setUniform("GlowSettings", settings);
             pass.bindTexture("HandDepth", depth, RenderSystem.getSamplerCache().get(FilterMode.NEAREST));
+            pass.bindTexture("Scene", captured ? sceneView : depth,
+               RenderSystem.getSamplerCache().get(captured ? FilterMode.LINEAR : FilterMode.NEAREST));
             pass.draw(0, 3);
          }
       } catch (RuntimeException e) {
@@ -92,7 +146,15 @@ public final class WeaponGlow {
       }
    }
 
+   private static void releaseScene() {
+      if (sceneView != null) sceneView.close();
+      if (scene != null) scene.close();
+      sceneView = null;
+      scene = null;
+   }
+
    public static void close() {
+      releaseScene();
       if (settings != null) settings.close();
       settings = null;
    }

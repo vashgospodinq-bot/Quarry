@@ -37,6 +37,10 @@ public class Config {
       {"New", "grasstint", "Grass Tint", "Свой цвет травы (после смены нажмите F3+A)"},
       {"New", "foliagetint", "Foliage Tint", "Свой цвет листвы (после смены нажмите F3+A)"},
       {"New", "chunkborders", "Chunk Borders", "Светящиеся границы чанков вокруг вас"},
+      {"New", "galaxyhand", "Galaxy Hand", "Движущиеся звёзды и туманности внутри силуэта руки и предметов"},
+      {"New", "crystalweapons", "Crystal Weapons", "Переливающиеся кристаллические грани на оружии и инструментах"},
+      {"New", "liquidglass", "Liquid Glass", "Стеклянное преломление фона в силуэте рук и предметов"},
+      {"New", "dynamicsky", "Dynamic Sky", "Плавная смена неба от рассвета до звёздной ночи"},
       {"New", "weaponglow", "Weapon Glow", "Светящийся контур оружия и инструментов от первого лица"},
       {"New", "hitsparks", "Hit Sparks", "Искры при ударе, цвет зависит от материала оружия"},
       {"New", "camshake", "Camera Shake", "Тряска камеры, когда вы получаете урон"},
@@ -578,7 +582,7 @@ public class Config {
             new Config.Setting("delay", "Delay ms", null, 0, 300, 50)
          )
       ),
-      Map.entry("hud_armor", List.of(new Config.Setting("bars", "Durability Bars", onOff(), 0, 0, 1))),
+      Map.entry("hud_armor", List.of(new Config.Setting("layout", "Layout", new String[]{"Row", "Column"}, 0, 0, 0), new Config.Setting("bars", "Durability Bars", onOff(), 0, 0, 1))),
       Map.entry(
          "wheelbind",
          List.of(
@@ -702,8 +706,14 @@ public class Config {
       Map.entry("grasstint", List.of(new Config.Setting("color", "Color", new String[]{"Default", "Autumn", "Gold", "Pink", "Purple", "Blue", "Cyan", "Theme"}, 0, 0, 1))),
       Map.entry("foliagetint", List.of(new Config.Setting("color", "Color", new String[]{"Default", "Autumn", "Gold", "Pink", "Purple", "Blue", "Cyan", "Theme"}, 0, 0, 1))),
       Map.entry("chunkborders", List.of(new Config.Setting("range", "Range", null, 1, 3, 1))),
+      Map.entry("galaxyhand", material(78, 50)),
+      Map.entry("crystalweapons", material(68, 45)),
+      Map.entry("liquidglass", material(85, 40)),
+      Map.entry("dynamicsky", List.of(
+         new Config.Setting("system", "Cycle", new String[]{"World", "Fast", "Sunset", "Midnight"}, 0, 0, 0),
+         new Config.Setting("intensity", "Strength", null, 10, 100, 90))),
       Map.entry("weaponglow", List.of(
-         new Config.Setting("style", "Style", new String[]{"Sakura", "Theme", "Pulse", "Frost", "Ember"}, 0, 0, 0),
+         new Config.Setting("style", "Style", new String[]{"Sakura", "Theme", "Pulse", "Frost", "Ember", "Prism"}, 0, 0, 0),
          new Config.Setting("width", "Width", null, 1, 8, 4),
          new Config.Setting("bloom", "Bloom", null, 0, 100, 38),
          new Config.Setting("tint", "Tint", null, 0, 50, 14))),
@@ -841,6 +851,12 @@ public class Config {
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
    public static final String VERSION = "1.4";
 
+   private static List<Setting> material(int strength, int speed) {
+      return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
+         new Setting("speed", "Speed", null, 0, 100, speed),
+         new Setting("color", "Palette", new String[]{"Aurora", "Theme", "Ice", "Rose", "Solar"}, 0, 0, 0));
+   }
+
    private static String[] fxColors() {
       return new String[]{"Theme", "Rainbow", "White", "Red", "Gold", "Cyan", "Black"};
    }
@@ -877,7 +893,12 @@ public class Config {
    }
 
    public static void toggle(String id) {
-      ON.put(id, !get(id));
+      boolean enable = !get(id);
+      if (enable && id.equals("galaxyhand")) ON.put("liquidglass", false);
+      if (enable && id.equals("liquidglass")) ON.put("galaxyhand", false);
+      if (enable && id.equals("dynamicsky")) ON.put("skyfx", false);
+      if (enable && id.equals("skyfx")) ON.put("dynamicsky", false);
+      ON.put(id, enable);
       save();
    }
 

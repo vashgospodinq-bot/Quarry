@@ -14,6 +14,11 @@ abstract class WeaponGlowMixin {
       WeaponGlow.beginFrame();
    }
 
+   @Inject(method = "renderHand", at = @At("HEAD"), require = 1)
+   private void quarry$beforeHand(CallbackInfo ci) {
+      WeaponGlow.captureBackground();
+   }
+
    // The item renderer only queues draws. Wait for the hand buffers to flush.
    @Inject(method = "renderWorld", at = @At("TAIL"), require = 1)
    private void quarry$outlineHand(CallbackInfo ci) {

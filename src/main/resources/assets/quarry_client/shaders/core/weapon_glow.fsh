@@ -1,8 +1,11 @@
 #version 330
 uniform sampler2D HandDepth;
+uniform sampler2D Scene;
 layout(std140) uniform GlowSettings {
     vec4 tint;
-    vec4 effect;
+    vec4 effect;   // radius, bloom, pulse, outline
+    vec4 material; // mode, time, opacity, prism
+    vec4 palette;
 };
 out vec4 fragColor;
 
@@ -12,27 +15,98 @@ const vec2 rays[8] = vec2[8](
 );
 
 float coverage(vec2 uv) {
-    return 1.0 - step(0.999999, textureLod(HandDepth, uv, 0.0).r);
+    return 1.0 - step(.999999, textureLod(HandDepth, uv, 0.0).r);
+}
+
+float hash(vec2 p) {
+    vec3 q = fract(p.xyx * vec3(.1031,.11369,.13787));
+    q += dot(q, q.yzx + 19.19);
+    return fract((q.x + q.y)*q.z);
+}
+
+float noise(vec2 p) {
+    vec2 f = fract(p);
+    vec2 i = floor(p);
+    f = f*f*(3.0-2.0*f);
+    return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+               mix(hash(i+vec2(0,1)),hash(i+1.0),f.x),f.y);
+}
+
+vec3 galaxy(vec2 p, float time) {
+    vec2 q = p*6.0 + vec2(.12,-.07)*time;
+    q += vec2(noise(q),noise(q+4.7))*.95;
+    float gas = noise(q)*.63 + noise(q*2.13)*.27 + noise(q*5.5)*.10;
+    vec3 sky = mix(vec3(.027,.018,.125),palette.rgb,smoothstep(.23,.84,gas));
+    sky += vec3(.23,.58,.8)*exp(-abs(gas-.57)*19.0);
+    for (int layer=0; layer<2; ++layer) {
+        vec2 cell = p*(layer==0 ? 64.0 : 127.0) + time*vec2(.6,.25)*(float(layer)+1.0);
+        float rnd = hash(floor(cell));
+        vec2 d = abs(fract(cell)-(.22+.56*vec2(rnd,hash(floor(cell)+3.0))));
+        float glitter = .64+.36*cos(time*2.0+45.0*rnd);
+        float point = exp(-dot(d,d)*110.0);
+        if (rnd>.976) point += exp(-min(d.x,d.y)*42.0-length(d)*6.0);
+        sky += vec3(.86,.95,1)*step(.78,rnd)*point*glitter*1.6;
+    }
+    return sky;
+}
+
+vec3 crystal(vec2 p, float time) {
+    vec2 q = mat2(1.0,.48,-.37,1.0)*p*11.0;
+    vec2 cell = floor(q);
+    vec2 f = fract(q);
+    if (hash(cell)>.5) f.x = 1.0-f.x;
+    float facet = hash(cell + step(f.x,f.y)*7.7);
+    float seam = min(abs(f.x-f.y)*.707, min(min(f.x,1.0-f.x),min(f.y,1.0-f.y)));
+    float shine = pow(.5+.5*cos(9.0*p.x-6.0*p.y+time*2.4+facet*1.8),10.0);
+    vec3 gem = mix(.26*palette.rgb, mix(palette.rgb,vec3(.74,1,1),.42),facet);
+    return gem + (.06+.4*shine)*exp(-seam*52.0) + shine*vec3(.49,.42,.64);
+}
+
+vec3 glass(vec2 uv, vec2 p, vec2 px, float time) {
+    vec2 flow = vec2(sin(p.y*18.0+time)+cos(p.x*11.0-time*.7),
+                     cos(p.x*14.0-time)+sin(p.y*9.0+time*.9));
+    vec2 normal = vec2(coverage(uv-vec2(px.x,0))-coverage(uv+vec2(px.x,0)),
+                       coverage(uv-vec2(0,px.y))-coverage(uv+vec2(0,px.y)));
+    vec2 offset = .006*flow-.016*normal;
+    vec3 refraction = vec3(textureLod(Scene,uv+offset*1.12,0.0).r,
+                           textureLod(Scene,uv+offset,0.0).g,
+                           textureLod(Scene,uv+offset*.88,0.0).b);
+    float glint = pow(.5+.5*sin(dot(p,vec2(8,-5))+time+flow.x*.18),16.0);
+    return mix(refraction,palette.rgb,.13)+.16*glint+.48*length(normal);
 }
 
 void main() {
-    vec2 size = vec2(textureSize(HandDepth, 0));
-    vec2 uv = gl_FragCoord.xy / size;
-    if (coverage(uv) > 0.5) {
-        fragColor = vec4(tint.rgb, tint.a);
+    vec2 size = vec2(textureSize(HandDepth,0));
+    vec2 uv = gl_FragCoord.xy/size;
+    vec2 p = (gl_FragCoord.xy-.5*size)/size.y;
+    vec2 radius = max(1.0,effect.x*size.y/1080.0*effect.z)/size;
+    if (coverage(uv)>.5) {
+        vec3 base = tint.rgb;
+        float opacity = tint.a;
+        if (material.x > .5) {
+            if (material.x < 1.5) base = galaxy(p,material.y);
+            else if (material.x < 2.5) base = crystal(p,material.y);
+            else base = glass(uv,p,2.0/size,material.y);
+            opacity = material.z;
+        }
+        fragColor = vec4(base,opacity);
         return;
     }
-    vec2 radius = max(1.0, effect.x * size.y / 1080.0 * effect.z) / size;
+    if (effect.w < .5) discard;
     float edge = 0.0;
     float halo = 0.0;
-    for (int i = 0; i < 8; ++i) {
-        vec2 stepUV = rays[i] * radius;
-        edge = max(edge, coverage(uv + stepUV));
-        if (effect.y > 0.0) {
-            halo += coverage(uv + 1.6 * stepUV) * .26;
-            halo += coverage(uv + 2.6 * stepUV) * .09;
+    for (int i=0; i<8; ++i) {
+        vec2 stepUV = rays[i]*radius;
+        edge = max(edge,coverage(uv+stepUV));
+        if (effect.y>0.0) {
+            halo += coverage(uv+1.6*stepUV)*.26;
+            halo += coverage(uv+2.6*stepUV)*.09;
         }
     }
-    vec3 rim = mix(tint.rgb, vec3(1.0), .34);
-    fragColor = vec4(mix(tint.rgb, rim, edge), max(edge * .98, min(halo * effect.y, .82)));
+    vec3 line = tint.rgb;
+    if (material.w > .5) {
+        line = .63 + .37*cos(6.283185*(p.x+p.y)+material.y*1.4+vec3(0,2.094,4.189));
+    }
+    vec3 rim = mix(line,vec3(1),.34);
+    fragColor = vec4(mix(line,rim,edge),max(edge*.98,min(halo*effect.y,.82)));
 }
