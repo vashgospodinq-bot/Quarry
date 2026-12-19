@@ -206,7 +206,8 @@ public class MenuScreen extends Screen {
    private void sidebar(DrawContext ctx, int px, int py, int acc) {
       int x = px + 7;
       int w = SIDE_W - 6;
-      Ui.rrect(ctx,x,py+7,w,H-14,15,0xE01C2436);
+      int panelAlpha=Config.get("menustyle")?65+Config.setting("menustyle","opacity")*17/10:224;
+      Ui.rrect(ctx,x,py+7,w,H-14,15,0x1C2436 | panelAlpha<<24);
       Ui.ring(ctx,x,py+7,w,H-14,15,0x24FFFFFF);
       Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
@@ -762,7 +763,9 @@ public class MenuScreen extends Screen {
       float a=ease("t_"+f[1],on,17);
       float hv=ease("h_"+f[1],hov,18);
       int bg=Ui.lerp(0xFF20283A,Ui.lerp(0xFF1E2638,acc,.15F),a);
-      Ui.rrect(ctx,bx,by,CARD_W,37,9,Ui.lerp(bg,0xFF415173,hv*.46F));
+      int opacity=Config.get("menustyle")?Config.setting("menustyle","opacity"):100;
+      int plate=(Ui.lerp(bg,0xFF415173,hv*.46F)&0xFFFFFF) | ((80+175*opacity/100)<<24);
+      Ui.rrect(ctx,bx,by,CARD_W,37,9,plate);
       Ui.cracks(ctx,bx,by,CARD_W,37,9,0x33);
       Ui.ring(ctx,bx,by,CARD_W,37,9,Ui.lerp(0x1FFFFFFF,Ui.lerp(acc,-1,.17F),.41F*a+.31F*hv));
       boolean favorite=Config.favorites.contains(f[1]);

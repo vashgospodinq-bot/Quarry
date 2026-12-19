@@ -84,6 +84,7 @@ public class Combat {
    private static void onHit(MinecraftClient mc, ClientPlayerEntity p, LivingEntity e, long now) {
       combo++;
       lastHitMs = now;
+      Fx.trackHit(e);
       Fx.hitFlash(e);
       hits++;
       boolean crit = p.fallDistance > 0.0F

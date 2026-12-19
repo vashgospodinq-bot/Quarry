@@ -234,7 +234,13 @@ public class Hud {
             String key=entry.getKey();
             if (key.startsWith("p_") || java.util.Set.of("warn","alert","potions","tgt","media").contains(key)) entry.getValue().snap(0);
          }
-         if (!edit) {potRows=List.of();potCols=List.of();tgtId=-1;lastAlert="";}
+         if (!edit) {
+            potRows=List.of();
+            potCols=List.of();
+            tgtId=-1;
+            lastAlert="";
+            sm("island_expand").snap(0);
+         }
       }
       if (!edit) {
          if (dragId != null) {
@@ -676,8 +682,8 @@ public class Hud {
          if (!island()) notice(ctx, sh);
          keystrokes(mc, sh);
          Widgets.render(ctx, mc, sw, sh);
-         editOverlay();
          if (!island()) toasts();
+         editOverlay();
       }
    }
 
@@ -702,12 +708,17 @@ public class Hud {
       TOASTS.removeIf(t -> now-t.at()>2300L);
       Toast toast=TOASTS.isEmpty()?null:TOASTS.getLast();
       boolean message=now-noticeAt<1900 && !noticeText.isBlank();
-      boolean expanded=island() && !inEditor() && (message || toast!=null);
-      if (expanded) {
+      boolean sample=edit && Config.get("hud_notify");
+      boolean expanded=island() && (sample || message || toast!=null);
+      if (expanded && sample && !message && toast==null) {
+         islandLine="Notifications";
+         islandColor=ACC;
+      } else if (expanded) {
          boolean recent=message && (toast==null || noticeAt>=toast.at());
          islandLine=Ui.trim(TR,recent ? noticeText : toast.name()+(toast.on()?"   ON":"   OFF"),Math.min(213,SW-36));
          islandColor=recent ? Ui.lerp(ACC,-1,.3F) : toast.on()?0xFF71EACC:0xFFFF8396;
       }
+      if (sample && expanded) sm("island_expand").snap(1);
       float progress=sm("island_expand").to(expanded?1:0,14);
       int baseWidth=width;
       int extra=Math.round(17*progress);
@@ -1064,26 +1075,32 @@ public class Hud {
    private static void toasts() {
       long now = System.currentTimeMillis();
       TOASTS.removeIf(t -> now - t.at() > 2300L);
-      float y = 28.0F + shift;
-
-      for (Hud.Toast t : TOASTS) {
-         long age = now - t.at();
-         float in = Math.min(1.0F, (float)age / 220.0F);
-         float out = age > 1900L ? Math.max(0.0F, 1.0F - (float)(age - 1900L) / 400.0F) : 1.0F;
-         float p = (1.0F - (1.0F - in) * (1.0F - in)) * out;
-         String val = t.on() ? "Enabled" : "Disabled";
-         int vcol = t.on() ? -8593270 : -30070;
-         int w = Ui.w(TR, t.name()) + Ui.w(TR, val) + 38;
-         int px = SW / 2 - w / 2;
-         int py = Math.round(y) - Math.round((1.0F - in) * 8.0F);
-         Ui.GA = p;
-         card(px, py, w, 19, 9);
-         Ui.rrect(G, px + 7, py + 7, 5, 5, 2, vcol);
-         Ui.draw(G, TR, t.name(), px + 18, py + 6, -1, false);
-         Ui.draw(G, TR, val, px + 18 + Ui.w(TR, t.name()) + 8, py + 6, vcol, false);
-         Ui.GA = 1.0F;
-         y += 23.0F * p;
-      }
+      if (!Config.get("hud_notify")) return;
+      List<Toast> visible=edit?List.of(new Toast("Notifications",true,now-500)):TOASTS;
+      if (visible.isEmpty()) return;
+      int measured=0;
+      for (Toast t:visible) measured=Math.max(measured,Ui.w(TR,t.name())+Ui.w(TR,t.on()?"Enabled":"Disabled")+38);
+      final int width=measured;
+      int x=(SW-width)/2,top=Math.round(30+shift);
+      widget("notifications",x,top,width,visible.size()*23-4,()->{
+         int row=0;
+         for (Toast t:visible) {
+            long age=now-t.at();
+            float in=Math.clamp(age/220F,0F,1F);
+            float out=Math.clamp((2300-age)/400F,0F,1F);
+            float p=(1-(1-in)*(1-in))*out;
+            int py=top+row++*23-Math.round((1-p)*6);
+            int ink=t.on()?0xFF7CEFD1:0xFFFF8A9C;
+            String val=t.on()?"Enabled":"Disabled";
+            Ui.GA=p;
+            card(x,py,width,19,7);
+            Ui.symbol(G,t.on()?14:15,x+5,py+4,11,ink);
+            Ui.draw(G,TR,t.name(),x+19,py+6,-1,false);
+            Ui.draw(G,TR,val,x+width-9-Ui.w(TR,val),py+6,ink,false);
+            if (!edit) Ui.rrect(G,x+7,py+17,Math.round((width-14)*Math.clamp(1-age/2300F,0F,1F)),1,0,ink);
+            Ui.GA=1;
+         }
+      });
    }
 
    @Environment(EnvType.CLIENT)

@@ -58,6 +58,11 @@ final class StudioScreen extends Screen {
    }
    @Override public void render(DrawContext ctx,int mx,int my,float delta) {
       if (editor) {
+         if (grid>=4) {
+            int step=grid==4?8:grid;
+            for (int gx=0;gx<width;gx+=step) ctx.fill(gx,0,gx+1,height,0x0DFFFFFF);
+            for (int gy=0;gy<height;gy+=step) ctx.fill(0,gy,width,gy+1,0x0DFFFFFF);
+         }
          ctx.fill(width/2,0,width/2+1,height,0x34FFFFFF);
          ctx.fill(0,height/2,width,height/2+1,0x34FFFFFF);
       }

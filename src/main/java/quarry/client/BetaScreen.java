@@ -197,13 +197,13 @@ final class BetaScreen extends Screen {
       });
    }
    private void changes(DrawContext g) {
-      String[] lines={"Beta tools, presets, safe startup and recovery","Vertical armor, HUD editor, Spotify and custom colors",
+      String[] lines={"HUD previews, favorites, outfits and vortex effects","Beta tools, presets, safe startup and recovery","Vertical armor, HUD editor, Spotify and custom colors",
          "New motion effects, logo and stable cosmetics preview","Weapon materials, sky, fog and unified armor panel",
          "Animated accessories, pets and cosmetic tints"};
       for (int i=0;i<lines.length;i++) {
-         int y=93+i*26;
+         int y=89+i*22;
          Ui.rrect(g,28,y+2,5,5,2,Config.themeColor(Config.theme(),i*.75));
-         text(g,"0"+(5-i),42,y,23,0xFFBDD3FF,true);
+         text(g,"0"+(6-i),42,y,23,0xFFBDD3FF,true);
          text(g,lines[i],72,y,300,-1,false);
       }
    }

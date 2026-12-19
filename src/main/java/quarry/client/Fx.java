@@ -34,10 +34,9 @@ public class Fx {
    private static final List<double[]> HITS = new ArrayList<>();
    public static int streak = 0;
    private static LivingEntity tracked;
-   private static double kx;
-   private static double ky;
-   private static double kz;
-   private static double kh = 1.8;
+   static void trackHit(LivingEntity entity) {
+      tracked=entity;
+   }
    public static int kills = 0;
    private static final List<Fx.Item> ITEMS = new ArrayList<>();
    private static final ArrayDeque<double[]> TRAIL = new ArrayDeque<>();
@@ -131,24 +130,12 @@ public class Fx {
 
    public static void killTick(MinecraftClient mc) {
       if (mc.world != null && mc.player != null) {
-         if (tracked != null) {
-            if (!tracked.isAlive()) {
-               if (System.currentTimeMillis() - Combat.hitMs() < 3500L) {
-                  kill(mc);
-               }
-
-               tracked = null;
-            } else {
-               kx = tracked.getX();
-               ky = tracked.getY();
-               kz = tracked.getZ();
-               kh = (double)tracked.getHeight();
+         if (tracked!=null) {
+            if (System.currentTimeMillis()-Combat.hitMs()>=3500L) tracked=null;
+            else if (!tracked.isAlive()) {
+               kill(mc);
+               tracked=null;
             }
-         }
-
-         LivingEntity t = Combat.target;
-         if (t != null && t.isAlive()) {
-            tracked = t;
          }
 
          long nowT = System.currentTimeMillis();
@@ -166,7 +153,7 @@ public class Fx {
       Extras.onKill(tracked.getX(),tracked.getY()+tracked.getHeight()*.5,tracked.getZ());
       if (Config.get("killfx")) {
          if (Config.setting("killfx", "style") < 3) {
-            KILLS.add(new double[]{kx, ky + kh * 0.5, kz, (double)System.currentTimeMillis(), (double)Config.setting("killfx", "style")});
+            KILLS.add(new double[]{tracked.getX(), tracked.getY()+tracked.getHeight()*.5, tracked.getZ(), (double)System.currentTimeMillis(), (double)Config.setting("killfx", "style")});
          }
 
          if (KILLS.size() > 4) {
