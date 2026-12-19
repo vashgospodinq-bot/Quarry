@@ -36,6 +36,7 @@ public class MenuScreen extends Screen {
    private static boolean themes = false;
    private boolean cosmeticsTab = false;
    private int cosCat = 1;
+   private boolean syncDialog,portrait=true;
    private boolean dragPreview = false;
    private int pvX;
    private int pvY;
@@ -151,6 +152,7 @@ public class MenuScreen extends Screen {
          lift=0;
          this.cosmeticsPanel(ctx, mouseX, mouseY, acc | 0xFF000000);
          if (wardrobe) outfits(ctx);
+         if (syncDialog) relayDialog(ctx);
          return;
       }
       Ui.fill(ctx, 0, 0, this.width, this.height, 0x60060A16);
@@ -298,14 +300,36 @@ public class MenuScreen extends Screen {
       Ui.text(ctx,textRenderer,name,x+28+Math.round(f),y+8,ink,1F,selected,false);
    }
 
-   private static final String[] COS_TABS = {"Capes", "Hats", "Faces", "Wings", "Pets"};
+   private static final String[] COS_TABS = {"Capes", "Hats", "Masks", "Wings", "Pets", "Wear"};
    private static final String[] COS_CAPES = {"None", "Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose", "Beta Tester"};
-   private static final String[] COS_HATS = {"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo", "Crystal Crown", "Orbit Halo"};
-   private static final String[] COS_FACES = {"None", "Visor", "Ninja", "Oni", "Kitsune"};
+   private static final String[] COS_HATS = {"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo", "Crystal Crown", "Orbit Halo", "Night Cap", "Astral Witch"};
+   private static final String[] COS_FACES = {"None", "Visor", "Ninja", "Oni", "Kitsune", "Spectre", "Sakura", "Reactor", "Frost"};
    private static final String[] COS_WINGS = {"None", "Glow Wings", "Angel", "Demon", "Dragon Wings", "Fire Wings", "Lightning", "Butterfly"};
    private static final String[] COS_PETS = {"None", "Dragon", "Ghost", "Cat", "Fox", "Sky Dragon", "Spellbook"};
 
+   private static final String[] CLOTHES={"None","Silk Scarf","Tech Vest","Royal Mantle","Street Hoodie"};
+
+   private void relayDialog(DrawContext g){
+      hits.clear();
+      int x=width/2-143,y=height/2-71;
+      Ui.fill(g,0,0,width,height,0xbd070b14);
+      Ui.panel(g,x,y,286,142,14,0xff131a2e,0xff536386);
+      Ui.text(g,textRenderer,"Outfit Sync",x+15,y+14,-1,1.2F,true,false);
+      String[] lines={"Ник, вещи и цвета публикуются в открытом","канале ntfy.sh. Ники не подтверждаются.","Включи на обоих клиентах Quarry.","После выключения образ виден до 3,5 мин."};
+      for(int i=0;i<lines.length;i++){
+         float size=Math.min(1F,255F/Ui.w(textRenderer,lines[i]));
+         Ui.text(g,textRenderer,lines[i],x+15,y+37+i*15,0xffdae3fe,size,false,false);
+      }
+      Ui.rrect(g,x+14,y+106,120,23,7,0xff283650);
+      centered(g,"Cancel",x+74,y+113,-1);
+      Ui.themeBand(g,x+148,y+106,124,23,7,Config.theme(),.78F);
+      centered(g,Presence.sharing()?"Disable":"Enable",x+210,y+113,-1);
+      hits.add(new Hit(x+14,y+106,120,23,()->syncDialog=false,null));
+      hits.add(new Hit(x+148,y+106,124,23,()->{Presence.share(!Presence.sharing());syncDialog=false;},null));
+   }
+
    private void leaveCosmetics() {
+      syncDialog=false;
       cosmeticsTab = false;
       wardrobe=false;
       this.dragPreview = false;
@@ -342,7 +366,7 @@ public class MenuScreen extends Screen {
       Ui.rrect(ctx,x+14,y+130,233,23,7,back>0?0xFF46416C:0xFF26334B);
       centered(ctx,"Back   /   "+new String[]{"None","Floating Sword","Katana","Demon Tail"}[back],x+131,y+137,-1);
       hits.add(new Hit(x+14,y+130,233,23,()->{
-         if (!Config.get("cosmetics")) Config.toggle("cosmetics");
+
          Config.setSetting("cosmetics","sword",(back+1)%4);
       },null));
    }
@@ -358,7 +382,7 @@ public class MenuScreen extends Screen {
       int tint = acc & 0xFFFFFF;
       Ui.gradV(ctx, 0, 0, width, height, 0xFA18192B, 0xFE0B0D18);
       Ui.tex(ctx,"cat_cosmetics",pad,pad+1,16,16,64,Ui.lerp(acc,-1,.45F));
-      Ui.text(ctx, textRenderer, "Cosmetics", pad + 21, pad + 4, -1, 1.24F, true, false);
+      if(width>=398)Ui.text(ctx,textRenderer,"Cosmetics",pad+21,pad+4,-1,1.2F,true,false);
       int closeX = width - pad - 20;
       boolean overClose = mx >= closeX && mx < closeX + 20 && my >= pad && my < pad + 20;
       Ui.rrect(ctx, closeX, pad, 20, 20, 7, overClose ? 0xFFB44867 : 0xFF31344A);
@@ -368,6 +392,10 @@ public class MenuScreen extends Screen {
       String key = CosmeticStyle.KEYS[cosCat];
       int shade = Config.setting("cosmetics", key);
       int buttonX = closeX - 94;
+      int syncX=buttonX-131;
+      Ui.rrect(ctx,syncX,pad,65,20,7,Presence.sharing()?0xff245759:0xff28324c);
+      centered(ctx,Presence.status(),syncX+32,pad+6,-1);
+      hits.add(new Hit(syncX,pad,65,20,()->syncDialog=true,null));
       Ui.themeBand(ctx,buttonX-60,pad,54,20,7,Config.theme(),.52F);
       centered(ctx,"Outfits",buttonX-33,pad+6,-1);
       hits.add(new Hit(buttonX-60,pad,54,20,()->{wardrobe=true;overwrite=-1;},null));
@@ -385,6 +413,17 @@ public class MenuScreen extends Screen {
       Ui.panel(ctx, pad, top, pw, h, 14, 0xFF202238, dragPreview ? acc : 0xFF393B53);
       int cx = pad + pw / 2;
       int cy = top + (h - 16) / 2;
+      double phase=System.nanoTime()*.000000001;
+      for(int i=0;i<19;i++){
+         int sx=(int)(cx+pw*.41*Math.sin(i*45.45+phase*.09));
+         int sy=(int)(cy+h*.36*Math.cos(i*31.51+phase*.14));
+         int a=(int)(74+51*Math.sin(phase*2+i));
+         Ui.rrect(ctx,sx,sy,2,2,1,(a<<24)|tint);
+      }
+      if(cosCat==2){
+         Ui.rrect(ctx,cx-38,top+5,76,14,6,0x90080e1a);
+         Ui.text(ctx,textRenderer,portrait?"RMB  /  Full":"RMB  /  Face",cx-28,top+8,-1,.84F,false,false);
+      }
       int diameter = Math.min(pw - 10, h - 26);
       for (int j = 0; j < 3; j++) {
          int d = diameter * (10 - j * 2) / 10;
@@ -392,9 +431,10 @@ public class MenuScreen extends Screen {
       }
       Ui.tex(ctx, "cosmetic/star", pad + pw * .13F, top + h * .21F, 10, 10, 64, -1);
       Ui.tex(ctx, "cosmetic/star", pad + pw * .81F, top + h * .62F, 7, 7, 64, -1);
-      CosmeticsPreview.draw(ctx, pad + 3, top + 3, pad + pw - 3, top + h - 18, rotation.to(desiredYaw,dragPreview?42:13), tilt.to(desiredPitch,dragPreview?42:13));
-      centered(ctx,pw>172?"Drag to rotate   /   RMB reset":pw>120?"Drag to rotate":"Rotate",cx,top+h-15,0xFFC7C9E1);
+      CosmeticsPreview.draw(ctx, pad + 3, top + (cosCat==2?20:3), pad + pw - 3, top + h - 18, rotation.to(desiredYaw,dragPreview?42:13), tilt.to(desiredPitch,dragPreview?42:13),cosCat==2 && portrait);
+      centered(ctx,cosCat==2?"Drag to rotate":pw>172?"Drag to rotate   /   RMB reset":pw>120?"Drag to rotate":"Rotate",cx,top+h-15,0xFFC7C9E1);
       hits.add(new Hit(pad,top,pw,h,()->{},()->{
+         if(cosCat==2)portrait=!portrait;
          desiredYaw=cosCat==0 || cosCat==3 ? 160 : 12;
          desiredYaw+=360*Math.round((rotation.v-desiredYaw)/360);
          desiredPitch=0;
@@ -417,7 +457,7 @@ public class MenuScreen extends Screen {
          hits.add(new Hit(x, top, tabW, tabH, () -> {
             if (cosCat != idx) {
                cosCat = idx;
-               float target=idx==0 || idx==3 ? 160 : 12;
+               float target=idx==0 || idx==3 ? 160 : idx==2?0:12;
                desiredYaw=target+360*Math.round((rotation.v-target)/360);
                desiredPitch=0;
             }
@@ -429,9 +469,10 @@ public class MenuScreen extends Screen {
          case 1 -> COS_HATS;
          case 2 -> COS_FACES;
          case 3 -> COS_WINGS;
+         case 5 -> CLOTHES;
          default -> COS_PETS;
       };
-      int cols = rw >= 360 && names.length > 8 ? 5 : rw >= 288 ? 4 : 3;
+      int cols = names.length==9?3:names.length>12?(rw>=340?5:4):rw>=288?4:3;
       int rows = Math.max(2, (names.length + cols - 1) / cols);
       int cw = (rw - (cols - 1) * gap) / cols;
       int ch = Math.min((h - tabH - rows * gap) / rows, cw * 3 / 2);
@@ -446,6 +487,11 @@ public class MenuScreen extends Screen {
          int size=Math.max(1,Math.min(cw-8,ch-17)-Math.round(3*(1-rise)));
          int mid = x + cw / 2;
          int iy = y + (ch - 13 - size) / 2;
+         if(i>0){
+            int halo=Math.min(ch-13,size+3);
+            Ui.rrect(ctx,mid-halo/2,y+(ch-13-halo)/2,halo,halo,halo/2,((selected?46:hover?32:13)<<24)|tint);
+            if(selected || hover)iy+=(int)Math.round(Math.sin(phase*3+i)*Math.min(2,size*.05));
+         }
          if (cosCat == 0 && i > 0) {
             Identifier id = Cape.TEXS[i - 1];
             ctx.getMatrices().pushMatrix();
@@ -480,15 +526,13 @@ public class MenuScreen extends Screen {
             return Config.setting("cosmetics", "mask") == i;
          case 3:
             return Config.get("wings") ? i == Config.setting("wings", "model") + 1 : i == 0;
+         case 5: return Config.setting("cosmetics","wear")==i;
          default:
             return Config.setting("cosmetics", "pet") == i;
       }
    }
 
    private void cosPick(int i) {
-      if (cosCat != 3 && !Config.get("cosmetics")) {
-         Config.toggle("cosmetics");
-      }
 
       switch (cosCat) {
          case 0:
@@ -508,6 +552,9 @@ public class MenuScreen extends Screen {
          case 3:
             if (i > 0) Config.setSetting("wings", "model", i - 1);
             if (Config.get("wings") != (i > 0)) Config.toggle("wings");
+            break;
+         case 5:
+            Config.setSetting("cosmetics","wear",i);
             break;
          default:
             Config.setSetting("cosmetics", "pet", i);
@@ -649,7 +696,6 @@ public class MenuScreen extends Screen {
          case "companion" -> "Дух-спутник";
          case "pollen" -> "Пыльца в воздухе";
          case "stepfx" -> "Эффекты шагов";
-         case "halo" -> "Нимб над головой";
          case "orbs" -> "Сферы со шлейфами";
          case "saturn" -> "Кольца Сатурна";
          case "tornado" -> "Световой вихрь";
@@ -721,7 +767,6 @@ public class MenuScreen extends Screen {
          case "crit" -> "Критические удары";
          case "attackind" -> "Готовность удара";
          case "killfx" -> "Эффект победы";
-         case "cosmetics" -> "Облик персонажа";
          case "waypoints" -> "Метки на карте";
          case "nametags" -> "Ники и здоровье";
          case "jumpcircles" -> "Круги при прыжке";
@@ -989,7 +1034,7 @@ public class MenuScreen extends Screen {
       double mx = this.localX(mouseX);
       double my = this.localY(mouseY);
       this.searching = false;
-      if (cosmeticsTab && !wardrobe && this.query.isEmpty() && button == 0 && mx >= this.pvX && mx < this.pvX + this.pvW && my >= this.pvY && my < this.pvY + this.pvH) {
+      if (cosmeticsTab && !syncDialog && !wardrobe && this.query.isEmpty() && button == 0 && mx >= this.pvX && mx < this.pvX + this.pvW && my >= this.pvY && my < this.pvY + this.pvH) {
          this.dragPreview = true;
          return true;
       }
@@ -1121,7 +1166,7 @@ public class MenuScreen extends Screen {
          dropKey=null;
          return true;
       } else if (cosmeticsTab && keyCode == 256) {
-         if (wardrobe) wardrobe=false; else leaveCosmetics();
+         if(syncDialog)syncDialog=false; else if (wardrobe) wardrobe=false; else leaveCosmetics();
          return true;
       } else if (!this.searching) {
          if (keyCode == 256 && this.settingsFor != null) {

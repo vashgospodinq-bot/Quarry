@@ -71,12 +71,6 @@ public final class More {
    /** Вызывается из Extras, когда буфер свечения уже открыт. */
    static void world(Vec3d cam, float pt, double t, double px, double py, double pz, double h, boolean third) {
       long now = System.currentTimeMillis();
-      if (Config.get("halo") && third) {
-         double y = py + h + 0.28 + Math.sin(t * 2.0) * 0.03;
-         // мягкое свечение вокруг объёмного кольца (само кольцо рисуется в solid)
-         Gfx.ring(px, y, pz, 0.3, 0.14, Gfx.color("halo", 0.0), 0.4F);
-      }
-
       if (third && Config.get("orbs")) {
          int n = Config.setting("orbs", "count");
 
@@ -313,9 +307,7 @@ public final class More {
          });
       }
 
-      if (third && Config.get("halo")) {
-         halo(px, py + h + 0.28 + Math.sin(t * 2.0) * 0.03, pz, t);
-      }
+
    }
 
    /** Лепесток сакуры: сердечко с выемкой на конце. */
@@ -346,37 +338,6 @@ public final class More {
          int j = (i + 1) % shape.length;
          Gfx.quad(cx, cy, cz, mid, al, p[i][0], p[i][1], p[i][2], col[i], al,
                p[j][0], p[j][1], p[j][2], col[j], al, cx, cy, cz, mid, al);
-      }
-   }
-
-   /** Объёмный нимб: тор с простым освещением, слегка покачивается. */
-   private static void halo(double x, double y, double z, double t) {
-      int n = 40;
-      int m = 12;
-      int base = Gfx.color("halo", 0.0);
-      double tiltX = Math.sin(t * 1.3) * 0.12;
-      double tiltZ = Math.cos(t * 1.1) * 0.12;
-
-      for (int i = 0; i < n; i++) {
-         for (int j = 0; j < m; j++) {
-            double[][] p = new double[4][];
-            int[] col = new int[4];
-
-            for (int k = 0; k < 4; k++) {
-               double u = (i + (k == 1 || k == 2 ? 1 : 0)) * Math.PI * 2.0 / n;
-               double v = (j + (k >= 2 ? 1 : 0)) * Math.PI * 2.0 / m;
-               double ring = 0.3 + 0.05 * Math.cos(v);
-               double ox = Math.cos(u) * ring;
-               double oz = Math.sin(u) * ring;
-               p[k] = new double[]{x + ox, y + 0.05 * Math.sin(v) + ox * tiltX + oz * tiltZ, z + oz};
-               double light = Math.cos(v) * Math.cos(u - t * 1.5) * 0.45 + Math.sin(v) * 0.8;
-               col[k] = light > 0.0 ? Ui.lerp(base, 0xFFFFFFFF, (float)Math.min(1.0, light * light * 1.3))
-                     : Ui.lerp(base, 0xFF4A3510, (float)Math.min(0.75, -light));
-            }
-
-            Gfx.quad(p[0][0], p[0][1], p[0][2], col[0], 1.0F, p[1][0], p[1][1], p[1][2], col[1], 1.0F,
-                  p[2][0], p[2][1], p[2][2], col[2], 1.0F, p[3][0], p[3][1], p[3][2], col[3], 1.0F);
-         }
       }
    }
 

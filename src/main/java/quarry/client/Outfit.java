@@ -1,0 +1,43 @@
+package quarry.client;
+
+import java.util.StringJoiner;
+
+/** One immutable render snapshot. Never apply a remote outfit to the local Config. */
+record Outfit(int hat,int mask,int cape,int wings,int pet,int wear,int back,
+              int wingSize,int wingColor,int haloColor,int accent,int secondary,int tints) {
+   static final Outfit EMPTY=new Outfit(0,0,0,0,0,0,0,100,0,4,0,0,0);
+   private static int get(String key){return Config.setting("cosmetics",key);}
+   static Outfit local(){
+      if(BetaSystem.safe)return EMPTY;
+      int tints=0;
+      for(int i=0;i<CosmeticStyle.KEYS.length;i++)tints|=get(CosmeticStyle.KEYS[i])<<(3*i);
+      return new Outfit(get("hat"),get("mask"),get("cape")==1?1+get("capestyle"):0,
+         Config.get("wings")?1+Config.setting("wings","model"):0,get("pet"),get("wear"),get("sword"),
+         Config.setting("wings","size"),Config.setting("wings","color"),get("haloColor"),
+         Config.accent()&0xffffff,Config.accent2()&0xffffff,tints);
+   }
+   int color(int slot,int original){return CosmeticStyle.resolve((tints>>>(3*slot))&7,original);}
+   int wing(double phase){return Gfx.palette(wingColor,phase,accent|0xff000000,secondary|0xff000000);}
+   int halo(){return color(1,Gfx.palette(haloColor,0,accent|0xff000000,secondary|0xff000000));}
+   String encode(){
+      var out=new StringJoiner(",");
+      for(int v:new int[]{hat,mask,cape,wings,pet,wear,back,wingSize,wingColor,haloColor,accent,secondary,tints})
+         out.add(Integer.toString(v,36));
+      return out.toString();
+   }
+   private static final int[] MAX={12,8,7,7,6,4,3,160,6,6,0xffffff,0xffffff,0x3ffff};
+   static Outfit decode(String data){
+      if(data.length()>90)return null;
+      String[] parts=data.split(",",-1);
+      if(parts.length!=MAX.length)return null;
+      int[] v=new int[MAX.length];
+      try{
+         for(int i=0;i<v.length;i++){
+            v[i]=Integer.parseInt(parts[i],36);
+            if(v[i]<0 || v[i]>MAX[i])return null;
+         }
+      }catch(NumberFormatException ignored){return null;}
+      if(v[7]<60)return null;
+      return new Outfit(v[0],v[1],v[2],v[3],v[4],v[5],v[6],v[7],v[8],v[9],v[10],v[11],v[12]);
+   }
+}

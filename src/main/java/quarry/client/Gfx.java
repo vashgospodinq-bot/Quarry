@@ -157,7 +157,11 @@ final class Gfx {
 
    /** Цвет по настройке: Theme, Rainbow, White, Red, Gold, Cyan. u: позиция в градиенте 0..1. */
    static int color(String feature, double u) {
-      switch (Config.setting(feature, "color")) {
+      return palette(Config.setting(feature,"color"),u,Config.accent(),Config.accent2());
+   }
+
+   static int palette(int color,double u,int first,int second){
+      switch (color) {
          case 1:
             return Fx.hsv((float)(u + System.currentTimeMillis() % 6000L / 6000.0), 0.65F, 1.0F);
          case 6:
@@ -171,7 +175,7 @@ final class Gfx {
          case 5:
             return Ui.lerp(0xFF2FD8FF, 0xFF8FFFF0, (float)u);
          default:
-            return Ui.lerp(Config.accent(), Config.accent2(), (float)u);
+            return Ui.lerp(first,second,(float)u);
       }
    }
 }

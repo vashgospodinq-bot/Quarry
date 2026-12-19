@@ -315,6 +315,15 @@ public class Hitbox {
          case 3:
             halo(x, y, z, w, h, ts, espColor(choice, 0.0), fade, sc);
             break;
+         case 9:
+            eclipse(x,y,z,w,h,ts,choice,fade,sc);
+            break;
+         case 10:
+            helix(x,y,z,w,h,ts,choice,fade,sc);
+            break;
+         case 11:
+            shardCrown(x,y,z,w,h,ts,choice,fade,sc);
+            break;
          case 8:
             blades(x, y, z, w, h, ts, choice, fade, sc);
             break;
@@ -404,6 +413,70 @@ public class Hitbox {
    }
 
    /** Blades: изогнутые светящиеся "кометы"-серпы, крутящиеся вокруг цели. */
+   private static void eclipse(double x,double y,double z,double w,double h,double t,int choice,float fade,double size){
+      double r=(w*.5+.36)*size;
+      for(int i=0;i<2;i++){
+         double tilt=i==0?.58:-.58,phase=t*(i==0?2:-1.6)+i*Math.PI;
+         int color=espColor(choice,.15+i*.53);
+         double mid=y+h*.51;
+         for(int j=0;j<2;j++){
+            double a=phase+j*Math.PI;
+            ribbon(x,mid,z,r,r*tilt,a,Math.PI*.88,0,0,color,fade,size);
+            double tx=x+r*Math.cos(a),ty=mid+r*tilt*Math.sin(a),tz=z+r*Math.sin(a);
+            disc(tx,ty,tz,.14*size,color,.62F*fade);
+            disc(tx,ty,tz,.046*size,-1,fade);
+         }
+      }
+   }
+
+   private static void helix(double x,double y,double z,double w,double h,double t,int choice,float fade,double size){
+      double r=(w*.5+.18)*size;
+      for(int side=0;side<2;side++){
+         double phase=t*2.4+side*Math.PI;
+         int col=espColor(choice,.1+side*.55);
+         ribbon(x,y+h,z,r,0,phase,Math.TAU*1.38,h,1,col,fade,size);
+         for(int i=0;i<8;i++){
+            double u=(i+(t*.8%1))/8,angle=phase-u*Math.TAU*1.38;
+            double a=x+r*Math.cos(angle),b=y+h*(1-u),c=z+r*Math.sin(angle);
+            disc(a,b,c,.066*size,col,(float)Math.sin(Math.PI*u)*fade);
+         }
+      }
+   }
+
+   // Two translucent edge strips and a narrow moving core, batched per trail.
+   private static void ribbon(double x,double y,double z,double r,double tilt,double start,double arc,
+                              double height,int mode,int color,float fade,double size){
+      int steps=Config.get("optimize")?28:54;
+      ITEMS.add(new Item(x*x+y*y+z*z,(vc,m)->{
+         double px=x+r*Math.cos(start),py=y+tilt*Math.sin(start),pz=z+r*Math.sin(start);
+         for(int i=1;i<=steps;i++){
+            double u=(double)i/steps,a=start-u*arc;
+            double nx=x+r*Math.cos(a),ny=y+tilt*Math.sin(a)-height*u,nz=z+r*Math.sin(a);
+            float opacity=fade*(float)(mode==0?1-u:.22+.78*Math.sin(Math.PI*u));
+            for(int layer=0;layer<3;layer++){
+               double b=size*(layer==0?.094:layer==1?.034:.009);
+               int alpha=Math.round(opacity*(layer==0?40:layer==1?146:242));
+               quad(vc,m,layer==2?Ui.lerp(color,-1,.68F):color,
+                  px,py-b,pz,alpha,nx,ny-b,nz,alpha,nx,ny+b,nz,alpha,px,py+b,pz,alpha);
+            }
+            px=nx;py=ny;pz=nz;
+         }
+      }));
+   }
+
+   private static void shardCrown(double x,double y,double z,double w,double h,double t,int choice,float fade,double size){
+      double r=(w*.48+.14)*size,mid=y+h+.25*size+.057*Math.sin(t*3);
+      ring(x,mid,z,r,.018*size,espColor(choice,0),fade*.86F);
+      for(int i=0;i<10;i++){
+         double a=t*1.35+i*Math.TAU/10,dx=x+r*Math.cos(a),dz=z+r*Math.sin(a);
+         double height=(i%2==0?.18:.10)*size*(1+.18*Math.sin(t*5+i));
+         int color=espColor(choice,i*.1);
+         float power=fade*(i<espHp*10?1:.2F);
+         octa(dx,mid+height*.66,dz,.075*size,height,t*2+a,color,power);
+         disc(dx,mid+height*1.68,dz,.053*size,Ui.lerp(color,-1,.4F),power);
+      }
+   }
+
    private static void blades(double x, double y, double z, double w, double h, double ts, int choice, float fade, double sc) {
       double radius = (w * 0.5 + 0.38) * sc;
 

@@ -173,7 +173,7 @@ public class Extras {
       }
 
       More.world(cam, pt, t, px, py, pz, p.getHeight(), third);
-      if (Config.get("sakura") || third && Config.get("halo")) {
+      if (Config.get("sakura")) {
          Gfx.layer(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()));
          More.solid(cam, t, px, py, pz, p.getHeight(), third);
          Gfx.layer(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()));

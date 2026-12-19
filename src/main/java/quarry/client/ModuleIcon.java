@@ -23,9 +23,9 @@ final class ModuleIcon {
          case "configs","uifont","liquidui" -> 20;
          case "hud_server","alts" -> 21;
          case "killfx","hitsparks","jumpgalaxy","meteors","galaxyhand","streak" -> 23;
-         case "wings","dragon","cosmetics","butterflies" -> 24;
+         case "wings","dragon","butterflies" -> 24;
          case "fireaura","thunder","dmgflash","hitcolor" -> 25;
-         case "blackhole","saturn","halo","orbs","magiccircle","ring","jumpcircles" -> 26;
+         case "blackhole","saturn","orbs","magiccircle","ring","jumpcircles" -> 26;
          case "christmas","snowstorm","customweather","customfog" -> 27;
          case "hud_target","crosshair","crosshairhp","target_esp","hitmarker" -> 28;
          case "freelook","camdist","seeinblocks","norender","vignette" -> 29;

@@ -75,7 +75,6 @@ public class Config {
       {"New", "companion", "Spirit Companion", "Светящийся дух летает вокруг вас"},
       {"New", "pollen", "Pollen", "Лёгкая пыльца в воздухе днём"},
       {"New", "stepfx", "Step Particles", "Частицы при ходьбе: сердечки, ноты, огонь, снег, звёзды"},
-      {"New", "halo", "Halo", "Светящийся нимб над головой (видно в F5)"},
       {"New", "orbs", "Orbit Orbs", "Сферы со шлейфами летают вокруг вас (видно в F5)"},
       {"New", "saturn", "Saturn Rings", "Наклонные кольца, как у Сатурна (видно в F5)"},
       {"New", "tornado", "Tornado Aura", "Вихрь из света вокруг персонажа (видно в F5)"},
@@ -337,12 +336,6 @@ public class Config {
       },
       {
             "Visuals",
-            "cosmetics",
-            "Cosmetics",
-            "\u0428\u043b\u044f\u043f\u044b, \u043c\u0430\u0441\u043a\u0438 \u0438 \u043f\u043b\u0430\u0449 \u0441 \u043b\u043e\u0433\u043e\u0442\u0438\u043f\u043e\u043c \u043d\u0430 \u0432\u0430\u0448\u0435\u043c \u043f\u0435\u0440\u0441\u043e\u043d\u0430\u0436\u0435"
-      },
-      {
-            "Visuals",
             "waypoints",
             "Waypoints",
             "\u041c\u0435\u0442\u043a\u0438 \u043c\u0435\u0441\u0442 \u043d\u0430 \u044d\u043a\u0440\u0430\u043d\u0435. \u041a\u043e\u043c\u0430\u043d\u0434\u044b: /wp add|del|list|clear. \u0422\u043e\u0447\u043a\u0430 \u0441\u043c\u0435\u0440\u0442\u0438 \u0441\u0442\u0430\u0432\u0438\u0442\u0441\u044f \u0441\u0430\u043c\u0430"
@@ -540,7 +533,6 @@ public class Config {
          new Setting("speed","Animation %",null,50,200,100))),
       Map.entry("fireaura",List.of(new Setting("color","Color",fxColors(),0,0,4))),
       Map.entry("snowstorm",List.of(new Setting("amount","Snowflakes",null,40,380,175))),
-      Map.entry("halo", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 4))),
       Map.entry("orbs", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("count", "Amount", null, 1, 8, 3))),
       Map.entry("saturn", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
       Map.entry("tornado", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
@@ -669,17 +661,17 @@ public class Config {
       Map.entry(
          "cosmetics",
          List.of(
-            new Config.Setting("hat", "Hat", new String[]{"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo", "Crystal Crown", "Orbit Halo"}, 0, 0, 0),
-            new Config.Setting("mask", "Mask", new String[]{"None", "Visor", "Ninja", "Oni", "Kitsune"}, 0, 0, 0),
+            new Config.Setting("hat", "Hat", new String[]{"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo", "Crystal Crown", "Orbit Halo", "Night Cap", "Astral Witch"}, 0, 0, 0),
+            new Config.Setting("mask", "Mask", new String[]{"None", "Visor", "Ninja", "Oni", "Kitsune", "Spectre", "Sakura", "Reactor", "Frost"}, 0, 0, 0),
             new Config.Setting("cape", "Cape", onOff(), 0, 0, 0),
             new Config.Setting("capestyle", "Cape Style", new String[]{"Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose", "Beta Tester"}, 0, 0, 0),
             new Config.Setting("pet", "Pet", new String[]{"None", "Dragon", "Ghost", "Cat", "Fox", "Sky Dragon", "Spellbook"}, 0, 0, 0),
+            new Setting("wear","Clothing",new String[]{"None","Silk Scarf","Tech Vest","Royal Mantle","Street Hoodie"},0,0,0),
             new Setting("sword","Back",new String[]{"None","Floating Sword","Katana","Demon Tail"},0,0,0),
             CosmeticStyle.tint(0, "Cape Tint"), CosmeticStyle.tint(1, "Hat Tint"),
             CosmeticStyle.tint(2, "Face Tint"), CosmeticStyle.tint(3, "Wing Tint"),
-            CosmeticStyle.tint(4, "Pet Tint"),
-            new Config.Setting("self", "On Me", onOff(), 0, 0, 1),
-            new Config.Setting("others", "On Quarry Users", onOff(), 0, 0, 1)
+            CosmeticStyle.tint(4, "Pet Tint"), CosmeticStyle.tint(5, "Clothing Tint"),
+            new Setting("haloColor","Halo Color",fxColors(),0,0,4)
          )
       ),
       Map.entry("waypoints", List.of(new Config.Setting("dist", "Show Distance", onOff(), 0, 0, 1), new Config.Setting("size", "Size", null, 70, 140, 100))),
@@ -807,7 +799,7 @@ public class Config {
       Map.entry(
          "target_esp",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades"}, 0, 0, 8),
+            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown"}, 0, 0, 8),
             new Config.Setting("color", "Color", espColors(), 0, 0, 0),
             new Config.Setting("dust", "Floating Dots", onOff(), 0, 0, 1),
             new Config.Setting("size", "Size", null, 5, 20, 10),
@@ -884,7 +876,6 @@ public class Config {
       "dmgnum",
       "mainmenu",
       "killfx",
-      "cosmetics",
       "waypoints",
       "friends",
       "pvpsafe",
@@ -908,7 +899,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 0;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.6.0-beta.1";
+   public static final String VERSION = "1.6.0-beta.2";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -986,13 +977,12 @@ public class Config {
       JsonObject set=store?new JsonObject():outfits[slot];
       if (set==null) return;
       for (String id:List.of("cosmetics","wings")) {
-         if (store) set.addProperty(id,saved(id));
-         else if (set.has(id)) ON.put(id,set.get(id).getAsBoolean());
+         if (id.equals("wings") && store) set.addProperty(id,saved(id));
+         else if (id.equals("wings") && set.has(id)) ON.put(id,set.get(id).getAsBoolean());
          for (Setting option:SETTINGS.get(id)) {
-            if (option.key().equals("others")) continue;
             String key=id+"."+option.key();
             if (store) set.addProperty(key,setting(id,option.key()));
-            else if (set.has(key)) setSettingQuiet(id,option.key(),set.get(key).getAsInt());
+            else setSettingQuiet(id,option.key(),set.has(key)?set.get(key).getAsInt():option.def());
          }
       }
       if (store) outfits[slot]=set;
@@ -1144,6 +1134,13 @@ public class Config {
             if (entry.getKey().contains(".")) entry.getValue().getAsInt();
          }
          next[i]=set;
+      }
+      // Old builds had separate Halo and Cosmetics modules. Keep the original hat slot.
+      if(o.has("halo") && o.get("halo").getAsBoolean())values.put("cosmetics.hat",3);
+      if(o.has("s_halo.color"))values.put("cosmetics.haloColor",o.get("s_halo.color").getAsInt());
+      if(o.has("cosmetics") && !o.get("cosmetics").getAsBoolean() && !o.has("s_cosmetics.wear")){
+         for(String key:List.of("mask","pet","sword","cape","hat"))values.put("cosmetics."+key,0);
+         if(o.has("halo") && o.get("halo").getAsBoolean())values.put("cosmetics.hat",3);
       }
       System.arraycopy(next,0,outfits,0,3);
       favorites.clear();

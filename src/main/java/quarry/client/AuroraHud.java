@@ -58,7 +58,7 @@ public final class AuroraHud {
       if(Fx.kills>0)award(0);
       if(Combat.combo>=5)award(1);
       if(distance>=1000)award(2);
-      if(Config.get("cosmetics") && Config.setting("cosmetics","pet")>0)award(3);
+      if(!BetaSystem.safe && Config.setting("cosmetics","pet")>0)award(3);
       if(ticks>=36000)award(5);
    }
    public static void pickup(ItemPickupAnimationS2CPacket packet){

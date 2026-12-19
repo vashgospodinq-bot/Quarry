@@ -41,7 +41,7 @@ final class Cape {
    private static final Map<PlayerEntity, Sim> SIMS = new WeakHashMap<>();
 
    /** ps уже стоит в точке крепления плаща на спине (после трансформации тела). */
-   static void render(MatrixStack ps, OrderedRenderCommandQueue queue, PlayerEntity pl, int light, boolean sneak) {
+   static void render(MatrixStack ps, OrderedRenderCommandQueue queue, PlayerEntity pl, int light, boolean sneak,Outfit look) {
       Sim s = SIMS.computeIfAbsent(pl, k -> new Sim());
       long now = System.nanoTime();
       double dt = s.last == 0L ? 0.016 : Math.min(0.05, (now - s.last) / 1.0e9);
@@ -80,8 +80,8 @@ final class Cape {
          }
       }
 
-      int style = Math.clamp(Config.setting("cosmetics", "capestyle"), 0, TEXS.length - 1);
-      int tint = CosmeticStyle.color(0, 0xFFFFFF);
+      int style = Math.clamp(look.cape()-1, 0, TEXS.length - 1);
+      int tint = look.color(0, 0xFFFFFF);
       // Compute the moving highlight once per mesh vertex, shared by adjacent faces.
       float[] uvRows = new float[R + 1];
       int[] colors = new int[(R + 1) * (C + 1)];
