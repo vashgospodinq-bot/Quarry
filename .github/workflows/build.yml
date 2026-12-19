@@ -16,7 +16,18 @@ jobs:
           gradle-version: 9.2.1
       - name: Build
         run: gradle build --no-daemon
+      - name: Verify cosmetics classes and textures in the release JAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          jars=(build/libs/quarry-client-*[0-9].jar)
+          test "${#jars[@]}" -eq 1
+          jar tf "${jars[0]}" > "$RUNNER_TEMP/quarry-entries"
+          for item in quarry/client/{MenuScreen,CosmeticsPreview,HatLayer}.class assets/quarry_client/textures/{gui/cosmetic/{1_{1..6},2_{1..3},3_1,none,white,star,close},cape/{quarry,galaxy,flame,ocean,aurora,rose}}.png; do
+            grep -Fxq "$item" "$RUNNER_TEMP/quarry-entries" || { echo "Missing $item"; exit 1; }
+          done
       - uses: actions/upload-artifact@v4
         with:
+          if-no-files-found: error
           name: quarry-client
           path: build/libs/quarry-client-*[0-9].jar
