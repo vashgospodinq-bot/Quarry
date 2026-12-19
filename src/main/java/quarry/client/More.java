@@ -18,6 +18,7 @@ public final class More {
    private static final List<double[]> SLASHES = new ArrayList<>();
    private static final List<double[]> WAVES = new ArrayList<>();
    private static int lastHits = 0;
+   private static ClientPlayerEntity lastPlayer;
    private static boolean wasAir = false;
    private static double fall = 0.0;
    private static long hitAt = 0L;
@@ -26,7 +27,10 @@ public final class More {
 
    static void tick(MinecraftClient mc) {
       ClientPlayerEntity p = mc.player;
-      if (p == null || mc.world == null) {
+      if (p == null || mc.world == null || p != lastPlayer) {
+         lastPlayer = p;
+         wasAir = false;
+         fall = 0;
          SLASHES.clear();
          WAVES.clear();
          lastHits = Combat.hits;
@@ -43,11 +47,16 @@ public final class More {
       }
 
       lastHits = Combat.hits;
-      if (!p.isOnGround()) {
+      if (!Config.get("shockwave") || p.isTouchingWater() || p.hasVehicle()) {
+         WAVES.clear();
+         fall = 0;
+         wasAir = false;
+      } else if (!p.isOnGround()) {
          wasAir = true;
          fall = Math.max(fall, -p.getVelocity().y);
       } else {
          if (wasAir && fall > 0.25 && Config.get("shockwave")) {
+            if (WAVES.size() >= 5) WAVES.remove(0);
             WAVES.add(new double[]{p.getX(), p.getY() + 0.05, p.getZ(), now, Math.min(2.0, fall * 2.2)});
          }
 
@@ -206,12 +215,9 @@ public final class More {
       }
 
       for (double[] s : WAVES) {
-         double age = Math.min(1.0, (now - s[3]) / 700.0);
-         float al = (float)(1.0 - age);
-         double e = 1.0 - (1.0 - age) * (1.0 - age);
-         int col = Gfx.color("shockwave", age);
-         Gfx.ring(s[0] - cam.x, s[1] - cam.y, s[2] - cam.z, 0.3 + e * 2.4 * s[4], 0.3 * al + 0.05, col, al);
-         Gfx.ring(s[0] - cam.x, s[1] - cam.y, s[2] - cam.z, 0.2 + e * 1.5 * s[4], 0.06, 0xFFFFFFFF, al * 0.8F);
+         double age = Math.clamp((now - s[3]) / 700.0, 0.0, 1.0);
+         double power = s[4] * Config.setting("shockwave", "size") / 100.0;
+         MotionEffects.landing(s[0]-cam.x, s[1]-cam.y, s[2]-cam.z, age, power);
       }
    }
 

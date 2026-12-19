@@ -210,7 +210,7 @@ public class MenuScreen extends Screen {
             this.navAnim.snap(target);
          }
 
-         Ui.rrect(ctx, x + 7, Math.round(this.navAnim.to(target, 16.0F)), w - 14, 24, 8, acc | 0xFF000000);
+         Ui.themeBand(ctx, x + 7, Math.round(this.navAnim.to(target, 16.0F)), w - 14, 24, 8, Config.theme(), .88F);
       }
 
       for (int i = 0; i < CATS.length; i++) {
@@ -236,7 +236,7 @@ public class MenuScreen extends Screen {
          this.settingsFor = null;
       }, null));
       y += 28;
-      this.navItem(ctx, x + 7, y, w - 14, "Cosmetics", "themes", cosmeticsTab && this.query.isEmpty(), acc);
+      this.navItem(ctx, x + 7, y, w - 14, "Cosmetics", "cosmetics", cosmeticsTab && this.query.isEmpty(), acc);
       this.hits.add(new MenuScreen.Hit(x + 7, y, w - 14, 24, () -> {
          cosmeticsTab = true;
          this.hits.clear();
@@ -321,8 +321,8 @@ public class MenuScreen extends Screen {
          int x = rx + i * (tabW + tabGap);
          boolean active = cosCat == i;
          boolean hover = mx >= x && mx < x + tabW && my >= top && my < top + tabH;
-         Ui.rrect(ctx, x, top, tabW, tabH, tabH / 2,
-            active ? Ui.lerp(0xFF23233D, acc, .56F) : hover ? 0xFF383951 : 0xFF24263B);
+         if (active) Ui.themeBand(ctx,x,top,tabW,tabH,tabH/2,Config.theme(),.78F);
+         else Ui.rrect(ctx,x,top,tabW,tabH,tabH/2,hover ? 0xFF383951 : 0xFF24263B);
          int labelW = Ui.w(textRenderer, COS_TABS[i]);
          float factor = Math.min(1F, (tabW - 3F) / labelW);
          Ui.text(ctx, textRenderer, COS_TABS[i], x + (tabW - Math.round(labelW * factor)) / 2,
@@ -431,12 +431,14 @@ public class MenuScreen extends Screen {
          int bx = x + i % 4 * (cardW + 6);
          int by = y + 24 + i / 4 * 72;
          boolean sel = i == Config.theme();
-         int c1 = Config.THEME_COLORS[i];
-         int c2 = Config.THEME_COLORS2[i];
+         int c1 = Config.themeColor(i, Config.themePhase());
          Ui.rrect(ctx, bx, by, cardW, 64, 14, sel ? 0x90404C66 : 0x55404C66);
          Ui.ring(ctx, bx, by, cardW, 64, 14, sel ? c1 : 0x33FFFFFF);
-         Ui.rrect(ctx, bx + cardW / 2 - 13, by + 8, 26, 26, 13, c1);
-         Ui.rrect(ctx, bx + 18, by + 39, cardW - 36, 4, 2, c2);
+         Ui.themeBand(ctx, bx+6, by+6, cardW-12, 36, 10, i, 1F);
+         if (sel) {
+            Ui.rrect(ctx,bx+cardW-23,by+10,13,13,6,0xAD101320);
+            Ui.rrect(ctx,bx+cardW-19,by+14,5,5,2,-1);
+         }
          String nm = Config.THEME_NAMES[i];
          Ui.draw(ctx, this.textRenderer, nm, bx + cardW / 2 - Ui.w(this.textRenderer, nm) / 2, by + 49, -1, false);
          int idx = i;
@@ -562,7 +564,8 @@ public class MenuScreen extends Screen {
       ctx.getMatrices().popMatrix();
       int tx = bx + CARD_W - 32;
       int ty = by + 11;
-      Ui.rrect(ctx, tx, ty, 26, 14, 7, Ui.lerp(0xC0141A28, acc | 0xFF000000, a));
+      if (a > .01F) Ui.themeBand(ctx, tx, ty, 26, 14, 7, Config.theme(), a);
+      else Ui.rrect(ctx, tx, ty, 26, 14, 7, 0xC0141A28);
       Ui.rrect(ctx, tx + 2 + Math.round(a * 12.0F), ty + 2, 10, 10, 5, -1);
       if (hov) {
          this.tip = f[3];
@@ -643,7 +646,7 @@ public class MenuScreen extends Screen {
             Ui.rrect(ctx, trackX, ry + 26, trackW, 4, 2, 0x80283044);
             float frac = (float)(v - s.min()) / (float)Math.max(1, s.max() - s.min());
             int fw = Math.round((float)trackW * frac);
-            Ui.rrect(ctx, trackX, ry + 26, Math.max(4, fw), 4, 2, acc);
+            Ui.themeBand(ctx, trackX, ry + 26, Math.max(4, fw), 4, 2, Config.theme(), 1F);
             Ui.rrect(ctx, trackX + fw - 5, ry + 23, 10, 10, 5, -1);
             this.rows.add(new MenuScreen.Row(s, this.sx + 6, ry, this.sw - 12, rh, trackX, trackW));
          }
@@ -733,7 +736,8 @@ public class MenuScreen extends Screen {
       boolean on = Config.get(id);
       Ui.draw(ctx, this.textRenderer, "Enabled", this.sx + 14, ry + 8, -1, false);
       int tx = this.sx + this.sw - 40;
-      Ui.rrect(ctx, tx, ry + 5, 26, 14, 7, on ? acc | 0xFF000000 : 0xC0141A28);
+      if (on) Ui.themeBand(ctx, tx, ry+5, 26,14,7,Config.theme(),1F);
+      else Ui.rrect(ctx, tx, ry+5,26,14,7,0xC0141A28);
       Ui.rrect(ctx, tx + (on ? 14 : 2), ry + 7, 10, 10, 5, -1);
       this.hits.add(0, new MenuScreen.Hit(tx - 4, ry + 2, 34, 20, () -> Config.toggle(id), null));
    }

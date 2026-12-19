@@ -46,6 +46,7 @@ public class Extras {
    public static void onKill(double x, double y, double z) {
       long now = System.currentTimeMillis();
       seed++;
+      if (Config.get("killfx") && Config.setting("killfx", "style") == 5) MotionEffects.ascend(x,y,z);
       if (Config.get("killfx") && Config.setting("killfx", "style") == 3) {
          HOLES.add(new double[]{x, y, z, now, seed});
       }
@@ -58,6 +59,7 @@ public class Extras {
    public static void tick(MinecraftClient mc) {
       ClientPlayerEntity p = mc.player;
       More.tick(mc);
+      MotionEffects.tick(mc);
       if (p == null || mc.world == null) {
          STEPS.clear();
          PHANTOMS.clear();
@@ -140,6 +142,7 @@ public class Extras {
 
       Sky.render(mc, pt, t);
       Vfx.render(cam, pt);
+      MotionEffects.render(p, cam, px, py, pz, pt, third);
       Flair.world(cam, mc, pt, t, px, py, pz, p.getHeight(), third);
       if (Config.get("footsteps")) {
          footsteps(cam, now);

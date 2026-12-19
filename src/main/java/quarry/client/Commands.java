@@ -23,6 +23,9 @@ import net.minecraft.util.Formatting;
 public class Commands {
    /** Короткие имена: что набрал игрок -> id функции. */
    private static final Map<String, String> ALIAS = Map.ofEntries(
+      Map.entry("killanimation", "killfx"),
+      Map.entry("killeffect", "killfx"),
+      Map.entry("landingwave", "shockwave"),
       Map.entry("sky", "skyfx"),
       Map.entry("shaders", "skyfx"),
       Map.entry("fb", "fullbright"),

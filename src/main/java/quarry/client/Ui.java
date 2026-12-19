@@ -152,6 +152,19 @@ public class Ui {
    }
 
    /** Вертикальный градиент с учётом общей прозрачности (GA). */
+   public static void themeBand(DrawContext ctx, int x, int y, int w, int h, int r, int index, float amount) {
+      if (w <= 0 || h <= 0) return;
+      int radius = Math.min(r, Math.min(w,h)/2);
+      double phase = Config.themePhase() + y*.009;
+      for (int i=0;i<w;i++) {
+         double d = Math.max(0, radius - Math.min(i+.5, w-i-.5));
+         int inset = (int)Math.round(radius-Math.sqrt(radius*radius-d*d));
+         int color = Config.themeColor(index, phase + 4.6*(i+.5)/w);
+         if (amount < 1F) color = lerp(0xC0141A28, color, amount);
+         fill(ctx,x+i,y+inset,x+i+1,y+h-inset,color);
+      }
+   }
+
    public static void gradV(DrawContext c, int x1, int y1, int x2, int y2, int top, int bottom) {
       top = fade(top);
       bottom = fade(bottom);

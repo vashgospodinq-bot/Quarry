@@ -593,10 +593,18 @@ public class Hud {
       hits.add(new Box("wm", x, top, w, h));
       begin(x, top, sc);
       card(x, top, width, 22, 10);
-      Ui.tex(G, "cosmetic/star", x+5, top+4, 14, 14, 64, -1);
+      Ui.tex(G, "quarry_mark", x+3, top+2, 18, 18, 128, -1);
       int cursor = x + 23;
       if (brand) {
-         Ui.text(G, TR, "Quarry", cursor, top+7, -1, 1F, true, false);
+         double phase = Config.themePhase();
+         String brandText = "Quarry";
+         int offset = 0;
+         for (int i=0; i<brandText.length(); i++) {
+            String letter = brandText.substring(i,i+1);
+            int ink = Ui.lerp(Config.themeColor(Config.theme(),phase+i*.75),-1,.29F);
+            Ui.text(G,TR,letter,cursor+offset,top+7,ink,1F,true,false);
+            offset += Ui.width(TR,letter,true);
+         }
          cursor += Ui.width(TR, "Quarry", true);
          if (!user.isEmpty()) {
             Ui.rrect(G, cursor+5, top+10, 3, 3, 1, ACC);

@@ -58,6 +58,11 @@ public class Config {
       {"New", "constellation", "Constellation", "Созвездие из точек и линий вокруг вас"},
       {"New", "lanterns", "Sky Lanterns", "Небесные фонарики улетают вверх"},
       {"New", "targetbeam", "Target Beam", "Столб света над целью"},
+      {"New", "butterflies", "Butterflies", "Объёмные бабочки с подвижными крыльями вокруг игрока"},
+      {"New", "swordslash", "Sword Slash", "Светящийся полумесяц при взмахе меча"},
+      {"New", "jumpgalaxy", "Jump Galaxy", "Спиральный звёздный портал в точке прыжка"},
+      {"New", "soultrail", "Soul Trail", "Полупрозрачные копии позы игрока при движении в F5"},
+      {"New", "magicrunes", "Magic Runes", "Вращающиеся вокруг игрока световые руны"},
       {"New", "hitslash", "Hit Slash", "Росчерк клинка на цели при ударе"},
       {"New", "shockwave", "Landing Wave", "Ударная волна при приземлении"},
       {"New", "speedlines", "Speed Lines", "Линии скорости на экране во время бега"},
@@ -301,8 +306,8 @@ public class Config {
       {
             "Visuals",
             "killfx",
-            "Kill Effect",
-            "\u042d\u0444\u0444\u0435\u043a\u0442, \u043a\u043e\u0433\u0434\u0430 \u0432\u044b \u0434\u043e\u0431\u0438\u0432\u0430\u0435\u0442\u0435 \u0446\u0435\u043b\u044c: вспышка, дух, волны, чёрная дыра или молния"
+            "Kill Animation",
+            "\u042d\u0444\u0444\u0435\u043a\u0442, \u043a\u043e\u0433\u0434\u0430 \u0432\u044b \u0434\u043e\u0431\u0438\u0432\u0430\u0435\u0442\u0435 \u0446\u0435\u043b\u044c: вспышка, дух, волны, чёрная дыра, молния или восходящие кристаллы"
       },
       {
             "Visuals",
@@ -513,7 +518,19 @@ public class Config {
       Map.entry("constellation", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
       Map.entry("targetbeam", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
       Map.entry("hitslash", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 2))),
-      Map.entry("shockwave", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
+      Map.entry("butterflies", List.of(new Setting("color","Color",fxColors(),0,0,0),
+         new Setting("count","Count",null,1,12,5), new Setting("size","Size %",null,50,180,100))),
+      Map.entry("swordslash", List.of(new Setting("color","Color",fxColors(),0,0,0),
+         new Setting("size","Size %",null,50,150,100))),
+      Map.entry("jumpgalaxy", List.of(new Setting("color","Color",fxColors(),0,0,0),
+         new Setting("size","Radius",null,6,24,13))),
+      Map.entry("soultrail", List.of(new Setting("color","Color",fxColors(),0,0,0),
+         new Setting("count","Copies",null,1,8,4))),
+      Map.entry("magicrunes", List.of(new Setting("color","Color",fxColors(),0,0,0),
+         new Setting("size","Radius",null,8,25,14),new Setting("speed","Speed %",null,15,200,80))),
+      Map.entry("shockwave", List.of(new Setting("color","Color",fxColors(),0,0,0),
+         new Setting("style","Style",new String[]{"Fracture","Classic"},0,0,0),
+         new Setting("size","Size %",null,50,160,100))),
       Map.entry("hitmarker", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 2))),
       Map.entry("vignette", List.of(new Config.Setting("power", "Power", null, 10, 100, 45))),
       Map.entry("cinebars", List.of(new Config.Setting("size", "Size", null, 4, 20, 10))),
@@ -607,7 +624,7 @@ public class Config {
       Map.entry(
          "killfx",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder"}, 0, 0, 0),
+            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension"}, 0, 0, 0),
             new Config.Setting("color", "Color", fxColors(), 0, 0, 0),
             new Config.Setting("sound", "Sound", onOff(), 0, 0, 1)
          )
@@ -931,21 +948,30 @@ public class Config {
       save();
    }
 
+   // Keep the two palette anchors stable for effects and saved color choices.
    public static int accent() {
       return THEME_COLORS[theme];
    }
 
-   /** Цвет меню и HUD: при Glass GUI не зависит от темы. */
+   public static int accent2() {
+      return THEME_COLORS2[theme];
+   }
+
+   static double themePhase() {
+      return (System.nanoTime() % 6400000000L) * (Math.PI * 2 / 6400000000.0);
+   }
+
+   static int themeColor(int index, double phase) {
+      float blend = .5F - .5F * (float)Math.cos(phase);
+      return Ui.lerp(THEME_COLORS[index], THEME_COLORS2[index], blend);
+   }
+
    public static int uiAccent() {
-      return get("glassgui") ? 0xFF8FB4D8 : accent();
+      return themeColor(theme, themePhase());
    }
 
    public static int uiAccent2() {
-      return get("glassgui") ? 0xFFD5E6F5 : accent2();
-   }
-
-   public static int accent2() {
-      return THEME_COLORS2[theme];
+      return themeColor(theme, themePhase() + Math.PI);
    }
 
    public static int theme() {

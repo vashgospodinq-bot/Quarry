@@ -5,6 +5,8 @@ import net.fabricmc.api.Environment;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.render.entity.state.EntityRenderState;
+import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -17,18 +19,6 @@ final class CosmeticsPreview {
          return;
       }
 
-      float bodyYaw = p.bodyYaw;
-      float headYaw = p.headYaw;
-      float lastBody = p.lastBodyYaw;
-      float lastHead = p.lastHeadYaw;
-      float yaw = p.getYaw();
-      float pitch = p.getPitch();
-      p.bodyYaw = 180.0F;
-      p.lastBodyYaw = 180.0F;
-      p.headYaw = 180.0F;
-      p.lastHeadYaw = 180.0F;
-      p.setYaw(180.0F);
-      p.setPitch(0.0F);
       // Allow for the tallest ears and helmet at either tilt extreme.
       float span = switch (Config.setting("cosmetics", "pet")) {
          case 1 -> 1.8F;
@@ -40,17 +30,18 @@ final class CosmeticsPreview {
       Vector3f translation = new Vector3f(0.0F, 1.21F, 0.0F);
       Quaternionf rot = new Quaternionf().rotateZ((float)Math.PI)
          .rotateX((float)Math.toRadians(pitchDeg)).rotateY((float)Math.toRadians(yawDeg));
-      try {
-         var renderer = MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(p);
-         var state = renderer.getAndUpdateRenderState(p, MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false));
-         ctx.addEntity(state, scale, translation, rot, null, x1, y1, x2, y2);
-      } finally {
-         p.bodyYaw = bodyYaw;
-         p.headYaw = headYaw;
-         p.lastBodyYaw = lastBody;
-         p.lastHeadYaw = lastHead;
-         p.setYaw(yaw);
-         p.setPitch(pitch);
+      MinecraftClient mc = MinecraftClient.getInstance();
+      var renderer = mc.getEntityRenderDispatcher().getRenderer(p);
+      EntityRenderState state = renderer.getAndUpdateRenderState(p, mc.getRenderTickCounter().getTickProgress(false));
+      // Set the final interpolated angles only on the preview. The player and
+      // previous tick values remain untouched even while looking up or down.
+      if (state instanceof PlayerEntityRenderState preview) {
+         preview.bodyYaw = 180F;
+         preview.relativeHeadYaw = 0F;
+         preview.pitch = 0F;
+         preview.limbSwingAmplitude = 0F;
+         preview.shaking = false;
       }
+      ctx.addEntity(state, scale, translation, rot, null, x1, y1, x2, y2);
    }
 }
