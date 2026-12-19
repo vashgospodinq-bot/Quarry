@@ -792,7 +792,7 @@ public class Hud {
             nextSample=now+250;
          }
          int peak=1;
-         for(int sample:fpsSamples)peak=Math.max(peak,sample);
+         for(int frameRate:fpsSamples)peak=Math.max(peak,frameRate);
          for(int i=0;i<8;i++){
             int bar=2+Math.round(9F*fpsSamples[i]/peak);
             Ui.fill(G,cursor+i*2,top+16-bar,cursor+i*2+1,top+16,Ui.lerp(ACC,ACC2,i/7F));
