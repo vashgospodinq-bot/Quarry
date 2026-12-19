@@ -20,6 +20,11 @@ final class AuroraScreen extends Screen {
    AuroraScreen(Screen parent){
       super(Text.literal("Quarry  /  Commands"));
       this.parent=parent;
+      actions.add(new Action("Quarry Assist",22,()->client.setScreen(new Hub(this,0))));
+      actions.add(new Action("Configs / Share",20,()->client.setScreen(new Hub(this,1))));
+      actions.add(new Action("Friends / Messages",30,()->client.setScreen(new Hub(this,2))));
+      actions.add(new Action("Chat History",20,()->client.setScreen(new Hub(this,3))));
+      actions.add(new Action("Screenshot Gallery",29,()->client.setScreen(new Hub(this,4))));
       actions.add(new Action("Profile   /   Achievements",22,()->profile=true));
       actions.add(new Action("HUD Designer",18,()->client.setScreen(new StudioScreen(this,true))));
       actions.add(new Action("Theme Creator",33,()->client.setScreen(new PaletteScreen(this))));
@@ -45,7 +50,7 @@ final class AuroraScreen extends Screen {
       Ui.symbol(g,15,x+260,y+13,11,-1);
       if(profile && client.player!=null){
          PlayerSkinDrawer.draw(g,client.player.getSkin(),x+14,y+12,32);
-         Ui.text(g,textRenderer,client.player.getName().getString(),x+57,y+14,-1,1.1F,true,false);
+         Ui.text(g,textRenderer,Config.get("streamer")?"Player":client.player.getName().getString(),x+57,y+14,-1,1.1F,true,false);
          Ui.draw(g,textRenderer,Info.session()+"   /   "+Fx.kills+" kills   /   "+(int)AuroraHud.distance+" m",x+57,y+31,0xffcedefc,false);
          Ui.draw(g,textRenderer,"Achievements     "+Integer.bitCount(AuroraHud.medals)+" / 6",x+15,y+56,a,false);
          for(int i=0;i<6;i++){

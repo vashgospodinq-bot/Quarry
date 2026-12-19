@@ -163,21 +163,6 @@ public final class More {
          }
       }
 
-      if (Config.get("lanterns")) {
-         cells(cam, px, pz, 9.0, 30.0, 1, 61, (wx, wz, hs, fade) -> {
-            double[] r = random(hs);
-            double base = cam.y + py;
-            double wy = wrap(r[2] * 20.0 + t * 0.35, base, 20.0);
-            float al = (float)(fade * Math.min(1.0, Math.sin(Math.PI * (wy - base) / 20.0) * 2.0));
-            double x = wx + Math.sin(t * 0.2 + r[0] * 6.0) * 0.8 - cam.x;
-            double y = wy - cam.y + 1.0;
-            double z = wz - cam.z;
-            Gfx.line(x, y - 0.22, z, x, y + 0.22, z, 0.2, 0.2, 0xFFFF9A3C, al * 0.85F, al * 0.85F);
-            Gfx.glow(x, y, z, 0.8, 0xFFFF7A1F, al * 0.3F);
-            Gfx.glow(x, y - 0.14, z, 0.1, 0xFFFFF0B0, al);
-         });
-      }
-
       LivingEntity target = Combat.target;
       if (Config.get("targetbeam") && target != null && target.isAlive()) {
          double x = MathHelper.lerp((double)pt, target.lastX, target.getX()) - cam.x;

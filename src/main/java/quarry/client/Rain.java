@@ -110,7 +110,9 @@ public final class Rain {
       data.putFloat((float)(cam.x%4096)).putFloat((float)(cam.z%4096)).putFloat(range)
          .putFloat((float)(.32+.68*Math.clamp(.5+2*Math.sin((mc.world.getTimeOfDay()%24000L+partial)*Math.PI/12000.),0.,1.)));
       for(int i=0;i<effects.length;i++)data.putFloat((flags&(1<<i))==0?0:Config.setting(effects[i],"strength")*.01F);
-      data.putFloat(0);
+      // Skip four invisible quads per tile when only ground/water shaders are active.
+      int stride=rain || (flags&((1<<8)|(1<<10)|(1<<11)|(1<<13)))!=0?STRIDE:6;
+      data.putFloat(stride);
       try{
          if((flags&SKY)!=0)submit(mc,MAX*STRIDE,3);
          if(!terrain)return;
@@ -122,9 +124,9 @@ public final class Rain {
             int kind=type[i];
             if(kind==2)y-=.111F;
             data.putFloat(x).putFloat(Math.max(y,-range)).putFloat(z).putFloat(y < -range?0:kind);
-            if(++count==MAX){submit(mc,0,count*STRIDE);count=0;}
+            if(++count==MAX){submit(mc,0,count*stride);count=0;}
          }
-         if(count>0)submit(mc,0,count*STRIDE);
+         if(count>0)submit(mc,0,count*stride);
       }catch(RuntimeException e){
          close();failed=true;
          LoggerFactory.getLogger("Quarry").warn("Weather and nature shader disabled until toggled",e);

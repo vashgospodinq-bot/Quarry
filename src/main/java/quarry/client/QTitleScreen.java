@@ -1,236 +1,80 @@
 package quarry.client;
 
 import net.minecraft.client.gui.Click;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.minecraft.text.Text;
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.option.LanguageOptionsScreen;
-import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
+import net.minecraft.client.gui.screen.option.LanguageOptionsScreen;
+import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
+import net.minecraft.client.input.KeyInput;
+import net.minecraft.text.Text;
 
-@Environment(EnvType.CLIENT)
-public class QTitleScreen extends Screen {
-   private static final String[] NAMES = new String[]{"Singleplayer", "Multiplayer", "Settings", "Language", "Quit"};
-   private static final String[] ICONS = new String[]{"person", "people", "gear", "globe", "power"};
-   private static final int B = 40;
-   private static final int GAP = 14;
-   private final Smooth[] hov = new Smooth[5];
-   private final Smooth px = new Smooth();
-   private final Smooth py = new Smooth();
-   private final Smooth accHov = new Smooth();
-   private final Smooth label = new Smooth();
-   private String lastName = "";
-   private static boolean shown;
-   private boolean intro=!shown;
-   private final long born = System.currentTimeMillis();
-
-   public QTitleScreen() {
-      super(Text.literal("Quarry"));
-
-      for (int i = 0; i < this.hov.length; i++) {
-         this.hov[i] = new Smooth();
+public final class QTitleScreen extends Screen {
+   private static final String[] NAMES={"Multiplayer game","Singleplayer game","Change account","Options","Exit","Language","Beta 7"};
+   private static final String[] ICONS={"people","person","person","gear","power","globe","gear"};
+   private final Smooth[] hover=new Smooth[NAMES.length];
+   private final Smooth dx=new Smooth(),dy=new Smooth();
+   private final long born=System.nanoTime();
+   private int focus=-1;
+   public QTitleScreen(){
+      super(Text.literal("Quarry Visual"));
+      for(int i=0;i<hover.length;i++)hover[i]=new Smooth();
+   }
+   @Override public boolean shouldCloseOnEsc(){return false;}
+   @Override public void renderBackground(DrawContext g,int x,int y,float delta){}
+   private int x(int i){return i==5?width-33:i==6?10:width/2-100+(i==4?104:0);}
+   private int y(int i){return i>=5?9:height/2-31+Math.min(i,3)*29;}
+   private int w(int i){return i==5?23:i==6?65:i<3?200:96;}
+   private boolean hit(int i,double mx,double my){
+      return mx>=x(i)&&mx<x(i)+w(i)&&my>=y(i)&&my<y(i)+23;
+   }
+   private void center(DrawContext g,String text,int cx,int y,float size,int color,boolean bold){
+      Ui.text(g,textRenderer,text,cx-Math.round(Ui.width(textRenderer,text,bold)*size*.5F),y,color,size,bold,false);
+   }
+   @Override public void render(DrawContext g,int mx,int my,float delta){
+      float time=(System.nanoTime()-born)*1e-9F;
+      var m=g.getMatrices();
+      m.pushMatrix();
+      m.translate(width*.5F+dx.to((width/2F-mx)*.012F,4),height*.5F+dy.to((height/2F-my)*.012F,4));
+      float zoom=1.035F+.009F*(float)Math.sin(time*.4);
+      m.scale(zoom,zoom);m.translate(-width*.5F,-height*.5F);
+      Wallpaper.draw(g,width,height);m.popMatrix();
+      g.fillGradient(0,0,width,height,0x72060b13,0x88060b11);
+      float alpha=Config.setting("mainmenu","intro")==1?Math.min(1,time*2.6F):1;
+      Ui.GA=alpha;
+      center(g,"Welcome you to Quarry Visual!",width/2,height/2-76,1.41F,-1,true);
+      center(g,"Make the world your own.",width/2,height/2-58,.84F,0xffd1dce8,false);
+      if(Config.setting("mainmenu","clock")==1)center(g,java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),width/2,height-20,.9F,0xb9ffffff,false);
+      for(int i=0;i<NAMES.length;i++){
+         float a=hover[i].to(hit(i,mx,my)||i==focus?1:0,13);
+         int x=x(i),y=y(i),w=w(i);
+         Ui.rrect(g,x,y,w,23,7,Ui.lerp(0x9309101b,0xd4394056,a));
+         Ui.ring(g,x,y,w,23,7,Ui.lerp(0x20ffffff,0xaad6cbff,a));
+         if(i!=5)center(g,NAMES[i],x+w/2-(i>=3?6:0),y+8,.91F,-1,false);
+         Ui.tex(g,"title_"+ICONS[i],x+w-17,y+6,11,11,128,Ui.lerp(0xb0e1e7f1,-1,a));
+      }
+      Ui.GA=1;
+   }
+   private void open(int i){
+      MenuAudio.play("tap");
+      switch(i){
+         case 0->client.setScreen(new MultiplayerScreen(this));
+         case 1->client.setScreen(new SelectWorldScreen(this));
+         case 2->client.setScreen(new AltScreen(this));
+         case 3->client.setScreen(new OptionsScreen(this,client.options));
+         case 4->client.scheduleStop();
+         case 5->client.setScreen(new LanguageOptionsScreen(this,client.options,client.getLanguageManager()));
+         case 6->client.setScreen(new BetaScreen(this));
       }
    }
-
-   public boolean shouldCloseOnEsc() {
+   @Override public boolean mouseClicked(Click c,boolean twice){
+      if(c.button()==0)for(int i=0;i<NAMES.length;i++)if(hit(i,c.x(),c.y())){open(i);return true;}
       return false;
    }
-
-   public boolean shouldPause() {
-      return false;
-   }
-
-   public void renderBackground(DrawContext g, int mx, int my, float delta) {
-   }
-
-   private int bx(int i) {
-      int total = NAMES.length * 40 + (NAMES.length - 1) * 14;
-      return this.width / 2 - total / 2 + i * 54;
-   }
-
-   private int by() {
-      return this.height / 2 + 16;
-   }
-
-   private static float ease(float x) {
-      x = Math.max(0.0F, Math.min(1.0F, x));
-      float k = 1.0F - x;
-      return 1.0F - k * k * k * k;
-   }
-
-   /** Появление с лёгким перелётом. */
-   private static float back(float x) {
-      x = Math.max(0.0F, Math.min(1.0F, x)) - 1.0F;
-      return 1.0F + 2.4F * x * x * x + 1.4F * x * x;
-   }
-
-   public void render(DrawContext g, int mx, int my, float delta) {
-      MinecraftClient mc = MinecraftClient.getInstance();
-      int acc = Config.uiAccent();
-      int acc2 = Config.uiAccent2();
-      float t = (float)(System.currentTimeMillis() - this.born) / 1000.0F;
-      float zoom = 1.05F + 0.02F * (float)Math.sin((double)t * 0.25);
-      float ox = this.px.to(((float)mx - (float)this.width / 2.0F) * -0.012F, 4.0F);
-      float oy = this.py.to(((float)my - (float)this.height / 2.0F) * -0.012F, 4.0F);
-      g.getMatrices().pushMatrix();
-      g.getMatrices().translate((float)this.width / 2.0F + ox, (float)this.height / 2.0F + oy);
-      g.getMatrices().scale(zoom, zoom);
-      g.getMatrices().translate((float)(-this.width) / 2.0F, (float)(-this.height) / 2.0F);
-      Wallpaper.draw(g, this.width, this.height);
-      g.getMatrices().popMatrix();
-      g.fillGradient(0, 0, this.width, this.height / 3, -1879048192, 0);
-      g.fillGradient(0, this.height * 2 / 3, this.width, this.height, 0, -1610612736);
-      int veil = (int)((1.0F - ease(t / 0.7F)) * 255.0F);
-      if (veil > 0) {
-         g.fill(0, 0, this.width, this.height, veil << 24);
-      }
-
-      if(intro && Config.setting("mainmenu","intro")==1 && t<1.25F){
-         float f=ease(t/.8F);
-         int size=32+Math.round(f*48);
-         Ui.GA=ease(t/.3F)*ease((1.25F-t)/.3F);
-         Ui.tex(g,"quarry_mark",(width-size)/2,(height-size)/2,size,size,128,-1);
-         Ui.rrect(g,width/2-36,height/2+51,Math.max(1,(int)(72*f)),2,1,acc);
-         Ui.GA=1;return;
-      }
-      shown=true;intro=false;
-      float cin = ease((t - 0.15F) / 0.6F);
-      if (Config.setting("mainmenu", "clock") == 1 && cin > 0.01F) {
-         Ui.GA = cin;
-         String clock = LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"));
-         float sc = 4.4F;
-         int cw = Math.round((float)Ui.width(this.textRenderer, clock, true) * sc);
-         int cy = this.height / 2 - 64 + Math.round((1.0F - cin) * 14.0F);
-         Ui.text(g, this.textRenderer, clock, this.width / 2 - cw / 2, cy, -1, sc, true, false);
-         String date = LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM", Locale.getDefault()));
-         date = date.isEmpty() ? date : Character.toUpperCase(date.charAt(0)) + date.substring(1);
-         Ui.draw(g, this.textRenderer, date, this.width / 2 - Ui.w(this.textRenderer, date) / 2, cy - 16, -5202544, false);
-         Ui.GA = 1.0F;
-      }
-
-      int hover = -1;
-
-      for (int i = 0; i < NAMES.length; i++) {
-         float raw = (t - 0.35F - (float)i * 0.09F) / 0.65F;
-         float in = ease(raw);
-         if (!(in <= 0.01F)) {
-            int x = this.bx(i);
-            boolean over = in > 0.9F && mx >= x && mx < x + 40 && my >= this.by() && my < this.by() + 40;
-            if (over) {
-               hover = i;
-            }
-
-            float h = this.hov[i].to(over ? 1.0F : 0.0F, 10.0F);
-            float cx = x + 20.0F;
-            float cy = this.by() + 20.0F + (1.0F - back(raw)) * 26.0F - 4.0F * h;
-            float d = 40.0F * (1.0F + 0.14F * h) * (0.7F + 0.3F * back(raw));
-            Ui.GA = in;
-            Ui.tex(g, "glow", cx - d, cy - d, d * 2.0F, d * 2.0F, 128, acc & 16777215 | (int)(h * 150.0F) << 24);
-            LiquidUI.panel(g,Math.round(cx-d/2),Math.round(cy-d/2),Math.round(d),Math.round(d),Math.round(d/2),
-               Ui.lerp(0xc0121a2c,acc&0xffffff|0xef000000,h*.75F));
-            Ui.tex(g, "circle_ring", cx - d / 2.0F, cy - d / 2.0F, d, d, 256, Ui.lerp(0x60FFFFFF, 0xE0FFFFFF, h));
-            float s = d * 0.52F;
-            Ui.tex(g, "title_" + ICONS[i], cx - s / 2.0F, cy - s / 2.0F, s, s, 128, Ui.lerp(0xFFE8EAF0, -1, h));
-            Ui.GA = 1.0F;
-         }
-      }
-
-      if (hover >= 0) {
-         this.lastName = NAMES[hover];
-      }
-
-      float shown = this.label.to(hover >= 0 ? 1.0F : 0.0F, 10.0F);
-      if (shown > 0.05F && !this.lastName.isEmpty()) {
-         Ui.GA = shown;
-         Ui.draw(g, this.textRenderer, this.lastName, this.width / 2 - Ui.w(this.textRenderer, this.lastName) / 2,
-               this.by() + 40 + 10 + Math.round((1.0F - shown) * 6.0F) + 4, -1, false);
-         Ui.GA = 1.0F;
-      }
-
-      if (Config.get("alts") && cin > 0.01F) {
-         Ui.GA = cin;
-         boolean ov = mx >= this.width - 100 && mx < this.width - 10 && my >= this.height - 32 && my < this.height - 12;
-         float ah = this.accHov.to(ov ? 1.0F : 0.0F, 10.0F);
-         Ui.pill(g, this.width - 100, this.height - 32, 90, 20, Ui.lerp(0x8C101822, acc & 16777215 | 0xD0000000, ah * 0.7F));
-         Ui.draw(g, this.textRenderer, "Accounts", this.width - 55 - Ui.w(this.textRenderer, "Accounts") / 2, this.height - 26, -1, false);
-         Ui.GA = 1.0F;
-      }
-
-      float fin = ease((t - 0.7F) / 0.5F);
-      Ui.GA = fin;
-      String user = mc.getSession().getUsername();
-      Ui.draw(g, this.textRenderer, user, this.width / 2 - Ui.w(this.textRenderer, user) / 2, this.height - 22, -5202544, false);
-      Ui.themeBand(g,8,9,91,20,8,Config.theme(),.65F);
-      Ui.text(g,textRenderer,"BETA   /   Hub",19,15,-1,1F,true,false);
-      String brand = "Quarry  v" + Config.VERSION;
-
-      for (int ix = 0; ix < brand.length(); ix++) {
-         Ui.draw(
-            g,
-            this.textRenderer,
-            brand.substring(ix, ix + 1),
-            10 + Ui.w(this.textRenderer, brand.substring(0, ix)),
-            this.height - 18,
-            Ui.lerp(acc, acc2, Math.min(1.0F, (float)ix / 5.0F)),
-            false
-         );
-      }
-
-      Ui.GA = 1.0F;
-   }
-
-   public boolean mouseClicked(Click click, boolean doubled) {
-      if(intro){intro=false;shown=true;return true;}
-      double mx = click.x();
-      double my = click.y();
-      int button = click.button();
-      MinecraftClient mc = MinecraftClient.getInstance();
-      if (button==0 && mx>=8 && mx<99 && my>=9 && my<29) {
-         mc.setScreen(new BetaScreen(this));
-         return true;
-      }
-      if (Config.get("alts")
-         && mx >= (double)(this.width - 100)
-         && mx < (double)(this.width - 10)
-         && my >= (double)(this.height - 32)
-         && my < (double)(this.height - 12)) {
-         mc.setScreen(new AltScreen(this));
-         return true;
-      } else {
-         for (int i = 0; i < NAMES.length; i++) {
-            int x = this.bx(i);
-            int y = this.by();
-            if (mx >= (double)x && mx < (double)(x + 40) && my >= (double)y && my < (double)(y + 40)) {
-               switch (i) {
-                  case 0:
-                     mc.setScreen(new SelectWorldScreen(this));
-                     break;
-                  case 1:
-                     mc.setScreen(new MultiplayerScreen(this));
-                     break;
-                  case 2:
-                     mc.setScreen(new OptionsScreen(this, mc.options));
-                     break;
-                  case 3:
-                     mc.setScreen(new LanguageOptionsScreen(this, mc.options, mc.getLanguageManager()));
-                     break;
-                  default:
-                     mc.scheduleStop();
-               }
-
-               return true;
-            }
-         }
-
-         return super.mouseClicked(click, doubled);
-      }
+   @Override public boolean keyPressed(KeyInput k){
+      if(k.key()==258 || k.key()==264 || k.key()==265){focus=Math.floorMod(focus+(k.key()==265?-1:1),NAMES.length);return true;}
+      if(k.key()==257 && focus>=0){open(focus);return true;}
+      return super.keyPressed(k);
    }
 }

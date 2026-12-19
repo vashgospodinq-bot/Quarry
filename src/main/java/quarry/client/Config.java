@@ -31,6 +31,25 @@ public class Config {
       {"Interface","island","Dynamic Island","Уведомления и смена трека в верхней панели"},
       {"Interface","uifont","UI Font","Шрифт интерфейса и HUD"},
       {"Interface","uisounds","Menu Sounds","Звуки нажатий и открытия меню"},
+      {"Helper","invsearch","Inventory Search","Ctrl+F в контейнере, Enter закрепляет подсветку"},
+      {"Helper","shulkerpeek","Shulker Preview","Shift над шалкером показывает содержимое"},
+      {"Helper","toolsaver","Tool Saver","Предупреждает о низкой прочности инструмента"},
+      {"Helper","invfull","Inventory Full","Уведомляет о заполнении рюкзака"},
+      {"Helper","slotlock","Slot Lock","L над слотом защищает от выброса клавишей Q"},
+      {"Helper","itemcounter","Item Counter","Считает предмет в основной руке по всему инвентарю"},
+      {"Helper","calculator","Chat Calculator",".calc (32+16)*2 вычисляет выражение локально"},
+      {"Helper","chatcopy","Chat Copy","Клик по строке в журнале копирует её"},
+      {"Helper","chatsearch","Chat Search","Ctrl+F в чате открывает поиск по истории"},
+      {"Helper","streamer","Streamer Mode","Скрывает адрес, координаты и ник в интерфейсе Quarry"},
+      {"Helper","portalcalc","Portal Calculator",".portal переводит X и Z между мирами"},
+      {"Helper","compassplus","Compass Plus","Направление и метки над центром экрана"},
+      {"Helper","afktimer","AFK Timer","Время без движения и ввода"},
+      {"Helper","quickbind","Quick Bind","СКМ по карточке и клавиша. Delete снимает привязку"},
+      {"Helper","smartprofiles","Smart Profiles","Профиль сервера выбирается в Configs"},
+      {"Helper","soundmix","Sound Mixer","Громкость дождя, порталов, взрывов и мобов"},
+      {"Helper","gallery","Screenshot Manager","Снимки из папки screenshots в разделе Gallery"},
+      {"Helper","spotlight","Quarry Spotlight","Ctrl+K для поиска модулей в игре"},
+      {"Visuals","saturation","World Saturation","Насыщенность мира от монохрома до ярких красок"},
       {"New","prismforge","Prism Forge","Живые материалы рук и предметов: полярный шёлк, лава, призрачное пламя, затмение и сакура"},
       {"New","glasswater","Crystal Water","Бирюзовые переливы и отражение процедурного неба на открытой воде"},
       {"New","sunpaths","Sun Glitter","Солнечная дорожка из бегущих бликов на воде"},
@@ -118,7 +137,6 @@ public class Config {
       {"New", "sakura", "Sakura", "Падающие лепестки сакуры"},
       {"New", "bubbles", "Bubbles", "Мыльные пузыри, плывущие вверх"},
       {"New", "constellation", "Constellation", "Созвездие из точек и линий вокруг вас"},
-      {"New", "lanterns", "Sky Lanterns", "Небесные фонарики улетают вверх"},
       {"New", "targetbeam", "Target Beam", "Столб света над целью"},
       {"New", "butterflies", "Butterflies", "Объёмные бабочки с подвижными крыльями вокруг игрока"},
       {"New", "swordslash", "Sword Slash", "Светящийся полумесяц при взмахе меча"},
@@ -210,7 +228,7 @@ public class Config {
             "Interface",
             "mainmenu",
             "Main Menu",
-            "\u0421\u0432\u043e\u0451 \u0433\u043b\u0430\u0432\u043d\u043e\u0435 \u043c\u0435\u043d\u044e: \u0447\u0430\u0441\u044b, \u0434\u0430\u0442\u0430 \u0438 \u043a\u0440\u0443\u0433\u043b\u044b\u0435 \u043a\u043d\u043e\u043f\u043a\u0438"
+            "Туманный луг, полупрозрачные кнопки и часы"
       },
       {
             "Interface",
@@ -481,12 +499,6 @@ public class Config {
       },
       {
             "Visuals",
-            "aurora",
-            "Aurora Sky",
-            "Северное сияние в небе: переливающиеся занавесы над горизонтом (ночью)"
-      },
-      {
-            "Visuals",
             "hit_fx",
             "Hit Effects",
             "\u0421\u0432\u043e\u0438 \u043a\u0440\u0430\u0441\u0438\u0432\u044b\u0435 \u0447\u0430\u0441\u0442\u0438\u0446\u044b \u0432 \u043c\u0435\u0441\u0442\u0435 \u043f\u043e\u043f\u0430\u0434\u0430\u043d\u0438\u044f: \u0438\u0441\u043a\u0440\u044b, \u043a\u043e\u043b\u044c\u0446\u043e \u0438\u043b\u0438 \u0443\u0433\u043e\u043b\u044c\u043a\u0438"
@@ -698,7 +710,7 @@ public class Config {
       Map.entry("uifont", List.of(new Setting("face", "Typeface", new String[]{"Inter", "Inter Bold", "Minecraft"},0,0,0))),
       Map.entry("uisounds", List.of(new Setting("volume","Volume",null,0,100,35))),
       Map.entry("hud_media", List.of(new Setting("source","Source",new String[]{"Auto","Spotify","System"},0,0,0), new Config.Setting("bar", "Progress Bar", onOff(), 0, 0, 1))),
-      Map.entry("mainmenu", List.of(new Setting("wall","Wallpaper",new String[]{"Classic","Northern Lights","Meteor Shower"},0,0,1),new Setting("intro","Intro",onOff(),0,0,1),new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
+      Map.entry("mainmenu", List.of(new Setting("wall","Wallpaper",new String[]{"Meadow","Meteor Shower","Stars"},0,0,0),new Setting("intro","Intro",onOff(),0,0,1),new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
       Map.entry(
          "attackind", List.of(new Config.Setting("style", "Style", new String[]{"Ring", "Bar"}, 0, 0, 0), new Config.Setting("size", "Size", null, 6, 20, 11))
       ),
@@ -810,6 +822,9 @@ public class Config {
       Map.entry("grasstint", List.of(new Config.Setting("color", "Color", new String[]{"Default", "Autumn", "Gold", "Pink", "Purple", "Blue", "Cyan", "Theme"}, 0, 0, 1))),
       Map.entry("foliagetint", List.of(new Config.Setting("color", "Color", new String[]{"Default", "Autumn", "Gold", "Pink", "Purple", "Blue", "Cyan", "Theme"}, 0, 0, 1))),
       Map.entry("chunkborders", List.of(new Config.Setting("range", "Range", null, 1, 3, 1))),
+      Map.entry("saturation",List.of(new Setting("amount","Saturation %",null,0,200,125))),
+      Map.entry("toolsaver",List.of(new Setting("limit","Durability %",null,1,30,8))),
+      Map.entry("soundmix",List.of(new Setting("rain","Rain",null,0,100,45),new Setting("portal","Portal",null,0,100,35),new Setting("blast","Explosions",null,0,100,60),new Setting("mobs","Mobs",null,0,100,75))),
       Map.entry("prismforge", List.of(
          new Setting("style","Material",new String[]{"Polar Silk","Solar Veins","Ghost Flame","Eclipse","Sakura"},0,0,0),
          new Setting("strength","Strength",null,5,100,85),
@@ -870,16 +885,6 @@ public class Config {
          )
       ),
       Map.entry(
-         "aurora",
-         List.of(
-            new Config.Setting("intensity", "Intensity", null, 10, 100, 70),
-            new Config.Setting("height", "Height", null, 20, 100, 60),
-            new Config.Setting("speed", "Speed", null, 1, 20, 8),
-            new Config.Setting("palette", "Palette", new String[]{"Classic", "Violet", "Ice", "Theme"}, 0, 0, 0),
-            new Config.Setting("night", "Night Only", onOff(), 0, 0, 1)
-         )
-      ),
-      Map.entry(
          "hit_fx",
          List.of(
             new Config.Setting("type", "Style", new String[]{"Sparks", "Ring Pop", "Embers"}, 0, 0, 0),
@@ -922,6 +927,7 @@ public class Config {
       )
    );
    private static final Set<String> DEFAULT_ON = Set.of(
+      "invsearch","shulkerpeek","toolsaver","invfull","slotlock","calculator","chatcopy","chatsearch","portalcalc","quickbind","smartprofiles","gallery","spotlight",
       "hotbarplus", "liquidui", "island", "uisounds", "uifont", "menustyle",
       "zoom",
       "hud_fps",
@@ -961,7 +967,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.6.0-beta.6";
+   public static final String VERSION = "1.6.0-beta.7";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1201,6 +1207,7 @@ public class Config {
          }
          next[i]=set;
       }
+      if(o.has("lanterns") && o.get("lanterns").getAsBoolean())flags.put("skylanterns",true);
       // Preserve the current kill style and any additional legacy overlays.
       String[] legacy={"realitybreak","timefracture","soulstealer","origami"};
       for(int i=0;i<legacy.length;i++){

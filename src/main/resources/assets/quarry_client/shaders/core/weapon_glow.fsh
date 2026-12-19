@@ -139,6 +139,12 @@ vec3 forge(vec2 p,vec2 uv,vec2 px,float t,int style){
 void main() {
     vec2 size = vec2(textureSize(HandDepth,0));
     vec2 uv = gl_FragCoord.xy/size;
+    if(material.x<0.){
+        vec3 src=texelFetch(Scene,ivec2(gl_FragCoord.xy),0).rgb;
+        float lum=dot(src,vec3(.2126,.7152,.0722));
+        fragColor=vec4(clamp(mix(vec3(lum),src,material.y),0.,1.),1.);
+        return;
+    }
     vec2 p = (gl_FragCoord.xy-.5*size)/size.y;
     vec2 radius = max(1.0,effect.x*size.y/1080.0*effect.z)/size;
     if (coverage(uv)>.5) {

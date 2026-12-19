@@ -74,7 +74,7 @@ final class BetaSystem {
    static boolean hasUndo() { return Files.exists(UNDO); }
    static void undo() throws IOException { replace(Config.read(UNDO)); }
 
-   private static void replace(JsonObject next) throws IOException {
+   static void replace(JsonObject next) throws IOException {
       JsonObject previous=Config.snapshot();
       Config.apply(next);
       try {
@@ -88,7 +88,7 @@ final class BetaSystem {
 
    // Presets touch presentation only. Keep key bindings, helpers, cosmetics and HUD geometry.
    private static final Set<String> CONTROLLED=Set.of("galaxyhand","liquidglass","weaponglow","crystalweapons",
-      "customfog","skyfx","dynamicsky","aurora","butterflies","soultrail","bladetrail","projtrails",
+      "customfog","skyfx","dynamicsky","butterflies","soultrail","bladetrail","projtrails",
       "jumpcircles","killfx","hud_keys","hud_graph","hud_ping","edge_glow","liquidui","hud_armor","hud_fps");
    static void preset(int index) throws IOException {
       Set<String> active=switch(index) {

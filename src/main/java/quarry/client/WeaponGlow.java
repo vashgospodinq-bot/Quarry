@@ -45,15 +45,16 @@ public final class WeaponGlow {
    public static void beginFrame() {
       visible = false;
       captured = hand = false;
-      if (!Config.get("liquidglass")) releaseScene();
-      if (failed && !Config.get("prismforge") && !Config.get("weaponglow") && !Config.get("galaxyhand")
+      if (!Config.get("liquidglass") && (!Config.get("saturation") || Config.setting("saturation","amount")==100)) releaseScene();
+      if (failed && !Config.get("saturation") && !Config.get("prismforge") && !Config.get("weaponglow") && !Config.get("galaxyhand")
          && !Config.get("liquidglass") && !Config.get("crystalweapons")) failed = false;
    }
 
    public static void captureBackground() {
-      if (failed || !Config.get("liquidglass")) return;
+      boolean grade=Config.get("saturation") && Config.setting("saturation","amount")!=100;
+      if (failed || (!grade && !Config.get("liquidglass"))) return;
       MinecraftClient mc = MinecraftClient.getInstance();
-      if (mc.options.hudHidden || !mc.options.getPerspective().isFirstPerson()) return;
+      if (!grade && (mc.options.hudHidden || !mc.options.getPerspective().isFirstPerson())) return;
       var source = mc.getFramebuffer().getColorAttachment();
       if (source == null) return;
       int w = source.getWidth(0), h = source.getHeight(0);
@@ -67,7 +68,13 @@ public final class WeaponGlow {
             sceneView = device.createTextureView(scene);
          }
          device.createCommandEncoder().copyTextureToTexture(source, scene, 0, 0, 0, 0, 0, w, h);
-         captured = true;
+         captured=Config.get("liquidglass");
+         if(grade){
+            DATA.clear();
+            for(int i=0;i<16;i++)DATA.putFloat(i==8?-1F:i==9?Config.setting("saturation","amount")*.01F:0F);
+            DATA.flip();
+            submit(mc.getFramebuffer().getColorAttachmentView(),sceneView,true);
+         }
       } catch (RuntimeException ex) {
          releaseScene();
          failed = true;
@@ -124,6 +131,10 @@ public final class WeaponGlow {
       DATA.putFloat(mode).putFloat(time).putFloat(Config.setting(feature,"strength")/100F).putFloat(style == 5 ? 1F : 0F);
       DATA.putFloat((palette >> 16 & 255)/255F).putFloat((palette >> 8 & 255)/255F)
          .putFloat((palette & 255)/255F).putFloat(1F).flip();
+      submit(color,depth,captured);
+   }
+
+   private static void submit(GpuTextureView color,GpuTextureView depth,boolean useScene){
       try {
          var device = RenderSystem.getDevice();
          if (settings == null) {
@@ -137,8 +148,8 @@ public final class WeaponGlow {
             pass.setPipeline(PIPELINE);
             pass.setUniform("GlowSettings", settings);
             pass.bindTexture("HandDepth", depth, RenderSystem.getSamplerCache().get(FilterMode.NEAREST));
-            pass.bindTexture("Scene", captured ? sceneView : depth,
-               RenderSystem.getSamplerCache().get(captured ? FilterMode.LINEAR : FilterMode.NEAREST));
+            pass.bindTexture("Scene", useScene ? sceneView : depth,
+               RenderSystem.getSamplerCache().get(useScene ? FilterMode.LINEAR : FilterMode.NEAREST));
             pass.draw(0, 3);
          }
       } catch (RuntimeException e) {

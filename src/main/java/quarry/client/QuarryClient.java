@@ -83,7 +83,7 @@ public class QuarryClient implements ClientModInitializer {
       Hitbox.init();
       Borders.init();
       Vfx.init();
-      Aurora.init();
+      Utility.init();
       Extras.init();
       Friends.init();
       Commands.init();
@@ -97,6 +97,7 @@ public class QuarryClient implements ClientModInitializer {
       ScreenEvents.AFTER_INIT.register((AfterInit)(client, screen, w, h) -> {
          if (screen instanceof HandledScreen) {
             ScreenEvents.afterRender(screen).register((AfterRender)(s, ctx, mx, my, delta) -> {
+               Utility.inventory(ctx,mx,my);
                if (Config.get("christmas") && Config.setting("christmas", "inv_snow") == 1) {
                   Snow.render(ctx, s.width, s.height, Config.setting("christmas", "density"));
                }
@@ -106,6 +107,7 @@ public class QuarryClient implements ClientModInitializer {
    }
 
    private static void tick(MinecraftClient mc) {
+      Utility.tick(mc);
       BetaMonitor.tick(mc);
       AuroraHud.tick(mc);
       if (mc.currentScreen instanceof TitleScreen title) {

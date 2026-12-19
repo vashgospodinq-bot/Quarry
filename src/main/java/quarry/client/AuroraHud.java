@@ -34,7 +34,7 @@ public final class AuroraHud {
       var p=mc.player;
       long handle=mc.getWindow().getHandle();
       boolean key=GLFW.glfwGetKey(handle,75)==1 && (GLFW.glfwGetKey(handle,341)==1 || GLFW.glfwGetKey(handle,345)==1);
-      if(key && !held && mc.currentScreen==null && p!=null)mc.setScreen(new AuroraScreen(null));
+      if(Config.get("spotlight") && key && !held && mc.currentScreen==null && p!=null)mc.setScreen(new AuroraScreen(null));
       held=key;
       if(!loaded){
          loaded=true;

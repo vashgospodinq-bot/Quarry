@@ -1,0 +1,93 @@
+package quarry.client;
+
+import com.google.gson.*;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.zip.*;
+
+/** Local intent matcher. Always returns a draft, never writes the config. */
+final class Profiles {
+   static final String[] prompts={"Оптимизация","PvP","PvE","Комфорт"};
+   private static final String[] words={"оптим|слаб|фпс|fps|производ|лаг|потян|бюджет","pvp|пвп|дуэл|бой|битв|соревн|комбо|арен","pve|пве|выжив|ферм|моб|шахт|строй|приключ","комфор|comfort|спокой|красив|уют|расслаб|чил|атмосфер"};
+   private static final String[] options={
+      "optimize hud_fps hud_ping hud_armor hud_warn toolsaver",
+      "hud_fps hud_ping hud_armor hud_warn hud_target hud_cooldowns hud_keys hud_effects hud_combo hud_cps hud_reach pvpsafe hitmarker",
+      "hud_armor hud_coords hud_effects hud_items hud_warn toolsaver invfull invsearch itemcounter compassplus waypoints shulkerpeek",
+      "hud_clock hud_coords hud_armor liquidui saturation meadowwind silksky glasswater sunpaths morningdew toolsaver invsearch shulkerpeek"
+   };
+   static final Set<String> heavy=Set.of("rain","prismforge","crystalweapons","galaxyhand","liquidglass","saturation","skyfx","silksky","glasswater","polarveil","dustlane","cloudshade","hud_minimap","waterlace","meadowwind","canopywind","wildflowers","leafdrift","leaflight","morningdew","moonplankton","sunpaths","horizonfire","weaponglow");
+   static JsonObject plan(String request){
+      String q=request.toLowerCase(Locale.ROOT).replace("ё","е").replace("пвп","pvp").replace("пве","pve");
+      var chosen=new HashSet<String>();
+      boolean light=false;
+      for(int i=0;i<words.length;i++)if(q.matches(".*("+words[i]+").*")){
+         if(i==0)light=true;
+         Collections.addAll(chosen,options[i].split(" "));
+      }
+      if(chosen.isEmpty())throw new IllegalArgumentException("Попробуй «ПвП для слабого ПК» или «Комфорт без дождя»");
+      JsonObject next=Config.snapshot();
+      var managed=new HashSet<>(heavy);
+      for(String opt:options)Collections.addAll(managed,opt.split(" "));
+      for(String[] f:Config.FEATURES){
+         String id=f[1];
+         if(managed.contains(id))next.addProperty(id,chosen.contains(id)&&!(light&&heavy.contains(id)));
+         if(light && !chosen.contains(id) && f[0].equals("New") && !id.equals("statistics") && !id.equals("doll"))next.addProperty(id,false);
+         if(!f[0].equals("Helper") && q.contains(f[2].toLowerCase(Locale.ROOT)) && f[2].length()>3)
+            next.addProperty(id,!q.contains("без "+f[2].toLowerCase(Locale.ROOT)));
+      }
+      for(String pair:List.of("дожд:rain","брон:hud_armor","координ:hud_coords","листв:canopywind","насыщ:saturation","пинг:hud_ping","облак:silksky","трав:meadowwind")){
+         String[] a=pair.split(":");
+         if(q.contains(a[0]))next.addProperty(a[1],!q.matches(".*(без|убери|отключи|не надо) +"+a[0]+".*"));
+      }
+      if(q.contains("фиолет"))next.addProperty("theme",6);
+      if(q.contains("розов"))next.addProperty("theme",4);
+      if(q.contains("без шейдер"))for(String id:heavy)next.addProperty(id,false);
+      if(next.get("saturation").getAsBoolean())next.addProperty("s_saturation.amount",115);
+      return next;
+   }
+   static List<String> diff(JsonObject next){
+      var now=Config.snapshot();var list=new ArrayList<String>();
+      for(String[] f:Config.FEATURES)if(!Objects.equals(now.get(f[1]),next.get(f[1])))list.add((next.get(f[1]).getAsBoolean()?"+  ":"−  ")+f[2]);
+      for(var e:next.entrySet())if(!Objects.equals(now.get(e.getKey()),e.getValue())&&!e.getValue().isJsonObject()&&!e.getValue().getAsJsonPrimitive().isBoolean())list.add(e.getKey()+"   "+e.getValue());
+      return list;
+   }
+   private static boolean local(String id){
+      return Set.of("streamer","smartprofiles","quickbind","alts","friends","quarryusers","hud_media","configs","chatcopy","chatsearch","gallery","autoswap").contains(id);
+   }
+   private static boolean allowed(String k){
+      if(k.startsWith("s_") && k.contains("."))return !local(k.substring(2,k.indexOf('.'))) && !k.contains("sync") && !k.contains("relay");
+      return !local(k) && !k.startsWith("outfit") && !k.startsWith("fav.");
+   }
+   static String exportCode() throws IOException{
+      var data=Config.snapshot();
+      data.entrySet().removeIf(e->!allowed(e.getKey()));
+      var bytes=new ByteArrayOutputStream();
+      try(var zip=new GZIPOutputStream(bytes)){zip.write(data.toString().getBytes(StandardCharsets.UTF_8));}
+      return "QV7-"+Base64.getUrlEncoder().withoutPadding().encodeToString(bytes.toByteArray());
+   }
+   static JsonObject readCode(String code) throws IOException{
+      if(code.length()>65536 || !code.startsWith("QV7-"))throw new IOException();
+      byte[] raw;
+      try(var zip=new GZIPInputStream(new ByteArrayInputStream(Base64.getUrlDecoder().decode(code.substring(4))))){raw=zip.readNBytes(131073);}
+      if(raw.length>131072)throw new IOException();
+      var data=JsonParser.parseString(new String(raw,StandardCharsets.UTF_8)).getAsJsonObject();
+      if(!data.has("theme") || !data.has("hud_armor"))throw new IOException();
+      var next=Config.snapshot();
+      for(var e:data.entrySet()){
+         String k=e.getKey();var v=e.getValue();
+         if(!allowed(k) || !v.isJsonPrimitive())continue;
+         if(k.matches("(pos[.][a-zA-Z0-9_-]{1,48}[.][xy]|scale[.][a-zA-Z0-9_-]{1,48})")){
+            double n=v.getAsDouble();
+            if(!Double.isFinite(n)||Math.abs(n)>16384 || k.startsWith("scale.") && (n<.25||n>4))throw new IOException();
+            next.addProperty(k,n);
+         }else if(next.has(k)){
+            var old=next.getAsJsonPrimitive(k);
+            if(old.isBoolean() && v.getAsJsonPrimitive().isBoolean())next.addProperty(k,v.getAsBoolean());
+            else if(old.isNumber() && v.getAsJsonPrimitive().isNumber())next.addProperty(k,v.getAsBigDecimal().intValueExact());
+            else throw new IOException();
+         }
+      }
+      return next;
+   }
+}

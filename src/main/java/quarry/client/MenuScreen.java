@@ -17,6 +17,7 @@ import net.minecraft.client.gui.screen.Screen;
 
 @Environment(EnvType.CLIENT)
 public class MenuScreen extends Screen {
+   private static final String[] HubLabel={"Assist","Configs","Friends"};
    private static final String[] CATS = new String[]{"New", "Visuals", "Interface", "Helper"};
    private static final String[] CAT_NAMES = new String[]{"New", "Visuals", "Interface", "Helper"};
    private static final String[] CAT_ICONS = new String[]{"new", "visuals", "interface", "helper"};
@@ -58,6 +59,9 @@ public class MenuScreen extends Screen {
    private boolean onlyActive=MenuMemory.active,stars=MenuMemory.stars,wardrobe;
    private int overwrite=-1;
    private int hoverX,hoverY;
+   private String bindTarget,underCursor,notice="";
+   private long changed;
+   private void toast(String text){notice=text;changed=System.nanoTime();}
    private String hintId="";
    private long hintSince;
    private float desiredYaw=12,desiredPitch;
@@ -157,7 +161,7 @@ public class MenuScreen extends Screen {
          this.dropKey = null;
       }
 
-      this.tip = null;
+      this.tip = null;underCursor=null;
       int acc = Config.uiAccent();
       if (cosmeticsTab) {
          this.fit = 1F;
@@ -205,7 +209,15 @@ public class MenuScreen extends Screen {
          Ui.GA = save;
       }
 
-      if (this.tip != null && this.settingsFor == null) {
+      float age=(System.nanoTime()-changed)*1e-9F;
+      if(bindTarget!=null || age<1.65F && !notice.isEmpty()){
+         String info=bindTarget!=null?"Key for "+bindTarget+"    /    Del clear    Esc cancel":notice;
+         float a=bindTarget!=null?1:Math.clamp(Math.min(age*9,(1.65F-age)*4),0F,1F);
+         int w=Ui.w(textRenderer,info)+22,x=px+(W-w)/2,y=py+H-30+Math.round(8*(1-a));
+         float previous=Ui.GA;Ui.GA*=a;
+         Ui.panel(ctx,x,y,w,20,8,0xfa111526,Config.uiAccent());
+         Ui.draw(ctx,textRenderer,info,x+11,y+6,-1,false);Ui.GA=previous;
+      }else if (this.tip != null && this.settingsFor == null) {
          this.tip=Ui.trim(textRenderer,tip,W-25);
          int tw = Ui.w(this.textRenderer, this.tip) + 14;
          int tipX = Math.clamp(mx+10,px+5,px+W-tw-5);
@@ -243,10 +255,10 @@ public class MenuScreen extends Screen {
       String shown = this.query.isEmpty() && !this.searching ? "Search" : this.query + (caret ? "|" : "");
       Ui.draw(ctx, this.textRenderer, Ui.trim(this.textRenderer, shown, w - 60), x + 30, py + 61, this.query.isEmpty() ? 0x90FFFFFF : -1, false);
       this.hits.add(new MenuScreen.Hit(x + 8, py + 52, w - 16, 22, () -> {searching=true;settingsFor=null;}, null));
-      int y = py + 86;
+      int y = py + 79;
       int selected = stars || !this.query.isEmpty() ? -1 : (cosmeticsTab ? CATS.length + 1 : (themes ? CATS.length : tab));
       if (selected >= 0) {
-         float target = py + 86 + selected * 28 + (selected >= CATS.length ? 8 : 0);
+         float target = py + 79 + selected * 24 + (selected >= CATS.length ? 3 : 0);
          if (this.navAnim.v < 0.0F) {
             this.navAnim.snap(target);
          }
@@ -268,11 +280,11 @@ public class MenuScreen extends Screen {
 
             this.settingsFor = null;
          }, null));
-         y += 28;
+         y += 24;
       }
 
       Ui.fill(ctx,x+14,y+1,x+w-14,y+2,0x16FFFFFF);
-      y += 8;
+      y += 3;
       this.navItem(ctx, x + 7, y, w - 14, "Themes", "themes", themes && this.query.isEmpty(), acc);
       this.hits.add(new MenuScreen.Hit(x + 7, y, w - 14, 24, () -> {
          stars=false;
@@ -281,7 +293,7 @@ public class MenuScreen extends Screen {
          this.query = "";
          this.settingsFor = null;
       }, null));
-      y += 28;
+      y += 24;
       this.navItem(ctx, x + 7, y, w - 14, "Cosmetics", "cosmetics", cosmeticsTab && this.query.isEmpty(), acc);
       this.hits.add(new MenuScreen.Hit(x + 7, y, w - 14, 24, () -> {
          cosmeticsTab = true;
@@ -290,6 +302,15 @@ public class MenuScreen extends Screen {
          this.query = "";
          this.settingsFor = null;
       }, null));
+      for(int j=0;j<3;j++){
+         int index=j,bx=x+6+j*40,by=py+232;
+         String title=HubLabel[j];
+         boolean over=hoverX>=bx && hoverX<bx+38 && hoverY>=by && hoverY<by+21;
+         Ui.rrect(ctx,bx,by,38,21,6,over?0xff494067:0xff232a43);
+         float size=Math.min(.88F,32F/Ui.width(textRenderer,title,true));
+         Ui.text(ctx,textRenderer,title,bx+19-Math.round(size*Ui.width(textRenderer,title,true)/2),by+7,-1,size,true,false);
+         hits.add(new Hit(bx,by,38,21,()->client.setScreen(new Hub(this,index)),null));
+      }
       for (int i=0; i<2; i++) {
          int bx=x+7+i*60, by=py+H-36;
          boolean editor=i==0;
@@ -718,7 +739,6 @@ public class MenuScreen extends Screen {
          case "tornado" -> "Световой вихрь";
          case "bubbles" -> "Мыльные пузыри";
          case "constellation" -> "Созвездие вокруг вас";
-         case "lanterns" -> "Небесные фонарики";
          case "butterflies" -> "Бабочки вокруг вас";
          case "swordslash" -> "Световая дуга меча";
          case "jumpgalaxy" -> "Портал при прыжке";
@@ -802,7 +822,6 @@ public class MenuScreen extends Screen {
          case "edge_glow" -> "Свет по краям экрана";
          case "hitbox" -> "Контуры существ";
          case "target_esp" -> "Эффекты вокруг цели";
-         case "aurora" -> "Северное сияние";
          case "hit_fx" -> "Эффекты попадания";
          case "autoswap" -> "Смена предмета";
          case "alts" -> "Выбор аккаунта";
@@ -830,6 +849,8 @@ public class MenuScreen extends Screen {
       int plate=(Ui.lerp(bg,0xFF415173,hv*.46F)&0xFFFFFF) | ((80+175*opacity/100)<<24);
       LiquidUI.panel(ctx,bx,by,CARD_W,37,9,plate);
       Ui.ring(ctx,bx,by,CARD_W,37,9,Ui.lerp(0x1FFFFFFF,Ui.lerp(acc,-1,.17F),.41F*a+.31F*hv));
+      if(hov)underCursor=f[1];
+      if(Profiles.heavy.contains(f[1]))for(int i=0;i<3;i++)ctx.fill(bx+CARD_W-27+i*4,by+33-i*2,bx+CARD_W-25+i*4,by+35,on?0xffffc874:0x829aa7bc);
       boolean favorite=Config.favorites.contains(f[1]);
       boolean pin=hov && mx<bx+25;
       Ui.symbol(ctx,pin || favorite?22:ModuleIcon.forId(f[1]),bx+6,by+11,14,
@@ -846,7 +867,7 @@ public class MenuScreen extends Screen {
       if (f[1].equals("configs")) {
          Ui.themeBand(ctx,tx,ty,26,14,7,Config.theme(),.75F);
          Ui.draw(ctx,textRenderer,">",tx+10,ty+3,-1,false);
-         Runnable open=()->client.setScreen(new BetaScreen(this,1));
+         Runnable open=()->client.setScreen(new Hub(this,1));
          hits.add(new Hit(bx,by,CARD_W,36,open,open));
          return;
       }
@@ -857,10 +878,11 @@ public class MenuScreen extends Screen {
       if (a>.92F) Ui.symbol(ctx,14,knob+1,ty+3,8,0xFF20263C);
       if (hov) {
          if (!hintId.equals(f[1])) {hintId=f[1];hintSince=System.nanoTime();}
-         if (System.nanoTime()-hintSince>460_000_000L) this.tip=pin?(favorite?"Remove from favorites":"Add to favorites"):f[3];
+         if (System.nanoTime()-hintSince>350_000_000L) this.tip=pin?(favorite?"Remove from favorites":"Add to favorites"):
+            (Profiles.heavy.contains(f[1])?"GPU+   ":"")+f[3]+(Config.get("quickbind")?"   ·   СКМ — бинд":"");
       }
 
-      this.hits.add(new MenuScreen.Hit(bx, by, CARD_W, 37, () -> Config.toggle(f[1]), () -> {
+      this.hits.add(new MenuScreen.Hit(bx, by, CARD_W, 37, () -> {Config.toggle(f[1]);toast(f[2]+(Config.get(f[1])?"   ON":"   OFF"));}, () -> {
          this.settingsFor = f[1].equals(this.settingsFor) ? null : f[1];
          this.setScroll = MenuMemory.get("settings."+f[1]);
       }));
@@ -1051,6 +1073,10 @@ public class MenuScreen extends Screen {
       double mx = this.localX(mouseX);
       double my = this.localY(mouseY);
       this.searching = false;
+      if(bindTarget!=null){bindTarget=null;return true;}
+      if(button==2 && !cosmeticsTab && settingsFor==null && underCursor!=null && !underCursor.equals("configs") && Config.get("quickbind")){
+         bindTarget=underCursor;return true;
+      }
       if (cosmeticsTab && !syncDialog && !wardrobe && this.query.isEmpty() && button == 0 && mx >= this.pvX && mx < this.pvX + this.pvW && my >= this.pvY && my < this.pvY + this.pvH) {
          this.dragPreview = true;
          return true;
@@ -1061,6 +1087,7 @@ public class MenuScreen extends Screen {
          int k = (int)Math.floor((my - this.dropY - 4) / DROP_ROW);
          if (mx >= this.dropX && mx < this.dropX + DROP_W && k >= 0 && k < this.dropRows(drop)) {
             Config.setSetting(this.settingsFor, drop.key(), Math.min(drop.choices().length - 1, k + this.dropScroll));
+            toast(drop.label()+"  ·  "+drop.choices()[Config.setting(settingsFor,drop.key())]);
          }
 
          this.dropKey = null;
@@ -1134,6 +1161,7 @@ public class MenuScreen extends Screen {
          this.dragPreview = false;
          return true;
       } else if (this.dragRow != null) {
+         toast(dragRow.s().label()+"   "+Config.setting(settingsFor,dragRow.s().key()));
          this.dragRow = null;
          Config.save();
          return true;
@@ -1172,7 +1200,14 @@ public class MenuScreen extends Screen {
    public boolean keyPressed(KeyInput input) {
       int keyCode = input.key();
       int modifiers = input.modifiers();
-      if(keyCode==75 && (modifiers&2)!=0){client.setScreen(new AuroraScreen(this));return true;}
+      if(bindTarget!=null){
+         if(keyCode==256){bindTarget=null;return true;}
+         if(keyCode<32 || keyCode>=340)return true;
+         Utility.binds.values().removeIf(bindTarget::equals);
+         if(keyCode!=261)Utility.binds.put(keyCode,bindTarget);
+         Utility.save();toast(bindTarget+(keyCode==261?"  ·  Unbound":"  ·  Key "+keyCode));bindTarget=null;return true;
+      }
+      if(Config.get("spotlight") && keyCode==75 && (modifiers&2)!=0){client.setScreen(new AuroraScreen(this));return true;}
       if (this.closing) {
          return true;
       } else if (keyCode==344) {

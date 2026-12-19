@@ -16,6 +16,10 @@ public final class ChatFx {
    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("HH:mm");
 
    public static Text decorate(Text msg) {
+      if(msg!=null){
+         Utility.chat(msg);
+         if(Config.get("streamer"))return Text.literal(Utility.mask(msg.getString()));
+      }
       if (!Config.get("chatfx") || msg == null) {
          return msg;
       }

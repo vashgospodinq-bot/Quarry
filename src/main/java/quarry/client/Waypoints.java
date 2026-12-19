@@ -111,7 +111,7 @@ public class Waypoints {
    }
 
    public static void render(DrawContext ctx, MinecraftClient mc, TextRenderer font) {
-      if (Config.get("waypoints") && mc.player != null && mc.world != null) {
+      if (!Config.get("streamer") && Config.get("waypoints") && mc.player != null && mc.world != null) {
          load();
          String w = world(mc);
          float size = (float)Config.setting("waypoints", "size") / 100.0F;
@@ -139,6 +139,27 @@ public class Waypoints {
    }
 
    @Environment(EnvType.CLIENT)
+   static void compass(DrawContext g,MinecraftClient mc,int width,int top){
+      if(!Config.get("compassplus"))return;
+      load();
+      int cx=width/2,half=Math.min(104,cx-8);
+      Ui.rrect(g,cx-half,top,half*2,22,7,0x9a0a1020);
+      float yaw=mc.player.getYaw();
+      for(int a=0;a<360;a+=15){
+         float diff=net.minecraft.util.math.MathHelper.wrapDegrees(a-yaw);
+         if(Math.abs(diff)>85)continue;
+         int x=cx+Math.round(diff*(half-8)/90);
+         if(a%90==0)Ui.draw(g,mc.textRenderer,"SWNE".substring(a/90,a/90+1),x-3,top+4,-1,false);
+         else g.fill(x,top+6,x+1,top+10,0x91ffffff);
+      }
+      if(!Config.get("streamer"))for(Wp p:LIST)if(p.world().equals(world(mc))){
+         double angle=Math.toDegrees(Math.atan2(mc.player.getZ()-p.z(),mc.player.getX()-p.x()))+90;
+         double d=net.minecraft.util.math.MathHelper.wrapDegrees(angle-yaw);
+         if(Math.abs(d)<90)Ui.symbol(g,22,cx+(int)(d*(half-8)/90)-4,top+12,8,Config.uiAccent());
+      }
+      g.fill(cx-1,top,cx+1,top+4,Config.uiAccent());
+   }
+
    private static record Wp(String world, String name, double x, double y, double z) {
    }
 }

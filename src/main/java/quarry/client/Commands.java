@@ -75,6 +75,9 @@ public class Commands {
 
       try {
          switch (head) {
+            case "calc" -> say(Config.get("calculator") ? Calculator.compute(String.join(" ",args)):"Chat Calculator disabled");
+            case "portal" -> say(Utility.portal(mc,args));
+            case "lock" -> Utility.lock(mc.player.getInventory().getSelectedSlot());
             case "help", "h", "commands" -> help();
             case "way", "waypoint", "waypoints" -> way(mc, args);
             case "friend", "friends", "f" -> friend(args);
@@ -105,6 +108,7 @@ public class Commands {
 
    private static void help() {
       say("Команды (через точку):\n"
+         + ".calc (32+16)*2  /  .portal [x z]  /  .lock\n"
          + ".<функция> [on|off]  включить/выключить, например .sky или .zoom\n"
          + ".<функция> <настройка> <значение>  например .sky style sunset\n"
          + ".sky <overcast|sunset|clouds|aurora|1-4>  выбрать небо\n"

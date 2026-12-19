@@ -502,7 +502,11 @@ public class Hud {
 
          float stackTop=sw<500 && !Config.HUD_POS.containsKey("wm") && (Config.get("hud_watermark")||Config.get("hud_fps")) ? 30+shift : 6;
          Hud.Stack left = new Hud.Stack(stackTop, false);
-         boolean on = Config.get("hud_coords");
+         boolean privacy=Config.get("streamer");
+         Waypoints.compass(ctx,mc,sw,(int)islandY+29);
+         left.pill("itemcounter",Config.get("itemcounter"),"Items",Utility.counter(mc));
+         left.pill("afktimer",Config.get("afktimer"),"AFK",Utility.idle());
+         boolean on = !privacy && Config.get("hud_coords");
          left.pill(
             "coords",
             on,
@@ -567,7 +571,7 @@ public class Hud {
          on = Config.get("hud_worldinfo");
          left.pill("biome", on, "Biome", on ? Info.biome(mc) : "");
          left.pill("light", on, "Light", on ? Info.light(mc) : "");
-         on = Config.get("hud_server");
+         on = !privacy && Config.get("hud_server");
          left.pill("server", on, "Server", on ? Info.server(mc) : "");
          boolean dt = Config.get("dmgtracker") && (edit || Nametags.damageActive());
          left.pill("dmg", dt, "Damage", String.format("%.1f", Nametags.dmgTotal));
@@ -737,7 +741,7 @@ public class Hud {
       boolean brand = Config.get("hud_watermark");
       boolean fps = Config.get("hud_fps");
       if (!brand && !fps) return;
-      String user = brand && Config.setting("hud_watermark", "name") == 1 ? mc.player.getName().getString() : "";
+      String user = !Config.get("streamer") && brand && Config.setting("hud_watermark", "name") == 1 ? mc.player.getName().getString() : "";
       String number = Integer.toString(mc.getCurrentFps());
       int nameWidth = user.isEmpty() ? 0 : Ui.w(TR, user) + 13;
       int brandWidth = brand ? Ui.width(TR, "Quarry", true) + nameWidth : 0;

@@ -31,8 +31,9 @@ void main(){
         gl_Position=vec4(screen,1.,1.);
         return;
     }
-    layer=(gl_VertexID/6)%5;
-    vec4 tile=Tiles[gl_VertexID/30];
+    int stride=Tree.w==6.?6:30;
+    layer=(gl_VertexID%stride)/6;
+    vec4 tile=Tiles[gl_VertexID/stride];
     material=int(tile.w);
     gl_Position=vec4(2.,2.,2.,1.);
     if(layer==0 && material==0)return;
