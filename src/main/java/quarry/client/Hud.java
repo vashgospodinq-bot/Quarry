@@ -132,7 +132,7 @@ public class Hud {
             Float e = Config.HUD_SCALE.get(b.id());
             float v = Math.max(0.5F, Math.min(2.2F, (e == null ? 1.0F : e) + (float)dir * 0.08F));
             Config.HUD_SCALE.put(b.id(), v);
-            Config.save();
+            if (!inEditor()) Config.save();
             notice("Size  " + Math.round(v * 100.0F) + "%");
             return true;
          }
@@ -155,17 +155,22 @@ public class Hud {
       return null;
    }
 
+   private static int lastFont = -1;
+   private static boolean inEditor() {
+      return MinecraftClient.getInstance().currentScreen instanceof StudioScreen studio && studio.editor;
+   }
+
    private static void editMouse(MinecraftClient mc, DrawContext ctx) {
-      edit = mc.currentScreen instanceof ChatScreen;
+      edit = mc.currentScreen instanceof ChatScreen || inEditor();
       if (!edit) {
          if (dragId != null) {
             dragId = null;
-            Config.save();
+            if (!inEditor()) Config.save();
          }
 
          if (handsMode != 0) {
             handsMode = 0;
-            Config.save();
+            if (!inEditor()) Config.save();
          }
 
          wasDown = false;
@@ -186,6 +191,7 @@ public class Hud {
             }
          }
 
+         if (mc.currentScreen instanceof StudioScreen studio && studio.toolbar(mx,my)) over=null;
          if (down && !wasDown && over != null) {
             dragId = over.id();
             if (!Config.HUD_POS.containsKey(dragId)) {
@@ -208,11 +214,15 @@ public class Hud {
          }
 
          if (!down && wasDown && dragId != null) {
+            if (mc.currentScreen instanceof StudioScreen studio && studio.grid>1) {
+               double[] pos=Config.HUD_POS.get(dragId);
+               if (pos!=null) for (int i=0;i<2;i++) pos[i]=Math.round(pos[i]/studio.grid)*studio.grid;
+            }
             dragId = null;
-            Config.save();
+            if (!inEditor()) Config.save();
          }
 
-         if (Config.get("hands") && over == null && dragId == null && handsMode == 0) {
+         if (!inEditor() && Config.get("hands") && over == null && dragId == null && handsMode == 0) {
             boolean offH = GLFW.glfwGetKey(win, 340) == 1 || GLFW.glfwGetKey(win, 344) == 1;
             if (down && !wasDown) {
                handsMode = 1;
@@ -238,14 +248,14 @@ public class Hud {
 
          if (handsMode == 1 && !down || handsMode == 2 && !rdown) {
             handsMode = 0;
-            Config.save();
+            if (!inEditor()) Config.save();
          }
 
          if (rdown && !wasRight && over != null) {
             boolean r1 = Config.HUD_POS.remove(over.id()) != null;
             boolean r2 = Config.HUD_SCALE.remove(over.id()) != null;
             if (r1 || r2) {
-               Config.save();
+               if (!inEditor()) Config.save();
             }
          }
 
@@ -271,6 +281,7 @@ public class Hud {
             Ui.fill(G, b.x() + b.w(), b.y(), b.x() + b.w() + 1, b.y() + b.h(), c);
          }
 
+         if (inEditor()) return;
          String hint = "Drag to move   \u00b7   Right click to reset";
          int w = Ui.w(TR, hint) + 22;
          card(SW / 2 - w / 2, 28 + Math.round(shift), w, 19, 9);
@@ -303,6 +314,10 @@ public class Hud {
          TextRenderer tr = mc.textRenderer;
          G = ctx;
          TR = tr;
+         if (lastFont != Ui.face()) {
+            lastFont = Ui.face();
+            WIDTHS.clear();
+         }
          int acc = Config.uiAccent();
          ACC = acc;
          ACC2 = Config.uiAccent2();
@@ -316,7 +331,7 @@ public class Hud {
          hits = tmp;
          hits.clear();
          editMouse(mc, ctx);
-         pollToggles();
+         if (StudioScreen.preview == null) pollToggles();
          if (mc.currentScreen instanceof MenuScreen menu && !menu.isClosing()) {
             toasts();
             return;
@@ -560,20 +575,27 @@ public class Hud {
             Ui.GA = 1.0F;
          }
 
+         if (pw>.01F) shift+=pw*20;
          int[] mb = Media.render(ctx, tr, sw, sh, acc, ACC2, sm("media"));
          if (mb != null) {
             hits.add(new Hud.Box("media", mb[0], mb[1], mb[2], mb[3]));
          }
 
          alerts(mc, ctx, sh);
-         notice(ctx, sh);
+         if (!island()) notice(ctx, sh);
          keystrokes(mc, sh);
          Widgets.render(ctx, mc, sw, sh);
          editOverlay();
-         toasts();
+         if (!island()) toasts();
       }
    }
 
+   private static boolean island() {
+      return Config.get("island") && (Config.get("hud_watermark") || Config.get("hud_fps"));
+   }
+
+   private static String islandLine = "";
+   private static int islandColor;
    private static void statusBar(MinecraftClient mc, float y) {
       boolean brand = Config.get("hud_watermark");
       boolean fps = Config.get("hud_fps");
@@ -585,14 +607,37 @@ public class Hud {
       int digits = stable("fps", number, "000");
       int fpsWidth = fps ? digits + Ui.w(TR, "FPS") + 4 : 0;
       int width = 32 + brandWidth + fpsWidth + (brand && fps ? 15 : 0);
+      long now=System.currentTimeMillis();
+      TOASTS.removeIf(t -> now-t.at()>2300L);
+      Toast toast=TOASTS.isEmpty()?null:TOASTS.getLast();
+      boolean message=now-noticeAt<1900 && !noticeText.isBlank();
+      boolean expanded=island() && !inEditor() && (message || toast!=null);
+      if (expanded) {
+         boolean recent=message && (toast==null || noticeAt>=toast.at());
+         islandLine=Ui.trim(TR,recent ? noticeText : toast.name()+(toast.on()?"   ON":"   OFF"),Math.min(213,SW-36));
+         islandColor=recent ? Ui.lerp(ACC,-1,.3F) : toast.on()?0xFF71EACC:0xFFFF8396;
+      }
+      float progress=sm("island_expand").to(expanded?1:0,14);
+      int baseWidth=width;
+      int extra=Math.round(17*progress);
+      width+=Math.round(Math.max(0,Ui.w(TR,islandLine)+32-width)*progress);
       float sc = Math.min(scaleOf("wm"), (SW - 4F) / width);
-      int w = Math.round(width * sc), h = Math.round(22 * sc);
+      int w = Math.round(width * sc), h = Math.round((22+extra) * sc);
       double[] saved = Config.HUD_POS.get("wm");
       int x = clamp(saved == null ? (SW-w)/2 : (int)Math.round(saved[0]), 0, SW-w);
       int top = clamp(saved == null ? Math.round(y) : (int)Math.round(saved[1]), 0, SH-h);
       hits.add(new Box("wm", x, top, w, h));
       begin(x, top, sc);
-      card(x, top, width, 22, 10);
+      card(x, top, width, 22+extra, 10);
+      if (saved==null) shift+=h-22;
+      if (progress>.85F) {
+         Ui.GA=Math.min(1,(progress-.85F)/.15F);
+         Ui.rrect(G,x+9,top+27,4,4,2,islandColor);
+         float size=Math.min(1F,(width-28F)/Math.max(1,Ui.w(TR,islandLine)));
+         Ui.text(G,TR,islandLine,x+18,top+25,-1,size,false,false);
+         Ui.GA=1;
+      }
+      x+=(width-baseWidth)/2;
       Ui.tex(G, "quarry_mark", x+3, top+2, 18, 18, 128, -1);
       int cursor = x + 23;
       if (brand) {
@@ -626,7 +671,7 @@ public class Hud {
    /** A single drag target for all four slots. Durability warnings work even when hidden. */
    private static int armor(MinecraftClient mc) {
       int min = 100;
-      boolean vertical = Config.setting("hud_armor","layout") == 1;
+      boolean vertical = Config.setting("hud_armor","orientation") == 1;
       boolean bars = Config.setting("hud_armor","bars") == 1;
       boolean show = Config.get("hud_armor");
       boolean equipped = false;

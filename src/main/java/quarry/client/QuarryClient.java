@@ -74,6 +74,7 @@ public class QuarryClient implements ClientModInitializer {
       freelookKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.freelook", Type.KEYSYM, 342, CATEGORY));
       cinematicKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.cinematic", Type.KEYSYM, 86, CATEGORY));
       ClientTickEvents.END_CLIENT_TICK.register(QuarryClient::tick);
+      ClientLifecycleEvents.CLIENT_STOPPING.register(Media::stop);
       ClientLifecycleEvents.CLIENT_STOPPING.register(Optimizer::restore);
       ClientLifecycleEvents.CLIENT_STOPPING.register(QuarryClient::restoreFov);
       HudRenderCallback.EVENT.register(Hud::render);

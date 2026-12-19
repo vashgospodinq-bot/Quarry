@@ -59,7 +59,14 @@ public class Ui {
       }
    }
 
+   static int face() {
+      return Config.get("uifont") ? Config.setting("uifont","face") : 2;
+   }
+
    public static Text comp(String s, boolean bold) {
+      int face = face();
+      if (face == 2) return Text.literal(s).fillStyle(Style.EMPTY.withBold(bold));
+      bold |= face == 1;
       return Text.literal(s).fillStyle(Style.EMPTY.withFont(new net.minecraft.text.StyleSpriteSource.Font(bold ? FONT_BOLD : FONT)));
    }
 

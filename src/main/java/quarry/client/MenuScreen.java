@@ -71,6 +71,7 @@ public class MenuScreen extends Screen {
 
    public MenuScreen() {
       super(Text.literal("Quarry"));
+      MenuAudio.play("open");
    }
 
    public boolean shouldPause() {
@@ -244,7 +245,16 @@ public class MenuScreen extends Screen {
          this.query = "";
          this.settingsFor = null;
       }, null));
-      Ui.draw(ctx, this.textRenderer, "RMB: settings", x + 14, py + H - 26, 0x90FFFFFF, false);
+      for (int i=0; i<2; i++) {
+         int bx=x+7+i*60, by=py+H-36;
+         boolean editor=i==0;
+         String label=editor ? "HUD Editor" : "Preview";
+         Ui.rrect(ctx,bx,by,56,22,8,0x66141B30);
+         Ui.ring(ctx,bx,by,56,22,8,0x44FFFFFF);
+         float size=Math.min(.9F,48F/Ui.width(textRenderer,label,true));
+         Ui.text(ctx,textRenderer,label,bx+28-Math.round(Ui.width(textRenderer,label,true)*size/2),by+7,-1,size,true,false);
+         hits.add(new Hit(bx,by,56,22,()->client.setScreen(new StudioScreen(this,editor)),null));
+      }
    }
 
    private void navItem(DrawContext ctx, int x, int y, int w, String name, String icon, boolean selected, int acc) {
@@ -445,6 +455,11 @@ public class MenuScreen extends Screen {
          this.hits.add(new MenuScreen.Hit(bx, by, cardW, 64, () -> Config.setTheme(idx), null));
       }
 
+      Ui.rrect(ctx,x,y+241,338,32,10,0x79141B30);
+      Ui.themeBand(ctx,x+6,y+247,87,20,7,Config.CUSTOM,1F);
+      Ui.text(ctx,textRenderer,"Custom gradient",x+104,y+253,-1,1F,true,false);
+      Ui.draw(ctx,textRenderer,"Color Picker  >",x+244,y+253,0xFFE4ECFF,false);
+      hits.add(new Hit(x,y+241,338,32,()->client.setScreen(new PaletteScreen(this)),null));
       this.maxScroll = 0;
    }
 
@@ -806,10 +821,12 @@ public class MenuScreen extends Screen {
          if (!underPanel && h.in(mx, my)) {
             if (button == 0) {
                h.action().run();
+               MenuAudio.play("tap");
                return true;
             }
 
             if (button == 1 && h.alt() != null) {
+               MenuAudio.play("tap");
                h.alt().run();
                return true;
             }
@@ -910,6 +927,7 @@ public class MenuScreen extends Screen {
 
    public void close() {
       if (!this.closing) {
+         MenuAudio.play("close");
          this.closing = true;
          this.closeStart = System.currentTimeMillis();
          Config.save();

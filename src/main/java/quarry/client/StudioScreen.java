@@ -1,0 +1,106 @@
+package quarry.client;
+
+import java.util.HashMap;
+import java.util.Map;
+import net.minecraft.client.gui.Click;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.text.Text;
+
+final class StudioScreen extends Screen {
+   private static final String[] EFFECTS = {"galaxyhand","liquidglass","dynamicsky","skyfx","customfog","butterflies","edge_glow"};
+   private static final String[] NAMES = {"Galaxy Hand","Liquid Glass","Dynamic Sky","Sky Shaders","Custom Fog","Butterflies","Edge Glow"};
+   static volatile Map<String,Boolean> preview;
+   final boolean editor;
+   private final Screen parent;
+   private final Map<String,double[]> positions = new HashMap<>();
+   private final Map<String,Float> scales = new HashMap<>();
+   private boolean committed, enabled = true;
+   private int effect;
+
+   StudioScreen(Screen parent, boolean editor) {
+      super(Text.literal(editor ? "HUD Editor" : "Live Preview"));
+      this.parent = parent;
+      this.editor = editor;
+      if (editor) {
+         Config.HUD_POS.forEach((id,p)->positions.put(id,p.clone()));
+         scales.putAll(Config.HUD_SCALE);
+      } else updatePreview();
+   }
+
+   private void updatePreview() {
+      Map<String,Boolean> changes = new HashMap<>();
+      changes.put(EFFECTS[effect],enabled);
+      if (enabled && effect < 4) changes.put(EFFECTS[effect ^ 1],false);
+      preview = Map.copyOf(changes);
+   }
+
+   @Override public boolean shouldPause() { return false; }
+   @Override public void renderBackground(DrawContext ctx,int mx,int my,float delta) {}
+   @Override public void close() { client.setScreen(parent); }
+   @Override public void removed() {
+      preview = null;
+      if (editor && !committed) {
+         Config.HUD_POS.clear();
+         Config.HUD_POS.putAll(positions);
+         Config.HUD_SCALE.clear();
+         Config.HUD_SCALE.putAll(scales);
+      }
+   }
+
+   private int left() { return (width-300)/2; }
+   boolean toolbar(double x,double y) {
+      return y>=height-45 && x>=left()-4 && x<left()+304;
+   }
+   private int button(double x,double y) {
+      if (!toolbar(x,y) || y<height-27 || y>=height-5 || x<left() || x>=left()+300) return -1;
+      return (int)(x-left())/60;
+   }
+   @Override public void render(DrawContext ctx,int mx,int my,float delta) {
+      if (editor) {
+         ctx.fill(width/2,0,width/2+1,height,0x34FFFFFF);
+         ctx.fill(0,height/2,width,height/2+1,0x34FFFFFF);
+      }
+      int x=left(), y=height-45;
+      Ui.rrect(ctx,x-4,y,308,44,10,0xED101525);
+      String hint=editor ? "Drag   /   Wheel to scale   /   RMB reset   /   Grid "+grid : "Live Preview    /    "+NAMES[effect];
+      float size=Math.min(.95F,290F/Ui.width(textRenderer,hint,true));
+      Ui.text(ctx,textRenderer,hint,width/2-Math.round(Ui.width(textRenderer,hint,true)*size/2),y+5,-1,size,true,false);
+      String[] labels=editor ? new String[]{"Cancel","Reset","Grid -","Grid +","Save"} :
+         new String[]{"Cancel","<",enabled?"On":"Off",">","Apply"};
+      for (int i=0;i<5;i++) {
+         int bx=x+60*i;
+         if (i==4) Ui.themeBand(ctx,bx,y+18,58,22,7,Config.theme(),.68F);
+         else Ui.rrect(ctx,bx,y+18,58,22,7,i==button(mx,my)?0x634F709F:0x392E537B);
+         Ui.draw(ctx,textRenderer,labels[i],bx+29-Ui.w(textRenderer,labels[i])/2,y+25,-1,false);
+      }
+   }
+
+   int grid=1;
+   @Override public boolean mouseClicked(Click click,boolean twice) {
+      int i=button(click.x(),click.y());
+      if (i<0 || click.button()!=0) return true;
+      MenuAudio.play("tap");
+      if (i==0) close();
+      else if (i==4) {
+         preview=null;
+         committed=true;
+         if (editor) Config.save();
+         else if (Config.saved(EFFECTS[effect])!=enabled) Config.toggle(EFFECTS[effect]);
+         close();
+      } else if (editor) {
+         if (i==1) { Config.HUD_POS.clear(); Config.HUD_SCALE.clear(); }
+         else grid=Math.clamp(i==2 ? grid/2 : grid*2,1,16);
+      } else {
+         if (i==2) enabled=!enabled;
+         else { effect=Math.floorMod(effect+i-2,EFFECTS.length); enabled=true; }
+         updatePreview();
+      }
+      return true;
+   }
+
+   @Override public boolean mouseScrolled(double x,double y,double dx,double dy) {
+      if (editor && !toolbar(x,y) && dy!=0) Hud.scaleAt(x,y,dy>0?1:-1);
+      return true;
+   }
+}

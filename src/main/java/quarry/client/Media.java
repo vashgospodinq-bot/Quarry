@@ -1,124 +1,157 @@
 package quarry.client;
 
 import java.io.BufferedReader;
-import java.io.InputStreamReader;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
+import java.util.Base64;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.texture.NativeImage;
+import net.minecraft.client.texture.NativeImageBackedTexture;
+import net.minecraft.util.Identifier;
 
-@Environment(EnvType.CLIENT)
-public class Media {
-   private static final String SCRIPT = "WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwAgAD0AIABbAFMAeQBzAHQAZQBtAC4AVABlAHgAdAAuAEUAbgBjAG8AZABpAG4AZwBdADoAOgBVAFQARgA4AAoAQQBkAGQALQBUAHkAcABlACAALQBBAHMAcwBlAG0AYgBsAHkATgBhAG0AZQAgAFMAeQBzAHQAZQBtAC4AUgB1AG4AdABpAG0AZQAuAFcAaQBuAGQAbwB3AHMAUgB1AG4AdABpAG0AZQAKACQAYQBzAFQAYQBzAGsAIAA9ACAAKABbAFMAeQBzAHQAZQBtAC4AVwBpAG4AZABvAHcAcwBSAHUAbgB0AGkAbQBlAFMAeQBzAHQAZQBtAEUAeAB0AGUAbgBzAGkAbwBuAHMAXQAuAEcAZQB0AE0AZQB0AGgAbwBkAHMAKAApACAAfAAgAD8AIAB7ACAAJABfAC4ATgBhAG0AZQAgAC0AZQBxACAAJwBBAHMAVABhAHMAawAnACAALQBhAG4AZAAgACQAXwAuAEcAZQB0AFAAYQByAGEAbQBlAHQAZQByAHMAKAApAC4AQwBvAHUAbgB0ACAALQBlAHEAIAAxACAALQBhAG4AZAAgACQAXwAuAEcAZQB0AFAAYQByAGEAbQBlAHQAZQByAHMAKAApAFsAMABdAC4AUABhAHIAYQBtAGUAdABlAHIAVAB5AHAAZQAuAE4AYQBtAGUAIAAtAGUAcQAgACcASQBBAHMAeQBuAGMATwBwAGUAcgBhAHQAaQBvAG4AYAAxACcAIAB9ACkAWwAwAF0ACgBmAHUAbgBjAHQAaQBvAG4AIABBAHcAYQBpAHQAKAAkAG8AcAAsACAAJAB0ACkAIAB7ACAAJABtACAAPQAgACQAYQBzAFQAYQBzAGsALgBNAGEAawBlAEcAZQBuAGUAcgBpAGMATQBlAHQAaABvAGQAKAAkAHQAKQA7ACAAJAB0AGEAcwBrACAAPQAgACQAbQAuAEkAbgB2AG8AawBlACgAJABuAHUAbABsACwAIABAACgAJABvAHAAKQApADsAIAAkAHQAYQBzAGsALgBXAGEAaQB0ACgALQAxACkAIAB8ACAATwB1AHQALQBOAHUAbABsADsAIAAkAHQAYQBzAGsALgBSAGUAcwB1AGwAdAAgAH0ACgBbAHYAbwBpAGQAXQBbAFcAaQBuAGQAbwB3AHMALgBNAGUAZABpAGEALgBDAG8AbgB0AHIAbwBsAC4ARwBsAG8AYgBhAGwAUwB5AHMAdABlAG0ATQBlAGQAaQBhAFQAcgBhAG4AcwBwAG8AcgB0AEMAbwBuAHQAcgBvAGwAcwBTAGUAcwBzAGkAbwBuAE0AYQBuAGEAZwBlAHIALABXAGkAbgBkAG8AdwBzAC4ATQBlAGQAaQBhAC4AQwBvAG4AdAByAG8AbAAsAEMAbwBuAHQAZQBuAHQAVAB5AHAAZQA9AFcAaQBuAGQAbwB3AHMAUgB1AG4AdABpAG0AZQBdAAoAJABtAGcAcgAgAD0AIABBAHcAYQBpAHQAIAAoAFsAVwBpAG4AZABvAHcAcwAuAE0AZQBkAGkAYQAuAEMAbwBuAHQAcgBvAGwALgBHAGwAbwBiAGEAbABTAHkAcwB0AGUAbQBNAGUAZABpAGEAVAByAGEAbgBzAHAAbwByAHQAQwBvAG4AdAByAG8AbABzAFMAZQBzAHMAaQBvAG4ATQBhAG4AYQBnAGUAcgBdADoAOgBSAGUAcQB1AGUAcwB0AEEAcwB5AG4AYwAoACkAKQAgACgAWwBXAGkAbgBkAG8AdwBzAC4ATQBlAGQAaQBhAC4AQwBvAG4AdAByAG8AbAAuAEcAbABvAGIAYQBsAFMAeQBzAHQAZQBtAE0AZQBkAGkAYQBUAHIAYQBuAHMAcABvAHIAdABDAG8AbgB0AHIAbwBsAHMAUwBlAHMAcwBpAG8AbgBNAGEAbgBhAGcAZQByAF0AKQAKAHcAaABpAGwAZQAgACgAJAB0AHIAdQBlACkAIAB7AAoAIAAgAHQAcgB5ACAAewAKACAAIAAgACAAJABzACAAPQAgACQAbQBnAHIALgBHAGUAdABDAHUAcgByAGUAbgB0AFMAZQBzAHMAaQBvAG4AKAApAAoAIAAgACAAIABpAGYAIAAoACQAcwApACAAewAKACAAIAAgACAAIAAgACQAcAAgAD0AIABBAHcAYQBpAHQAIAAoACQAcwAuAFQAcgB5AEcAZQB0AE0AZQBkAGkAYQBQAHIAbwBwAGUAcgB0AGkAZQBzAEEAcwB5AG4AYwAoACkAKQAgACgAWwBXAGkAbgBkAG8AdwBzAC4ATQBlAGQAaQBhAC4AQwBvAG4AdAByAG8AbAAuAEcAbABvAGIAYQBsAFMAeQBzAHQAZQBtAE0AZQBkAGkAYQBUAHIAYQBuAHMAcABvAHIAdABDAG8AbgB0AHIAbwBsAHMAUwBlAHMAcwBpAG8AbgBNAGUAZABpAGEAUAByAG8AcABlAHIAdABpAGUAcwBdACkACgAgACAAIAAgACAAIAAkAGkAIAA9ACAAJABzAC4ARwBlAHQAUABsAGEAeQBiAGEAYwBrAEkAbgBmAG8AKAApADsAIAAkAHQAIAA9ACAAJABzAC4ARwBlAHQAVABpAG0AZQBsAGkAbgBlAFAAcgBvAHAAZQByAHQAaQBlAHMAKAApAAoAIAAgACAAIAAgACAAWwBDAG8AbgBzAG8AbABlAF0AOgA6AFcAcgBpAHQAZQBMAGkAbgBlACgAKAAkAHAALgBUAGkAdABsAGUAIAAtAHIAZQBwAGwAYQBjAGUAIAAnAFwAfAAnACwAJwAgACcAKQAgACsAIAAnAHwAJwAgACsAIAAoACQAcAAuAEEAcgB0AGkAcwB0ACAALQByAGUAcABsAGEAYwBlACAAJwBcAHwAJwAsACcAIAAnACkAIAArACAAJwB8ACcAIAArACAAJABpAC4AUABsAGEAeQBiAGEAYwBrAFMAdABhAHQAdQBzACAAKwAgACcAfAAnACAAKwAgAFsAaQBuAHQAXQAkAHQALgBQAG8AcwBpAHQAaQBvAG4ALgBUAG8AdABhAGwAUwBlAGMAbwBuAGQAcwAgACsAIAAnAHwAJwAgACsAIABbAGkAbgB0AF0AJAB0AC4ARQBuAGQAVABpAG0AZQAuAFQAbwB0AGEAbABTAGUAYwBvAG4AZABzACkACgAgACAAIAAgAH0AIABlAGwAcwBlACAAewAgAFsAQwBvAG4AcwBvAGwAZQBdADoAOgBXAHIAaQB0AGUATABpAG4AZQAoACcAfAB8AE4AbwBuAGUAfAAwAHwAMAAnACkAIAB9AAoAIAAgAH0AIABjAGEAdABjAGgAIAB7ACAAWwBDAG8AbgBzAG8AbABlAF0AOgA6AFcAcgBpAHQAZQBMAGkAbgBlACgAJwB8AHwATgBvAG4AZQB8ADAAfAAwACcAKQAgAH0ACgAgACAAUwB0AGEAcgB0AC0AUwBsAGUAZQBwACAALQBTAGUAYwBvAG4AZABzACAAMgAKAH0ACgA=";
-   private static volatile String title = "";
-   private static volatile String artist = "";
-   private static volatile boolean playing = false;
-   private static volatile int pos = 0;
-   private static volatile int dur = 0;
-   private static volatile long stamp = 0L;
-   private static boolean started = false;
+public final class Media {
+   private static final Identifier COVER = Identifier.of("quarry_client","runtime/cover");
+   private static final boolean WINDOWS = System.getProperty("os.name","").startsWith("Windows");
+   private record Track(String title,String artist,boolean playing,int position,int duration,long stamp) {}
+   private static final Track EMPTY = new Track("","",false,0,0,0);
+   private static Track track = EMPTY;
+   private static boolean cover;
+   private static volatile Thread worker;
+   private static volatile Process process;
+   private static int mode;
+   private static long retry,heartbeat;
 
    public static void tick(MinecraftClient mc) {
-      if (!started && Config.get("hud_media")) {
-         if (System.getProperty("os.name", "").toLowerCase().contains("win")) {
-            started = true;
-            Thread t = new Thread(
-               () -> {
-                  try {
-                     Process p = new ProcessBuilder(
-                           "powershell.exe",
-                           "-NoProfile",
-                           "-NonInteractive",
-                           "-WindowStyle",
-                           "Hidden",
-                           "-ExecutionPolicy",
-                           "Bypass",
-                           "-EncodedCommand",
-                           "WwBDAG8AbgBzAG8AbABlAF0AOgA6AE8AdQB0AHAAdQB0AEUAbgBjAG8AZABpAG4AZwAgAD0AIABbAFMAeQBzAHQAZQBtAC4AVABlAHgAdAAuAEUAbgBjAG8AZABpAG4AZwBdADoAOgBVAFQARgA4AAoAQQBkAGQALQBUAHkAcABlACAALQBBAHMAcwBlAG0AYgBsAHkATgBhAG0AZQAgAFMAeQBzAHQAZQBtAC4AUgB1AG4AdABpAG0AZQAuAFcAaQBuAGQAbwB3AHMAUgB1AG4AdABpAG0AZQAKACQAYQBzAFQAYQBzAGsAIAA9ACAAKABbAFMAeQBzAHQAZQBtAC4AVwBpAG4AZABvAHcAcwBSAHUAbgB0AGkAbQBlAFMAeQBzAHQAZQBtAEUAeAB0AGUAbgBzAGkAbwBuAHMAXQAuAEcAZQB0AE0AZQB0AGgAbwBkAHMAKAApACAAfAAgAD8AIAB7ACAAJABfAC4ATgBhAG0AZQAgAC0AZQBxACAAJwBBAHMAVABhAHMAawAnACAALQBhAG4AZAAgACQAXwAuAEcAZQB0AFAAYQByAGEAbQBlAHQAZQByAHMAKAApAC4AQwBvAHUAbgB0ACAALQBlAHEAIAAxACAALQBhAG4AZAAgACQAXwAuAEcAZQB0AFAAYQByAGEAbQBlAHQAZQByAHMAKAApAFsAMABdAC4AUABhAHIAYQBtAGUAdABlAHIAVAB5AHAAZQAuAE4AYQBtAGUAIAAtAGUAcQAgACcASQBBAHMAeQBuAGMATwBwAGUAcgBhAHQAaQBvAG4AYAAxACcAIAB9ACkAWwAwAF0ACgBmAHUAbgBjAHQAaQBvAG4AIABBAHcAYQBpAHQAKAAkAG8AcAAsACAAJAB0ACkAIAB7ACAAJABtACAAPQAgACQAYQBzAFQAYQBzAGsALgBNAGEAawBlAEcAZQBuAGUAcgBpAGMATQBlAHQAaABvAGQAKAAkAHQAKQA7ACAAJAB0AGEAcwBrACAAPQAgACQAbQAuAEkAbgB2AG8AawBlACgAJABuAHUAbABsACwAIABAACgAJABvAHAAKQApADsAIAAkAHQAYQBzAGsALgBXAGEAaQB0ACgALQAxACkAIAB8ACAATwB1AHQALQBOAHUAbABsADsAIAAkAHQAYQBzAGsALgBSAGUAcwB1AGwAdAAgAH0ACgBbAHYAbwBpAGQAXQBbAFcAaQBuAGQAbwB3AHMALgBNAGUAZABpAGEALgBDAG8AbgB0AHIAbwBsAC4ARwBsAG8AYgBhAGwAUwB5AHMAdABlAG0ATQBlAGQAaQBhAFQAcgBhAG4AcwBwAG8AcgB0AEMAbwBuAHQAcgBvAGwAcwBTAGUAcwBzAGkAbwBuAE0AYQBuAGEAZwBlAHIALABXAGkAbgBkAG8AdwBzAC4ATQBlAGQAaQBhAC4AQwBvAG4AdAByAG8AbAAsAEMAbwBuAHQAZQBuAHQAVAB5AHAAZQA9AFcAaQBuAGQAbwB3AHMAUgB1AG4AdABpAG0AZQBdAAoAJABtAGcAcgAgAD0AIABBAHcAYQBpAHQAIAAoAFsAVwBpAG4AZABvAHcAcwAuAE0AZQBkAGkAYQAuAEMAbwBuAHQAcgBvAGwALgBHAGwAbwBiAGEAbABTAHkAcwB0AGUAbQBNAGUAZABpAGEAVAByAGEAbgBzAHAAbwByAHQAQwBvAG4AdAByAG8AbABzAFMAZQBzAHMAaQBvAG4ATQBhAG4AYQBnAGUAcgBdADoAOgBSAGUAcQB1AGUAcwB0AEEAcwB5AG4AYwAoACkAKQAgACgAWwBXAGkAbgBkAG8AdwBzAC4ATQBlAGQAaQBhAC4AQwBvAG4AdAByAG8AbAAuAEcAbABvAGIAYQBsAFMAeQBzAHQAZQBtAE0AZQBkAGkAYQBUAHIAYQBuAHMAcABvAHIAdABDAG8AbgB0AHIAbwBsAHMAUwBlAHMAcwBpAG8AbgBNAGEAbgBhAGcAZQByAF0AKQAKAHcAaABpAGwAZQAgACgAJAB0AHIAdQBlACkAIAB7AAoAIAAgAHQAcgB5ACAAewAKACAAIAAgACAAJABzACAAPQAgACQAbQBnAHIALgBHAGUAdABDAHUAcgByAGUAbgB0AFMAZQBzAHMAaQBvAG4AKAApAAoAIAAgACAAIABpAGYAIAAoACQAcwApACAAewAKACAAIAAgACAAIAAgACQAcAAgAD0AIABBAHcAYQBpAHQAIAAoACQAcwAuAFQAcgB5AEcAZQB0AE0AZQBkAGkAYQBQAHIAbwBwAGUAcgB0AGkAZQBzAEEAcwB5AG4AYwAoACkAKQAgACgAWwBXAGkAbgBkAG8AdwBzAC4ATQBlAGQAaQBhAC4AQwBvAG4AdAByAG8AbAAuAEcAbABvAGIAYQBsAFMAeQBzAHQAZQBtAE0AZQBkAGkAYQBUAHIAYQBuAHMAcABvAHIAdABDAG8AbgB0AHIAbwBsAHMAUwBlAHMAcwBpAG8AbgBNAGUAZABpAGEAUAByAG8AcABlAHIAdABpAGUAcwBdACkACgAgACAAIAAgACAAIAAkAGkAIAA9ACAAJABzAC4ARwBlAHQAUABsAGEAeQBiAGEAYwBrAEkAbgBmAG8AKAApADsAIAAkAHQAIAA9ACAAJABzAC4ARwBlAHQAVABpAG0AZQBsAGkAbgBlAFAAcgBvAHAAZQByAHQAaQBlAHMAKAApAAoAIAAgACAAIAAgACAAWwBDAG8AbgBzAG8AbABlAF0AOgA6AFcAcgBpAHQAZQBMAGkAbgBlACgAKAAkAHAALgBUAGkAdABsAGUAIAAtAHIAZQBwAGwAYQBjAGUAIAAnAFwAfAAnACwAJwAgACcAKQAgACsAIAAnAHwAJwAgACsAIAAoACQAcAAuAEEAcgB0AGkAcwB0ACAALQByAGUAcABsAGEAYwBlACAAJwBcAHwAJwAsACcAIAAnACkAIAArACAAJwB8ACcAIAArACAAJABpAC4AUABsAGEAeQBiAGEAYwBrAFMAdABhAHQAdQBzACAAKwAgACcAfAAnACAAKwAgAFsAaQBuAHQAXQAkAHQALgBQAG8AcwBpAHQAaQBvAG4ALgBUAG8AdABhAGwAUwBlAGMAbwBuAGQAcwAgACsAIAAnAHwAJwAgACsAIABbAGkAbgB0AF0AJAB0AC4ARQBuAGQAVABpAG0AZQAuAFQAbwB0AGEAbABTAGUAYwBvAG4AZABzACkACgAgACAAIAAgAH0AIABlAGwAcwBlACAAewAgAFsAQwBvAG4AcwBvAGwAZQBdADoAOgBXAHIAaQB0AGUATABpAG4AZQAoACcAfAB8AE4AbwBuAGUAfAAwAHwAMAAnACkAIAB9AAoAIAAgAH0AIABjAGEAdABjAGgAIAB7ACAAWwBDAG8AbgBzAG8AbABlAF0AOgA6AFcAcgBpAHQAZQBMAGkAbgBlACgAJwB8AHwATgBvAG4AZQB8ADAAfAAwACcAKQAgAH0ACgAgACAAUwB0AGEAcgB0AC0AUwBsAGUAZQBwACAALQBTAGUAYwBvAG4AZABzACAAMgAKAH0ACgA="
-                        )
-                        .redirectErrorStream(true)
-                        .start();
-                     Runtime.getRuntime().addShutdownHook(new Thread(p::destroy));
-
-                     String line;
-                     try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
-                        while ((line = r.readLine()) != null) {
-                           String[] a = line.split("\\|", -1);
-                           if (a.length >= 5) {
-                              title = a[0].trim();
-                              artist = a[1].trim();
-                              playing = a[2].trim().equalsIgnoreCase("Playing");
-                              pos = parse(a[3]);
-                              dur = parse(a[4]);
-                              stamp = System.currentTimeMillis();
-                           }
-                        }
-                     }
-                  } catch (Exception var6) {
-                  }
-               },
-               "quarry-media"
-            );
-            t.setDaemon(true);
-            t.start();
+      if (!WINDOWS) return;
+      int source=Config.setting("hud_media","source");
+      boolean enabled=Config.get("hud_media");
+      long now=System.currentTimeMillis();
+      if (!enabled || mode!=source || (worker!=null && (!worker.isAlive() || now-heartbeat>20000))) {
+         if (worker!=null) {
+            stop(mc);
+            retry=enabled && mode==source ? now+30000 : 0;
          }
+         if (!enabled) return;
       }
+      if (worker!=null || now<retry) return;
+      mode=source;
+      heartbeat=now;
+      worker=new Thread(()->read(mc,source),"quarry-media");
+      worker.setDaemon(true);
+      worker.start();
    }
 
-   private static int parse(String s) {
-      try {
-         return Integer.parseInt(s.trim());
-      } catch (Exception var2) {
-         return 0;
-      }
+   static synchronized void stop(MinecraftClient mc) {
+      worker=null;
+      Process old=process;
+      if (old!=null) old.destroy();
+      clearCover(mc);
+      track=EMPTY;
    }
 
-   public static int[] render(DrawContext ctx, TextRenderer font, int sw, int sh, int acc, int acc2, Smooth fade) {
-      boolean show = Config.get("hud_media") && !title.isEmpty() && System.currentTimeMillis() - stamp < 8000L;
-      float p = fade.to(show ? 1.0F : 0.0F, 12.0F);
-      if (p <= 0.01F) {
-         return null;
-      } else {
-         String t = Ui.trim(font, title, 150);
-         String a = Ui.trim(font, artist.isEmpty() ? "-" : artist, 150);
-         int w = 204;
-         int h = 34;
-         double[] f = Config.HUD_POS.get("media");
-         int x = f != null ? (int)Math.round(f[0]) : sw / 2 - w / 2;
-         int y = f != null ? (int)Math.round(f[1]) : 26 + Math.round(Hud.shift()) - Math.round((1.0F - p) * 10.0F);
-         float sc = Hud.scaleOf("media");
-         x = Math.max(0, Math.min(sw - Math.round((float)w * sc), x));
-         y = Math.max(0, Math.min(sh - Math.round((float)h * sc), y));
-         ctx.getMatrices().pushMatrix();
-         ctx.getMatrices().translate((float)x, (float)y);
-         ctx.getMatrices().scale(sc, sc);
-         ctx.getMatrices().translate((float)(-x), (float)(-y));
-         Ui.GA = p;
-         Hud.card(x, y, w, h, 10);
-         Ui.rrect(ctx, x + 6, y + 6, 22, 22, 11, acc & 16777215 | 1073741824);
-         if (playing) {
-            Ui.rrect(ctx, x + 14, y + 12, 2, 10, 1, acc);
-            Ui.rrect(ctx, x + 19, y + 12, 2, 10, 1, acc);
-         } else {
-            for (int i = 0; i < 9; i++) {
-               Ui.fill(ctx, x + 15 + i / 2, y + 12 + i, x + 16 + i / 2 + 1, y + 13 + i, acc);
+   private static void read(MinecraftClient mc,int source) {
+      Thread owner=Thread.currentThread();
+      Process child=null;
+      try (InputStream script=Media.class.getResourceAsStream("/assets/quarry_client/media.ps1")) {
+         if (script==null || owner!=worker) return;
+         String command="$mode="+source+"\n"+new String(script.readAllBytes(),StandardCharsets.UTF_8);
+         child=new ProcessBuilder("powershell.exe","-NoProfile","-NonInteractive","-Command",command)
+            .redirectError(ProcessBuilder.Redirect.DISCARD).start();
+         synchronized (Media.class) {
+            if (owner!=worker) return;
+            process=child;
+         }
+         try (BufferedReader input=child.inputReader(StandardCharsets.UTF_8)) {
+            String line;
+            while (owner==worker && (line=input.readLine())!=null) {
+               if (line.length()>40000) continue;
+               String[] fields=line.split("[|]",-1);
+               if (fields.length!=6 || fields[0].length()>512 || fields[1].length()>512) continue;
+               mc.execute(()->{
+                  if (owner==worker) accept(mc,fields);
+               });
             }
          }
-
-         Ui.text(ctx, font, t, x + 34, y + 5, -1, 1.0F, true, false);
-         Ui.draw(ctx, font, a, x + 34, y + 17, -5202544, false);
-         if (Config.setting("hud_media", "bar") == 1 && dur > 0) {
-            float cur = (float)pos + (playing ? (float)(System.currentTimeMillis() - stamp) / 1000.0F : 0.0F);
-            float fr = Math.max(0.0F, Math.min(1.0F, cur / (float)dur));
-            Ui.rrect(ctx, x + 34, y + 28, w - 44, 2, 1, 1090519039);
-            Ui.rrect(ctx, x + 34, y + 28, Math.max(2, Math.round((float)(w - 44) * fr)), 2, 1, Ui.lerp(acc, acc2, fr));
-         }
-
-         Ui.GA = 1.0F;
-         ctx.getMatrices().popMatrix();
-         return new int[]{x, y, Math.round((float)w * sc), Math.round((float)h * sc)};
+      } catch (IOException ignored) {
+         // Windows media controls are optional. Retry with backoff on the client thread.
+      } finally {
+         if (child!=null) child.destroy();
       }
+   }
+
+   private static void clearCover(MinecraftClient mc) {
+      if (cover) mc.getTextureManager().destroyTexture(COVER);
+      cover=false;
+   }
+
+   private static void accept(MinecraftClient mc,String[] f) {
+      heartbeat=System.currentTimeMillis();
+      Track next;
+      try {
+         next=new Track(f[0].strip(),f[1].strip(),"Playing".equals(f[2]),
+            Integer.parseInt(f[3]),Integer.parseInt(f[4]),heartbeat);
+      } catch (NumberFormatException invalid) { return; }
+      if (!"-".equals(f[5])) {
+         clearCover(mc);
+         if (!f[5].isBlank()) {
+            try {
+               NativeImage image=NativeImage.read(Base64.getDecoder().decode(f[5]));
+               mc.getTextureManager().registerTexture(COVER,new NativeImageBackedTexture(()->"Quarry album",image));
+               cover=true;
+            } catch (IOException | IllegalArgumentException ignored) { /* Equalizer fallback */ }
+         }
+      }
+      if (next.playing && (!track.playing || !next.title.equals(track.title) || !next.artist.equals(track.artist))
+            && !next.title.isEmpty() && Config.get("island")) Hud.notice(next.title);
+      track=next;
+   }
+
+   public static int[] render(DrawContext ctx,TextRenderer font,int sw,int sh,int acc,int acc2,Smooth fade) {
+      long now=System.currentTimeMillis();
+      boolean live=!track.title.isEmpty() && now-track.stamp<8000;
+      boolean editing=MinecraftClient.getInstance().currentScreen instanceof StudioScreen studio && studio.editor;
+      float p=fade.to(Config.get("hud_media") && (live || editing)?1:0,12);
+      if (p<=.01F || (!live && !editing)) return null;
+      int w=204,h=40;
+      float sc=Math.min(Hud.scaleOf("media"),(sw-4F)/w);
+      int width=Math.round(w*sc),height=Math.round(h*sc);
+      double[] saved=Config.HUD_POS.get("media");
+      int x=Math.clamp(saved==null?(sw-width)/2:Math.round(saved[0]),0,sw-width);
+      int y=Math.clamp(saved==null?30+Math.round(Hud.shift()):Math.round(saved[1]),0,sh-height);
+      ctx.getMatrices().pushMatrix();
+      ctx.getMatrices().translate((float)x,(float)y);
+      ctx.getMatrices().scale(sc,sc);
+      try {
+         Ui.GA=p;
+         Hud.card(0,0,w,h,10);
+         if (live && cover) {
+            ctx.drawTexture(RenderPipelines.GUI_TEXTURED,COVER,6,6,0F,0F,28,28,28,28,0xFFFFFF|(Math.round(255*p)<<24));
+         } else {
+            Ui.themeBand(ctx,5,5,30,30,7,Config.theme(),.48F);
+            for (int i=0;i<5;i++) {
+               int bar=live && track.playing ? 5+(int)(11*Math.abs(Math.sin(now*.005+i))) : 4;
+               Ui.rrect(ctx,11+4*i,20-bar/2,2,bar,1,-1);
+            }
+         }
+         String title=live ? track.title : "Spotify HUD";
+         String artist=live ? track.artist : "Waiting for playback";
+         Ui.draw(ctx,font,Ui.trim(font,title,146),42,6,-1,false);
+         Ui.draw(ctx,font,Ui.trim(font,artist,146),42,18,0xFFB9C2DA,false);
+         Ui.rrect(ctx,192,8,5,5,2,live && track.playing?0xFF58E3A7:0xFF84899A);
+         if (Config.setting("hud_media","bar")==1 && live && track.duration>0) {
+            float elapsed=track.position+(track.playing?(now-track.stamp)/1000F:0);
+            float fraction=Math.clamp(elapsed/track.duration,0F,1F);
+            Ui.rrect(ctx,42,32,154,2,1,0x40FFFFFF);
+            Ui.rrect(ctx,42,32,Math.round(154*fraction),2,1,Ui.lerp(acc,acc2,fraction));
+         }
+      } finally {
+         Ui.GA=1;
+         ctx.getMatrices().popMatrix();
+      }
+      return new int[]{x,y,width,height};
    }
 }

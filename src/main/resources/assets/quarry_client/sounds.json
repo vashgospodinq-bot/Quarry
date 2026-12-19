@@ -1,0 +1,17 @@
+{
+  "ui.open": {
+    "sounds": [
+      "quarry_client:ui/open"
+    ]
+  },
+  "ui.close": {
+    "sounds": [
+      "quarry_client:ui/close"
+    ]
+  },
+  "ui.tap": {
+    "sounds": [
+      "quarry_client:ui/tap"
+    ]
+  }
+}

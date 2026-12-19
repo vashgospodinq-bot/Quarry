@@ -25,7 +25,12 @@ public class Config {
    public static final int[] THEME_COLORS2 = new int[]{
       -11930, -12599446, -5705544, -30133, -25994, -11826177, -33839, -13244720, -11826177, -12599446, -3557633, -19641
    };
+   static final int CUSTOM = THEME_NAMES.length;
+   static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = new String[][]{
+      {"Interface","island","Dynamic Island","Уведомления и смена трека в верхней панели"},
+      {"Interface","uifont","UI Font","Шрифт интерфейса и HUD"},
+      {"Interface","uisounds","Menu Sounds","Звуки нажатий и открытия меню"},
       {"New", "freelook", "Freelook", "Зажмите Alt: камера уходит в F5 и вы осматриваетесь, а персонаж идёт прямо"},
       {"New", "cinematic", "Cinematic Camera", "Плавная камера для красивых кадров (клавиша V включает и выключает)"},
       {"New", "camdist", "Third Person Distance", "Своя дистанция камеры в третьем лице"},
@@ -153,7 +158,7 @@ public class Config {
       {
             "Interface",
             "hud_media",
-            "Media Player",
+            "Spotify HUD",
             "\u0427\u0442\u043e \u0441\u0435\u0439\u0447\u0430\u0441 \u0438\u0433\u0440\u0430\u0435\u0442 \u043d\u0430 \u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440\u0435: Spotify, Chrome, \u043f\u043b\u0435\u0435\u0440 (\u0442\u043e\u043b\u044c\u043a\u043e Windows)"
       },
       {
@@ -599,7 +604,7 @@ public class Config {
             new Config.Setting("delay", "Delay ms", null, 0, 300, 50)
          )
       ),
-      Map.entry("hud_armor", List.of(new Config.Setting("layout", "Layout", new String[]{"Row", "Column"}, 0, 0, 0), new Config.Setting("bars", "Durability Bars", onOff(), 0, 0, 1))),
+      Map.entry("hud_armor", List.of(new Config.Setting("orientation", "Layout", new String[]{"Row", "Column"}, 0, 0, 1), new Config.Setting("bars", "Durability Bars", onOff(), 0, 0, 1))),
       Map.entry(
          "wheelbind",
          List.of(
@@ -616,7 +621,9 @@ public class Config {
             new Config.Setting("ping", "High Ping", onOff(), 0, 0, 1)
          )
       ),
-      Map.entry("hud_media", List.of(new Config.Setting("bar", "Progress Bar", onOff(), 0, 0, 1))),
+      Map.entry("uifont", List.of(new Setting("face", "Typeface", new String[]{"Inter", "Inter Bold", "Minecraft"},0,0,0))),
+      Map.entry("uisounds", List.of(new Setting("volume","Volume",null,0,100,35))),
+      Map.entry("hud_media", List.of(new Setting("source","Source",new String[]{"Auto","Spotify","System"},0,0,0), new Config.Setting("bar", "Progress Bar", onOff(), 0, 0, 1))),
       Map.entry("mainmenu", List.of(new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
       Map.entry(
          "attackind", List.of(new Config.Setting("style", "Style", new String[]{"Ring", "Bar"}, 0, 0, 0), new Config.Setting("size", "Size", null, 6, 20, 11))
@@ -829,6 +836,7 @@ public class Config {
       )
    );
    private static final Set<String> DEFAULT_ON = Set.of(
+      "island", "uisounds", "uifont",
       "zoom",
       "hud_fps",
       "hud_coords",
@@ -906,6 +914,12 @@ public class Config {
    }
 
    public static boolean get(String id) {
+      Map<String,Boolean> preview = StudioScreen.preview;
+      if (preview != null && preview.containsKey(id)) return preview.get(id);
+      return saved(id);
+   }
+
+   static boolean saved(String id) {
       return ON.getOrDefault(id, DEFAULT_ON.contains(id));
    }
 
@@ -950,11 +964,11 @@ public class Config {
 
    // Keep the two palette anchors stable for effects and saved color choices.
    public static int accent() {
-      return THEME_COLORS[theme];
+      return theme == CUSTOM ? customA : THEME_COLORS[theme];
    }
 
    public static int accent2() {
-      return THEME_COLORS2[theme];
+      return theme == CUSTOM ? customB : THEME_COLORS2[theme];
    }
 
    static double themePhase() {
@@ -963,6 +977,7 @@ public class Config {
 
    static int themeColor(int index, double phase) {
       float blend = .5F - .5F * (float)Math.cos(phase);
+      if (index == CUSTOM) return Ui.lerp(customA, customB, blend);
       return Ui.lerp(THEME_COLORS[index], THEME_COLORS2[index], blend);
    }
 
@@ -979,7 +994,7 @@ public class Config {
    }
 
    public static void setTheme(int t) {
-      theme = Math.max(0, Math.min(THEME_COLORS.length - 1, t));
+      theme = Math.max(0, Math.min(CUSTOM, t));
       save();
    }
 
@@ -1030,8 +1045,10 @@ public class Config {
             }
          }
 
+         if (o.has("customA")) customA = o.get("customA").getAsInt() | 0xFF000000;
+         if (o.has("customB")) customB = o.get("customB").getAsInt() | 0xFF000000;
          if (o.has("theme")) {
-            theme = Math.max(0, Math.min(THEME_COLORS.length - 1, o.get("theme").getAsInt()));
+            theme = Math.max(0, Math.min(CUSTOM, o.get("theme").getAsInt()));
          }
       } catch (Exception var6) {
       }
@@ -1042,7 +1059,7 @@ public class Config {
          JsonObject o = new JsonObject();
 
          for (String[] f : FEATURES) {
-            o.addProperty(f[1], get(f[1]));
+            o.addProperty(f[1], saved(f[1]));
          }
 
          for (Entry<String, List<Config.Setting>> e : SETTINGS.entrySet()) {
@@ -1052,6 +1069,8 @@ public class Config {
          }
 
          o.addProperty("theme", theme);
+         o.addProperty("customA", customA);
+         o.addProperty("customB", customB);
 
          for (Entry<String, Float> e : HUD_SCALE.entrySet()) {
             o.addProperty("scale." + e.getKey(), e.getValue());
