@@ -538,7 +538,7 @@ public class Config {
          new Config.Setting("range", "Range", null, 8, 64, 32),
          new Config.Setting("show", "Show", new String[]{"Players", "Players + Hostile", "All"}, 0, 0, 1))),
       Map.entry("meteors", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 4), new Config.Setting("count", "Amount", null, 1, 16, 6))),
-      Map.entry("wings", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("size", "Size", null, 60, 160, 100))),
+      Map.entry("wings", List.of(new Config.Setting("model", "Model", new String[]{"Glow", "Angel", "Demon"}, 0, 0, 0), new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("size", "Size", null, 60, 160, 100))),
       Map.entry("magiccircle", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("size", "Size", null, 8, 30, 15))),
       Map.entry("dragon", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
       Map.entry("fireflies", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 4), new Config.Setting("count", "Amount", null, 10, 120, 45))),
@@ -611,10 +611,14 @@ public class Config {
       Map.entry(
          "cosmetics",
          List.of(
-            new Config.Setting("hat", "Hat", new String[]{"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears"}, 0, 0, 0),
+            new Config.Setting("hat", "Hat", new String[]{"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo"}, 0, 0, 0),
             new Config.Setting("mask", "Mask", new String[]{"None", "Visor", "Ninja", "Oni"}, 0, 0, 0),
             new Config.Setting("cape", "Cape", onOff(), 0, 0, 0),
-            new Config.Setting("capestyle", "Cape Style", new String[]{"Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose"}, 0, 0, 0),
+            new Config.Setting("capestyle", "Cape Style", new String[]{"Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose", "Beta Tester"}, 0, 0, 0),
+            new Config.Setting("pet", "Pet", new String[]{"None", "Dragon", "Ghost"}, 0, 0, 0),
+            CosmeticStyle.tint(0, "Cape Tint"), CosmeticStyle.tint(1, "Hat Tint"),
+            CosmeticStyle.tint(2, "Face Tint"), CosmeticStyle.tint(3, "Wing Tint"),
+            CosmeticStyle.tint(4, "Pet Tint"),
             new Config.Setting("self", "On Me", onOff(), 0, 0, 1),
             new Config.Setting("others", "On Quarry Users", onOff(), 0, 0, 1)
          )

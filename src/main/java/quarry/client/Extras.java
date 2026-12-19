@@ -149,10 +149,6 @@ public class Extras {
          magicCircle(px, py + 0.03, pz, t);
       }
 
-      if (third && Config.get("wings")) {
-         wings(px, py, pz, Math.toRadians(MathHelper.lerpAngleDegrees(pt, p.lastBodyYaw, p.bodyYaw)), p.getHeight(), t);
-      }
-
       if (third && Config.get("phantom")) {
          phantoms(cam, now);
       }
@@ -251,51 +247,6 @@ public class Extras {
       for (int i = 0; i < 6; i++) {
          double a = rot + i * Math.PI / 3.0;
          Gfx.glow(x + Math.cos(a) * r, y + 0.05, z + Math.sin(a) * r, 0.12, c1, 0.8F);
-      }
-   }
-
-   private static void wings(double x, double y, double z, double yaw, double h, double t) {
-      double size = Config.setting("wings", "size") / 100.0;
-      double fwdX = -Math.sin(yaw);
-      double fwdZ = Math.cos(yaw);
-      double sideX = -Math.cos(yaw);
-      double sideZ = -Math.sin(yaw);
-      double baseX = x - fwdX * 0.2;
-      double baseZ = z - fwdZ * 0.2;
-      double baseY = y + h * 0.7;
-      double flap = Math.sin(t * 3.0) * 0.35;
-
-      for (int side = -1; side <= 1; side += 2) {
-         double[] lx = new double[11];
-         double[] ly = new double[11];
-         double[] lz = new double[11];
-
-         for (int i = 0; i <= 10; i++) {
-            double f = i / 10.0;
-            double out = (0.1 + 1.35 * f) * size;
-            double back = (0.45 * f * f - flap * f) * size;
-            double up = (0.75 * Math.sin(f * 2.3) + flap * f * 0.5) * size;
-            lx[i] = baseX + sideX * out * side - fwdX * back;
-            ly[i] = baseY + up;
-            lz[i] = baseZ + sideZ * out * side - fwdZ * back;
-         }
-
-         for (int i = 0; i < 10; i++) {
-            int col = Gfx.color("wings", i / 10.0);
-            Gfx.line(lx[i], ly[i], lz[i], lx[i + 1], ly[i + 1], lz[i + 1], 0.07, 0.07, col, 0.95F, 0.95F);
-         }
-
-         for (int i = 1; i <= 10; i++) {
-            double f = i / 10.0;
-            int col = Gfx.color("wings", f);
-            double len = (0.45 + 0.75 * Math.sin(f * 2.4)) * size;
-            double ex = lx[i] + sideX * side * f * 0.45 * size - fwdX * 0.1;
-            double ey = ly[i] - len * (1.0 - 0.45 * f);
-            double ez = lz[i] + sideZ * side * f * 0.45 * size - fwdZ * 0.1;
-            Gfx.line(lx[i], ly[i], lz[i], ex, ey, ez, 0.14 * size, 0.02, col, 0.7F, 0.05F);
-            Gfx.line(lx[i], ly[i], lz[i], ex, ey, ez, 0.025, 0.01, 0xFFFFFFFF, 0.5F, 0.0F);
-            Gfx.glow(ex, ey, ez, 0.07, col, 0.45F);
-         }
       }
    }
 

@@ -1,6 +1,6 @@
 package quarry.client;
 
-import java.util.HashMap;
+import java.util.WeakHashMap;
 import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
@@ -21,7 +21,8 @@ final class Cape {
       Identifier.of("quarry_client", "textures/cape/flame.png"),
       Identifier.of("quarry_client", "textures/cape/ocean.png"),
       Identifier.of("quarry_client", "textures/cape/aurora.png"),
-      Identifier.of("quarry_client", "textures/cape/rose.png")
+      Identifier.of("quarry_client", "textures/cape/rose.png"),
+      Identifier.of("quarry_client", "textures/cape/beta.png")
    };
    private static final int R = 16; // рядов по высоте
    private static final int C = 8; // колонок по ширине
@@ -37,11 +38,11 @@ final class Cape {
       double t;
    }
 
-   private static final Map<Integer, Sim> SIMS = new HashMap<>();
+   private static final Map<PlayerEntity, Sim> SIMS = new WeakHashMap<>();
 
    /** ps уже стоит в точке крепления плаща на спине (после трансформации тела). */
    static void render(MatrixStack ps, OrderedRenderCommandQueue queue, PlayerEntity pl, int light, boolean sneak) {
-      Sim s = SIMS.computeIfAbsent(pl.getId(), k -> new Sim());
+      Sim s = SIMS.computeIfAbsent(pl, k -> new Sim());
       long now = System.nanoTime();
       double dt = s.last == 0L ? 0.016 : Math.min(0.05, (now - s.last) / 1.0e9);
       if (dt >= 0.001) {
@@ -79,7 +80,33 @@ final class Cape {
          }
       }
 
-      queue.submitCustom(ps, RenderLayers.entityCutoutNoCull(TEXS[Math.max(0, Math.min(TEXS.length - 1, Config.setting("cosmetics", "capestyle")))]), (entry, vc) -> {
+      int style = Math.clamp(Config.setting("cosmetics", "capestyle"), 0, TEXS.length - 1);
+      int tint = CosmeticStyle.color(0, 0xFFFFFF);
+      // Compute the moving highlight once per mesh vertex, shared by adjacent faces.
+      float[] uvRows = new float[R + 1];
+      int[] colors = new int[(R + 1) * (C + 1)];
+      for (int row = 0; row <= R; row++) {
+         // Anchor both ends to prevent wrapping at the hem.
+         float fraction = row / (float)R;
+         uvRows[row] = row == 0 || row == R ? fraction : fraction +
+            (float)(.009 * Math.sin(fraction*Math.PI) * Math.sin(s.t*2.5 + style + 7*fraction));
+         for (int col = 0; col <= C; col++) {
+            double u = col / (double)C, y = row / (double)R;
+            double wave = switch (style) {
+               case 1 -> Math.sin(13*u + s.t*2) * Math.cos(21*y - s.t*3);
+               case 2 -> Math.sin(10*y + s.t*4 + 1.8*Math.cos(u*11 + s.t*2));
+               case 3 -> Math.sin(16*y - s.t*2 + Math.cos(7*u + s.t));
+               case 4 -> Math.sin(7*u + s.t*1.5 + 2*Math.sin(5*y+s.t));
+               case 5 -> Math.sin(14*Math.hypot(u-.5, y-.5) - s.t*2);
+               case 6 -> Math.cos(6.28*(y + u*.36 - s.t*.46));
+               default -> Math.sin(6*y - s.t*2 + u*3);
+            };
+            float shine = (float)Math.pow((wave + 1)*.5, 3);
+            int shaded = Ui.lerp(0xAFA1D3, 0xFFFFFF, .22F + shine*.78F);
+            colors[row*(C+1)+col] = Ui.lerp(shaded, tint, tint == 0xFFFFFF ? 0F : .55F);
+         }
+      }
+      queue.submitCustom(ps, RenderLayers.entityCutoutNoCull(TEXS[style]), (entry, vc) -> {
          Matrix4f m = entry.getPositionMatrix();
          final float T = 0.028F;
          for (int layer = 0; layer < 2; layer++) {
@@ -89,44 +116,45 @@ final class Cape {
                for (int c = 0; c < C; c++) {
                   float u0 = 1.0F - (float)c / C;
                   float u1 = 1.0F - (float)(c + 1) / C;
-                  float v0 = (float)i / R;
-                  float v1 = (float)(i + 1) / R;
-                  vert(entry, m, vc, v[i][c], dz, u0, v0, light, sh);
-                  vert(entry, m, vc, v[i][c + 1], dz, u1, v0, light, sh);
-                  vert(entry, m, vc, v[i + 1][c + 1], dz, u1, v1, light, sh);
-                  vert(entry, m, vc, v[i + 1][c], dz, u0, v1, light, sh);
+                  float v0 = uvRows[i];
+                  float v1 = uvRows[i+1];
+                  vert(entry, m, vc, v[i][c], dz, u0, v0, light, sh, colors[(i)*(C+1)+c]);
+                  vert(entry, m, vc, v[i][c + 1], dz, u1, v0, light, sh, colors[(i)*(C+1)+c + 1]);
+                  vert(entry, m, vc, v[i + 1][c + 1], dz, u1, v1, light, sh, colors[(i + 1)*(C+1)+c + 1]);
+                  vert(entry, m, vc, v[i + 1][c], dz, u0, v1, light, sh, colors[(i + 1)*(C+1)+c]);
                }
             }
          }
 
          // боковые кромки и низ, чтобы плащ имел толщину
          for (int i = 0; i < R; i++) {
-            float v0 = (float)i / R;
-            float v1 = (float)(i + 1) / R;
-            vert(entry, m, vc, v[i][0], 0.0F, 1.0F, v0, light, 150);
-            vert(entry, m, vc, v[i][0], T, 1.0F, v0, light, 150);
-            vert(entry, m, vc, v[i + 1][0], T, 1.0F, v1, light, 150);
-            vert(entry, m, vc, v[i + 1][0], 0.0F, 1.0F, v1, light, 150);
-            vert(entry, m, vc, v[i][C], 0.0F, 0.0F, v0, light, 150);
-            vert(entry, m, vc, v[i][C], T, 0.0F, v0, light, 150);
-            vert(entry, m, vc, v[i + 1][C], T, 0.0F, v1, light, 150);
-            vert(entry, m, vc, v[i + 1][C], 0.0F, 0.0F, v1, light, 150);
+            float v0 = uvRows[i];
+            float v1 = uvRows[i+1];
+            vert(entry, m, vc, v[i][0], 0.0F, 1.0F, v0, light, 150, tint);
+            vert(entry, m, vc, v[i][0], T, 1.0F, v0, light, 150, tint);
+            vert(entry, m, vc, v[i + 1][0], T, 1.0F, v1, light, 150, tint);
+            vert(entry, m, vc, v[i + 1][0], 0.0F, 1.0F, v1, light, 150, tint);
+            vert(entry, m, vc, v[i][C], 0.0F, 0.0F, v0, light, 150, tint);
+            vert(entry, m, vc, v[i][C], T, 0.0F, v0, light, 150, tint);
+            vert(entry, m, vc, v[i + 1][C], T, 0.0F, v1, light, 150, tint);
+            vert(entry, m, vc, v[i + 1][C], 0.0F, 0.0F, v1, light, 150, tint);
          }
 
          for (int c = 0; c < C; c++) {
             float u0 = 1.0F - (float)c / C;
             float u1 = 1.0F - (float)(c + 1) / C;
-            vert(entry, m, vc, v[R][c], 0.0F, u0, 1.0F, light, 150);
-            vert(entry, m, vc, v[R][c], T, u0, 1.0F, light, 150);
-            vert(entry, m, vc, v[R][c + 1], T, u1, 1.0F, light, 150);
-            vert(entry, m, vc, v[R][c + 1], 0.0F, u1, 1.0F, light, 150);
+            vert(entry, m, vc, v[R][c], 0.0F, u0, 1.0F, light, 150, tint);
+            vert(entry, m, vc, v[R][c], T, u0, 1.0F, light, 150, tint);
+            vert(entry, m, vc, v[R][c + 1], T, u1, 1.0F, light, 150, tint);
+            vert(entry, m, vc, v[R][c + 1], 0.0F, u1, 1.0F, light, 150, tint);
          }
       });
    }
 
    private static void vert(MatrixStack.Entry e, Matrix4f m, net.minecraft.client.render.VertexConsumer vc, float[] p,
-         float dz, float u, float v, int light, int shade) {
-      vc.vertex(m, p[0], p[1], p[2] + dz).color(shade, shade, shade, 255).texture(u, v)
+         float dz, float u, float v, int light, int shade, int color) {
+      vc.vertex(m, p[0], p[1], p[2] + dz).color(
+         (color >> 16 & 255) * shade / 255, (color >> 8 & 255) * shade / 255, (color & 255) * shade / 255, 255).texture(u, v)
          .overlay(OverlayTexture.DEFAULT_UV).light(light).normal(e, 0.0F, 0.0F, 1.0F);
    }
 

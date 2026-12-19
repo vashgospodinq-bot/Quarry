@@ -252,11 +252,12 @@ public class MenuScreen extends Screen {
       Ui.draw(ctx, this.textRenderer, name, x + 24, y + 8, -1, false);
    }
 
-   private static final String[] COS_TABS = {"Capes", "Hats", "Faces", "Wings"};
-   private static final String[] COS_CAPES = {"None", "Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose"};
-   private static final String[] COS_HATS = {"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears"};
+   private static final String[] COS_TABS = {"Capes", "Hats", "Faces", "Wings", "Pets"};
+   private static final String[] COS_CAPES = {"None", "Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose", "Beta Tester"};
+   private static final String[] COS_HATS = {"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo"};
    private static final String[] COS_FACES = {"None", "Visor", "Ninja", "Oni"};
-   private static final String[] COS_WINGS = {"None", "Glow Wings"};
+   private static final String[] COS_WINGS = {"None", "Glow Wings", "Angel", "Demon"};
+   private static final String[] COS_PETS = {"None", "Dragon", "Ghost"};
 
    private void leaveCosmetics() {
       cosmeticsTab = false;
@@ -286,6 +287,16 @@ public class MenuScreen extends Screen {
       Ui.tex(ctx, "cosmetic/close", closeX + 4, pad + 4, 12, 12, 64, -1);
       hits.add(new Hit(closeX, pad, 20, 20, this::leaveCosmetics, null));
 
+      String key = CosmeticStyle.KEYS[cosCat];
+      int shade = Config.setting("cosmetics", key);
+      int buttonX = closeX - 94;
+      Ui.rrect(ctx, buttonX, pad, 88, 20, 8, 0xFF31344A);
+      Ui.rrect(ctx, buttonX + 7, pad + 6, 8, 8, 4, CosmeticStyle.color(cosCat, acc) | 0xFF000000);
+      centered(ctx, CosmeticStyle.COLORS[shade], buttonX + 51, pad + 6, -1);
+      hits.add(new Hit(buttonX, pad, 88, 20,
+         () -> Config.setSetting("cosmetics", key, (Config.setting("cosmetics", key) + 1) % CosmeticStyle.COLORS.length),
+         () -> Config.setSetting("cosmetics", key, Math.floorMod(Config.setting("cosmetics", key) - 1, CosmeticStyle.COLORS.length))));
+
       pvX = pad;
       pvY = top;
       pvW = pw;
@@ -304,14 +315,18 @@ public class MenuScreen extends Screen {
       centered(ctx, pw > 120 ? "Drag to rotate" : "Rotate", cx, top + h - 15, 0xFFC7C9E1);
 
       int tabH = Math.clamp(h / 9, 18, 30);
-      int tabW = (rw - 3 * gap) / 4;
-      for (int i = 0; i < 4; i++) {
-         int x = rx + i * (tabW + gap);
+      int tabGap = Math.min(gap, 4);
+      int tabW = (rw - (COS_TABS.length - 1) * tabGap) / COS_TABS.length;
+      for (int i = 0; i < COS_TABS.length; i++) {
+         int x = rx + i * (tabW + tabGap);
          boolean active = cosCat == i;
          boolean hover = mx >= x && mx < x + tabW && my >= top && my < top + tabH;
          Ui.rrect(ctx, x, top, tabW, tabH, tabH / 2,
             active ? Ui.lerp(0xFF23233D, acc, .56F) : hover ? 0xFF383951 : 0xFF24263B);
-         centered(ctx, COS_TABS[i], x + tabW / 2, top + tabH / 2 - 4, active ? -1 : 0xFFD3D5EA);
+         int labelW = Ui.w(textRenderer, COS_TABS[i]);
+         float factor = Math.min(1F, (tabW - 3F) / labelW);
+         Ui.text(ctx, textRenderer, COS_TABS[i], x + (tabW - Math.round(labelW * factor)) / 2,
+            top + tabH / 2 - 4, active ? -1 : 0xFFD3D5EA, factor, false, false);
          int idx = i;
          hits.add(new Hit(x, top, tabW, tabH, () -> {
             if (cosCat != idx) {
@@ -326,10 +341,11 @@ public class MenuScreen extends Screen {
          case 0 -> COS_CAPES;
          case 1 -> COS_HATS;
          case 2 -> COS_FACES;
-         default -> COS_WINGS;
+         case 3 -> COS_WINGS;
+         default -> COS_PETS;
       };
-      int cols = rw >= 288 ? 4 : 3;
-      int rows = (7 + cols - 1) / cols;
+      int cols = rw >= 360 && names.length > 8 ? 5 : rw >= 288 ? 4 : 3;
+      int rows = Math.max(2, (names.length + cols - 1) / cols);
       int cw = (rw - (cols - 1) * gap) / cols;
       int ch = Math.min((h - tabH - rows * gap) / rows, cw * 3 / 2);
       for (int i = 0; i < names.length; i++) {
@@ -371,8 +387,10 @@ public class MenuScreen extends Screen {
             return Config.setting("cosmetics", "hat") == i;
          case 2:
             return Config.setting("cosmetics", "mask") == i;
+         case 3:
+            return Config.get("wings") ? i == Config.setting("wings", "model") + 1 : i == 0;
          default:
-            return Config.get("wings") == (i == 1);
+            return Config.setting("cosmetics", "pet") == i;
       }
    }
 
@@ -396,10 +414,12 @@ public class MenuScreen extends Screen {
          case 2:
             Config.setSetting("cosmetics", "mask", i);
             break;
+         case 3:
+            if (i > 0) Config.setSetting("wings", "model", i - 1);
+            if (Config.get("wings") != (i > 0)) Config.toggle("wings");
+            break;
          default:
-            if (Config.get("wings") != (i == 1)) {
-               Config.toggle("wings");
-            }
+            Config.setSetting("cosmetics", "pet", i);
       }
    }
 

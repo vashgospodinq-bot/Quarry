@@ -11,7 +11,8 @@ import net.minecraft.client.render.entity.feature.FeatureRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.util.math.RotationAxis;
+import static quarry.client.BodyCosmetics.joint;
+import static quarry.client.BodyCosmetics.FULL;
 import org.joml.Matrix4f;
 
 @Environment(EnvType.CLIENT)
@@ -27,23 +28,46 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
    public void render(MatrixStack ps, net.minecraft.client.render.command.OrderedRenderCommandQueue queue, int light, PlayerEntityRenderState state, float yRot, float xRot) {
       if (!state.invisible) {
          MinecraftClient mc = MinecraftClient.getInstance();
-         boolean self = mc.player != null && mc.player.squaredDistanceTo(state.x, state.y, state.z) < 0.3;
+         boolean self = mc.player != null && mc.player.getId() == state.id;
+         PlayerEntity pl = mc.player;
+         if (!self) {
+            if (mc.world == null || !(mc.world.getEntityById(state.id) instanceof PlayerEntity other)) return;
+            pl = other;
+         }
+         if (pl == null || state.spectator) return;
+         float time = state.age * .05F;
+         float speed = (float)Math.min(1, Math.hypot(pl.getX()-pl.lastX, pl.getZ()-pl.lastZ)*3);
+         float lift = (float)Math.clamp(pl.getVelocity().y, -.65, .65);
+         boolean sneak = pl.isInSneakingPose();
+         boolean wings = self && Config.get("wings");
+         int pet = 0;
          boolean santa = Config.get("christmas") && Config.setting("christmas", self ? "hat_self" : "hat_others") == 1;
          boolean china = !santa && Config.get("chinahat") && Config.setting("chinahat", self ? "self" : "others") == 1;
          int hat = 0;
          int mask = 0;
          boolean cape = false;
          if (Config.get("cosmetics")
-            && (self ? Config.setting("cosmetics", "self") == 1 : Config.setting("cosmetics", "others") == 1 && Presence.isUser(nameAt(mc, state)))) {
+            && (self ? Config.setting("cosmetics", "self") == 1 : Config.setting("cosmetics", "others") == 1 && Presence.isUser(pl.getName().getString()))) {
+            pet = Config.setting("cosmetics", "pet");
             hat = Config.setting("cosmetics", "hat");
             mask = Config.setting("cosmetics", "mask");
             cape = Config.setting("cosmetics", "cape") == 1;
          }
 
-         PlayerEntity pl = findPlayer(mc, state);
-         boolean helm = pl != null && !pl.getEquippedStack(EquipmentSlot.HEAD).isEmpty();
-         boolean chest = pl != null && !pl.getEquippedStack(EquipmentSlot.CHEST).isEmpty();
+         boolean helm = !pl.getEquippedStack(EquipmentSlot.HEAD).isEmpty();
+         boolean chest = !pl.getEquippedStack(EquipmentSlot.CHEST).isEmpty();
          boolean headStuff = santa || china || hat > 0 || mask > 0;
+         if (wings || pet != 0) {
+            ps.push();
+            this.getContextModel().body.applyTransform(ps);
+            int petKind = pet;
+            queue.submitCustom(ps, net.minecraft.client.render.RenderLayers.entityCutoutNoCull(WHITE_TEXTURE), (entry, vc) -> {
+               Matrix4f body = entry.getPositionMatrix();
+               if (wings) BodyCosmetics.wings(body, vc, light, time, speed, sneak);
+               if (petKind != 0) BodyCosmetics.pet(body, vc, petKind, light, time);
+            });
+            ps.pop();
+         }
          if (headStuff || cape) {
             if (headStuff) {
                ps.push();
@@ -59,7 +83,7 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
                final int maskKind = mask;
                queue.submitCustom(ps, net.minecraft.client.render.RenderLayers.entityCutoutNoCull(WHITE_TEXTURE), (entry, vc) -> {
                   if (hatKind > 0) {
-                     hat(m, vc, hatKind, light);
+                     hat(m, vc, hatKind, light, time, speed, lift);
                   } else if (santa) {
                      box(m, vc, -4.7F, -9.3F, -4.7F, 4.7F, -7.9F, 4.7F, 16119285, light);
                      box(m, vc, -3.9F, -12.3F, -3.9F, 3.9F, -9.3F, 3.9F, 13115947, light);
@@ -70,7 +94,7 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
                      cone(m, vc);
                   }
                   if (maskKind > 0) {
-                     mask(base, vc, maskKind, light);
+                     mask(base, vc, maskKind, light, time);
                   }
                });
 
@@ -81,45 +105,17 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
                ps.push();
                ((PlayerEntityModel)this.getContextModel()).body.applyTransform(ps);
                ps.translate(0.0F, 0.01875F, chest ? 0.2525F : 0.20625F);
-               if (pl != null) {
-                  Cape.render(ps, queue, pl, light, pl.isInSneakingPose());
-               }
+               Cape.render(ps, queue, pl, light, sneak);
                ps.pop();
             }
          }
       }
    }
 
-   private static PlayerEntity findPlayer(MinecraftClient mc, PlayerEntityRenderState state) {
-      if (mc.world == null) {
-         return null;
-      } else {
-         for (PlayerEntity p : mc.world.getPlayers()) {
-            if (p.squaredDistanceTo(state.x, state.y, state.z) < 0.4) {
-               return p;
-            }
-         }
-
-         return null;
-      }
-   }
-
-   private static String nameAt(MinecraftClient mc, PlayerEntityRenderState state) {
-      if (mc.world == null) {
-         return "";
-      } else {
-         for (PlayerEntity p : mc.world.getPlayers()) {
-            if (p.squaredDistanceTo(state.x, state.y, state.z) < 0.4) {
-               return p.getName().getString();
-            }
-         }
-
-         return "";
-      }
-   }
-
-   private static void hat(Matrix4f m, VertexConsumer vc, int kind, int light) {
-      int acc = Config.accent() & 16777215;
+   private static void hat(Matrix4f m, VertexConsumer vc, int kind, int light, float t, float speed, float lift) {
+      int acc = CosmeticStyle.color(1, Config.accent());
+      float pulse = .5F + .5F * (float)Math.sin(t * 3.6);
+      int gem = Ui.lerp(acc, 0xFFFFFF, pulse * .68F);
       int gold = 15909198;
       int dark = 1381658;
       int pink = 16751304;
@@ -133,67 +129,102 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
                box(m, vc, x, -13.0F, z, x + 1.2F, -10.4F, z + 1.2F, gold, light);
             }
 
-            box(m, vc, -0.6F, -12.4F, -4.7F, 0.6F, -10.6F, -4.4F, acc, light);
+            box(m, vc, -0.6F, -12.4F, -4.7F, 0.6F, -10.6F, -4.4F, gem, FULL);
             break;
          case 2:
             box(m, vc, -5.2F, -8.9F, -5.2F, 5.2F, -8.0F, 5.2F, dark, light);
             box(m, vc, -3.4F, -14.6F, -3.4F, 3.4F, -8.9F, 3.4F, dark, light);
-            box(m, vc, -3.5F, -10.4F, -3.5F, 3.5F, -9.3F, 3.5F, acc, light);
+            box(m, vc, -3.5F, -10.4F, -3.5F, 3.5F, -9.3F, 3.5F, gem, FULL);
             break;
          case 3:
+         case 8:
+            m = joint(m,0,.58F*(float)Math.sin(t*2),0).rotateY(t*.82F);
+            int rim = CosmeticStyle.color(1, kind == 3 ? gold : 0xB197FF);
+            if (kind == 8) {
+               for (int i=0; i<4; i++) {
+                  Matrix4f star = new Matrix4f(m).rotateY(i*1.5707964F);
+                  star = joint(star,6.1F,-13+.7F*(float)Math.sin(i+t*3),0).rotateZ(t*1.4F);
+                  box(star,vc,-.2F,-1,-.2F,.2F,1,.2F,0xFFF3AD,FULL);
+                  box(star,vc,-.8F,-.2F,-.2F,.8F,.2F,.2F,0xFFF3AD,FULL);
+               }
+            }
             for (int i = 0; i < 16; i++) {
                float cx = (float)Math.cos((double)i * Math.PI / 8.0) * 4.8F;
                float cz = (float)Math.sin((double)i * Math.PI / 8.0) * 4.8F;
-               box(m, vc, cx - 0.7F, -13.6F, cz - 0.7F, cx + 0.7F, -12.8F, cz + 0.7F, gold, light);
+               box(m, vc, cx - 0.7F, -13.6F, cz - 0.7F, cx + 0.7F, -12.8F, cz + 0.7F, i % 4 == 0 ? 0xFFF8DF : rim, FULL);
             }
             break;
          case 4:
             for (int s = -1; s <= 1; s += 2) {
-               box(m, vc, (float)s * 3.0F - 0.8F, -10.5F, -0.8F, (float)s * 3.0F + 0.8F, -8.0F, 0.8F, 13115947, light);
-               box(m, vc, (float)s * 3.8F - 0.7F, -12.6F, -0.7F, (float)s * 3.8F + 0.7F, -10.5F, 0.7F, 13115947, light);
-               box(m, vc, (float)s * 4.6F - 0.6F, -14.2F, -0.6F, (float)s * 4.6F + 0.6F, -12.6F, 0.6F, 16119285, light);
+               box(m, vc, (float)s * 3.0F - 0.8F, -10.5F, -0.8F, (float)s * 3.0F + 0.8F, -8.0F, 0.8F, CosmeticStyle.color(1, 13115947), light);
+               box(m, vc, (float)s * 3.8F - 0.7F, -12.6F, -0.7F, (float)s * 3.8F + 0.7F, -10.5F, 0.7F, CosmeticStyle.color(1, 13115947), light);
+               box(m, vc, (float)s * 4.6F - 0.6F, -14.2F, -0.6F, (float)s * 4.6F + 0.6F, -12.6F, 0.6F, gem, FULL);
             }
             break;
          case 5:
-            for (int side : new int[]{-1, 1}) {
+            for (int side=-1; side<=1; side+=2) {
+               float twitch = (float)Math.pow(Math.max(0, Math.sin(t*2.4+side*.64)), 18);
+               Matrix4f ear = joint(m, side*2.55F,-8.1F,0)
+                  .rotateZ(side*(.31F*twitch + .07F*speed*(float)Math.sin(t*11)))
+                  .rotateX(-.33F*speed).translate(-side*2.55F/16,8.1F/16,0);
                // Stepped silhouette with a pink inset on the front only.
                for (int row = 0; row < 5; row++) {
                   float center = side * (2.55F + row * 0.23F);
                   float half = 1.65F - row * 0.30F;
                   float y = -8.1F - row * 0.85F;
-                  box(m, vc, center - half, y - 0.85F, -1.25F, center + half, y, 0.65F, acc, light);
+                  box(ear, vc, center - half, y - 0.85F, -1.25F, center + half, y, 0.65F, acc, light);
                   if (row < 3) {
                      float inner = half - 0.56F;
-                     box(m, vc, center - inner, y - 0.85F, -1.31F, center + inner, y, -1.25F, pink, light);
+                     box(ear, vc, center - inner, y - 0.85F, -1.31F, center + inner, y, -1.25F, pink, light);
                   }
                }
             }
             break;
-         default:
-            for (int s = -1; s <= 1; s += 2) {
-               box(m, vc, (float)s * 2.2F - 0.9F, -15.5F, -0.6F, (float)s * 2.2F + 0.9F, -8.0F, 0.6F, 16119285, light);
-               box(m, vc, (float)s * 2.2F - 0.4F, -14.5F, -0.7F, (float)s * 2.2F + 0.4F, -9.0F, -0.5F, pink, light);
+         case 6:
+            for (int side=-1;side<=1;side+=2) {
+               float bounce = (.06F + speed*.15F)*(float)Math.sin(t*9+side*.4) + lift*.62F;
+               Matrix4f ear = joint(m,side*2.15F,-8,0).rotateX(bounce-.16F).rotateZ(side*(.1F+.13F*bounce));
+               box(ear,vc,-.95F,-6.9F,-.62F,.95F,.1F,.62F,WHITE,light);
+               box(ear,vc,-.62F,-7.55F,-.54F,.62F,-6.9F,.54F,WHITE,light);
+               box(ear,vc,-.45F,-6.44F,-.68F,.45F,-.82F,-.62F,CosmeticStyle.color(1,pink),light);
             }
+            break;
+         case 7:
+            box(m,vc,-4.9F,-9.25F,-.95F,4.9F,-8.5F,.95F,dark,light);
+            for (int side=-1;side<=1;side+=2) {
+               Matrix4f cup = new Matrix4f(m).scale(side,1,1);
+               int led = CosmeticStyle.color(1,Fx.hsv((t*.22F+side*.12F)%1F,.74F,1));
+               box(cup,vc,4.46F,-8.6F,-.8F,5.12F,-4.1F,.8F,dark,light);
+               box(cup,vc,4.43F,-5.83F,-2,6.15F,-1.65F,2,0x28243B,light);
+               box(cup,vc,6.15F,-5.4F,-1.55F,6.38F,-2.08F,1.55F,led,FULL);
+               box(cup,vc,6.38F,-4.9F,-1.1F,6.5F,-2.58F,1.1F,dark,light);
+               box(cup,vc,4.9F,-5.52F,-2.1F,5.6F,-2.05F,-2,led,FULL);
+            }
+            break;
       }
    }
 
-   private static void mask(Matrix4f m, VertexConsumer vc, int kind, int light) {
-      int acc = Config.accent() & 16777215;
+   private static void mask(Matrix4f m, VertexConsumer vc, int kind, int light, float t) {
+      int acc = CosmeticStyle.color(2, Config.accent());
+      int shine = Ui.lerp(acc,0xFFFFFF,.32F+.3F*(float)Math.sin(t*4));
       int dark = 1776418;
       switch (kind) {
          case 1:
             box(m, vc, -5.3F, -5.8F, -5.5F, 5.3F, -3.2F, -4.9F, 1052696, light);
-            box(m, vc, -5.3F, -4.9F, -5.6F, 5.3F, -4.2F, -5.45F, acc, light);
+            box(m, vc, -5.3F, -4.9F, -5.6F, 5.3F, -4.2F, -5.45F, acc, FULL);
+            float scan = 4.6F*(float)Math.sin(t*2.5);
+            box(m,vc,scan-.45F,-4.92F,-5.66F,scan+.45F,-4.18F,-5.6F,0xFFFFFF,FULL);
             break;
          case 2:
             box(m, vc, -5.3F, -7.6F, -5.3F, 5.3F, -5.7F, 5.3F, dark, light);
             box(m, vc, -1.0F, -7.2F, 5.3F, 1.0F, -6.0F, 8.0F, dark, light);
+            box(m,vc,-1.4F,-7.12F,-5.4F,1.4F,-6.2F,-5.3F,shine,FULL);
             box(m, vc, -5.2F, -2.8F, -5.2F, 5.2F, 0.4F, 5.2F, dark, light);
             break;
          default:
             box(m, vc, -4.6F, -7.8F, -5.6F, 4.6F, -0.6F, -4.9F, 13115947, light);
-            box(m, vc, -3.4F, -5.4F, -5.7F, -1.4F, -4.4F, -5.6F, 1381658, light);
-            box(m, vc, 1.4F, -5.4F, -5.7F, 3.4F, -4.4F, -5.6F, 1381658, light);
+            box(m, vc, -3.4F, -5.4F, -5.7F, -1.4F, -4.4F, -5.6F, shine, FULL);
+            box(m, vc, 1.4F, -5.4F, -5.7F, 3.4F, -4.4F, -5.6F, shine, FULL);
             box(m, vc, -3.4F, -2.8F, -5.8F, 3.4F, -1.6F, -5.7F, 16119285, light);
             box(m, vc, -3.4F, -9.6F, -5.2F, -2.2F, -7.8F, -4.0F, 13115947, light);
             box(m, vc, 2.2F, -9.6F, -5.2F, 3.4F, -7.8F, -4.0F, 13115947, light);
@@ -238,7 +269,7 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
          .overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV).light(light).normal(0.0F, 1.0F, 0.0F);
    }
 
-   private static void box(Matrix4f m, VertexConsumer vc, float x0, float y0, float z0, float x1, float y1, float z1, int rgb, int light) {
+   static void box(Matrix4f m, VertexConsumer vc, float x0, float y0, float z0, float x1, float y1, float z1, int rgb, int light) {
       x0 /= 16.0F;
       y0 /= 16.0F;
       z0 /= 16.0F;
