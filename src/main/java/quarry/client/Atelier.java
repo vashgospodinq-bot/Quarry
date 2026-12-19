@@ -21,8 +21,7 @@ final class Atelier {
    }
    // The old Visuals torus, now rendered in the same layer in-world and in the dressing room.
    static void halo(Matrix4f m,VertexConsumer vc,float t,int color){
-      Matrix4f ring=joint(m,0,-12.48F-.48F*(float)sin(t*2),0)
-         .rotateX(.12F*(float)cos(t*1.1)).rotateZ(-.12F*(float)sin(t*1.3));
+      Matrix4f ring=haloPose(m,t);
       int[] ink=new int[N*M];
       for(int i=0;i<N;i++){
          double beam=cos(TAU*i/N-t*1.5)*.45;
@@ -35,6 +34,27 @@ final class Atelier {
          int a=i*M,b=(i+1)%N*M,k=(j+1)%M;
          vertex(ring,vc,a+j,ink);vertex(ring,vc,b+j,ink);vertex(ring,vc,b+k,ink);vertex(ring,vc,a+k,ink);
       }
+   }
+   private static Matrix4f haloPose(Matrix4f m,float t){
+      return joint(m,0,-11.95F-.48F*(float)sin(t*2),0)
+         .rotateX(.18F+.12F*(float)cos(t*1.1)).rotateZ(-.12F*(float)sin(t*1.3));
+   }
+   // Soft outer and inner falloff, including the edge-on silhouette in the preview.
+   static void bloom(Matrix4f m,VertexConsumer v,float t,int color){
+      Matrix4f pose=haloPose(m,t);
+      for(int i=0;i<N;i++){
+         double a=TAU*i/N,b=TAU*(i+1)/N;
+         int c=Ui.lerp(color,-1,.25F+.21F*(float)cos(a-t*1.5));
+         for(int side=-1;side<=1;side+=2)for(int axis=0;axis<2;axis++){
+            float r=.3F+(axis==0?.14F*side:0),y=axis==1?.115F*side:0;
+            ray(pose,v,a,.3F,0,c,144);ray(pose,v,b,.3F,0,c,144);
+            ray(pose,v,b,r,y,c,0);ray(pose,v,a,r,y,c,0);
+         }
+      }
+   }
+   private static void ray(Matrix4f pose,VertexConsumer v,double a,float r,float y,int c,int alpha){
+      v.vertex(pose,r*(float)cos(a),y,r*(float)sin(a)).color(c>>16&255,c>>8&255,c&255,alpha)
+       .texture(.5F,.5F).overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV).light(FULL).normal(0,1,0);
    }
    private static void vertex(Matrix4f m,VertexConsumer vc,int i,int[] c){
       HatLayer.vert(m,vc,X[i],Y[i],Z[i],c[i],FULL);

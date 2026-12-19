@@ -98,10 +98,7 @@ public final class AuroraHud {
       if(Config.get("statistics"))list(g,"statistics",7,h/2,"Session",2,a,Info.session()+"   /   "+(int)distance+" m",Combat.hits+" hits   "+Fx.kills+" kills");
       log(g,"pickup",w-125,h/2,gains,"Picked up","+2  Diamond",0xff74edd3,11);
       log(g,"damagehistory",w-125,h/2+65,losses,"Damage","-3.5 HP",0xffff859f,12);
-      if(Config.get("doll"))Hud.widget("doll",7,62,60,82,()->{
-         Hud.card(7,62,60,82,10);
-         CosmeticsPreview.draw(g,8,63,66,143,18,0);
-      });
+      if(Config.get("doll")) Hud.armorDoll();
       if(Config.get("mousehud"))Hud.widget("mousehud",w/2+100,h-48,46,40,()->{
          int left=w/2+100,top=h-48,color=Hud.tint("mousehud",a);
          Hud.card(left,top,46,40,9);

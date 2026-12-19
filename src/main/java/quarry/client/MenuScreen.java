@@ -307,7 +307,7 @@ public class MenuScreen extends Screen {
    private static final String[] COS_WINGS = {"None", "Glow Wings", "Angel", "Demon", "Dragon Wings", "Fire Wings", "Lightning", "Butterfly"};
    private static final String[] COS_PETS = {"None", "Dragon", "Ghost", "Cat", "Fox", "Sky Dragon", "Spellbook"};
 
-   private static final String[] CLOTHES={"None","Silk Scarf","Tech Vest","Royal Mantle","Street Hoodie"};
+   private static final String[] CLOTHES={"None","Silk Scarf","Tech Vest","Royal Mantle","Street Hoodie","Koi Kimono","Varsity","Star Robe","Arctic Parka","Samurai","Racer","Sun Poncho","Raven Coat","Sakura Knit","Prism Tech"};
 
    private void relayDialog(DrawContext g){
       hits.clear();
@@ -431,7 +431,7 @@ public class MenuScreen extends Screen {
       }
       Ui.tex(ctx, "cosmetic/star", pad + pw * .13F, top + h * .21F, 10, 10, 64, -1);
       Ui.tex(ctx, "cosmetic/star", pad + pw * .81F, top + h * .62F, 7, 7, 64, -1);
-      CosmeticsPreview.draw(ctx, pad + 3, top + (cosCat==2?20:3), pad + pw - 3, top + h - 18, rotation.to(desiredYaw,dragPreview?42:13), tilt.to(desiredPitch,dragPreview?42:13),cosCat==2 && portrait);
+      CosmeticsPreview.draw(ctx, pad + 3, top + (cosCat==2?20:3), pad + pw - 3, top + h - 18, rotation.to(desiredYaw,dragPreview?30:11), tilt.to(desiredPitch,dragPreview?30:11),cosCat==2 && portrait);
       centered(ctx,cosCat==2?"Drag to rotate":pw>172?"Drag to rotate   /   RMB reset":pw>120?"Drag to rotate":"Rotate",cx,top+h-15,0xFFC7C9E1);
       hits.add(new Hit(pad,top,pw,h,()->{},()->{
          if(cosCat==2)portrait=!portrait;
@@ -476,14 +476,16 @@ public class MenuScreen extends Screen {
       int rows = Math.max(2, (names.length + cols - 1) / cols);
       int cw = (rw - (cols - 1) * gap) / cols;
       int ch = Math.min((h - tabH - rows * gap) / rows, cw * 3 / 2);
-      for (int i = 0; i < names.length; i++) {
-         int x = rx + i % cols * (cw + gap);
-         int y = top + tabH + gap + i / cols * (ch + gap);
+      for (int cell=0;cell<names.length;cell++){
+         int i=cosCat==1 && cell>=1 && cell<=3?(cell==1?3:cell-1):cell;
+         int x=rx+cell%cols*(cw+gap);
+         int y=top+tabH+gap+cell/cols*(ch+gap);
          boolean selected = cosSelected(i);
          boolean hover = mx >= x && mx < x + cw && my >= y && my < y + ch;
-         int bg = selected ? Ui.lerp(0xFF222438, acc, .23F) : hover ? 0xFF30334C : 0xFF1F2135;
-         Ui.panel(ctx, x, y, cw, ch, 10, bg, selected ? acc : hover ? 0xFF767892 : 0xFF33364D);
-         float rise=ease("cos_"+cosCat+"_"+i,hover,16);
+         float rise=ease("cos_"+cosCat+"_"+i,hover,13);
+         float active=ease("wear_"+cosCat+"_"+i,selected,14);
+         int bg=Ui.lerp(Ui.lerp(0xff1f2135,0xff353b5c,rise),acc,.24F*active);
+         Ui.panel(ctx,x,y,cw,ch,10,bg,Ui.lerp(Ui.lerp(0xff33364d,0xff818ab2,rise),acc,active));
          int size=Math.max(1,Math.min(cw-8,ch-17)-Math.round(3*(1-rise)));
          int mid = x + cw / 2;
          int iy = y + (ch - 13 - size) / 2;
@@ -507,7 +509,7 @@ public class MenuScreen extends Screen {
             Ui.rrect(ctx,x+cw-16,y+4,12,12,6,0xFF131929);
             Ui.symbol(ctx,14,x+cw-15,y+5,10,Ui.lerp(acc,-1,.4F));
          }
-         String label = names[i];
+         String label = cosCat==1 && i==3?"Halo FX":names[i];
          float scale = Math.min(1F, (cw - 6F) / Ui.w(textRenderer, label));
          Ui.text(ctx, textRenderer, label, mid - Math.round(Ui.w(textRenderer, label) * scale / 2),
             y + ch - 12, -1, scale, false, false);
@@ -550,6 +552,7 @@ public class MenuScreen extends Screen {
             Config.setSetting("cosmetics", "mask", i);
             break;
          case 3:
+            if(Config.get("crystalwings"))Config.toggle("crystalwings");
             if (i > 0) Config.setSetting("wings", "model", i - 1);
             if (Config.get("wings") != (i > 0)) Config.toggle("wings");
             break;

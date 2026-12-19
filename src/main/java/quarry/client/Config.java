@@ -31,6 +31,8 @@ public class Config {
       {"Interface","island","Dynamic Island","Уведомления и смена трека в верхней панели"},
       {"Interface","uifont","UI Font","Шрифт интерфейса и HUD"},
       {"Interface","uisounds","Menu Sounds","Звуки нажатий и открытия меню"},
+      {"New","liquidarmor","Liquid Armor","Переливы на надетых частях брони"},
+      {"New","crystalwings","Crystal Wings","Крылья из вращающихся кристаллов"},
       {"New","wormhole","Wormhole","Порталы в точках телепортации"},
       {"New","crystalrain","Crystal Rain","Дождь из кристаллов"},
       {"New","spaceaura","Space Aura","Орбиты планет вокруг игрока"},
@@ -666,7 +668,7 @@ public class Config {
             new Config.Setting("cape", "Cape", onOff(), 0, 0, 0),
             new Config.Setting("capestyle", "Cape Style", new String[]{"Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose", "Beta Tester"}, 0, 0, 0),
             new Config.Setting("pet", "Pet", new String[]{"None", "Dragon", "Ghost", "Cat", "Fox", "Sky Dragon", "Spellbook"}, 0, 0, 0),
-            new Setting("wear","Clothing",new String[]{"None","Silk Scarf","Tech Vest","Royal Mantle","Street Hoodie"},0,0,0),
+            new Setting("wear","Clothing",new String[]{"None","Silk Scarf","Tech Vest","Royal Mantle","Street Hoodie","Koi Kimono","Varsity","Star Robe","Arctic Parka","Samurai","Racer","Sun Poncho","Raven Coat","Sakura Knit","Prism Tech"},0,0,0),
             new Setting("sword","Back",new String[]{"None","Floating Sword","Katana","Demon Tail"},0,0,0),
             CosmeticStyle.tint(0, "Cape Tint"), CosmeticStyle.tint(1, "Hat Tint"),
             CosmeticStyle.tint(2, "Face Tint"), CosmeticStyle.tint(3, "Wing Tint"),
@@ -899,7 +901,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 0;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.6.0-beta.2";
+   public static final String VERSION = "1.6.0-beta.3";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

@@ -25,7 +25,7 @@ record Outfit(int hat,int mask,int cape,int wings,int pet,int wear,int back,
          out.add(Integer.toString(v,36));
       return out.toString();
    }
-   private static final int[] MAX={12,8,7,7,6,4,3,160,6,6,0xffffff,0xffffff,0x3ffff};
+   private static final int[] MAX={12,8,7,7,6,14,3,160,6,6,0xffffff,0xffffff,0x3ffff};
    static Outfit decode(String data){
       if(data.length()>90)return null;
       String[] parts=data.split(",",-1);

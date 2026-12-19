@@ -17,9 +17,41 @@ final class BodyCosmetics {
    }
 
    // Deferred draws capture a distinct physics state per entity.
-   static final class Motion { float tuck,lastTime=-1,angle,velocity,previous; }
+   static final class Motion {
+      float tuck,lastTime=-1,angle,velocity,previous,speed,lift,sample=-1;
+      void update(float time,float s,float y){
+         float dt=time-sample;
+         float a=dt<0||dt>.4F?1F:1F-(float)Math.exp(-dt*10);
+         speed+=(s-speed)*a;
+         lift+=(y-lift)*a;
+         sample=time;
+      }
+   }
    private static final java.util.WeakHashMap<net.minecraft.entity.player.PlayerEntity,Motion> poses=new java.util.WeakHashMap<>();
    static Motion motion(net.minecraft.entity.player.PlayerEntity player){return poses.computeIfAbsent(player,p->new Motion());}
+
+   static void crystals(Matrix4f body,VertexConsumer v,float t,float speed,Outfit look){
+      float size=look.wingSize()/100F;
+      for(int sign:new int[]{-1,1}){
+         Matrix4f root=joint(body,sign*2.8F,3,4).scale(size*sign,size,size)
+               .rotateY(-.6F-.34F*sin(t*2.55)).rotateZ(-.15F-speed*.28F);
+         for(int i=0;i<10;i++){
+            float k=i/9F,flutter=sin(t*2.55-i*.26);
+            Matrix4f shard=joint(root,2+13*k,-5*k+flutter*.82F,k*2)
+               .rotateZ(.2F+.8F*k+.08F*flutter).rotateY(t*.7F+k);
+            float len=3+5*sin(k*Math.PI);
+            int color=look.color(3,Ui.lerp(look.wing(k),0x85eaff,.53F));
+            for(int f=0;f<4;f++){
+               Matrix4f edge=new Matrix4f(shard).rotateY(f*1.570796F);
+               int shade=Ui.lerp(color,-1,.38F+.34F*sin(t*3+i+f));
+               HatLayer.vert(edge,v,0,-len*.068F,0,0xffffff,FULL);
+               HatLayer.vert(edge,v,.063F,0,0,shade,FULL);
+               HatLayer.vert(edge,v,0,len*.09F,0,color,FULL);
+               HatLayer.vert(edge,v,0,0,.063F,shade,FULL);
+            }
+         }
+      }
+   }
 
    static void wings(Matrix4f body, VertexConsumer v, int light, float t, float speed, boolean sneak,Outfit look,Motion motion) {
       int model = look.wings()-1;
@@ -38,7 +70,7 @@ final class BodyCosmetics {
             for(int row=0;row<4;row++){
                Matrix4f bolt=new Matrix4f(root).rotateZ(-.52F+row*.34F);
                for(int i=0;i<15-row*2;i++){
-                  float y=.55F*sin(i*1.65+Math.floor(t*9)+row)+.035F*i*i;
+                  float y=.55F*sin(i*1.65+t*9+row)+.035F*i*i;
                   int col=Ui.lerp(accent,0xedffff,.52F+.47F*sin(i-t*9));
                   box(bolt,v,i,y-.7F,-.32F,i+1.18F,y+.7F,.32F,accent,FULL);
                   box(bolt,v,i,y-.3F,-.42F,i+1.17F,y+.3F,.42F,col,FULL);

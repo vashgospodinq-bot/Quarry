@@ -214,6 +214,17 @@ public class Hud {
       } finally { end(); }
    }
 
+   // Entity previews use absolute GUI bounds, ignoring the 2D widget transform.
+   static void armorDoll(){
+      float sc=Math.min(scaleOf("doll"),Math.min((SW-4F)/60,(SH-4F)/82));
+      Box b=place("doll",7,62,Math.round(60*sc),Math.round(82*sc));
+      int pad=Math.max(1,Math.round(2*sc));
+      begin(b.x,b.y,1,"doll");
+      try{card(b.x,b.y,b.w,b.h,Math.round(10*sc));}
+      finally{end();}
+      CosmeticsPreview.draw(G,b.x+pad,b.y+pad,b.x+b.w-pad,b.y+b.h-pad,18,0);
+   }
+
    private static void align(String id) {
       Box moving=boxOf(id);
       double[] pos=Config.HUD_POS.get(id);

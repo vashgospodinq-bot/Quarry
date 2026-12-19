@@ -17,8 +17,8 @@ import org.joml.Matrix4f;
 
 @Environment(EnvType.CLIENT)
 public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEntityModel> {
-   private static final net.minecraft.util.Identifier WHITE_TEXTURE =
-      net.minecraft.util.Identifier.of("quarry_client", "textures/gui/cosmetic/white.png");
+   private static final net.minecraft.util.Identifier WEAVE_TEXTURE =
+      net.minecraft.util.Identifier.of("quarry_client", "textures/gui/cosmetic/weave.png");
    private static final int WHITE = 16119285;
 
    public HatLayer(FeatureRendererContext<PlayerEntityRenderState, PlayerEntityModel> parent) {
@@ -36,8 +36,11 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
          }
          if (pl == null || state.spectator) return;
          float time = state.age * .05F;
-         float speed = (float)Math.min(1, Math.hypot(pl.getX()-pl.lastX, pl.getZ()-pl.lastZ)*3);
-         float lift = (float)Math.clamp(pl.getVelocity().y, -.65, .65);
+         float rawSpeed = (float)Math.min(1, Math.hypot(pl.getX()-pl.lastX, pl.getZ()-pl.lastZ)*3);
+         float rawLift = (float)Math.clamp(pl.getVelocity().y, -.65, .65);
+         BodyCosmetics.Motion motion=BodyCosmetics.motion(pl);
+         motion.update(time,rawSpeed,rawLift);
+         float speed=motion.speed,lift=motion.lift;
          boolean sneak = pl.isInSneakingPose();
          Outfit look=self?Outfit.local():Presence.outfit(pl.getName().getString());
          boolean santa = look.hat()==0 && Config.get("christmas") && Config.setting("christmas", self ? "hat_self" : "hat_others") == 1;
@@ -46,16 +49,31 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
          boolean cape=look.cape()>0;
          boolean helm = !pl.getEquippedStack(EquipmentSlot.HEAD).isEmpty();
          boolean chest = !pl.getEquippedStack(EquipmentSlot.CHEST).isEmpty();
-         boolean headStuff = santa || china || hat > 0 || mask > 0;
-         if (look.wings()>0 || look.pet()>0 || look.back()>0 || look.wear()>0) {
-            BodyCosmetics.Motion motion=BodyCosmetics.motion(pl);
+         // Attach Halo to the crown in body space. Looking up or down must not put it through the face.
+         if(hat==3){
+            ps.push();
+            var head=this.getContextModel().head;
+            ps.translate(head.originX/16F,head.originY/16F,head.originZ/16F);
+            if(helm)ps.translate(0,-.048F,0);
+            queue.submitCustom(ps,net.minecraft.client.render.RenderLayers.entityCutoutNoCull(WEAVE_TEXTURE),
+               (entry,v)->Atelier.halo(entry.getPositionMatrix(),v,time,look.halo()));
+            queue.submitCustom(ps,net.minecraft.client.render.RenderLayers.entityTranslucent(WEAVE_TEXTURE),
+               (entry,v)->Atelier.bloom(entry.getPositionMatrix(),v,time,look.halo()));
+            ps.pop();
+         }
+         boolean headStuff = santa || china || (hat>0 && hat!=3) || mask>0;
+         boolean liquid=self && Config.get("liquidarmor");
+         boolean shards=self && Config.get("crystalwings");
+         if(look.wear()>=5 || liquid)Runway.draw(ps,queue,this.getContextModel(),pl,look,light,time,chest,liquid);
+         if (shards || look.wings()>0 || look.pet()>0 || look.back()>0 || look.wear()>0) {
             ps.push();
             this.getContextModel().body.applyTransform(ps);
-            queue.submitCustom(ps, net.minecraft.client.render.RenderLayers.entityCutoutNoCull(WHITE_TEXTURE), (entry, vc) -> {
+            queue.submitCustom(ps, net.minecraft.client.render.RenderLayers.entityCutoutNoCull(WEAVE_TEXTURE), (entry, vc) -> {
                Matrix4f body = entry.getPositionMatrix();
-               if(look.wear()>0) Atelier.wear(body,vc,light,time,speed,chest,look);
+               if(look.wear()>0 && look.wear()<5) Atelier.wear(body,vc,light,time,speed,chest,look);
                if(look.back()>0) BodyCosmetics.back(body,vc,light,time,speed,look,motion);
-               if(look.wings()>0) BodyCosmetics.wings(body,vc,light,time,speed,sneak,look,motion);
+               if(shards)BodyCosmetics.crystals(body,vc,time,speed,look);
+               else if(look.wings()>0) BodyCosmetics.wings(body,vc,light,time,speed,sneak,look,motion);
                if(look.pet()>0) BodyCosmetics.pet(body,vc,look.pet(),light,time,look);
             });
             ps.pop();
@@ -73,8 +91,8 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
                Matrix4f m = new Matrix4f(ps.peek().getPositionMatrix());
                final int hatKind = hat;
                final int maskKind = mask;
-               queue.submitCustom(ps, net.minecraft.client.render.RenderLayers.entityCutoutNoCull(WHITE_TEXTURE), (entry, vc) -> {
-                  if (hatKind > 0) {
+               queue.submitCustom(ps, net.minecraft.client.render.RenderLayers.entityCutoutNoCull(WEAVE_TEXTURE), (entry, vc) -> {
+                  if (hatKind > 0 && hatKind!=3) {
                      hat(m, vc, hatKind, light, time, speed, lift,look);
                   } else if (santa) {
                      box(m, vc, -4.7F, -9.3F, -4.7F, 4.7F, -7.9F, 4.7F, 16119285, light);
@@ -149,9 +167,6 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
             break;
          case 11: case 12:
             Atelier.hat(m,vc,light,t,look);
-            break;
-         case 3:
-            Atelier.halo(m,vc,t,look.halo());
             break;
          case 8:
             m = joint(m,0,.58F*(float)Math.sin(t*2),0).rotateY(t*.82F);
@@ -299,13 +314,13 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
       int r = (int)((float)(rgb >> 16 & 0xFF) * shade);
       int g = (int)((float)(rgb >> 8 & 0xFF) * shade);
       int b = (int)((float)(rgb & 0xFF) * shade);
-      vc.vertex(m, ax, ay, az).color(r, g, b, 255).texture(0.5F, 0.5F)
+      vc.vertex(m, ax, ay, az).color(r, g, b, 255).texture(.03F,.03F)
          .overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV).light(light).normal(0.0F, 1.0F, 0.0F);
-      vc.vertex(m, bx, by, bz).color(r, g, b, 255).texture(0.5F, 0.5F)
+      vc.vertex(m, bx, by, bz).color(r, g, b, 255).texture(.97F,.03F)
          .overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV).light(light).normal(0.0F, 1.0F, 0.0F);
-      vc.vertex(m, cx, cy, cz).color(r, g, b, 255).texture(0.5F, 0.5F)
+      vc.vertex(m, cx, cy, cz).color(r, g, b, 255).texture(.97F,.97F)
          .overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV).light(light).normal(0.0F, 1.0F, 0.0F);
-      vc.vertex(m, dx, dy, dz).color(r, g, b, 255).texture(0.5F, 0.5F)
+      vc.vertex(m, dx, dy, dz).color(r, g, b, 255).texture(.03F,.97F)
          .overlay(net.minecraft.client.render.OverlayTexture.DEFAULT_UV).light(light).normal(0.0F, 1.0F, 0.0F);
    }
 }

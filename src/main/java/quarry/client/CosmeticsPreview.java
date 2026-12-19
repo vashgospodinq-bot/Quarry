@@ -28,10 +28,10 @@ final class CosmeticsPreview {
          case 2, 5, 6 -> 2.85F;
          default -> 1.32F;
       };
-      if (Config.get("wings")) span = Math.max(span, .65F + 3.12F * Config.setting("wings", "size") / 100F);
-      float scale = Math.min((y2 - y1) / Math.max(2.8F, span), (x2 - x1) / span);
+      if (Config.get("wings") || Config.get("crystalwings")) span = Math.max(span, .65F + 3.12F * Config.setting("wings", "size") / 100F);
+      float scale = Math.min((y2-y1)/Math.max(2.64F,span*.82F),(x2-x1)/span);
       if(face)scale=Math.min((y2-y1)/1.28F,(x2-x1)/1.22F);
-      Vector3f translation = new Vector3f(0.0F, face?1.59F:1.21F, 0.0F);
+      Vector3f translation = new Vector3f(0.0F, face?1.59F:1.16F, 0.0F);
       Quaternionf rot = new Quaternionf().rotateZ((float)Math.PI)
          .rotateX((float)Math.toRadians(pitchDeg)).rotateY((float)Math.toRadians(yawDeg));
       MinecraftClient mc = MinecraftClient.getInstance();
