@@ -15,8 +15,6 @@ import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents.AfterRender;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.particle.ParticleTypes;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.screen.TitleScreen;
@@ -207,19 +205,6 @@ public class QuarryClient implements ClientModInitializer {
             int w = Config.setting("customweather", "type");
             mc.world.setRainGradient(w == 0 ? 0.0F : 1.0F);
             mc.world.setThunderGradient(w == 2 ? 1.0F : 0.0F);
-         }
-
-         if (Config.get("christmas") && Config.setting("christmas", "world_snow") == 1 && !mc.isPaused()) {
-            int flakes = Math.max(1, Config.setting("christmas", "density") / 9);
-
-            for (int i = 0; i < flakes; i++) {
-               double sx = p.getX() + (mc.world.getRandom().nextDouble() - 0.5) * 36.0;
-               double sz = p.getZ() + (mc.world.getRandom().nextDouble() - 0.5) * 36.0;
-               double sy = p.getY() - 2.0 + mc.world.getRandom().nextDouble() * 10.0;
-               if (mc.world.isSkyVisible(BlockPos.ofFloored(sx, sy, sz))) {
-                  mc.world.addParticleClient(ParticleTypes.SNOWFLAKE, sx, sy, sz, 0.0, 0.0, 0.0);
-               }
-            }
          }
       }
    }

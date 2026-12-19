@@ -7,7 +7,7 @@ import net.minecraft.util.Arm;
 import net.minecraft.util.math.RotationAxis;
 import net.minecraft.item.ItemStack;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.item.HeldItemRenderer;
 import org.spongepowered.asm.mixin.Mixin;
@@ -33,11 +33,12 @@ public abstract class HandsMixin {
       ItemStack stack,
       float equip,
       MatrixStack poseStack,
-      VertexConsumerProvider buffers,
+      OrderedRenderCommandQueue buffers,
       int light,
       CallbackInfo ci
    ) {
       poseStack.push();
+      quarry.client.WeaponGlow.track(stack);
       if (Config.get("hands")) {
          boolean off = hand == Hand.OFF_HAND;
          String p = off ? "o" : "";
@@ -94,7 +95,7 @@ public abstract class HandsMixin {
       ItemStack stack,
       float equip,
       MatrixStack poseStack,
-      VertexConsumerProvider buffers,
+      OrderedRenderCommandQueue buffers,
       int light,
       CallbackInfo ci
    ) {

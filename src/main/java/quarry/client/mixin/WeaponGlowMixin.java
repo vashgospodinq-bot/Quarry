@@ -1,0 +1,27 @@
+package quarry.client.mixin;
+
+import net.minecraft.client.render.GameRenderer;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import quarry.client.WeaponGlow;
+
+@Mixin(GameRenderer.class)
+abstract class WeaponGlowMixin {
+   @Inject(method = "renderWorld", at = @At("HEAD"), require = 1)
+   private void quarry$resetHand(CallbackInfo ci) {
+      WeaponGlow.beginFrame();
+   }
+
+   // The item renderer only queues draws. Wait for the hand buffers to flush.
+   @Inject(method = "renderWorld", at = @At("TAIL"), require = 1)
+   private void quarry$outlineHand(CallbackInfo ci) {
+      WeaponGlow.draw();
+   }
+
+   @Inject(method = "close", at = @At("HEAD"))
+   private void quarry$freeGlow(CallbackInfo ci) {
+      WeaponGlow.close();
+   }
+}
