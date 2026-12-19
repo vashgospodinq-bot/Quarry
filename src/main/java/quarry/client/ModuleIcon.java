@@ -20,7 +20,7 @@ final class ModuleIcon {
          case "zoom","hud_reach" -> 13;
          case "mainmenu","menustyle","hudscale","hud_arraylist","hud_watermark","island" -> 18;
          case "hud_media","cinematic","swinganim","cinebars" -> 19;
-         case "configs","uifont","glassgui" -> 20;
+         case "configs","uifont","liquidui" -> 20;
          case "hud_server","alts" -> 21;
          case "killfx","hitsparks","jumpgalaxy","meteors","galaxyhand","streak" -> 23;
          case "wings","dragon","cosmetics","butterflies" -> 24;

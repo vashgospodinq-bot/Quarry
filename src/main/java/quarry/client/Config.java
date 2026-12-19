@@ -79,7 +79,7 @@ public class Config {
       {"New", "vignette", "Vignette", "Мягкое свечение по краям экрана"},
       {"New", "cinebars", "Cinematic Bars", "Чёрные полосы, как в кино"},
       {"New", "hitmarker", "Hit Marker", "Крестик у прицела при попадании"},
-      {"Interface", "glassgui", "Glass GUI", "Треснутое стекло в меню и HUD, цвет не зависит от темы"},
+      {"Interface","liquidui","Liquid UI","Преломление фона, блики и тонировка панелей HUD и меню"},
       {"New", "skyfx", "Sky Shaders", "Своё небо с картинкой: пасмурно, закат, облака или северное сияние. Меняется только когда вы выберете другой стиль"},
       {"New", "rainbow", "Rainbow", "Большая радуга на небе в ясную погоду днём"},
       {"New", "thunder", "Thunder Sky", "Далёкие молнии с вспышкой на экране"},
@@ -519,6 +519,7 @@ public class Config {
       }
    };
    public static final Map<String, List<Config.Setting>> SETTINGS = Map.ofEntries(
+      Map.entry("liquidui",List.of(new Setting("bend","Refraction",null,0,100,68),new Setting("shade","Shade %",null,15,95,56))),
       Map.entry("menustyle",List.of(new Setting("opacity","Opacity %",null,30,100,95),
          new Setting("speed","Animation %",null,50,200,100))),
       Map.entry("fireaura",List.of(new Setting("color","Color",fxColors(),0,0,4))),
@@ -851,7 +852,7 @@ public class Config {
       )
    );
    private static final Set<String> DEFAULT_ON = Set.of(
-      "island", "uisounds", "uifont", "menustyle",
+      "liquidui", "island", "uisounds", "uifont", "menustyle",
       "zoom",
       "hud_fps",
       "hud_coords",

@@ -89,12 +89,12 @@ final class BetaSystem {
    // Presets touch presentation only. Keep key bindings, helpers, cosmetics and HUD geometry.
    private static final Set<String> CONTROLLED=Set.of("galaxyhand","liquidglass","weaponglow","crystalweapons",
       "customfog","skyfx","dynamicsky","aurora","butterflies","soultrail","bladetrail","projtrails",
-      "jumpcircles","killfx","hud_keys","hud_graph","hud_ping","edge_glow","glassgui","hud_armor","hud_fps");
+      "jumpcircles","killfx","hud_keys","hud_graph","hud_ping","edge_glow","liquidui","hud_armor","hud_fps");
    static void preset(int index) throws IOException {
       Set<String> active=switch(index) {
          case 0 -> Set.of("hud_fps","hud_armor","hud_ping");
          case 1 -> Set.of("hud_fps","hud_armor","hud_keys","hud_ping","weaponglow","projtrails","jumpcircles");
-         case 2 -> Set.of("dynamicsky","customfog","butterflies","galaxyhand","glassgui","edge_glow","hud_armor","hud_fps");
+         case 2 -> Set.of("dynamicsky","customfog","butterflies","galaxyhand","liquidui","edge_glow","hud_armor","hud_fps");
          default -> throw new IllegalArgumentException();
       };
       JsonObject o=Config.snapshot();

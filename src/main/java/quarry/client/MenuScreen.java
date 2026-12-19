@@ -112,7 +112,7 @@ public class MenuScreen extends Screen {
          p = 1.0F - (1.0F - o) * (1.0F - o) * (1.0F - o);
       }
 
-      if (!this.closing) {
+      if (!this.closing && !Config.get("liquidui")) {
          this.applyBlur(ctx);
       }
 
@@ -132,8 +132,7 @@ public class MenuScreen extends Screen {
    private static void frost(DrawContext ctx, int x, int y, int w, int h, int r) {
       Ui.rrectLow(ctx, x - 2, y + 4, w + 4, h + 1, r + 2, 0x30000000);
       int alpha=Config.get("menustyle")?Config.setting("menustyle","opacity")*255/100:243;
-      Ui.rrect(ctx,x,y,w,h,r,alpha<<24 | (Config.get("glassgui")?0x202C42:PANEL_TINT&0xFFFFFF));
-      Ui.cracks(ctx, x, y, w, h, r, 0x60);
+      LiquidUI.panel(ctx,x,y,w,h,r,alpha<<24 | (Config.get("liquidui")?0x202C42:PANEL_TINT&0xFFFFFF));
       Ui.ring(ctx, x, y, w, h, r, 0x30FFFFFF);
    }
 
@@ -207,7 +206,7 @@ public class MenuScreen extends Screen {
       int x = px + 7;
       int w = SIDE_W - 6;
       int panelAlpha=Config.get("menustyle")?65+Config.setting("menustyle","opacity")*17/10:224;
-      Ui.rrect(ctx,x,py+7,w,H-14,15,0x1C2436 | panelAlpha<<24);
+      LiquidUI.panel(ctx,x,py+7,w,H-14,15,0x1C2436 | panelAlpha<<24);
       Ui.ring(ctx,x,py+7,w,H-14,15,0x24FFFFFF);
       Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
@@ -522,7 +521,7 @@ public class MenuScreen extends Screen {
          int by = y + 24 + i / 4 * 72;
          boolean sel = i == Config.theme();
          int c1 = Config.themeColor(i, Config.themePhase());
-         Ui.rrect(ctx, bx, by, cardW, 64, 14, sel ? 0x90404C66 : 0x55404C66);
+         LiquidUI.panel(ctx, bx, by, cardW, 64, 14, sel ? 0x90404C66 : 0x55404C66);
          Ui.ring(ctx, bx, by, cardW, 64, 14, sel ? c1 : 0x33FFFFFF);
          Ui.themeBand(ctx, bx+6, by+6, cardW-12, 36, 10, i, 1F);
          if (sel) {
@@ -666,7 +665,7 @@ public class MenuScreen extends Screen {
          case "vignette" -> "Свечение по краям";
          case "cinebars" -> "Киноформат";
          case "hitmarker" -> "Метка попадания";
-         case "glassgui" -> "Стекло с трещинами";
+         case "liquidui" -> "Жидкое стекло";
          case "skyfx" -> "Текстуры неба";
          case "rainbow" -> "Радуга днём";
          case "thunder" -> "Вспышки молний";
@@ -765,8 +764,7 @@ public class MenuScreen extends Screen {
       int bg=Ui.lerp(0xFF20283A,Ui.lerp(0xFF1E2638,acc,.15F),a);
       int opacity=Config.get("menustyle")?Config.setting("menustyle","opacity"):100;
       int plate=(Ui.lerp(bg,0xFF415173,hv*.46F)&0xFFFFFF) | ((80+175*opacity/100)<<24);
-      Ui.rrect(ctx,bx,by,CARD_W,37,9,plate);
-      Ui.cracks(ctx,bx,by,CARD_W,37,9,0x33);
+      LiquidUI.panel(ctx,bx,by,CARD_W,37,9,plate);
       Ui.ring(ctx,bx,by,CARD_W,37,9,Ui.lerp(0x1FFFFFFF,Ui.lerp(acc,-1,.17F),.41F*a+.31F*hv));
       boolean favorite=Config.favorites.contains(f[1]);
       boolean pin=hov && mx<bx+25;
@@ -832,7 +830,7 @@ public class MenuScreen extends Screen {
       int screenRight = (int)this.localX(this.width);
       this.sx = px + W + 8 + this.sw <= screenRight - 4 ? px + W + 8 : px + W - this.sw - 8;
       this.sy = py + (H - this.sh) / 2;
-      Ui.rrect(ctx, this.sx, this.sy, this.sw, this.sh, 18, 0xFE1C2538);
+      LiquidUI.panel(ctx, this.sx, this.sy, this.sw, this.sh, 18, 0xFE1C2538);
       Ui.ring(ctx, this.sx, this.sy, this.sw, this.sh, 18, 0x80FFFFFF);
       Ui.text(ctx, this.textRenderer, Ui.trim(this.textRenderer, feat[2], this.sw - 40), this.sx + 14, this.sy + 13, -1, 1.1F, true, true);
       Ui.symbol(ctx,15,sx+sw-23,sy+11,13,-1);
@@ -932,8 +930,7 @@ public class MenuScreen extends Screen {
       float open = 1.0F - (1.0F - lin) * (1.0F - lin) * (1.0F - lin);
       int h = Math.round((n * DROP_ROW + 8) * (0.4F + 0.6F * open));
       Ui.rrect(ctx, this.dropX - 2, this.dropY + 2, DROP_W + 4, h + 2, 12, 0x50000000);
-      Ui.rrect(ctx, this.dropX, this.dropY, DROP_W, h, 11, 0xFF202B41);
-      Ui.cracks(ctx, this.dropX, this.dropY, DROP_W, h, 11, 0x28);
+      LiquidUI.panel(ctx, this.dropX, this.dropY, DROP_W, h, 11, 0xFF202B41);
       Ui.ring(ctx, this.dropX, this.dropY, DROP_W, h, 11, 0x80FFFFFF);
       int cur = Config.setting(this.settingsFor, s.key());
 

@@ -89,7 +89,7 @@ final class BetaScreen extends Screen {
       m.translate(width*.5F,height*.5F);
       m.scale(fit,fit);
       m.translate(-W*.5F,-H*.5F);
-      Ui.rrect(g,0,0,W,H,18,0xFB121827);
+      LiquidUI.panel(g,0,0,W,H,18,0xFB121827);
       Ui.ring(g,0,0,W,H,18,0x5969789C);
       Ui.tex(g,"quarry_mark",14,9,28,28,128,-1);
       Ui.text(g,textRenderer,"Quarry",49,17,-1,1.3F,true,false);
@@ -103,7 +103,7 @@ final class BetaScreen extends Screen {
          int idx=i;
          button(g,15+i*75,46,72,TABS[i],page==i,()->{page=idx;status="";confirm="";});
       }
-      Ui.rrect(g,15,77,372,148,12,0xFF192134);
+      LiquidUI.panel(g,15,77,372,148,12,0xFF192134);
       switch(page) {
          case 0 -> home(g);
          case 1 -> profiles(g);

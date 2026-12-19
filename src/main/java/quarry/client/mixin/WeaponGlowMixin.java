@@ -23,10 +23,12 @@ abstract class WeaponGlowMixin {
    @Inject(method = "renderWorld", at = @At("TAIL"), require = 1)
    private void quarry$outlineHand(CallbackInfo ci) {
       WeaponGlow.draw();
+      quarry.client.LiquidUI.capture();
    }
 
    @Inject(method = "close", at = @At("HEAD"))
    private void quarry$freeGlow(CallbackInfo ci) {
+      quarry.client.LiquidUI.close();
       WeaponGlow.close();
    }
 }

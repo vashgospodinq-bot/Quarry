@@ -183,8 +183,8 @@ public class Ui {
    }
 
    public static void panel(DrawContext c, int x, int y, int w, int h, int r, int fill, int border) {
-      rrect(c, x, y, w, h, r, border);
-      rrect(c, x + 1, y + 1, w - 2, h - 2, r - 1, fill);
+      LiquidUI.panel(c,x,y,w,h,r,fill);
+      ring(c,x,y,w,h,r,border);
    }
 
    /** Smooth rounded end caps share the same mask as the rest of the interface. */
@@ -229,81 +229,10 @@ public class Ui {
       glass(c, x, y, w, h, r, 0);
    }
 
-   private static final Identifier GLASS = Identifier.of("quarry_client", "textures/gui/glass.png");
-   private static final Identifier GLASS_HUD = Identifier.of("quarry_client", "textures/gui/glass_hud.png");
-   private static final int GW = 1024;
-   private static final int GH = 620;
-
-   /** Крупные трещины для меню функций (только с Glass GUI). */
-   public static void cracks(DrawContext c, int x, int y, int w, int h, int r, int alpha) {
-      if (Config.get("glassgui")) {
-         shards(c, GLASS, x, y, w, h, r, alpha, 3.0F);
-      }
-   }
-
-   /**
-    * Трещины стекла внутри скруглённой плашки. Кусок картинки зависит от места на экране:
-    * плашка в левом верхнем углу берёт угол картинки, остальные другие участки.
-    */
-   public static void shards(DrawContext c, Identifier tex, int x, int y, int w, int h, int r, int alpha, float scale) {
-      int col = fade(alpha << 24 | 0xFFFFFF);
-      if (col >>> 24 < 5 || w <= 2 || h <= 2) {
-         return;
-      }
-
-      r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
-      int k = (int)Math.max(1L, Math.round(MinecraftClient.getInstance().getWindow().getScaleFactor()));
-      // пикселей картинки на один пиксель интерфейса
-      float zoom = Math.min(scale, Math.min((float)GW / w, (float)GH / h));
-      int u = Math.floorMod((x - 6) * 5, Math.max(1, GW - (int)(w * zoom)));
-      int v = Math.floorMod((y - 6) * 7, Math.max(1, GH - (int)(h * zoom)));
-      int pw = w * k;
-      int ph = h * k;
-      int pr = r * k;
-      float unit = k / zoom;
-      int tw = Math.round(GW * unit);
-      int th = Math.round(GH * unit);
-      float pu = u * unit;
-      float pv = v * unit;
-      c.getMatrices().pushMatrix();
-      c.getMatrices().translate((float)x, (float)y);
-      c.getMatrices().scale(1.0F / k, 1.0F / k);
-      if (ph > 2 * pr) {
-         c.drawTexture(RenderPipelines.GUI_TEXTURED, tex, 0, pr, pu, pv + pr, pw, ph - 2 * pr, tw, th, col);
-      }
-
-      for (int i = 0; i < pr; i++) {
-         double dy = pr - (i + 0.5);
-         int inset = (int)Math.ceil(pr - Math.sqrt(Math.max(0.0, (double)pr * pr - dy * dy)));
-         int lw = pw - 2 * inset;
-         if (lw > 0) {
-            c.drawTexture(RenderPipelines.GUI_TEXTURED, tex, inset, i, pu + inset, pv + i, lw, 1, tw, th, col);
-            c.drawTexture(RenderPipelines.GUI_TEXTURED, tex, inset, ph - 1 - i, pu + inset, pv + ph - 1 - i, lw, 1, tw, th, col);
-         }
-      }
-
-      c.getMatrices().popMatrix();
-   }
-
-   /**
-    * Плашка HUD. С Glass GUI: нейтральное стекло с мелкими трещинами. Без него: тёмное, как обычно.
-    * tint = 0 или ARGB-подсветка (alpha = сила).
-    */
-   public static void glass(DrawContext c, int x, int y, int w, int h, int r, int tint) {
-      if (w > 2 && h > 2) {
-         r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
-         boolean crack = Config.get("glassgui");
-         rrect(c, x, y, w, h, r, crack ? 0x9A4A5466 : 0x8C101822);
-         if (tint >>> 24 != 0) {
-            rrect(c, x, y, w, h, r, tint);
-         }
-
-         if (crack) {
-            shards(c, GLASS_HUD, x, y, w, h, r, 0x8C, 2.4F);
-         }
-
-         ring(c, x, y, w, h, r, crack ? 0x66E8F4FF : 0x55FFFFFF);
-      }
+   public static void glass(DrawContext c,int x,int y,int w,int h,int r,int tint) {
+      LiquidUI.panel(c,x,y,w,h,r,0xD011182A);
+      if (tint>>>24!=0) rrect(c,x,y,w,h,r,tint);
+      ring(c,x,y,w,h,r,0x25FFFFFF);
    }
 
    /** Гладкая картинка с линейной фильтрацией, растянутая в w x h и окрашенная в col. */

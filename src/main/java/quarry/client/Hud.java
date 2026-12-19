@@ -121,13 +121,7 @@ public class Hud {
 
    static void card(int x, int y, int w, int h, int r) {
       int radius = Math.min(r, corner);
-      if (Config.get("glassgui")) {
-         Ui.rrect(G,x,y,w,h,radius,plate);
-         Ui.cracks(G,x,y,w,h,radius,0x50);
-         Ui.ring(G,x,y,w,h,radius,edge);
-         return;
-      }
-      Ui.rrect(G,x,y,w,h,radius,plate);
+      LiquidUI.panel(G,x,y,w,h,radius,plate);
       Ui.ring(G,x,y,w,h,radius,edge);
    }
 

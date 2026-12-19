@@ -36,3 +36,28 @@ java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
 }
+
+// Keep GUI shader imports and optional HUD hooks in sync with the mapped game jar.
+tasks.register('verifyGuiApi') {
+    doLast {
+        def jars = sourceSets.main.compileClasspath.files.findAll { it.name.endsWith('.jar') }
+        def game = jars.find { jar ->
+            new java.util.jar.JarFile(jar).withCloseable { it.getEntry('net/minecraft/client/gui/hud/InGameHud.class') != null }
+        }
+        if (!game) throw new GradleException("Mapped client not found")
+        def symbols = ['net.minecraft.client.gui.hud.InGameHud':['renderHotbar'],
+                       'net.minecraft.client.gui.hud.BossBarHud':['render'],
+                       'net.minecraft.client.texture.AbstractTexture':['getGlTexture'],
+                       'net.minecraft.client.util.ScreenshotRecorder':['saveScreenshot']]
+        symbols.each { cls, methods ->
+            def process = new ProcessBuilder('javap','-private','-classpath',game.absolutePath,cls).redirectErrorStream(true).start()
+            def lines = process.inputStream.text.readLines()
+            if (process.waitFor()!=0) throw new GradleException("Missing class: "+cls)
+            methods.each { method ->
+                def matches=lines.findAll { it.contains(" "+method+"(") }
+                if (matches.empty) throw new GradleException("Missing GUI hook: "+cls+"."+method)
+                matches.each { println it }
+            }
+        }
+    }
+}

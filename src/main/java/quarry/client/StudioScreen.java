@@ -67,7 +67,7 @@ final class StudioScreen extends Screen {
          ctx.fill(0,height/2,width,height/2+1,0x34FFFFFF);
       }
       int x=left(), y=height-45;
-      Ui.rrect(ctx,x-4,y,308,44,10,0xED101525);
+      LiquidUI.panel(ctx,x-4,y,308,44,10,0xED101525);
       String hint=editor ? "Drag   /   Wheel to scale   /   RMB reset   /   Grid "+grid : "Live Preview    /    "+NAMES[effect];
       float size=Math.min(.95F,290F/Ui.width(textRenderer,hint,true));
       Ui.text(ctx,textRenderer,hint,width/2-Math.round(Ui.width(textRenderer,hint,true)*size/2),y+5,-1,size,true,false);

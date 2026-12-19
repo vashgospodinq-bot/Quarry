@@ -54,7 +54,7 @@ final class PaletteScreen extends Screen {
    @Override public void render(DrawContext ctx,int mx,int my,float delta) {
       int x=width/2-150,y=height/2-108;
       ctx.fill(0,0,width,height,0xA2080B18);
-      Ui.rrect(ctx,x,y,300,216,16,0xF3161B2D);
+      LiquidUI.panel(ctx,x,y,300,216,16,0xF3161B2D);
       Ui.ring(ctx,x,y,300,216,16,0x52CCDBFF);
       Ui.text(ctx,textRenderer,"Custom gradient",x+16,y+13,-1,1.15F,true,false);
       float[] c=colors[selected];
