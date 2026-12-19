@@ -24,7 +24,7 @@ public class MenuScreen extends Screen {
    private static final int H = 310;
    private static final int SIDE_W = 136;
    private static final int CARD_W = 168;
-   private static final int PANEL_TINT = 0x8C8FA6CC;
+   private static final int PANEL_TINT = 0xF3121725;
    private static final int DROP_W = 108;
    private static final int DROP_ROW = 18;
    private String dropKey = null;
@@ -36,8 +36,6 @@ public class MenuScreen extends Screen {
    private static boolean themes = false;
    private boolean cosmeticsTab = false;
    private int cosCat = 1;
-   private float cosYaw = 12F;
-   private float cosPitch;
    private boolean dragPreview = false;
    private int pvX;
    private int pvY;
@@ -55,6 +53,14 @@ public class MenuScreen extends Screen {
    private int sw;
    private int sh;
    private float fit = 1.0F;
+   private float lift;
+   private boolean onlyActive,stars,wardrobe;
+   private int overwrite=-1;
+   private int hoverX,hoverY;
+   private String hintId="";
+   private long hintSince;
+   private float desiredYaw=12,desiredPitch;
+   private final Smooth rotation=new Smooth(12),tilt=new Smooth();
    private String tip = null;
    private MenuScreen.Row dragRow = null;
    private final long opened = System.currentTimeMillis();
@@ -91,17 +97,18 @@ public class MenuScreen extends Screen {
    }
 
    private double localY(double my) {
-      return (my - this.height / 2.0) / this.fit + this.height / 2.0;
+      return (my - this.height / 2.0 - lift) / this.fit + this.height / 2.0;
    }
 
    public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
       long now = System.currentTimeMillis();
+      float rate=Config.get("menustyle")?Config.setting("menustyle","speed")/100F:1;
       float p;
       if (this.closing) {
-         float c = Math.min(1.0F, (float)(now - this.closeStart) / 190.0F);
+         float c = Math.min(1.0F, (float)(now - this.closeStart)*rate / 190.0F);
          p = 1.0F - c * c;
       } else {
-         float o = Math.min(1.0F, (float)(now - this.opened) / 320.0F);
+         float o = Math.min(1.0F, (float)(now - this.opened)*rate / 300.0F);
          p = 1.0F - (1.0F - o) * (1.0F - o) * (1.0F - o);
       }
 
@@ -124,7 +131,8 @@ public class MenuScreen extends Screen {
 
    private static void frost(DrawContext ctx, int x, int y, int w, int h, int r) {
       Ui.rrectLow(ctx, x - 2, y + 4, w + 4, h + 1, r + 2, 0x30000000);
-      Ui.rrect(ctx, x, y, w, h, r, Config.get("glassgui") ? 0x9A7E8798 : PANEL_TINT);
+      int alpha=Config.get("menustyle")?Config.setting("menustyle","opacity")*255/100:243;
+      Ui.rrect(ctx,x,y,w,h,r,alpha<<24 | (Config.get("glassgui")?0x202C42:PANEL_TINT&0xFFFFFF));
       Ui.cracks(ctx, x, y, w, h, r, 0x60);
       Ui.ring(ctx, x, y, w, h, r, 0x30FFFFFF);
    }
@@ -140,26 +148,32 @@ public class MenuScreen extends Screen {
       int acc = Config.uiAccent();
       if (cosmeticsTab) {
          this.fit = 1F;
+         lift=0;
          this.cosmeticsPanel(ctx, mouseX, mouseY, acc | 0xFF000000);
+         if (wardrobe) outfits(ctx);
          return;
       }
-      Ui.fill(ctx, 0, 0, this.width, this.height, 0x40000000);
+      Ui.fill(ctx, 0, 0, this.width, this.height, 0x60060A16);
       boolean xmas = Config.get("christmas");
       if (xmas && Config.setting("christmas", "menu_snow") == 1) {
-         Snow.render(ctx, this.width, this.height, Config.setting("christmas", "density"));
+         Snow.render(ctx, this.width, this.height, Config.budget(Config.setting("christmas", "density")));
       }
 
       this.fit = Math.min(1.0F, Math.min((this.width - 8.0F) / W, (this.height - 8.0F) / H));
+      this.fit *= .96F+.04F*prog;
+      lift=(1-prog)*9;
       int mx = (int)this.localX(mouseX);
       int my = (int)this.localY(mouseY);
-      float sc = this.fit * (0.92F + 0.08F * prog);
+      hoverX=mx; hoverY=my;
+      float sc=this.fit;
       ctx.getMatrices().pushMatrix();
-      ctx.getMatrices().translate((float)this.width / 2.0F, (float)this.height / 2.0F + (1.0F - prog) * 14.0F);
+      ctx.getMatrices().translate((float)this.width / 2.0F, (float)this.height / 2.0F + lift);
       ctx.getMatrices().scale(sc, sc);
       ctx.getMatrices().translate((float)(-this.width) / 2.0F, (float)(-this.height) / 2.0F);
       int px = (this.width - W) / 2;
       int py = (this.height - H) / 2;
-      frost(ctx, px, py, W, H, 24);
+      frost(ctx, px, py, W, H, 20);
+      Ui.themeBand(ctx,px+35,py,W-70,1,0,Config.theme(),.65F);
       this.sidebar(ctx, px, py, acc);
       if (themes && this.query.isEmpty()) {
          this.themeGrid(ctx, px + SIDE_W + 12, py + 14);
@@ -177,10 +191,11 @@ public class MenuScreen extends Screen {
       }
 
       if (this.tip != null && this.settingsFor == null) {
+         this.tip=Ui.trim(textRenderer,tip,W-25);
          int tw = Ui.w(this.textRenderer, this.tip) + 14;
-         int tipX = Math.max(4, Math.min(this.width - tw - 4, mx + 12));
-         int tipY = my + 14;
-         Ui.glass(ctx, tipX, tipY, tw, 18, 8);
+         int tipX = Math.clamp(mx+10,px+5,px+W-tw-5);
+         int tipY = my+36>py+H?my-25:my+13;
+         Ui.panel(ctx,tipX,tipY,tw,18,6,0xFF121929,0xFF53617D);
          Ui.draw(ctx, this.textRenderer, this.tip, tipX + 7, tipY + 5, -594716, false);
       }
 
@@ -191,36 +206,45 @@ public class MenuScreen extends Screen {
    private void sidebar(DrawContext ctx, int px, int py, int acc) {
       int x = px + 7;
       int w = SIDE_W - 6;
-      Ui.rrect(ctx, x, py + 7, w, H - 14, 20, 0x407089B4);
-      Ui.ring(ctx, x, py + 7, w, H - 14, 20, 0x40FFFFFF);
-      Ui.text(ctx, this.textRenderer, "Quarry", x + w / 2 - (int)(Ui.width(this.textRenderer, "Quarry", true) * 0.75F), py + 19, -1, 1.5F, true, true);
-      String ver = BetaSystem.safe ? "SAFE   >" : "BETA   >";
-      int badge=x+w/2-30;
-      Ui.themeBand(ctx,badge,py+33,60,15,6,Config.theme(),.65F);
-      Ui.draw(ctx,textRenderer,ver,x+w/2-Ui.w(textRenderer,ver)/2,py+37,-1,false);
-      hits.add(new Hit(badge,py+33,60,15,()->client.setScreen(new BetaScreen(this)),null));
-      Ui.rrect(ctx, x + 8, py + 52, w - 16, 22, 8, 0x80283044);
-      Ui.ring(ctx, x + 8, py + 52, w - 16, 22, 8, this.searching ? acc : 0x22FFFFFF);
-      Ui.glyph(ctx, "search", x + 15, py + 58, 10, 0xC0FFFFFF);
+      Ui.rrect(ctx,x,py+7,w,H-14,15,0xE01C2436);
+      Ui.ring(ctx,x,py+7,w,H-14,15,0x24FFFFFF);
+      Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
+      Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
+      String ver=BetaSystem.safe?"SAFE":"BETA";
+      int badge=x+49;
+      Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
+      Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);
+      Ui.symbol(ctx,17,badge+34,py+34,8,-1);
+      hits.add(new Hit(x+10,py+11,w-20,36,()->client.setScreen(new BetaScreen(this)),null));
+      Ui.rrect(ctx,x+8,py+53,w-16,23,7,0xB60C1220);
+      Ui.ring(ctx,x+8,py+53,w-16,23,7,searching?acc:0x28FFFFFF);
+      Ui.symbol(ctx,13,x+15,py+59,11,0xFFC0CADE);
+      if (!query.isEmpty()) {
+         Ui.symbol(ctx,15,x+w-24,py+59,10,-1);
+         hits.add(new Hit(x+w-29,py+53,21,23,()->{query="";scroll=0;},null));
+      } else if (!searching) Ui.text(ctx,textRenderer,"Ctrl F",x+w-37,py+61,0x99D1D9ED,.75F,false,false);
       boolean caret = this.searching && System.currentTimeMillis() / 500L % 2L == 0L;
       String shown = this.query.isEmpty() && !this.searching ? "Search" : this.query + (caret ? "|" : "");
-      Ui.draw(ctx, this.textRenderer, Ui.trim(this.textRenderer, shown, w - 46), x + 30, py + 59, this.query.isEmpty() ? 0x90FFFFFF : -1, false);
-      this.hits.add(new MenuScreen.Hit(x + 8, py + 52, w - 16, 22, () -> this.searching = true, null));
+      Ui.draw(ctx, this.textRenderer, Ui.trim(this.textRenderer, shown, w - 60), x + 30, py + 61, this.query.isEmpty() ? 0x90FFFFFF : -1, false);
+      this.hits.add(new MenuScreen.Hit(x + 8, py + 52, w - 16, 22, () -> {searching=true;settingsFor=null;}, null));
       int y = py + 86;
-      int selected = !this.query.isEmpty() ? -1 : (cosmeticsTab ? CATS.length + 1 : (themes ? CATS.length : tab));
+      int selected = stars || !this.query.isEmpty() ? -1 : (cosmeticsTab ? CATS.length + 1 : (themes ? CATS.length : tab));
       if (selected >= 0) {
          float target = py + 86 + selected * 28 + (selected >= CATS.length ? 8 : 0);
          if (this.navAnim.v < 0.0F) {
             this.navAnim.snap(target);
          }
 
-         Ui.themeBand(ctx, x + 7, Math.round(this.navAnim.to(target, 16.0F)), w - 14, 24, 8, Config.theme(), .88F);
+         int navY=Math.round(navAnim.to(target,18F));
+         Ui.themeBand(ctx,x+7,navY,w-14,24,7,Config.theme(),.44F);
+         Ui.rrect(ctx,x+7,navY+6,2,12,1,Ui.lerp(acc,-1,.55F));
       }
 
       for (int i = 0; i < CATS.length; i++) {
-         this.navItem(ctx, x + 7, y, w - 14, CAT_NAMES[i], CAT_ICONS[i], !themes && !cosmeticsTab && this.query.isEmpty() && tab == i, acc);
+         this.navItem(ctx, x + 7, y, w - 14, CAT_NAMES[i], CAT_ICONS[i], !themes && !cosmeticsTab && !stars && this.query.isEmpty() && tab == i, acc);
          int idx = i;
          this.hits.add(new MenuScreen.Hit(x + 7, y, w - 14, 24, () -> {
+            stars=false;
             tab = idx;
             themes = false;
             cosmeticsTab = false;
@@ -231,9 +255,11 @@ public class MenuScreen extends Screen {
          y += 28;
       }
 
+      Ui.fill(ctx,x+14,y+1,x+w-14,y+2,0x16FFFFFF);
       y += 8;
       this.navItem(ctx, x + 7, y, w - 14, "Themes", "themes", themes && this.query.isEmpty(), acc);
       this.hits.add(new MenuScreen.Hit(x + 7, y, w - 14, 24, () -> {
+         stars=false;
          themes = true;
          cosmeticsTab = false;
          this.query = "";
@@ -252,7 +278,8 @@ public class MenuScreen extends Screen {
          int bx=x+7+i*60, by=py+H-36;
          boolean editor=i==0;
          String label=editor ? "HUD Editor" : "Preview";
-         Ui.rrect(ctx,bx,by,56,22,8,0x66141B30);
+         boolean hot=hoverX>=bx && hoverX<bx+56 && hoverY>=by && hoverY<by+22;
+         Ui.rrect(ctx,bx,by,56,22,7,hot?0xFF384563:0xFF101728);
          Ui.ring(ctx,bx,by,56,22,8,0x44FFFFFF);
          float size=Math.min(.9F,48F/Ui.width(textRenderer,label,true));
          Ui.text(ctx,textRenderer,label,bx+28-Math.round(Ui.width(textRenderer,label,true)*size/2),by+7,-1,size,true,false);
@@ -261,25 +288,61 @@ public class MenuScreen extends Screen {
    }
 
    private void navItem(DrawContext ctx, int x, int y, int w, String name, String icon, boolean selected, int acc) {
-      Ui.tex(ctx, "cat_" + icon, x + 7.0F, y + 6.0F, 12.0F, 12.0F, 64, -1);
-      Ui.draw(ctx, this.textRenderer, name, x + 24, y + 8, -1, false);
+      boolean hover=hoverX>=x && hoverX<x+w && hoverY>=y && hoverY<y+24;
+      float f=ease("nav_"+icon,hover && !selected,18);
+      if (f>.01F) Ui.rrect(ctx,x,y,w,24,7,0xFFFFFF | (int)(24*f)<<24);
+      int ink=selected || hover ? -1 : 0xFFBDC8DE;
+      Ui.tex(ctx,"cat_"+icon,x+9+f,y+6,12,12,64,ink);
+      Ui.text(ctx,textRenderer,name,x+28+Math.round(f),y+8,ink,1F,selected,false);
    }
 
    private static final String[] COS_TABS = {"Capes", "Hats", "Faces", "Wings", "Pets"};
    private static final String[] COS_CAPES = {"None", "Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose", "Beta Tester"};
-   private static final String[] COS_HATS = {"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo"};
+   private static final String[] COS_HATS = {"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo", "Crystal Crown"};
    private static final String[] COS_FACES = {"None", "Visor", "Ninja", "Oni"};
-   private static final String[] COS_WINGS = {"None", "Glow Wings", "Angel", "Demon"};
-   private static final String[] COS_PETS = {"None", "Dragon", "Ghost"};
+   private static final String[] COS_WINGS = {"None", "Glow Wings", "Angel", "Demon", "Dragon Wings", "Fire Wings"};
+   private static final String[] COS_PETS = {"None", "Dragon", "Ghost", "Cat"};
 
    private void leaveCosmetics() {
       cosmeticsTab = false;
+      wardrobe=false;
       this.dragPreview = false;
       this.hits.clear();
    }
 
    private void centered(DrawContext ctx, String label, int cx, int y, int color) {
       Ui.draw(ctx, this.textRenderer, label, cx - Ui.w(this.textRenderer, label) / 2, y, color, false);
+   }
+
+   private void outfits(DrawContext ctx) {
+      hits.clear();
+      int x=width/2-131,y=height/2-83;
+      Ui.fill(ctx,0,0,width,height,0xB3080B15);
+      Ui.panel(ctx,x,y,262,166,14,0xFF161E31,0xFF495A7E);
+      Ui.text(ctx,textRenderer,"Outfits",x+14,y+14,-1,1.12F,true,false);
+      Ui.symbol(ctx,15,x+233,y+11,14,-1);
+      hits.add(new Hit(x+226,y+5,30,26,()->wardrobe=false,null));
+      for (int i=0;i<3;i++) {
+         int slot=i,by=y+37+i*30;
+         boolean exists=Config.hasOutfit(i);
+         Ui.draw(ctx,textRenderer,"Set "+(i+1),x+16,by+7,exists?-1:0xFF93A4BA,false);
+         Ui.rrect(ctx,x+91,by,71,22,7,0xFF29364F);
+         centered(ctx,overwrite==slot?"Replace?":"Save",x+126,by+7,-1);
+         hits.add(new Hit(x+91,by,71,22,()->{
+            if (Config.hasOutfit(slot) && overwrite!=slot) {overwrite=slot;return;}
+            Config.outfit(slot,true);overwrite=-1;
+         },null));
+         Ui.themeBand(ctx,x+170,by,77,22,7,Config.theme(),exists?.65F:.08F);
+         centered(ctx,exists?"Wear":"Empty",x+208,by+7,exists?-1:0xFF97A5B7);
+         if (exists) hits.add(new Hit(x+170,by,77,22,()->{Config.outfit(slot,false);wardrobe=false;},null));
+      }
+      boolean sword=Config.setting("cosmetics","sword")==1;
+      Ui.rrect(ctx,x+14,y+130,233,23,7,sword?0xFF46416C:0xFF26334B);
+      centered(ctx,"Floating Sword   /   "+(sword?"On":"Off"),x+131,y+137,-1);
+      hits.add(new Hit(x+14,y+130,233,23,()->{
+         if (!Config.get("cosmetics")) Config.toggle("cosmetics");
+         Config.setSetting("cosmetics","sword",sword?0:1);
+      },null));
    }
 
    private void cosmeticsPanel(DrawContext ctx, int mx, int my, int acc) {
@@ -292,7 +355,7 @@ public class MenuScreen extends Screen {
       int rw = width - pad - rx;
       int tint = acc & 0xFFFFFF;
       Ui.gradV(ctx, 0, 0, width, height, 0xFA18192B, 0xFE0B0D18);
-      Ui.tex(ctx, "cosmetic/star", pad, pad + 1, 16, 16, 64, -1);
+      Ui.tex(ctx,"cat_cosmetics",pad,pad+1,16,16,64,Ui.lerp(acc,-1,.45F));
       Ui.text(ctx, textRenderer, "Cosmetics", pad + 21, pad + 4, -1, 1.24F, true, false);
       int closeX = width - pad - 20;
       boolean overClose = mx >= closeX && mx < closeX + 20 && my >= pad && my < pad + 20;
@@ -303,6 +366,9 @@ public class MenuScreen extends Screen {
       String key = CosmeticStyle.KEYS[cosCat];
       int shade = Config.setting("cosmetics", key);
       int buttonX = closeX - 94;
+      Ui.themeBand(ctx,buttonX-60,pad,54,20,7,Config.theme(),.52F);
+      centered(ctx,"Outfits",buttonX-33,pad+6,-1);
+      hits.add(new Hit(buttonX-60,pad,54,20,()->{wardrobe=true;overwrite=-1;},null));
       Ui.rrect(ctx, buttonX, pad, 88, 20, 8, 0xFF31344A);
       Ui.rrect(ctx, buttonX + 7, pad + 6, 8, 8, 4, CosmeticStyle.color(cosCat, acc) | 0xFF000000);
       centered(ctx, CosmeticStyle.COLORS[shade], buttonX + 51, pad + 6, -1);
@@ -320,12 +386,17 @@ public class MenuScreen extends Screen {
       int diameter = Math.min(pw - 10, h - 26);
       for (int j = 0; j < 3; j++) {
          int d = diameter * (10 - j * 2) / 10;
-         Ui.rrectLow(ctx, cx - d / 2, cy - d / 2, d, d, d / 2, 0x16000000 | tint);
+         Ui.rrect(ctx,cx-d/2,cy-d/2,d,d,d/2,0x13000000 | tint);
       }
       Ui.tex(ctx, "cosmetic/star", pad + pw * .13F, top + h * .21F, 10, 10, 64, -1);
       Ui.tex(ctx, "cosmetic/star", pad + pw * .81F, top + h * .62F, 7, 7, 64, -1);
-      CosmeticsPreview.draw(ctx, pad + 3, top + 3, pad + pw - 3, top + h - 18, cosYaw, cosPitch);
-      centered(ctx, pw > 120 ? "Drag to rotate" : "Rotate", cx, top + h - 15, 0xFFC7C9E1);
+      CosmeticsPreview.draw(ctx, pad + 3, top + 3, pad + pw - 3, top + h - 18, rotation.to(desiredYaw,dragPreview?42:13), tilt.to(desiredPitch,dragPreview?42:13));
+      centered(ctx,pw>172?"Drag to rotate   /   RMB reset":pw>120?"Drag to rotate":"Rotate",cx,top+h-15,0xFFC7C9E1);
+      hits.add(new Hit(pad,top,pw,h,()->{},()->{
+         desiredYaw=cosCat==0 || cosCat==3 ? 160 : 12;
+         desiredYaw+=360*Math.round((rotation.v-desiredYaw)/360);
+         desiredPitch=0;
+      }));
 
       int tabH = Math.clamp(h / 9, 18, 30);
       int tabGap = Math.min(gap, 4);
@@ -344,8 +415,9 @@ public class MenuScreen extends Screen {
          hits.add(new Hit(x, top, tabW, tabH, () -> {
             if (cosCat != idx) {
                cosCat = idx;
-               cosYaw = idx == 0 || idx == 3 ? 160 : 12;
-               cosPitch = 0;
+               float target=idx==0 || idx==3 ? 160 : 12;
+               desiredYaw=target+360*Math.round((rotation.v-target)/360);
+               desiredPitch=0;
             }
          }, null));
       }
@@ -368,7 +440,8 @@ public class MenuScreen extends Screen {
          boolean hover = mx >= x && mx < x + cw && my >= y && my < y + ch;
          int bg = selected ? Ui.lerp(0xFF222438, acc, .23F) : hover ? 0xFF30334C : 0xFF1F2135;
          Ui.panel(ctx, x, y, cw, ch, 10, bg, selected ? acc : hover ? 0xFF767892 : 0xFF33364D);
-         int size = Math.min(cw - 8, ch - 17);
+         float rise=ease("cos_"+cosCat+"_"+i,hover,16);
+         int size=Math.max(1,Math.min(cw-8,ch-17)-Math.round(3*(1-rise)));
          int mid = x + cw / 2;
          int iy = y + (ch - 13 - size) / 2;
          if (cosCat == 0 && i > 0) {
@@ -382,7 +455,10 @@ public class MenuScreen extends Screen {
             String sprite = i == 0 ? "none" : cosCat + "_" + i;
             Ui.tex(ctx, "cosmetic/" + sprite, mid - size / 2F, iy, size, size, 64, -1);
          }
-         if (selected) Ui.rrect(ctx, x + cw - 10, y + 5, 5, 5, 2, acc);
+         if (selected) {
+            Ui.rrect(ctx,x+cw-16,y+4,12,12,6,0xFF131929);
+            Ui.symbol(ctx,14,x+cw-15,y+5,10,Ui.lerp(acc,-1,.4F));
+         }
          String label = names[i];
          float scale = Math.min(1F, (cw - 6F) / Ui.w(textRenderer, label));
          Ui.text(ctx, textRenderer, label, mid - Math.round(Ui.w(textRenderer, label) * scale / 2),
@@ -468,118 +544,238 @@ public class MenuScreen extends Screen {
 
    /** Список по строкам: заголовок категории или пара карточек. Прокрутка по строкам. */
    private void featureList(DrawContext ctx, int x, int y, int h, int mx, int my, float delta, int acc) {
-      String q = this.query.toLowerCase();
-      List<Object> lines = new ArrayList<>();
-
-      for (int c = 0; c < CATS.length; c++) {
-         if (q.isEmpty() && c != tab) {
-            continue;
-         }
-
-         List<String[]> found = new ArrayList<>();
-
-         for (String[] f : Config.FEATURES) {
-            if (f[0].equals(CATS[c]) && (q.isEmpty() || f[2].toLowerCase().contains(q) || f[3].toLowerCase().contains(q))) {
-               found.add(f);
-            }
-         }
-
-         if (!found.isEmpty()) {
-            lines.add(CAT_NAMES[c]);
-
-            for (int i = 0; i < found.size(); i += 2) {
-               lines.add(found.subList(i, Math.min(i + 2, found.size())));
-            }
-         }
+      String q=query.strip().toLowerCase(java.util.Locale.ROOT);
+      List<List<String[]>> lines=new ArrayList<>();
+      List<String[]> found=new ArrayList<>();
+      int active=0,total=0;
+      for (String[] f:Config.FEATURES) {
+         if (stars && !Config.favorites.contains(f[1])) continue;
+         if (q.isEmpty() ? !stars && !f[0].equals(CATS[tab]) :
+               !(f[1]+" "+f[2]+" "+f[3]+" "+caption(f)).toLowerCase(java.util.Locale.ROOT).contains(q)) continue;
+         boolean on=Config.get(f[1]);
+         total++;
+         if (on) active++;
+         if (on || !onlyActive) found.add(f);
       }
-
+      String title=stars?"Favorites":q.isEmpty()?CAT_NAMES[tab]:"Search";
+      Ui.text(ctx,textRenderer,title,x+2,y+7,-1,1.25F,true,false);
+      int tx=x+12+Math.round(1.25F*Ui.width(textRenderer,title,true));
+      Ui.draw(ctx,textRenderer,active+" / "+total,tx,y+9,0xFFADBBD3,false);
+      Ui.text(ctx,textRenderer,"RMB settings",x+144,y+9,0xFF9CAAC3,.78F,false,false);
+      Ui.rrect(ctx,x+214,y+2,22,20,7,stars?0xFF5B492C:0xFF242C40);
+      Ui.symbol(ctx,22,x+218,y+5,14,stars?0xFFFFD36B:0xFFBFC9DE);
+      hits.add(new Hit(x+214,y+2,22,20,()->{stars=!stars;onlyActive=false;scroll=0;settingsFor=null;},null));
+      for (int i=0;i<2;i++) {
+         boolean filter=i==1;
+         int bx=x+239+i*52;
+         boolean selected=onlyActive==filter;
+         String label=filter?"Active":"All";
+         if (selected) Ui.themeBand(ctx,bx,y+2,49,20,7,Config.theme(),.49F);
+         else Ui.rrect(ctx,bx,y+2,49,20,7,0xFF242C40);
+         Ui.draw(ctx,textRenderer,label,bx+(49-Ui.w(textRenderer,label))/2,y+8,-1,false);
+         hits.add(new Hit(bx,y+2,49,20,()->{onlyActive=filter;scroll=0;settingsFor=null;},null));
+      }
+      for (int i=0;i<found.size();i+=2) lines.add(found.subList(i,Math.min(i+2,found.size())));
+      y+=32;
+      h-=32;
       if (lines.isEmpty()) {
-         Ui.draw(ctx, this.textRenderer, "Nothing found", x, y + 8, 0xB0FFFFFF, false);
+         Ui.draw(ctx, this.textRenderer, onlyActive?"No active modules. Choose All to browse.":stars?"Click a module icon to save a favorite.":"Nothing found", x, y + 8, 0xB0FFFFFF, false);
          this.maxScroll = 0;
          return;
       }
 
-      // сколько строк можно прокрутить, чтобы последняя осталась видна
-      int tail = 0;
-      int first = lines.size();
-
-      while (first > 0 && tail + lineH(lines.get(first - 1)) <= h) {
-         tail += lineH(lines.get(--first));
-      }
-
-      this.maxScroll = first;
-      this.scroll = Math.max(0, Math.min(this.maxScroll, this.scroll));
-      String now = tab + "|" + q;
-      if (!now.equals(this.page)) {
-         this.page = now;
-         this.pageAnim.snap(0.0F);
-         this.scrollAnim.snap(0.0F);
+      final int rowHeight=42;
+      maxScroll=Math.max(0,lines.size()-h/rowHeight);
+      scroll=Math.clamp(scroll,0,maxScroll);
+      String now=tab+"|"+q+onlyActive+stars;
+      if (!now.equals(page)) {
+         page=now;
+         pageAnim.snap(0);
+         scrollAnim.snap(0);
       }
 
       float in = this.pageAnim.to(1.0F, 11.0F);
-      float target = 0.0F;
-
-      for (int i = 0; i < this.scroll; i++) {
-         target += lineH(lines.get(i));
+      float off=scrollAnim.to(scroll*rowHeight,17F);
+      float alpha=Ui.GA;
+      int slide=Math.round((1-in)*8);
+      for (int row=0;row<lines.size();row++) {
+         int ry=y+row*rowHeight-Math.round(off);
+         int over=Math.max(y-ry,ry+37-y-h);
+         if (over>=8) continue;
+         Ui.GA=alpha*in*(1-Math.max(0,over)/8F);
+         List<String[]> pair=lines.get(row);
+         for (int k=0;k<pair.size();k++)
+            card(ctx,pair.get(k),x+slide+k*(CARD_W+6),ry,mx,my,delta,acc);
       }
-
-      float off = this.scrollAnim.to(target, 15.0F);
-      float cy = y - off;
-      float alpha = Ui.GA;
-
-      for (Object line : lines) {
-         int lh = lineH(line);
-         // строки у края плавно исчезают вместо обрезания
-         float over = Math.max(y - cy, cy + lh - (y + h));
-         float vis = 1.0F - Math.max(0.0F, Math.min(1.0F, over / (lh * 0.3F)));
-         if (vis > 0.02F) {
-            Ui.GA = alpha * vis * in;
-            ctx.getMatrices().pushMatrix();
-            ctx.getMatrices().translate((1.0F - in) * 18.0F, cy - Math.round(cy));
-            int ry = Math.round(cy);
-            if (line instanceof String title) {
-               Ui.text(ctx, this.textRenderer, title, x + 2, ry + 5, -1, 1.3F, true, true);
-            } else {
-               List<?> pair = (List<?>)line;
-
-               for (int k = 0; k < pair.size(); k++) {
-                  this.card(ctx, (String[])pair.get(k), x + k * (CARD_W + 6), ry, mx, my, delta, acc);
-               }
-            }
-
-            ctx.getMatrices().popMatrix();
-         }
-
-         cy += lh;
-      }
-
-      Ui.GA = alpha;
-
-      if (this.maxScroll > 0) {
-         int barH = Math.max(24, h * (lines.size() - this.maxScroll) / lines.size());
-         Ui.rrect(ctx, x + 2 * CARD_W + 9, y + Math.round((h - barH) * Math.min(1.0F, off / Math.max(1.0F, target) * this.scroll / this.maxScroll)), 3, barH, 1, 0x80FFFFFF);
+      Ui.GA=alpha;
+      if (maxScroll>0) {
+         int barH=Math.max(24,h*(h/rowHeight)/lines.size());
+         int barY=Math.round((h-barH)*Math.clamp(off/(maxScroll*rowHeight),0F,1F));
+         Ui.rrect(ctx,x+346,y,2,h,1,0x21FFFFFF);
+         Ui.rrect(ctx,x+346,y+barY,2,barH,1,acc);
       }
    }
 
-   private static int lineH(Object line) {
-      return line instanceof String ? 24 : 40;
+   private static String caption(String[] feature) {
+      return switch (feature[1]) {
+         case "menustyle" -> "Прозрачность меню";
+         case "fireaura" -> "Огненная аура";
+         case "blackhole" -> "Воронка над головой";
+         case "ghostdash" -> "Двойники при беге";
+         case "snowstorm" -> "Снежная буря";
+         case "island" -> "Треки и уведомления";
+         case "uisounds" -> "Звуки меню";
+         case "freelook" -> "Свободный обзор по Alt";
+         case "cinematic" -> "Плавная камера по V";
+         case "camdist" -> "Дистанция камеры в F5";
+         case "watertint" -> "Цвет воды";
+         case "hud_inventory" -> "Инвентарь на экране";
+         case "hud_minimap" -> "Карта вокруг вас";
+         case "chatfx" -> "Время и подсветка ников";
+         case "grasstint" -> "Цвет травы";
+         case "foliagetint" -> "Цвет листвы";
+         case "chunkborders" -> "Границы чанков";
+         case "galaxyhand" -> "Звёзды на руках";
+         case "crystalweapons" -> "Кристаллы на оружии";
+         case "liquidglass" -> "Преломление света";
+         case "dynamicsky" -> "От рассвета до ночи";
+         case "weaponglow" -> "Свечение оружия";
+         case "hitsparks" -> "Искры от оружия";
+         case "camshake" -> "Тряска при уроне";
+         case "cambreath" -> "Дыхание в покое";
+         case "sprintfov" -> "Обзор при спринте";
+         case "companion" -> "Дух-спутник";
+         case "pollen" -> "Пыльца в воздухе";
+         case "stepfx" -> "Эффекты шагов";
+         case "halo" -> "Нимб над головой";
+         case "orbs" -> "Сферы со шлейфами";
+         case "saturn" -> "Кольца Сатурна";
+         case "tornado" -> "Световой вихрь";
+         case "bubbles" -> "Мыльные пузыри";
+         case "constellation" -> "Созвездие вокруг вас";
+         case "lanterns" -> "Небесные фонарики";
+         case "butterflies" -> "Бабочки вокруг вас";
+         case "swordslash" -> "Световая дуга меча";
+         case "jumpgalaxy" -> "Портал при прыжке";
+         case "soultrail" -> "Призрачные копии";
+         case "magicrunes" -> "Светящиеся руны";
+         case "hitslash" -> "След клинка на цели";
+         case "shockwave" -> "Волна при посадке";
+         case "speedlines" -> "Линии при беге";
+         case "vignette" -> "Свечение по краям";
+         case "cinebars" -> "Киноформат";
+         case "hitmarker" -> "Метка попадания";
+         case "glassgui" -> "Стекло с трещинами";
+         case "skyfx" -> "Текстуры неба";
+         case "rainbow" -> "Радуга днём";
+         case "thunder" -> "Вспышки молний";
+         case "lootbeams" -> "Лучи над предметами";
+         case "shield" -> "Защитный купол";
+         case "glitter" -> "Мерцающая пыль";
+         case "dmgflash" -> "Вспышка при уроне";
+         case "radar" -> "Кто рядом с вами";
+         case "meteors" -> "Метеорный дождь";
+         case "wings" -> "Крылья за спиной";
+         case "magiccircle" -> "Печать под ногами";
+         case "dragon" -> "Два дракона";
+         case "fireflies" -> "Светлячки";
+         case "footsteps" -> "Следы на земле";
+         case "phantom" -> "Силуэты при беге";
+         case "bladetrail" -> "Шлейф за оружием";
+         case "projtrails" -> "Траектории снарядов";
+         case "customfog" -> "Цвет и плотность тумана";
+         case "swinganim" -> "Анимации удара";
+         case "itemphysics" -> "Предметы на земле";
+         case "hud_watermark" -> "Логотип и ник";
+         case "hud_arraylist" -> "Активные функции";
+         case "hud_notify" -> "Уведомления о модулях";
+         case "quarryusers" -> "Метка Quarry в TAB";
+         case "hudscale" -> "Размер и стиль HUD";
+         case "combattimer" -> "Время до конца боя";
+         case "accuracy" -> "Точность ударов";
+         case "streak" -> "Серия побед";
+         case "dmgtracker" -> "Урон и DPS";
+         case "mainmenu" -> "Часы и главное меню";
+         case "hud_media" -> "Музыка в Windows";
+         case "hud_session" -> "Время игры и победы";
+         case "hud_direction" -> "Направление взгляда";
+         case "hud_worldinfo" -> "Биом и освещение";
+         case "hud_server" -> "Адрес и онлайн";
+         case "hud_fps" -> "Частота кадров";
+         case "hud_coords" -> "Координаты и курс";
+         case "hud_clock" -> "Местное время";
+         case "hud_cps" -> "Кликов в секунду";
+         case "hud_memory" -> "Память игры";
+         case "hud_items" -> "Запас предметов";
+         case "hud_warn" -> "Износ брони";
+         case "hud_target" -> "Данные о цели";
+         case "hud_combo" -> "Серия ударов";
+         case "hud_reach" -> "Дальность удара";
+         case "hud_cooldowns" -> "Зарядка предметов";
+         case "christmas" -> "Снег и гирлянды";
+         case "totempops" -> "Счётчик тотемов";
+         case "crosshairhp" -> "Здоровье у прицела";
+         case "seeinblocks" -> "Затемнение в блоках";
+         case "crit" -> "Критические удары";
+         case "attackind" -> "Готовность удара";
+         case "killfx" -> "Эффект победы";
+         case "cosmetics" -> "Облик персонажа";
+         case "waypoints" -> "Метки на карте";
+         case "nametags" -> "Ники и здоровье";
+         case "jumpcircles" -> "Круги при прыжке";
+         case "chinahat" -> "Светящаяся шляпа";
+         case "dmgnum" -> "Урон над целью";
+         case "hitsound" -> "Звук попадания";
+         case "blockoutline" -> "Контур блока";
+         case "customtime" -> "Время суток";
+         case "customweather" -> "Местная погода";
+         case "crosshair" -> "Форма прицела";
+         case "hands" -> "Положение рук";
+         case "hitcolor" -> "Цвет при попадании";
+         case "trail" -> "Ленты и искры";
+         case "zoom" -> "Зажмите C для зума";
+         case "ring" -> "Кольцо у прицела";
+         case "edge_glow" -> "Свет по краям экрана";
+         case "hitbox" -> "Контуры существ";
+         case "target_esp" -> "Эффекты вокруг цели";
+         case "aurora" -> "Северное сияние";
+         case "hit_fx" -> "Эффекты попадания";
+         case "autoswap" -> "Смена предмета";
+         case "alts" -> "Выбор аккаунта";
+         case "wheelbind" -> "Действия колёсиком";
+         case "alerts" -> "Предупреждения";
+         case "friends" -> "Метки друзей";
+         case "pvpsafe" -> "Защита друзей";
+         case "configs" -> "Профили и откат";
+         case "sprint" -> "Бег без удержания";
+         case "norender" -> "Скрытие эффектов";
+         case "fullbright" -> "Яркость в темноте";
+         case "lowhp" -> "Сигнал о низком HP";
+         case "optimize" -> "Снижение нагрузки";
+         default -> feature[3];
+      };
    }
 
    private void card(DrawContext ctx, String[] f, int bx, int by, int mx, int my, float delta, int acc) {
-      boolean hov = mx >= bx && mx < bx + CARD_W && my >= by && my < by + 36;
-      boolean on = Config.get(f[1]);
-      float a = this.ease("t_" + f[1], on, 14.0F);
-      float hv = this.ease("h_" + f[1], hov, 12.0F);
-      Ui.rrect(ctx, bx, by, CARD_W, 36, 10, Ui.lerp(0x80465370, 0xB0617096, hv));
-      Ui.cracks(ctx, bx, by, CARD_W, 36, 10, 0x50);
-      Ui.ring(ctx, bx, by, CARD_W, 36, 10, Ui.lerp(0x20FFFFFF, acc, a * 0.6F));
-      int textW = CARD_W - 46;
-      Ui.draw(ctx, this.textRenderer, Ui.trim(this.textRenderer, f[2], textW), bx + 9, by + 8, -1, false);
-      ctx.getMatrices().pushMatrix();
-      ctx.getMatrices().translate(bx + 9.0F, by + 21.0F);
-      ctx.getMatrices().scale(0.75F, 0.75F);
-      Ui.draw(ctx, this.textRenderer, Ui.trim(this.textRenderer, f[3], (int)(textW / 0.75F)), 0, 0, 0x99FFFFFF, false);
-      ctx.getMatrices().popMatrix();
+      boolean hov=mx>=bx && mx<bx+CARD_W && my>=by && my<by+37 && !inSettings(mx,my);
+      boolean on=Config.get(f[1]);
+      float a=ease("t_"+f[1],on,17);
+      float hv=ease("h_"+f[1],hov,18);
+      int bg=Ui.lerp(0xFF20283A,Ui.lerp(0xFF1E2638,acc,.15F),a);
+      Ui.rrect(ctx,bx,by,CARD_W,37,9,Ui.lerp(bg,0xFF415173,hv*.46F));
+      Ui.cracks(ctx,bx,by,CARD_W,37,9,0x33);
+      Ui.ring(ctx,bx,by,CARD_W,37,9,Ui.lerp(0x1FFFFFFF,Ui.lerp(acc,-1,.17F),.41F*a+.31F*hv));
+      boolean favorite=Config.favorites.contains(f[1]);
+      boolean pin=hov && mx<bx+25;
+      Ui.symbol(ctx,pin || favorite?22:ModuleIcon.forId(f[1]),bx+6,by+11,14,
+         pin || favorite?0xFFFFD36B:Ui.lerp(acc,-1,on?.43F:.66F));
+      hits.add(new Hit(bx,by,24,37,()->Config.favorite(f[1]),null));
+      int textW=CARD_W-58;
+      float font=Math.min(.98F,textW/(float)Math.max(1,Ui.width(textRenderer,f[2],true)));
+      Ui.text(ctx,textRenderer,f[2],bx+25,by+8,-1,font,true,false);
+      String desc=caption(f);
+      float small=Math.min(.76F,textW/(float)Math.max(1,Ui.w(textRenderer,desc)));
+      Ui.text(ctx,textRenderer,desc,bx+25,by+22,0xFFB5C2D9,small,false,false);
       int tx = bx + CARD_W - 32;
       int ty = by + 11;
       if (f[1].equals("configs")) {
@@ -589,14 +785,17 @@ public class MenuScreen extends Screen {
          hits.add(new Hit(bx,by,CARD_W,36,open,open));
          return;
       }
-      if (a > .01F) Ui.themeBand(ctx, tx, ty, 26, 14, 7, Config.theme(), a);
+      if (a > .01F) Ui.themeBand(ctx, tx, ty, 26, 14, 7, Config.theme(), a*.85F);
       else Ui.rrect(ctx, tx, ty, 26, 14, 7, 0xC0141A28);
-      Ui.rrect(ctx, tx + 2 + Math.round(a * 12.0F), ty + 2, 10, 10, 5, -1);
+      int knob=tx+2+Math.round(a*12);
+      Ui.rrect(ctx,knob,ty+2,10,10,5,Ui.lerp(0xFFA6B4CA,-1,a));
+      if (a>.92F) Ui.symbol(ctx,14,knob+1,ty+3,8,0xFF20263C);
       if (hov) {
-         this.tip = f[3];
+         if (!hintId.equals(f[1])) {hintId=f[1];hintSince=System.nanoTime();}
+         if (System.nanoTime()-hintSince>460_000_000L) this.tip=pin?(favorite?"Remove from favorites":"Add to favorites"):f[3];
       }
 
-      this.hits.add(new MenuScreen.Hit(bx, by, CARD_W, 36, () -> Config.toggle(f[1]), () -> {
+      this.hits.add(new MenuScreen.Hit(bx, by, CARD_W, 37, () -> Config.toggle(f[1]), () -> {
          this.settingsFor = f[1].equals(this.settingsFor) ? null : f[1];
          this.setScroll = 0;
       }));
@@ -630,10 +829,10 @@ public class MenuScreen extends Screen {
       int screenRight = (int)this.localX(this.width);
       this.sx = px + W + 8 + this.sw <= screenRight - 4 ? px + W + 8 : px + W - this.sw - 8;
       this.sy = py + (H - this.sh) / 2;
-      Ui.rrect(ctx, this.sx, this.sy, this.sw, this.sh, 18, 0xF0687CA4);
+      Ui.rrect(ctx, this.sx, this.sy, this.sw, this.sh, 18, 0xFE1C2538);
       Ui.ring(ctx, this.sx, this.sy, this.sw, this.sh, 18, 0x80FFFFFF);
       Ui.text(ctx, this.textRenderer, Ui.trim(this.textRenderer, feat[2], this.sw - 40), this.sx + 14, this.sy + 13, -1, 1.1F, true, true);
-      Ui.text(ctx, this.textRenderer, "x", this.sx + this.sw - 20, this.sy + 11, -1, 1.3F, true, false);
+      Ui.symbol(ctx,15,sx+sw-23,sy+11,13,-1);
       this.hits.add(0, new MenuScreen.Hit(this.sx + this.sw - 28, this.sy + 6, 24, 22, () -> this.settingsFor = null, null));
       int ry = this.sy + 34;
       this.toggleRow(ctx, ry, acc);
@@ -649,11 +848,11 @@ public class MenuScreen extends Screen {
          }
 
          int v = Config.setting(this.settingsFor, s.key());
-         Ui.draw(ctx, this.textRenderer, s.label(), this.sx + 14, ry + (s.choices() != null ? 9 : 4), -1, false);
+         Ui.draw(ctx, this.textRenderer, Ui.trim(textRenderer,s.label(),s.choices()!=null?69:121), this.sx + 14, ry + (s.choices() != null ? 9 : 4), -1, false);
          if (s.choices() != null) {
             int pw = 92;
             int pxx = this.sx + this.sw - 12 - pw;
-            Ui.rrect(ctx, pxx, ry + 3, pw, 20, 9, 0x80283044);
+            Ui.rrect(ctx, pxx, ry + 3, pw, 20, 9, 0xCD0C1322);
             String val = Ui.trim(this.textRenderer, s.choices()[v], pw - 30);
             int sc = swatch(s.choices()[v]);
             if (sc != 0) {
@@ -661,14 +860,14 @@ public class MenuScreen extends Screen {
             }
 
             Ui.draw(ctx, this.textRenderer, val, pxx + (sc != 0 ? 20 : 9), ry + 9, -1, false);
-            Ui.draw(ctx, this.textRenderer, "v", pxx + pw - 12, ry + 8, 0xB0FFFFFF, false);
+            Ui.symbol(ctx,16,pxx+pw-14,ry+8,10,0xFFB8C6E3);
             this.rows.add(new MenuScreen.Row(s, this.sx + 6, ry, this.sw - 12, rh, 0, 0));
          } else {
             String val = String.valueOf(v);
             Ui.draw(ctx, this.textRenderer, val, this.sx + this.sw - 14 - Ui.w(this.textRenderer, val), ry + 4, 0xC0FFFFFF, false);
             int trackX = this.sx + 14;
             int trackW = this.sw - 28;
-            Ui.rrect(ctx, trackX, ry + 26, trackW, 4, 2, 0x80283044);
+            Ui.rrect(ctx, trackX, ry + 26, trackW, 4, 2, 0xCD0C1322);
             float frac = (float)(v - s.min()) / (float)Math.max(1, s.max() - s.min());
             int fw = Math.round((float)trackW * frac);
             Ui.themeBand(ctx, trackX, ry + 26, Math.max(4, fw), 4, 2, Config.theme(), 1F);
@@ -730,7 +929,7 @@ public class MenuScreen extends Screen {
       float open = 1.0F - (1.0F - lin) * (1.0F - lin) * (1.0F - lin);
       int h = Math.round((n * DROP_ROW + 8) * (0.4F + 0.6F * open));
       Ui.rrect(ctx, this.dropX - 2, this.dropY + 2, DROP_W + 4, h + 2, 12, 0x50000000);
-      Ui.rrect(ctx, this.dropX, this.dropY, DROP_W, h, 11, 0xFA2A3347);
+      Ui.rrect(ctx, this.dropX, this.dropY, DROP_W, h, 11, 0xFF202B41);
       Ui.cracks(ctx, this.dropX, this.dropY, DROP_W, h, 11, 0x28);
       Ui.ring(ctx, this.dropX, this.dropY, DROP_W, h, 11, 0x80FFFFFF);
       int cur = Config.setting(this.settingsFor, s.key());
@@ -788,7 +987,7 @@ public class MenuScreen extends Screen {
       double mx = this.localX(mouseX);
       double my = this.localY(mouseY);
       this.searching = false;
-      if (cosmeticsTab && this.query.isEmpty() && button == 0 && mx >= this.pvX && mx < this.pvX + this.pvW && my >= this.pvY && my < this.pvY + this.pvH) {
+      if (cosmeticsTab && !wardrobe && this.query.isEmpty() && button == 0 && mx >= this.pvX && mx < this.pvX + this.pvW && my >= this.pvY && my < this.pvY + this.pvH) {
          this.dragPreview = true;
          return true;
       }
@@ -814,7 +1013,7 @@ public class MenuScreen extends Screen {
                   int height = this.dropRows(r.s()) * DROP_ROW + 8;
                   int bottom = (int)this.localY(this.height) - 4;
                   this.dropX = r.x() + r.w() - DROP_W;
-                  this.dropY = r.y() + 24 + height <= bottom ? r.y() + 24 : Math.max((int)this.localY(0) + 4, bottom - height);
+                  this.dropY = Math.clamp(r.y()+24,(int)localY(0)+4,bottom-height);
                } else if (button == 0) {
                   this.setSlider(r, mx);
                   this.dragRow = r;
@@ -825,9 +1024,10 @@ public class MenuScreen extends Screen {
          }
       }
 
+      boolean panelClick=inSettings(mx,my);
       for (MenuScreen.Hit h : this.hits) {
          // карточки под окном настроек не нажимаются
-         boolean underPanel = this.inSettings(mx, my) && !this.inSettings(h.x(), h.y());
+         boolean underPanel=panelClick && !(inSettings(h.x(),h.y()) && (h.w()==34 || h.w()==24 && h.h()==22));
          if (!underPanel && h.in(mx, my)) {
             if (button == 0) {
                h.action().run();
@@ -851,8 +1051,8 @@ public class MenuScreen extends Screen {
       double my = click.y();
       int button = click.button();
       if (this.dragPreview) {
-         cosYaw = (cosYaw + (float)dx * 0.9F) % 360F;
-         cosPitch = Math.clamp(cosPitch - (float)dy * 0.75F, -85F, 85F);
+         desiredYaw+=(float)dx*.9F;
+         desiredPitch = Math.clamp(desiredPitch - (float)dy * 0.75F, -85F, 85F);
          return true;
       } else if (this.dragRow != null) {
          this.setSlider(this.dragRow, this.localX(mx));
@@ -893,10 +1093,9 @@ public class MenuScreen extends Screen {
    }
 
    public boolean charTyped(CharInput input) {
-      char c = (char)input.codepoint();
-      int modifiers = input.modifiers();
-      if (this.searching && c >= ' ' && this.query.length() < 24) {
-         this.query = this.query + c;
+
+      if (this.searching && !Character.isISOControl(input.codepoint()) && this.query.length() < 24) {
+         this.query += Character.toString(input.codepoint());
          this.scroll = 0;
          return true;
       } else {
@@ -906,26 +1105,32 @@ public class MenuScreen extends Screen {
 
    public boolean keyPressed(KeyInput input) {
       int keyCode = input.key();
-      int scanCode = input.scancode();
       int modifiers = input.modifiers();
       if (this.closing) {
          return true;
+      } else if (keyCode==344) {
+         this.close();
+         return true;
+      } else if (keyCode==70 && (modifiers & 2)!=0 && !cosmeticsTab) {
+         searching=true;settingsFor=null;dropKey=null;themes=false;
+         return true;
+      } else if (keyCode==256 && dropKey!=null) {
+         dropKey=null;
+         return true;
       } else if (cosmeticsTab && keyCode == 256) {
-         leaveCosmetics();
+         if (wardrobe) wardrobe=false; else leaveCosmetics();
          return true;
       } else if (!this.searching) {
          if (keyCode == 256 && this.settingsFor != null) {
             this.settingsFor = null;
             return true;
-         } else if (keyCode == 344) {
-            this.close();
-            return true;
+
          } else {
             return super.keyPressed(input);
          }
       } else {
          if (keyCode == 259 && !this.query.isEmpty()) {
-            this.query = this.query.substring(0, this.query.length() - 1);
+            this.query = this.query.substring(0, this.query.offsetByCodePoints(this.query.length(),-1));
             this.scroll = 0;
          } else if (keyCode == 256 || keyCode == 257) {
             this.searching = false;
@@ -946,7 +1151,7 @@ public class MenuScreen extends Screen {
 
    public void tick() {
       super.tick();
-      if (this.closing && System.currentTimeMillis() - this.closeStart >= 200L) {
+      if (this.closing && System.currentTimeMillis() - this.closeStart >= (Config.get("menustyle")?19000/Config.setting("menustyle","speed"):190)) {
          super.close();
       }
    }

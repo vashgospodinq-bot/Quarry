@@ -21,7 +21,7 @@ final class Widgets {
    private static int mapFrame;
 
    static void render(DrawContext ctx, MinecraftClient mc, int sw, int sh) {
-      sample(mc);
+      if (Config.get("hud_graph")) sample(mc);
       if (Config.get("hud_inventory")) {
          inventory(ctx, mc, sw, sh);
       }
@@ -61,16 +61,19 @@ final class Widgets {
       int h = 3 * 18 + 8;
       int x = px("hud_inventory", sw, w);
       int y = py("hud_inventory", sh, h);
-      Hud.card(x, y, w, h, 10);
-      for (int i = 0; i < 27; i++) {
-         ItemStack st = mc.player.getInventory().getStack(9 + i);
-         if (!st.isEmpty()) {
-            int ix = x + 4 + i % 9 * 18 + 1;
-            int iy = y + 4 + i / 9 * 18 + 1;
-            ctx.drawItem(st, ix, iy);
-            ctx.drawStackOverlay(mc.textRenderer, st, ix, iy);
+      Hud.widget("hud_inventory",x,y,w,h,()->{
+         Hud.card(x, y, w, h, 10);
+         for (int i = 0; i < 27; i++) {
+            Ui.rrect(ctx,x+5+i%9*18,y+5+i/9*18,16,16,3,0x16FFFFFF);
+            ItemStack st = mc.player.getInventory().getStack(9 + i);
+            if (!st.isEmpty()) {
+               int ix = x + 4 + i % 9 * 18 + 1;
+               int iy = y + 4 + i / 9 * 18 + 1;
+               ctx.drawItem(st, ix, iy);
+               ctx.drawStackOverlay(mc.textRenderer, st, ix, iy);
+            }
          }
-      }
+      });
    }
 
    private static void graph(DrawContext ctx, MinecraftClient mc, int sw, int sh) {
@@ -80,24 +83,26 @@ final class Widgets {
       int h = 46;
       int x = px("hud_graph", sw, w);
       int y = py("hud_graph", sh, h);
-      Hud.card(x, y, w, h, 10);
-      int max = 1;
-      for (int v : data) {
-         max = Math.max(max, v);
-      }
-
-      max = ping ? Math.max(max, 100) : Math.max(max, 60);
-      int acc = Config.uiAccent() & 0xFFFFFF;
-      for (int i = 0; i < N; i++) {
-         int bh = Math.round((float)data[i] / max * (h - 18));
-         if (bh > 0) {
-            int a = 90 + 150 * i / N;
-            ctx.fill(x + 6 + i * 2, y + h - 6 - bh, x + 8 + i * 2, y + h - 6, a << 24 | acc);
+      Hud.widget("hud_graph",x,y,w,h,()->{
+         Hud.card(x, y, w, h, 10);
+         int max = 1;
+         for (int v : data) {
+            max = Math.max(max, v);
          }
-      }
 
-      String t = (ping ? "Ping " : "FPS ") + data[N - 1];
-      ctx.drawText(mc.textRenderer, t, x + 7, y + 5, -1, false);
+         max = ping ? Math.max(max, 100) : Math.max(max, 60);
+         int acc = Config.uiAccent() & 0xFFFFFF;
+         for (int i = 0; i < N; i++) {
+            int bh = Math.round((float)data[i] / max * (h - 18));
+            if (bh > 0) {
+               int a = 90 + 150 * i / N;
+               ctx.fill(x + 6 + i * 2, y + h - 6 - bh, x + 8 + i * 2, y + h - 6, a << 24 | acc);
+            }
+         }
+
+         String t = (ping ? "Ping " : "FPS ") + data[N - 1];
+         ctx.drawText(mc.textRenderer, t, x + 7, y + 5, -1, false);
+      });
    }
 
    private static void minimap(DrawContext ctx, MinecraftClient mc, int sw, int sh) {
@@ -110,33 +115,35 @@ final class Widgets {
          refresh(mc, bpc);
       }
 
-      Hud.card(x, y, size + 8, size + 8, 10);
-      int ox = x + 4;
-      int oy = y + 4;
-      for (int gz = 0; gz < CELLS; gz++) {
-         int gx = 0;
-         while (gx < CELLS) {
-            int col = MAP[gz * CELLS + gx];
-            int end = gx + 1;
-            while (end < CELLS && MAP[gz * CELLS + end] == col) {
-               end++;
-            }
+      Hud.widget("hud_minimap",x,y,size+8,size+8,()->{
+         Hud.card(x, y, size + 8, size + 8, 10);
+         int ox = x + 4;
+         int oy = y + 4;
+         for (int gz = 0; gz < CELLS; gz++) {
+            int gx = 0;
+            while (gx < CELLS) {
+               int col = MAP[gz * CELLS + gx];
+               int end = gx + 1;
+               while (end < CELLS && MAP[gz * CELLS + end] == col) {
+                  end++;
+               }
 
-            if (col != 0) {
-               ctx.fill(ox + gx * cell, oy + gz * cell, ox + end * cell, oy + (gz + 1) * cell, 0xFF000000 | col);
-            }
+               if (col != 0) {
+                  ctx.fill(ox + gx * cell, oy + gz * cell, ox + end * cell, oy + (gz + 1) * cell, 0xFF000000 | col);
+               }
 
-            gx = end;
+               gx = end;
+            }
          }
-      }
 
-      int cx = ox + size / 2;
-      int cy = oy + size / 2;
-      ctx.fill(cx - 2, cy - 2, cx + 2, cy + 2, 0xFFFFFFFF);
-      double yaw = Math.toRadians(mc.player.getYaw());
-      int dx = (int)Math.round(-Math.sin(yaw) * 7.0);
-      int dy = (int)Math.round(Math.cos(yaw) * 7.0);
-      ctx.fill(cx + dx - 1, cy + dy - 1, cx + dx + 1, cy + dy + 1, 0xFFFF4040);
+         int cx = ox + size / 2;
+         int cy = oy + size / 2;
+         ctx.fill(cx - 2, cy - 2, cx + 2, cy + 2, 0xFFFFFFFF);
+         double yaw = Math.toRadians(mc.player.getYaw());
+         int dx = (int)Math.round(-Math.sin(yaw) * 7.0);
+         int dy = (int)Math.round(Math.cos(yaw) * 7.0);
+         ctx.fill(cx + dx - 1, cy + dy - 1, cx + dx + 1, cy + dy + 1, 0xFFFF4040);
+      });
    }
 
    private static void refresh(MinecraftClient mc, int bpc) {

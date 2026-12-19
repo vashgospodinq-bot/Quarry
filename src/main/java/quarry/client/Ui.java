@@ -89,13 +89,14 @@ public class Ui {
       if (w(f, s) <= maxW) {
          return s;
       } else {
-         int n = s.length();
-
-         while (n > 0 && w(f, s.substring(0, n) + "\u2026") > maxW) {
-            n--;
+         int lo=0,hi=s.codePointCount(0,s.length());
+         while (lo<hi) {
+            int mid=(lo+hi+1)/2;
+            String test=s.substring(0,s.offsetByCodePoints(0,mid))+"…";
+            if (w(f,test)<=maxW) lo=mid;
+            else hi=mid-1;
          }
-
-         return s.substring(0, n) + "\u2026";
+         return s.substring(0,s.offsetByCodePoints(0,lo))+"…";
       }
    }
 
@@ -110,19 +111,47 @@ public class Ui {
       }
    }
 
-   public static void rrect(DrawContext c, int x, int y, int w, int h, int r, int col) {
-      col = fade(col);
-      if (col >>> 24 != 0 && w > 0 && h > 0) {
-         int k = (int)Math.max(1L, Math.round(MinecraftClient.getInstance().getWindow().getScaleFactor()));
-         if (k > 1) {
-            c.getMatrices().pushMatrix();
-            c.getMatrices().scale(1.0F / (float)k, 1.0F / (float)k);
-            rr(c, x * k, y * k, w * k, h * k, r * k, col);
-            c.getMatrices().popMatrix();
-         } else {
-            rr(c, x, y, w, h, r, col);
+   private static final Identifier ATLAS = Identifier.of("quarry_client","textures/gui/interface.png");
+
+   static void symbol(DrawContext c,int index,int x,int y,int size,int color) {
+      int ink=fade(color);
+      if (ink>>>24==0 || size<1) return;
+      c.drawTexture(RenderPipelines.GUI_TEXTURED,ATLAS,x,y,64*(index%16),1536+64*(index/16),
+         size,size,64,64,1024,2048,ink);
+   }
+
+   // Mask dimensions match tools/InterfaceAtlas.java. Sample the middle pixel for straight edges.
+   private static void mask(DrawContext c,int x,int y,int w,int h,int radius,int color,boolean outline) {
+      int ink=fade(color);
+      if (ink>>>24==0 || w<1 || h<1) return;
+      int r=Math.clamp(radius,0,Math.min(w,h)/2);
+      if (r==0 && !outline) { c.fill(x,y,x+w,y+h,ink); return; }
+      if (w<2 || h<2) return;
+      r=Math.max(1,r);
+      int index=Math.min(r,24)-1, src=(index+1)*3;
+      int u=index%3*336+4+(outline?168:0),v=index/3*192+4;
+      if (w==2*r && h==2*r) {
+         c.drawTexture(RenderPipelines.GUI_TEXTURED,ATLAS,x,y,u,v,w,h,2*src,2*src,1024,2048,ink);
+         return;
+      }
+      for (int row=0;row<3;row++) {
+         int dh=row==1?h-2*r:r;
+         if (dh<=0) continue;
+         int dy=row==0?y:row==1?y+r:y+h-r;
+         int sy=row==0?v:v+src;
+         int sh=row==1?1:src;
+         for (int col=0;col<3;col++) {
+            int dw=col==1?w-2*r:r;
+            if (dw<=0 || (outline && col==1 && row==1)) continue;
+            int dx=col==0?x:col==1?x+r:x+w-r;
+            c.drawTexture(RenderPipelines.GUI_TEXTURED,ATLAS,dx,dy,col==0?u:u+src,sy,
+               dw,dh,col==1?1:src,sh,1024,2048,ink);
          }
       }
+   }
+
+   public static void rrect(DrawContext c,int x,int y,int w,int h,int r,int col) {
+      mask(c,x,y,w,h,r,col,false);
    }
 
    public static void rrectLow(DrawContext c, int x, int y, int w, int h, int r, int col) {
@@ -158,17 +187,28 @@ public class Ui {
       rrect(c, x + 1, y + 1, w - 2, h - 2, r - 1, fill);
    }
 
-   /** Вертикальный градиент с учётом общей прозрачности (GA). */
-   public static void themeBand(DrawContext ctx, int x, int y, int w, int h, int r, int index, float amount) {
-      if (w <= 0 || h <= 0) return;
-      int radius = Math.min(r, Math.min(w,h)/2);
-      double phase = Config.themePhase() + y*.009;
-      for (int i=0;i<w;i++) {
-         double d = Math.max(0, radius - Math.min(i+.5, w-i-.5));
-         int inset = (int)Math.round(radius-Math.sqrt(radius*radius-d*d));
-         int color = Config.themeColor(index, phase + 4.6*(i+.5)/w);
-         if (amount < 1F) color = lerp(0xC0141A28, color, amount);
-         fill(ctx,x+i,y+inset,x+i+1,y+h-inset,color);
+   /** Smooth rounded end caps share the same mask as the rest of the interface. */
+   public static void themeBand(DrawContext ctx,int x,int y,int w,int h,int r,int index,float amount) {
+      if (w<=0 || h<=0) return;
+      int radius=Math.clamp(r,0,Math.min(24,Math.min(w,h)/2));
+      double phase=Config.themePhase()+y*.009;
+      int src=radius*3;
+      int u=(radius-1)%3*336+4,v=(radius-1)/3*192+4;
+      int step=Math.max(1,w/72);
+      for (int i=0;i<w;) {
+         boolean cap=i<radius || i>=w-radius;
+         int span=cap?1:Math.min(w-radius-i,step);
+         int color=Config.themeColor(index,phase+4.6*(i+.5*span)/w);
+         if (amount<1F) color=lerp(0xC0141A28,color,amount);
+         if (!cap) fill(ctx,x+i,y,x+i+span,y+h,color);
+         else {
+            int sx=u+3*(i<radius?i:i-w+2*radius);
+            int ink=fade(color);
+            ctx.drawTexture(RenderPipelines.GUI_TEXTURED,ATLAS,x+i,y,sx,v,1,radius,3,src,1024,2048,ink);
+            ctx.drawTexture(RenderPipelines.GUI_TEXTURED,ATLAS,x+i,y+h-radius,sx,v+src,1,radius,3,src,1024,2048,ink);
+            if (h>2*radius) fill(ctx,x+i,y+radius,x+i+1,y+h-radius,color);
+         }
+         i+=span;
       }
    }
 
@@ -181,54 +221,8 @@ public class Ui {
    }
 
    /** Тонкая скруглённая рамка (только контур), рисуется в физических пикселях. */
-   public static void ring(DrawContext c, int x, int y, int w, int h, int r, int col) {
-      col = fade(col);
-      if (col >>> 24 != 0 && w > 2 && h > 2) {
-         int k = (int)Math.max(1L, Math.round(MinecraftClient.getInstance().getWindow().getScaleFactor()));
-         int t = Math.max(1, k / 2);
-         int X = x * k;
-         int Y = y * k;
-         int W = w * k;
-         int H = h * k;
-         int R = Math.max(0, Math.min(r * k, Math.min(W, H) / 2));
-         c.getMatrices().pushMatrix();
-         c.getMatrices().scale(1.0F / (float)k, 1.0F / (float)k);
-         c.fill(X + R, Y, X + W - R, Y + t, col);
-         c.fill(X + R, Y + H - t, X + W - R, Y + H, col);
-         c.fill(X, Y + R, X + t, Y + H - R, col);
-         c.fill(X + W - t, Y + R, X + W, Y + H - R, col);
-         double innerR = (double)(R - t);
-
-         for (int i = 0; i < R; i++) {
-            double dy = (double)R - ((double)i + 0.5);
-            int outer = (int)Math.ceil((double)R - Math.sqrt(Math.max(0.0, (double)(R * R) - dy * dy)));
-            double exact = (double)R - Math.sqrt(Math.max(0.0, (double)(R * R) - dy * dy));
-            if (outer > 0) {
-               int edge = col & 16777215 | (int)((col >>> 24) * Math.max(0.0, Math.min(1.0, outer - exact))) << 24;
-               c.fill(X + outer - 1, Y + i, X + outer, Y + i + 1, edge);
-               c.fill(X + W - outer, Y + i, X + W - outer + 1, Y + i + 1, edge);
-               c.fill(X + outer - 1, Y + H - 1 - i, X + outer, Y + H - i, edge);
-               c.fill(X + W - outer, Y + H - 1 - i, X + W - outer + 1, Y + H - i, edge);
-            }
-
-            int inner;
-            if (dy > innerR) {
-               inner = R;
-            } else {
-               inner = (int)Math.ceil((double)t + (innerR - Math.sqrt(Math.max(0.0, innerR * innerR - dy * dy))));
-               inner = Math.min(R, Math.max(outer + 1, inner));
-            }
-
-            if (inner > outer) {
-               c.fill(X + outer, Y + i, X + inner, Y + i + 1, col);
-               c.fill(X + W - inner, Y + i, X + W - outer, Y + i + 1, col);
-               c.fill(X + outer, Y + H - 1 - i, X + inner, Y + H - i, col);
-               c.fill(X + W - inner, Y + H - 1 - i, X + W - outer, Y + H - i, col);
-            }
-         }
-
-         c.getMatrices().popMatrix();
-      }
+   public static void ring(DrawContext c,int x,int y,int w,int h,int r,int col) {
+      mask(c,x,y,w,h,r,col,true);
    }
 
    public static void glass(DrawContext c, int x, int y, int w, int h, int r) {

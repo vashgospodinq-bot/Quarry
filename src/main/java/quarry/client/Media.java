@@ -113,7 +113,7 @@ public final class Media {
    public static int[] render(DrawContext ctx,TextRenderer font,int sw,int sh,int acc,int acc2,Smooth fade) {
       long now=System.currentTimeMillis();
       boolean live=!track.title.isEmpty() && now-track.stamp<8000;
-      boolean editing=MinecraftClient.getInstance().currentScreen instanceof StudioScreen studio && studio.editor;
+      boolean editing=Hud.editing();
       float p=fade.to(Config.get("hud_media") && (live || editing)?1:0,12);
       if (p<=.01F || (!live && !editing)) return null;
       int w=204,h=40;

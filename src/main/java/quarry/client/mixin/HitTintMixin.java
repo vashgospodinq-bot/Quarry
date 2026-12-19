@@ -14,6 +14,13 @@ import quarry.client.Fx;
 @Environment(EnvType.CLIENT)
 @Mixin({LivingEntityRenderer.class})
 public abstract class HitTintMixin {
+   @Inject(method="setupTransforms",at=@At("HEAD"),require=0)
+   private void quarry$pull(LivingEntityRenderState state, net.minecraft.client.util.math.MatrixStack stack,
+                            float yaw, float scale, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+      if (state instanceof net.minecraft.client.render.entity.state.PlayerEntityRenderState player && state.deathTime>0)
+         quarry.client.Singularity.pull(player.id,stack);
+   }
+
    @Inject(
       method = {"getMixColor"},
       at = {@At("RETURN")},

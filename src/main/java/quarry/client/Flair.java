@@ -276,71 +276,73 @@ final class Flair {
       int show = Config.setting("radar", "show");
       int x = corner == 0 || corner == 2 ? 10 : sw - size - 10;
       int y = corner == 0 || corner == 1 ? 40 : sh - size - 44;
-      int cx = x + size / 2;
-      int cy = y + size / 2;
-      int inner = size / 2 - 5;
+      Hud.widget("radar",x,y,size,size,()->{
+         int cx = x + size / 2;
+         int cy = y + size / 2;
+         int inner = size / 2 - 5;
 
-      Ui.glass(ctx, x, y, size, size, size / 2);
-      ctx.fill(cx, y + 6, cx + 1, y + size - 6, 0x28FFFFFF);
-      ctx.fill(x + 6, cy, x + size - 6, cy + 1, 0x28FFFFFF);
+         Ui.glass(ctx, x, y, size, size, size / 2);
+         ctx.fill(cx, y + 6, cx + 1, y + size - 6, 0x28FFFFFF);
+         ctx.fill(x + 6, cy, x + size - 6, cy + 1, 0x28FFFFFF);
 
-      double yaw = Math.toRadians(p.getYaw());
-      double fx = -Math.sin(yaw);
-      double fz = Math.cos(yaw);
-      double rx = -Math.cos(yaw);
-      double rz = -Math.sin(yaw);
+         double yaw = Math.toRadians(p.getYaw());
+         double fx = -Math.sin(yaw);
+         double fz = Math.cos(yaw);
+         double rx = -Math.cos(yaw);
+         double rz = -Math.sin(yaw);
 
-      for (Entity e : mc.world.getEntities()) {
-         if (!(e instanceof LivingEntity) || e == p || !e.isAlive()) {
-            continue;
-         }
-
-         boolean player = e instanceof PlayerEntity;
-         boolean hostile = e instanceof HostileEntity;
-         if (show == 0 && !player || show == 1 && !player && !hostile) {
-            continue;
-         }
-
-         double dx = e.getX() - p.getX();
-         double dz = e.getZ() - p.getZ();
-         double u = dx * rx + dz * rz;
-         double v = dx * fx + dz * fz;
-         double d = Math.sqrt(u * u + v * v);
-         if (d > range) {
-            continue;
-         }
-
-         int dotX = cx + (int)Math.round(u / range * inner);
-         int dotY = cy - (int)Math.round(v / range * inner);
-         int col;
-         int s;
-         if (player) {
-            boolean friend = false;
-            String name = e.getName().getString();
-
-            for (String f : Friends.all()) {
-               if (f.equalsIgnoreCase(name)) {
-                  friend = true;
-                  break;
-               }
+         for (Entity e : mc.world.getEntities()) {
+            if (!(e instanceof LivingEntity) || e == p || !e.isAlive()) {
+               continue;
             }
 
-            col = friend ? 0xFF5CFF8A : 0xFFFFFFFF;
-            s = 2;
-         } else if (hostile) {
-            col = 0xFFFF4B4B;
-            s = 1;
-         } else {
-            col = 0xFF8FA0B8;
-            s = 1;
+            boolean player = e instanceof PlayerEntity;
+            boolean hostile = e instanceof HostileEntity;
+            if (show == 0 && !player || show == 1 && !player && !hostile) {
+               continue;
+            }
+
+            double dx = e.getX() - p.getX();
+            double dz = e.getZ() - p.getZ();
+            double u = dx * rx + dz * rz;
+            double v = dx * fx + dz * fz;
+            double d = Math.sqrt(u * u + v * v);
+            if (d > range) {
+               continue;
+            }
+
+            int dotX = cx + (int)Math.round(u / range * inner);
+            int dotY = cy - (int)Math.round(v / range * inner);
+            int col;
+            int s;
+            if (player) {
+               boolean friend = false;
+               String name = e.getName().getString();
+
+               for (String f : Friends.all()) {
+                  if (f.equalsIgnoreCase(name)) {
+                     friend = true;
+                     break;
+                  }
+               }
+
+               col = friend ? 0xFF5CFF8A : 0xFFFFFFFF;
+               s = 2;
+            } else if (hostile) {
+               col = 0xFFFF4B4B;
+               s = 1;
+            } else {
+               col = 0xFF8FA0B8;
+               s = 1;
+            }
+
+            ctx.fill(dotX - s, dotY - s, dotX + s + 1, dotY + s + 1, col);
          }
 
-         ctx.fill(dotX - s, dotY - s, dotX + s + 1, dotY + s + 1, col);
-      }
-
-      // вы: стрелка в центре
-      int acc = Config.uiAccent();
-      ctx.fill(cx - 1, cy - 1, cx + 2, cy + 2, acc);
-      ctx.fill(cx, cy - 3, cx + 1, cy - 1, acc);
+         // вы: стрелка в центре
+         int acc = Config.uiAccent();
+         ctx.fill(cx - 1, cy - 1, cx + 2, cy + 2, acc);
+         ctx.fill(cx, cy - 3, cx + 1, cy - 1, acc);
+      });
    }
 }

@@ -162,7 +162,8 @@ public class Fx {
    private static void kill(MinecraftClient mc) {
       kills++;
       streak++;
-      Extras.onKill(kx, ky + kh * 0.5, kz);
+      Singularity.spawn(tracked);
+      Extras.onKill(tracked.getX(),tracked.getY()+tracked.getHeight()*.5,tracked.getZ());
       if (Config.get("killfx")) {
          if (Config.setting("killfx", "style") < 3) {
             KILLS.add(new double[]{kx, ky + kh * 0.5, kz, (double)System.currentTimeMillis(), (double)Config.setting("killfx", "style")});

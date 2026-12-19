@@ -283,7 +283,7 @@ public final class More {
    /** Непрозрачные вещи (обычное смешивание): лепестки сакуры и объёмный нимб. */
    static void solid(Vec3d cam, double t, double px, double py, double pz, double h, boolean third) {
       if (Config.get("sakura")) {
-         int per = Math.max(1, Config.setting("sakura", "count") / 40);
+         int per = Math.max(1, Config.budget(Config.setting("sakura", "count")) / 40);
          cells(cam, px, pz, 3.0, 11.0, per, 31, (wx, wz, hash, fade) -> {
             double[] r = random(hash);
             double base = cam.y + py - 1.0;

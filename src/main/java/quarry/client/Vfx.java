@@ -52,7 +52,7 @@ final class Vfx {
          !(m.feature.equals("christmas") ? snow : Config.get(m.feature)));
       var rnd = world.getRandom();
       if (snow) {
-         int count = Math.max(1, Config.setting("christmas", "density") / 9);
+         int count = Math.max(1, Config.budget(Config.setting("christmas", "density")) / 9);
          for (int i = 0; i < count; i++) {
             double x = p.getX() + (rnd.nextDouble() - .5) * 32;
             double y = p.getY() + rnd.nextDouble() * 9;
@@ -109,7 +109,7 @@ final class Vfx {
    private static void emit(String feature, Shape shape, double x,double y,double z,
                             double vx,double vy,double vz, int life,int color,float size) {
       // Keep a reserve for short bursts even in a dense snowstorm.
-      if (motes.size() >= (feature.equals("christmas") ? 640 : 896)) return;
+      if (motes.size() >= Config.budget(feature.equals("christmas") ? 640 : 896)) return;
       motes.add(new Mote(feature, shape, new Vec3d(x,y,z), new Vec3d(vx,vy,vz), ticks, life, color, size));
    }
 

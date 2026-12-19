@@ -57,12 +57,15 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
          boolean helm = !pl.getEquippedStack(EquipmentSlot.HEAD).isEmpty();
          boolean chest = !pl.getEquippedStack(EquipmentSlot.CHEST).isEmpty();
          boolean headStuff = santa || china || hat > 0 || mask > 0;
-         if (wings || pet != 0) {
+         boolean sword=self && Config.get("cosmetics") && Config.setting("cosmetics","self")==1
+            && Config.setting("cosmetics","sword")==1;
+         if (wings || pet != 0 || sword) {
             ps.push();
             this.getContextModel().body.applyTransform(ps);
             int petKind = pet;
             queue.submitCustom(ps, net.minecraft.client.render.RenderLayers.entityCutoutNoCull(WHITE_TEXTURE), (entry, vc) -> {
                Matrix4f body = entry.getPositionMatrix();
+               if (sword) BodyCosmetics.sword(body,vc,light,time);
                if (wings) BodyCosmetics.wings(body, vc, light, time, speed, sneak);
                if (petKind != 0) BodyCosmetics.pet(body, vc, petKind, light, time);
             });
@@ -120,6 +123,17 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
       int dark = 1381658;
       int pink = 16751304;
       switch (kind) {
+         case 9:
+            for (int i=0;i<10;i++) {
+               Matrix4f orbit=new Matrix4f(m).rotateY(t*.63F+i*.628319F);
+               Matrix4f crystal=joint(orbit,0,-11.7F+.5F*(float)Math.sin(t*2.6+i*.63),5.2F).rotateZ(.7854F);
+               float size=i%2==0?1.35F:.85F;
+               box(crystal,vc,-size,-size,-.46F,size,size,.46F,acc,FULL);
+               box(crystal,vc,-size,-size,.47F,0,size,.51F,gem,FULL);
+               box(crystal,vc,-.22F,-.22F,.51F,.22F,.22F,.6F,-1,FULL);
+               box(orbit,vc,-1.8F,-10.6F,4.92F,1.8F,-10.25F,5.25F,0xFFF1AB,FULL);
+            }
+            break;
          case 1:
             box(m, vc, -4.5F, -10.4F, -4.5F, 4.5F, -8.2F, 4.5F, gold, light);
 

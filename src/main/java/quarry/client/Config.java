@@ -31,6 +31,11 @@ public class Config {
       {"Interface","island","Dynamic Island","Уведомления и смена трека в верхней панели"},
       {"Interface","uifont","UI Font","Шрифт интерфейса и HUD"},
       {"Interface","uisounds","Menu Sounds","Звуки нажатий и открытия меню"},
+      {"New","blackhole","Black Hole","Вращающаяся чёрная дыра над игроком в F5"},
+      {"New","fireaura","Fire Aura","Языки пламени вокруг персонажа"},
+      {"New","ghostdash","Ghost Dash","Призрачные силуэты при спринте в F5"},
+      {"New","snowstorm","Snowstorm","Метель с порывами ветра"},
+      {"Interface","menustyle","Menu Style","Прозрачность и скорость анимации меню"},
       {"New", "freelook", "Freelook", "Зажмите Alt: камера уходит в F5 и вы осматриваетесь, а персонаж идёт прямо"},
       {"New", "cinematic", "Cinematic Camera", "Плавная камера для красивых кадров (клавиша V включает и выключает)"},
       {"New", "camdist", "Third Person Distance", "Своя дистанция камеры в третьем лице"},
@@ -514,6 +519,10 @@ public class Config {
       }
    };
    public static final Map<String, List<Config.Setting>> SETTINGS = Map.ofEntries(
+      Map.entry("menustyle",List.of(new Setting("opacity","Opacity %",null,30,100,95),
+         new Setting("speed","Animation %",null,50,200,100))),
+      Map.entry("fireaura",List.of(new Setting("color","Color",fxColors(),0,0,4))),
+      Map.entry("snowstorm",List.of(new Setting("amount","Snowflakes",null,40,380,175))),
       Map.entry("halo", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 4))),
       Map.entry("orbs", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("count", "Amount", null, 1, 8, 3))),
       Map.entry("saturn", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
@@ -564,7 +573,7 @@ public class Config {
          new Config.Setting("range", "Range", null, 8, 64, 32),
          new Config.Setting("show", "Show", new String[]{"Players", "Players + Hostile", "All"}, 0, 0, 1))),
       Map.entry("meteors", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 4), new Config.Setting("count", "Amount", null, 1, 16, 6))),
-      Map.entry("wings", List.of(new Config.Setting("model", "Model", new String[]{"Glow", "Angel", "Demon"}, 0, 0, 0), new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("size", "Size", null, 60, 160, 100))),
+      Map.entry("wings", List.of(new Config.Setting("model", "Model", new String[]{"Glow", "Angel", "Demon", "Dragon", "Fire"}, 0, 0, 0), new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("size", "Size", null, 60, 160, 100))),
       Map.entry("magiccircle", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("size", "Size", null, 8, 30, 15))),
       Map.entry("dragon", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
       Map.entry("fireflies", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 4), new Config.Setting("count", "Amount", null, 10, 120, 45))),
@@ -594,7 +603,10 @@ public class Config {
             new Config.Setting("length", "Ribbon Length", null, 8, 60, 26)
          )
       ),
-      Map.entry("hudscale", List.of(new Config.Setting("global", "Size %", null, 60, 160, 100))),
+      Map.entry("hudscale", List.of(new Config.Setting("global", "Size %", null, 60, 160, 100),
+         new Setting("opacity","Panel opacity %",null,20,100,82),
+         new Setting("radius","Corners",null,2,10,7),
+         new Setting("icons","HUD icons",onOff(),0,0,1))),
       Map.entry(
          "autoswap",
          List.of(
@@ -631,19 +643,21 @@ public class Config {
       Map.entry(
          "killfx",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension"}, 0, 0, 0),
+            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova"}, 0, 0, 0),
             new Config.Setting("color", "Color", fxColors(), 0, 0, 0),
+            new Setting("radius","Hole radius %",null,60,180,110),
             new Config.Setting("sound", "Sound", onOff(), 0, 0, 1)
          )
       ),
       Map.entry(
          "cosmetics",
          List.of(
-            new Config.Setting("hat", "Hat", new String[]{"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo"}, 0, 0, 0),
+            new Config.Setting("hat", "Hat", new String[]{"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo", "Crystal Crown"}, 0, 0, 0),
             new Config.Setting("mask", "Mask", new String[]{"None", "Visor", "Ninja", "Oni"}, 0, 0, 0),
             new Config.Setting("cape", "Cape", onOff(), 0, 0, 0),
             new Config.Setting("capestyle", "Cape Style", new String[]{"Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose", "Beta Tester"}, 0, 0, 0),
-            new Config.Setting("pet", "Pet", new String[]{"None", "Dragon", "Ghost"}, 0, 0, 0),
+            new Config.Setting("pet", "Pet", new String[]{"None", "Dragon", "Ghost", "Cat"}, 0, 0, 0),
+            new Setting("sword","Floating Sword",onOff(),0,0,0),
             CosmeticStyle.tint(0, "Cape Tint"), CosmeticStyle.tint(1, "Hat Tint"),
             CosmeticStyle.tint(2, "Face Tint"), CosmeticStyle.tint(3, "Wing Tint"),
             CosmeticStyle.tint(4, "Pet Tint"),
@@ -823,6 +837,7 @@ public class Config {
       Map.entry(
          "optimize",
          List.of(
+            new Setting("budget","Effect budget %",null,20,100,45),
             new Config.Setting("rd", "Render Distance", null, 2, 16, 4),
             new Config.Setting("sim", "Simulation Dist.", null, 5, 12, 6),
             new Config.Setting("particles", "Particles", new String[]{"Keep", "Fewer", "Minimal"}, 0, 0, 0),
@@ -836,7 +851,7 @@ public class Config {
       )
    );
    private static final Set<String> DEFAULT_ON = Set.of(
-      "island", "uisounds", "uifont",
+      "island", "uisounds", "uifont", "menustyle",
       "zoom",
       "hud_fps",
       "hud_coords",
@@ -874,7 +889,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 0;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.5.0-beta.1";
+   public static final String VERSION = "1.5.0-beta.2";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -931,6 +946,37 @@ public class Config {
       if (enable && id.equals("dynamicsky")) ON.put("skyfx", false);
       if (enable && id.equals("skyfx")) ON.put("dynamicsky", false);
       ON.put(id, enable);
+      save();
+   }
+
+   static int budget(int full) {
+      if (!get("optimize")) return full;
+      return Math.min(full,Math.max(8,full*setting("optimize","budget")/100));
+   }
+
+   static final Set<String> favorites=new java.util.HashSet<>();
+   static void favorite(String id) {
+      if (!favorites.add(id)) favorites.remove(id);
+      save();
+   }
+
+   private static final JsonObject[] outfits=new JsonObject[3];
+   static boolean hasOutfit(int slot) { return outfits[slot]!=null; }
+
+   static void outfit(int slot,boolean store) {
+      JsonObject set=store?new JsonObject():outfits[slot];
+      if (set==null) return;
+      for (String id:List.of("cosmetics","wings")) {
+         if (store) set.addProperty(id,saved(id));
+         else if (set.has(id)) ON.put(id,set.get(id).getAsBoolean());
+         for (Setting option:SETTINGS.get(id)) {
+            if (option.key().equals("others")) continue;
+            String key=id+"."+option.key();
+            if (store) set.addProperty(key,setting(id,option.key()));
+            else if (set.has(key)) setSettingQuiet(id,option.key(),set.get(key).getAsInt());
+         }
+      }
+      if (store) outfits[slot]=set;
       save();
    }
 
@@ -1069,6 +1115,20 @@ public class Config {
       if (scales.values().stream().anyMatch(v -> !Float.isFinite(v) || v<=0)
          || positions.values().stream().anyMatch(v -> !Double.isFinite(v[0]) || !Double.isFinite(v[1])))
          throw new IllegalArgumentException("Invalid HUD geometry");
+      Set<String> stars=new java.util.HashSet<>();
+      for (String[] f:FEATURES) if (o.has("fav."+f[1]) && o.get("fav."+f[1]).getAsBoolean()) stars.add(f[1]);
+      JsonObject[] next=new JsonObject[3];
+      for (int i=0;i<3;i++) if (o.has("outfit"+i)) {
+         JsonObject set=o.getAsJsonObject("outfit"+i);
+         for (var entry:set.entrySet()) {
+            if (!entry.getValue().isJsonPrimitive()) throw new IllegalArgumentException("Invalid outfit");
+            if (entry.getKey().contains(".")) entry.getValue().getAsInt();
+         }
+         next[i]=set;
+      }
+      System.arraycopy(next,0,outfits,0,3);
+      favorites.clear();
+      favorites.addAll(stars);
       ON.clear();
       ON.putAll(flags);
       VAL.clear();
@@ -1095,6 +1155,8 @@ public class Config {
          }
       }
 
+      for(int i=0;i<3;i++) if(outfits[i]!=null) o.add("outfit"+i,outfits[i]);
+      for (String id:favorites) o.addProperty("fav."+id,true);
       o.addProperty("theme", theme);
       o.addProperty("customA", customA);
       o.addProperty("customB", customB);

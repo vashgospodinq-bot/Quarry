@@ -30,7 +30,7 @@ public class Extras {
    /** {x, y, z, поворот тела, время} */
    private static final List<double[]> PHANTOMS = new ArrayList<>();
    /** {x, y, z, время, seed} */
-   private static final List<double[]> HOLES = new ArrayList<>();
+
    private static final List<double[]> BOLTS = new ArrayList<>();
    private static final Map<Integer, ArrayDeque<double[]>> SHOTS = new HashMap<>();
    private static double lastStepX;
@@ -47,10 +47,6 @@ public class Extras {
       long now = System.currentTimeMillis();
       seed++;
       if (Config.get("killfx") && Config.setting("killfx", "style") == 5) MotionEffects.ascend(x,y,z);
-      if (Config.get("killfx") && Config.setting("killfx", "style") == 3) {
-         HOLES.add(new double[]{x, y, z, now, seed});
-      }
-
       if (Config.get("killfx") && Config.setting("killfx", "style") == 4) {
          BOLTS.add(new double[]{x, y, z, now, seed});
       }
@@ -60,10 +56,11 @@ public class Extras {
       ClientPlayerEntity p = mc.player;
       More.tick(mc);
       MotionEffects.tick(mc);
+      Singularity.tick(mc);
       if (p == null || mc.world == null) {
          STEPS.clear();
          PHANTOMS.clear();
-         HOLES.clear();
+
          BOLTS.clear();
          SHOTS.clear();
          return;
@@ -143,6 +140,7 @@ public class Extras {
       Sky.render(mc, pt, t);
       Vfx.render(cam, pt);
       MotionEffects.render(p, cam, px, py, pz, pt, third);
+      Singularity.draw(cam,px,py,pz,t,third);
       Flair.world(cam, mc, pt, t, px, py, pz, p.getHeight(), third);
       if (Config.get("footsteps")) {
          footsteps(cam, now);
@@ -179,24 +177,9 @@ public class Extras {
          Gfx.layer(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()));
       }
 
-      if (!HOLES.isEmpty() || !BOLTS.isEmpty()) {
-         boolean black = Config.setting("killfx", "color") == 6;
-         // ядро дыры и чёрный цвет: на аддитивном слое чёрный невидим, поэтому обычное смешивание
+      if (!BOLTS.isEmpty()) {
          Gfx.layer(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()));
-         Gfx.dark = true;
-         for (double[] h : HOLES) {
-            double age = (now - h[3]) / 1800.0;
-            if (age < 0.7) {
-               holeCore(h[0] - cam.x, h[1] - cam.y + 0.3, h[2] - cam.z, 0.43 * Math.min(1.0, age / 0.15));
-            }
-         }
-
-         if (!black) {
-            Gfx.dark = false;
-            Gfx.layer(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()));
-         }
-
-         blackHoles(cam, now);
+         Gfx.dark=Config.setting("killfx","color")==6;
          bolts(cam, now);
          Gfx.dark = false;
       }
@@ -319,7 +302,7 @@ public class Extras {
 
    /** Светлячки привязаны к клеткам мира: идёшь вперёд, и они остаются позади. */
    private static void fireflies(Vec3d cam, double px, double py, double pz, double t) {
-      int per = Math.max(1, Config.setting("fireflies", "count") / 28);
+      int per = Math.max(1, Config.budget(Config.setting("fireflies", "count")) / 28);
       More.cells(cam, px, pz, 4.0, 12.0, per, 11, (wx, wz, h, fade) -> {
          double[] r = More.random(h);
          double x = wx + Math.sin(t * 0.5 + r[0] * 6.0) * 0.9 - cam.x;
@@ -400,73 +383,6 @@ public class Extras {
    }
 
    /** Непрозрачный чёрный диск лицом к камере. */
-   private static void holeCore(double x, double y, double z, double core) {
-      for (int i = 0; i < 32; i++) {
-         double a0 = i * Math.PI / 16.0;
-         double a1 = (i + 1) * Math.PI / 16.0;
-         double x0 = x + (Gfx.rx * Math.cos(a0) + Gfx.ux * Math.sin(a0)) * core;
-         double y0 = y + Gfx.uy * Math.sin(a0) * core;
-         double z0 = z + (Gfx.rz * Math.cos(a0) + Gfx.uz * Math.sin(a0)) * core;
-         double x1 = x + (Gfx.rx * Math.cos(a1) + Gfx.ux * Math.sin(a1)) * core;
-         double y1 = y + Gfx.uy * Math.sin(a1) * core;
-         double z1 = z + (Gfx.rz * Math.cos(a1) + Gfx.uz * Math.sin(a1)) * core;
-         Gfx.quad(x, y, z, 0, 0.97F, x0, y0, z0, 0, 0.97F, x1, y1, z1, 0, 0.97F, x, y, z, 0, 0.97F);
-      }
-   }
-
-   private static void blackHoles(Vec3d cam, long now) {
-      for (Iterator<double[]> it = HOLES.iterator(); it.hasNext();) {
-         double[] h = it.next();
-         double age = (now - h[3]) / 1800.0;
-         if (age >= 1.0) {
-            it.remove();
-            continue;
-         }
-
-         double x = h[0] - cam.x;
-         double y = h[1] - cam.y + 0.3;
-         double z = h[2] - cam.z;
-         int s = (int)h[4];
-         if (age < 0.7) {
-            double grow = Math.min(1.0, age / 0.15);
-            double core = 0.45 * grow;
-
-            // диск аккреции: кольцо вокруг пустого центра, лицом к камере
-            for (int i = 0; i < 40; i++) {
-               double a0 = i * Math.PI / 20.0 - age * 14.0;
-               double a1 = a0 + Math.PI / 14.0;
-               int col = Gfx.color("killfx", i / 40.0);
-               Gfx.line(
-                     x + (Gfx.rx * Math.cos(a0) + Gfx.ux * Math.sin(a0)) * core,
-                     y + Gfx.uy * Math.sin(a0) * core,
-                     z + (Gfx.rz * Math.cos(a0) + Gfx.uz * Math.sin(a0)) * core,
-                     x + (Gfx.rx * Math.cos(a1) + Gfx.ux * Math.sin(a1)) * core,
-                     y + Gfx.uy * Math.sin(a1) * core,
-                     z + (Gfx.rz * Math.cos(a1) + Gfx.uz * Math.sin(a1)) * core,
-                     0.13, 0.13, col, 0.6F, 0.6F);
-            }
-
-            for (int i = 0; i < 46; i++) {
-               double life = (age * 3.0 + Gfx.rnd(i + s, 1)) % 1.0;
-               double r = core + (1.0 - life) * 2.4;
-               double a = Gfx.rnd(i + s, 2) * 6.283 + life * 5.0;
-               double tilt = (Gfx.rnd(i + s, 3) - 0.5) * (1.0 - life) * 1.6;
-               int col = Gfx.color("killfx", Gfx.rnd(i, 4));
-               Gfx.line(x + Math.cos(a) * r, y + tilt, z + Math.sin(a) * r,
-                     x + Math.cos(a - 0.3) * (r + 0.2), y + tilt * 1.1, z + Math.sin(a - 0.3) * (r + 0.2),
-                     0.05, 0.01, col, (float)life, 0.0F);
-            }
-         } else {
-            double e = (age - 0.7) / 0.3;
-            float a = (float)(1.0 - e);
-            int col = Gfx.color("killfx", e);
-            Gfx.glow(x, y, z, 0.4 + e * 2.0, col, a * 0.8F);
-            Gfx.ring(x, y, z, 0.3 + e * 4.0, 0.35, col, a);
-            Gfx.ring(x, y, z, 0.2 + e * 2.6, 0.12, 0xFFFFFFFF, a * 0.8F);
-         }
-      }
-   }
-
    private static void bolts(Vec3d cam, long now) {
       for (Iterator<double[]> it = BOLTS.iterator(); it.hasNext();) {
          double[] b = it.next();

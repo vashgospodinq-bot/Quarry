@@ -21,11 +21,11 @@ final class CosmeticsPreview {
 
       // Allow for the tallest ears and helmet at either tilt extreme.
       float span = switch (Config.setting("cosmetics", "pet")) {
-         case 1 -> 1.8F;
+         case 1, 3 -> 1.8F;
          case 2 -> 2.52F;
          default -> 1.32F;
       };
-      if (Config.get("wings")) span = Math.max(span, .55F + 2.95F * Config.setting("wings", "size") / 100F);
+      if (Config.get("wings")) span = Math.max(span, .65F + 3.12F * Config.setting("wings", "size") / 100F);
       float scale = Math.min((y2 - y1) / Math.max(2.8F, span), (x2 - x1) / span);
       Vector3f translation = new Vector3f(0.0F, 1.21F, 0.0F);
       Quaternionf rot = new Quaternionf().rotateZ((float)Math.PI)

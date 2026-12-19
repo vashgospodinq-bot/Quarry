@@ -51,7 +51,7 @@ final class MotionEffects {
       floor=p.getY();
       if (!Config.get("killfx") || Config.setting("killfx","style")!=5) kills.clear();
       while (!kills.isEmpty() && tick-kills.getFirst().born>=30) kills.removeFirst();
-      if (!Config.get("soultrail") || mc.options.getPerspective().isFirstPerson() || p.hasVehicle() || p.isInvisible()) {
+      if ((!Config.get("soultrail") && !(Config.get("ghostdash") && p.isSprinting())) || mc.options.getPerspective().isFirstPerson() || p.hasVehicle() || p.isInvisible()) {
          poses.clear();
          return;
       }
@@ -77,6 +77,8 @@ final class MotionEffects {
    static void render(ClientPlayerEntity p,Vec3d cam,double x,double y,double z,float pt,boolean third) {
       if (p!=player || world==null) return;
       double t=(tick+pt)*.05;
+      if (Config.get("fireaura")) fire(x,y,z,t,third);
+      if (Config.get("snowstorm")) storm(x,y,z,t);
       if (Config.get("butterflies")) butterflies(x,y,z,t,third);
       if (Config.get("magicrunes")) runes(x,y,z,t);
       if (Config.get("swordslash") && p.getMainHandStack().isIn(ItemTags.SWORDS)) slash(p,x,y,z,pt,third);
@@ -84,7 +86,25 @@ final class MotionEffects {
       for (Burst b:kills) crystals(b.x-cam.x,b.y-cam.y,b.z-cam.z,(tick-b.born+pt)/30.0);
       if (third && !poses.isEmpty()) {
          double life=3*(Config.setting("soultrail","count")+1);
-         for (Pose pose:poses) echo(pose,cam,(tick-pose.born+pt)/life);
+         for (Pose pose:poses) {
+            double age=(tick-pose.born+pt)/life;
+            if (Config.get("soultrail")) echo(pose,cam,age);
+            if (Config.get("ghostdash") && p.isSprinting()) {
+               double dx=pose.x-cam.x,dz=pose.z-cam.z,dy=pose.y-cam.y;
+               int col=Ui.lerp(0xFF6BDAFF,Config.uiAccent(),(float)age);
+               for (int side:new int[]{-1,1}) {
+                  float a=(float)(.42*sin(age*PI));
+                  Matrix4f m=new Matrix4f().translation((float)dx,(float)(dy+.12*age),(float)dz)
+                     .rotateY(pose.yaw).translate((float)(side*age*.48),0,0).scale(.0625F);
+                  block(new Matrix4f(m).translate(0,12,0),4,12,2,col,a);
+                  block(new Matrix4f(m).translate(0,24,0),4,8,4,col,a);
+                  for (int j=-1;j<=1;j+=2) {
+                     block(new Matrix4f(m).translate(6*j,24,0).rotateX(.72F*j),2,-12,2,col,a);
+                     block(new Matrix4f(m).translate(2*j,12,0).rotateX(-.72F*j),2,-12,2,col,a);
+                  }
+               }
+            }
+         }
       }
    }
 
@@ -226,6 +246,50 @@ final class MotionEffects {
    private static void face(Vector3f a,Vector3f b,Vector3f c,Vector3f d,int from,int to,float alpha) {
       Gfx.quad(a.x,a.y,a.z,from,alpha, b.x,b.y,b.z,from,alpha,
          c.x,c.y,c.z,to,alpha, d.x,d.y,d.z,to,alpha);
+   }
+
+   static void consumed(double x,double y,double z,float yaw,double progress) {
+      float k=(float)(progress*progress*(3-2*progress));
+      float size=(1-k)*.0625F;
+      float alpha=.83F*(1-k*k);
+      int color=Ui.lerp(Config.uiAccent(),-1,.45F);
+      Matrix4f m=new Matrix4f().translation((float)(x-Gfx.fx*.24),(float)(y+.55*k-Gfx.fy*.24),(float)(z-Gfx.fz*.24))
+         .rotateY((float)-toRadians(yaw)+k*8.4F).rotateZ(k*1.4F).scale(size).translate(0,-16,0);
+      block(new Matrix4f(m).translate(0,12,0),4,12,2,color,alpha);
+      block(new Matrix4f(m).translate(0,24,0),4,8,4,-1,alpha);
+      for (int j=-1;j<=1;j+=2) {
+         block(new Matrix4f(m).translate(6*j,24,0).rotateZ(j*k*1.6F),2,-12,2,color,alpha);
+         block(new Matrix4f(m).translate(2*j,12,0).rotateX(j*k),2,-12,2,color,alpha);
+      }
+   }
+
+   private static void fire(double x,double y,double z,double t,boolean third) {
+      int n=Config.budget(54);
+      for (int i=0;i<n;i++) {
+         double f=(Gfx.rnd(i,3)+t*(.75+.55*Gfx.rnd(i,5)))%1;
+         double a=TAU*i/n+.8*t+.4*f;
+         double r=(third?.68:1.05)+.1*sin(4*a+t*4)-.2*f;
+         double h=f*(third?1.86:.84),dx=x+cos(a)*r,dz=z+sin(a)*r;
+         float alpha=(float)(.84*sin(PI*f));
+         int color=Gfx.color("fireaura",1-f);
+         Gfx.line(dx,y+h,dz,x+cos(a+.13)*r,y+h+.24,z+sin(a+.13)*r,.07*(1-f),.002,color,alpha,0);
+         if (i%3==0) Gfx.glow(dx,y+h,dz,.095,color,alpha*.42F);
+      }
+   }
+
+   private static void storm(double x,double y,double z,double t) {
+      int n=Config.budget(Config.setting("snowstorm","amount"));
+      double gust=1.9*t+.65*sin(t*2);
+      for (int i=0;i<n;i++) {
+         double a=Gfx.rnd(i,3)*TAU, speed=1.8+Gfx.rnd(i,4)*2;
+         double dx=Gfx.rnd(i,5)*18+gust+.3*sin(a+t);
+         double dy=Gfx.rnd(i,6)*10-t*speed;
+         double dz=Gfx.rnd(i,7)*18+.4*cos(a+t);
+         dx-=floor((dx+9)/18)*18;dy-=floor((dy+3)/10)*10;dz-=floor((dz+9)/18)*18;
+         float alpha=(float)clamp(1-(dx*dx+dz*dz)/86,0,1);
+         if (alpha<=.02F || dx*dx+dz*dz<.65) continue;
+         Gfx.line(x+dx,y+dy,z+dz,x+dx-.06,y+dy+speed*.037,z+dz,.016,.006,0xFFE4F6FF,alpha,alpha*.3F);
+      }
    }
 
    private static void echo(Pose pose,Vec3d camera,double age) {
