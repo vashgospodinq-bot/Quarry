@@ -33,6 +33,35 @@ final class BodyCosmetics {
          Matrix4f root = joint(body, side * 2.5F, 3, 3.9F).scale(side * size, size, size)
             .rotateY(-fold).rotateZ(-.16F + .12F * beat);
          int accent = CosmeticStyle.color(3, model == 2 ? 0xF84B77 : Gfx.color("wings", .4));
+         if(model==5){
+            for(int row=0;row<4;row++){
+               Matrix4f bolt=new Matrix4f(root).rotateZ(-.52F+row*.34F);
+               for(int i=0;i<15-row*2;i++){
+                  float y=.55F*sin(i*1.65+Math.floor(t*9)+row)+.035F*i*i;
+                  int col=Ui.lerp(accent,0xedffff,.52F+.47F*sin(i-t*9));
+                  box(bolt,v,i,y-.7F,-.32F,i+1.18F,y+.7F,.32F,accent,FULL);
+                  box(bolt,v,i,y-.3F,-.42F,i+1.17F,y+.3F,.42F,col,FULL);
+                  if(i%5==3)box(bolt,v,i,y,-.19F,i+.38F,y+2,.19F,col,FULL);
+               }
+            }
+            continue;
+         }
+         if(model==6){
+            for(int k=0;k<2;k++){
+               Matrix4f lobe=new Matrix4f(root).rotateZ(k==0?-.51F:.79F);
+               int length=k==0?16:12;
+               for(int j=0;j<length;j++){
+                  float half=(float)Math.sqrt(Math.max(0,1-Math.pow((j+.5)/length*2-1,2)))*(k==0?5:4);
+                  box(lobe,v,j,-half,-.24F,j+1,half,.24F,0x24172f,light);
+                  if(half>1 && j%6!=0){
+                     int col=Ui.lerp(accent,0xff91db,.48F+.42F*sin(t*2+j*.4));
+                     box(lobe,v,j,.75F-half,-.31F,j+1,half-.75F,.31F,col,FULL);
+                  }
+                  if(j%3==1)box(lobe,v,j,.14F-half,-.35F,j+.72F,.86F-half,.35F,0xfff6ee,FULL);
+               }
+            }
+            continue;
+         }
          if (model==3) accent=CosmeticStyle.color(3,0x55E5D2);
          if (model==4) accent=CosmeticStyle.color(3,0xFF6129);
          int edge = model==3 ? 0x18213D : model==4 ? 0xFFD274 : model == 2 ? 0x281934 : model == 1 ? 0xE9E8FF : accent;
@@ -98,6 +127,41 @@ final class BodyCosmetics {
       }
    }
 
+   private static float angle,velocity,previous;
+   static void back(Matrix4f body,VertexConsumer v,int light,float t,float speed){
+      int kind=Config.setting("cosmetics","sword");
+      if(kind==1){sword(body,v,light,t);return;}
+      int ink=CosmeticStyle.color(0,Config.uiAccent());
+      if(kind==2){
+         Matrix4f blade=joint(body,0,5,5.3F).rotateZ(.66F);
+         box(blade,v,-.64F,-13,-.6F,.64F,-6,.6F,0x221f36,light);
+         for(int i=0;i<6;i++)box(blade,v,-.67F,i-12.8F,-.66F,.67F,i-12.38F,.66F,ink,FULL);
+         box(blade,v,-2,-6.5F,-1.1F,2,-5.6F,1.1F,0xf8ba5b,light);
+         for(int i=0;i<9;i++){
+            Matrix4f m=joint(blade,0,2*i-5.6F,0);
+            box(m,v,-.87F,0,-.56F,.87F,2.1F,.56F,0x231d34,light);
+            box(m,v,-.7F,0,.56F,-.44F,2.05F,.62F,Ui.lerp(ink,-1,.5F+.5F*sin(t*3-i)),FULL);
+            if(i==8)box(m,v,-.93F,1.6F,-.62F,.93F,2.41F,.62F,0xf8ba5b,light);
+            blade.rotateZ(.006F);
+         }
+      }else if(kind==3){
+         float dt=Math.clamp(t-previous,0F,.05F);previous=t;
+         velocity+=(55*(Math.min(1,speed*2)-angle)-11*velocity)*dt;
+         angle+=dt*velocity;
+         Matrix4f tail=joint(body,0,10,3).rotateX(-.65F+.6F*angle);
+         for(int i=0;i<12;i++){
+            tail.rotateY(.13F*sin(t*3-i*.37)).rotateX(.105F+.032F*sin(t*4-i*.4));
+            float r=.85F-.035F*i;
+            box(tail,v,-r,-r,0,r,r,1.53F,0x371933,light);
+            tail=joint(tail,0,0,1.38F);
+         }
+         for(int i=0;i<4;i++){
+            float r=2-i*.47F;
+            box(tail,v,-r,-.38F,i*.73F,r,.38F,i*.73F+.8F,ink,FULL);
+         }
+      }
+   }
+
    static void sword(Matrix4f body,VertexConsumer v,int light,float t) {
       Matrix4f m=joint(body,0,5+.85F*sin(t*2),6.6F+.6F*sin(t*1.3)).rotateZ(.62F+.05F*sin(t*2));
       int c=CosmeticStyle.color(0,Config.uiAccent());
@@ -112,8 +176,20 @@ final class BodyCosmetics {
 
    static void pet(Matrix4f body, VertexConsumer v, int kind, int light, float t) {
       boolean blink = sin(t*1.93) > .994F;
-      if (kind==3) {
-         int fur=CosmeticStyle.color(4,0x57486F);
+      if(kind==6){
+         Matrix4f book=joint(body,12,-4+sin(t*2),-4).rotateY(-.5F+.24F*sin(t)).rotateX(.75F);
+         for(int s:new int[]{-1,1}){
+            Matrix4f page=new Matrix4f(book).scale(s,1,1).rotateY(-.35F);
+            box(page,v,0,-3,.2F,4.2F,3,.73F,CosmeticStyle.color(4,0x643590),light);
+            box(page,v,0,-2.7F,-.24F,3.84F,2.7F,.24F,0xffe6aa,light);
+            for(int i=0;i<5;i++)box(page,v,.45F,i-2,-.34F,3.2F,i-1.78F,-.24F,0x996546,light);
+         }
+         Matrix4f leaf=new Matrix4f(book).rotateY(.4F+(float)Math.PI*.73F*(t%1));
+         box(leaf,v,0,-2.65F,-.08F,3.7F,2.65F,.08F,0xfff6d6,FULL);
+         return;
+      }
+      if (kind==3 || kind==4) {
+         int fur=CosmeticStyle.color(4,kind==4?0xf07c2d:0x57486F);
          Matrix4f cat=joint(body,6.2F,-.4F,0).rotateZ(.04F*sin(t*2));
          box(cat,v,-1.8F,-3,-1.7F,1.8F,0,2.2F,fur,light);
          Matrix4f head=joint(cat,0,-4,-1).rotateY(.4F*sin(t*1.5)).rotateZ(.1F*sin(t*1.9));
@@ -127,10 +203,15 @@ final class BodyCosmetics {
             box(cat,v,eye-.46F,-.63F,-2.15F,eye+.46F,0,-1.55F,0xFFF0DF,light);
          }
          box(head,v,-.25F,.52F,-1.67F,.25F,.88F,-1.55F,0xFFAACA,light);
+         if(kind==4){
+            box(head,v,-1.32F,.34F,-2.36F,1.32F,1.52F,-1.6F,0xfff4d5,light);
+            box(head,v,-.44F,.31F,-2.66F,.44F,.85F,-2.33F,0x1a1720,light);
+         }
          Matrix4f tail=joint(cat,0,-1,2);
          for(int i=0;i<6;i++) {
             tail.rotateX(.33F).rotateY(.26F*sin(t*3-i*.38));
-            box(tail,v,-.37F,-.37F,0,.37F,.37F,1,i<5?fur:0xFFEEE0,light);
+            float r=kind==4?.68F+.46F*sin(i*.6):.37F;
+            box(tail,v,-r,-r,0,r,r,1,i<(kind==4?4:5)?fur:0xFFEEE0,light);
             tail=joint(tail,0,0,.83F);
          }
          return;
@@ -154,7 +235,7 @@ final class BodyCosmetics {
       int c = CosmeticStyle.color(4,0x885CE4);
       int dark = Ui.lerp(c,0x160D36,.56F);
       float breath = .15F*sin(3.3*t);
-      Matrix4f dragon = joint(body,6.9F,-.3F,0);
+      Matrix4f dragon = kind==5?joint(body,16*sin(t),-4+2*sin(t*2),16*sin(t+Math.PI/2)).rotateY(t-1.5708F):joint(body,6.9F,-.3F,0);
       box(dragon,v,-1.7F,-3+breath,-1.8F,1.7F,0,2.1F,c,light);
       Matrix4f head = joint(dragon,0,-3.7F+breath,-1.2F).rotateY(.35F*sin(1.7*t));
       box(head,v,-1.9F,-1.6F,-1.8F,1.9F,1.6F,1.6F,c,light);

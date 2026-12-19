@@ -58,14 +58,14 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
          boolean chest = !pl.getEquippedStack(EquipmentSlot.CHEST).isEmpty();
          boolean headStuff = santa || china || hat > 0 || mask > 0;
          boolean sword=self && Config.get("cosmetics") && Config.setting("cosmetics","self")==1
-            && Config.setting("cosmetics","sword")==1;
+            && Config.setting("cosmetics","sword")>0;
          if (wings || pet != 0 || sword) {
             ps.push();
             this.getContextModel().body.applyTransform(ps);
             int petKind = pet;
             queue.submitCustom(ps, net.minecraft.client.render.RenderLayers.entityCutoutNoCull(WHITE_TEXTURE), (entry, vc) -> {
                Matrix4f body = entry.getPositionMatrix();
-               if (sword) BodyCosmetics.sword(body,vc,light,time);
+               if (sword) BodyCosmetics.back(body,vc,light,time,speed);
                if (wings) BodyCosmetics.wings(body, vc, light, time, speed, sneak);
                if (petKind != 0) BodyCosmetics.pet(body, vc, petKind, light, time);
             });
@@ -123,6 +123,14 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
       int dark = 1381658;
       int pink = 16751304;
       switch (kind) {
+         case 10:
+            for(int i=0;i<36;i++){
+               Matrix4f orbit=new Matrix4f(m).rotateZ(.18F).rotateY(t*.9F+i*.174533F);
+               float r=i%12==0?.85F:i%6==0?.45F:.12F;
+               int color=i%12==0?new int[]{0xffbe65,0x8adfff,0xff8cac}[i/12]:gem;
+               box(orbit,vc,5.8F-r,-11.4F-r,-r,5.8F+r,-11.4F+r,r,color,FULL);
+            }
+            break;
          case 9:
             for (int i=0;i<10;i++) {
                Matrix4f orbit=new Matrix4f(m).rotateY(t*.63F+i*.628319F);
@@ -212,6 +220,10 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
                box(cup,vc,4.43F,-5.83F,-2,6.15F,-1.65F,2,0x28243B,light);
                box(cup,vc,6.15F,-5.4F,-1.55F,6.38F,-2.08F,1.55F,led,FULL);
                box(cup,vc,6.38F,-4.9F,-1.1F,6.5F,-2.58F,1.1F,dark,light);
+               for(int k=-1;k<=1;k++){
+                  float height=.4F+(Media.playing()?1.36F:.72F)*(.5F+.5F*(float)Math.sin(8*t+k*2));
+                  box(cup,vc,6.5F,-2.89F-height,k*.56F-.14F,6.6F,-2.89F,k*.56F+.14F,led,FULL);
+               }
                box(cup,vc,4.9F,-5.52F,-2.1F,5.6F,-2.05F,-2,led,FULL);
             }
             break;
@@ -234,6 +246,22 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
             box(m, vc, -1.0F, -7.2F, 5.3F, 1.0F, -6.0F, 8.0F, dark, light);
             box(m,vc,-1.4F,-7.12F,-5.4F,1.4F,-6.2F,-5.3F,shine,FULL);
             box(m, vc, -5.2F, -2.8F, -5.2F, 5.2F, 0.4F, 5.2F, dark, light);
+            break;
+         case 4:
+            for(int sign:new int[]{-1,1}){
+               Matrix4f face=new Matrix4f(m).scale(sign,1,1);
+               int red=CosmeticStyle.color(2,0xe63257);
+               box(face,vc,0,-7.6F,-5.3F,4.3F,-2,-4.6F,0xfff6df,light);
+               box(face,vc,0,-2,-5.3F,2.6F,-.5F,-4.65F,0xfff6df,light);
+               for(int i=0;i<3;i++){
+                  box(face,vc,1.65F+i*.54F,-8.4F-i,-5.22F,4.3F-i*.21F,-7.55F,-4.7F,0xfff6df,light);
+                  box(face,vc,1.1F+i*.8F,-4.45F-i*.44F,-5.52F,2+i*.8F,-3.85F-i*.44F,-5.29F,dark,light);
+                  box(face,vc,2.1F+i*.55F,-3.2F-i*.37F,-5.48F,2.8F+i*.55F,-2.8F-i*.37F,-5.3F,red,FULL);
+               }
+               box(face,vc,3,-9.05F,-5.36F,3.73F,-7.1F,-5.22F,red,FULL);
+               box(face,vc,0,-6.88F,-5.4F,.51F,-5.21F,-5.28F,red,FULL);
+               box(face,vc,0,-2.5F,-5.6F,.7F,-1.9F,-5.3F,dark,light);
+            }
             break;
          default:
             box(m, vc, -4.6F, -7.8F, -5.6F, 4.6F, -0.6F, -4.9F, 13115947, light);

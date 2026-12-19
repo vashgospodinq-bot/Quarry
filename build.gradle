@@ -46,7 +46,10 @@ tasks.register('verifyGuiApi') {
         }
         if (!game) throw new GradleException("Mapped client not found")
         def code = new ProcessBuilder('javap','-private','-c','-classpath',game.absolutePath,'net.minecraft.client.gui.hud.InGameHud').start().inputStream.text
-        code.split('private void renderHotbar')[1].split('\n  (public|private|protected) ')[0].readLines().findAll {it.contains('drawGuiTexture') || it.contains('HOTBAR')}.each {println it}
+        def hotbar = code.split('private void renderHotbar')[1].split('\n  (public|private|protected) ')[0]
+        def draws = hotbar.readLines().findAll { it.contains('drawGuiTexture:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/util/Identifier;IIII)V') || it.contains('HOTBAR_') }
+        if (draws.size()<4 || !draws[2].contains('HOTBAR_SELECTION_TEXTURE') || !draws[3].contains('drawGuiTexture'))
+            throw new GradleException('Hotbar selection hook needs review')
         def symbols = ['net.minecraft.client.network.ClientPlayNetworkHandler':['onItemPickupAnimation'],'net.minecraft.client.gui.hud.InGameHud':['renderHotbar'],
                        'net.minecraft.client.gui.hud.BossBarHud':['render'],
                        'net.minecraft.client.texture.AbstractTexture':['getGlTexture'],

@@ -300,10 +300,10 @@ public class MenuScreen extends Screen {
 
    private static final String[] COS_TABS = {"Capes", "Hats", "Faces", "Wings", "Pets"};
    private static final String[] COS_CAPES = {"None", "Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose", "Beta Tester"};
-   private static final String[] COS_HATS = {"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo", "Crystal Crown"};
-   private static final String[] COS_FACES = {"None", "Visor", "Ninja", "Oni"};
-   private static final String[] COS_WINGS = {"None", "Glow Wings", "Angel", "Demon", "Dragon Wings", "Fire Wings"};
-   private static final String[] COS_PETS = {"None", "Dragon", "Ghost", "Cat"};
+   private static final String[] COS_HATS = {"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo", "Crystal Crown", "Orbit Halo"};
+   private static final String[] COS_FACES = {"None", "Visor", "Ninja", "Oni", "Kitsune"};
+   private static final String[] COS_WINGS = {"None", "Glow Wings", "Angel", "Demon", "Dragon Wings", "Fire Wings", "Lightning", "Butterfly"};
+   private static final String[] COS_PETS = {"None", "Dragon", "Ghost", "Cat", "Fox", "Sky Dragon", "Spellbook"};
 
    private void leaveCosmetics() {
       cosmeticsTab = false;
@@ -338,12 +338,12 @@ public class MenuScreen extends Screen {
          centered(ctx,exists?"Wear":"Empty",x+208,by+7,exists?-1:0xFF97A5B7);
          if (exists) hits.add(new Hit(x+170,by,77,22,()->{Config.outfit(slot,false);wardrobe=false;},null));
       }
-      boolean sword=Config.setting("cosmetics","sword")==1;
-      Ui.rrect(ctx,x+14,y+130,233,23,7,sword?0xFF46416C:0xFF26334B);
-      centered(ctx,"Floating Sword   /   "+(sword?"On":"Off"),x+131,y+137,-1);
+      int back=Config.setting("cosmetics","sword");
+      Ui.rrect(ctx,x+14,y+130,233,23,7,back>0?0xFF46416C:0xFF26334B);
+      centered(ctx,"Back   /   "+new String[]{"None","Floating Sword","Katana","Demon Tail"}[back],x+131,y+137,-1);
       hits.add(new Hit(x+14,y+130,233,23,()->{
          if (!Config.get("cosmetics")) Config.toggle("cosmetics");
-         Config.setSetting("cosmetics","sword",sword?0:1);
+         Config.setSetting("cosmetics","sword",(back+1)%4);
       },null));
    }
 

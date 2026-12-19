@@ -58,5 +58,71 @@ class WardrobeIcons {
       }
       rect(0xF7DAE5,12,20,8,4);rect(0xF677AA,14,19,4,2);
       save("4_3");
+      start();
+      for(int i=0;i<72;i++){
+         double t=i*Math.TAU/72;
+         rect(0x90e7ff,15+(int)(12*Math.cos(t)),15+(int)(5*Math.sin(t)-4*Math.cos(t)),2,2);
+      }
+      for(int i=0;i<3;i++){
+         int x=3+i*10,y=new int[]{17,8,11}[i];
+         rect(new int[]{0xffb459,0xa284ff,0x62dbff}[i],x,y,6,6);rect(0xffffff,x+1,y+1,2,2);
+      }
+      save("1_10");
+      for(int fox=0;fox<2;fox++){
+         start();
+         int base=fox==1?0xfb8028:0xfff3d9;
+         for(int y=0;y<17;y++){
+            int w=11-Math.max(0,y-9);
+            rect(base,16-w,9+y,2*w,1);
+         }
+         for(int side:new int[]{-1,1}){
+            for(int i=0;i<7;i++){
+               int x=16+side*(10-i/2);
+               rect(base,x-i/2,i+3,2+i,1);
+               if(i>2)rect(0xe53456,x-i/3,i+4,1+i/2,1);
+            }
+            for(int i=0;i<3;i++){
+               int x=15+side*(4+i*2);
+               rect(0x271832,x,15-i,3,3);
+               rect(fox==0?0xe13246:0xffecc2,x,19-i,3,2);
+            }
+         }
+         rect(0xffeed9,12,19,8,5);rect(0x361f33,14,19,4,2);
+         if(fox==0)rect(0xe93252,15,10,2,5);
+         save(fox==0?"2_4":"4_4");
+      }
+      for(int mode=0;mode<3;mode++){
+         start();
+         for(int s:new int[]{-1,1})for(int i=0;i<13;i++){
+            int x=15+s*(i+1);
+            if(mode==0){
+               for(int j=0;j<3;j++){
+                  int y=14+4*j-i/2+i%4;
+                  rect(0x5665f9,x,y,2,4);rect(0xbbffff,x,y+1,2,2);
+               }
+            }else if(mode==1){
+               int r=(int)(6*Math.sin(Math.PI*(i+1)/14));
+               rect(0x422960,x,12-r-i/5,2,2*r+1);
+               rect(i%3==0?0xad7fff:0xeb9bff,x,13-r-i/5,2,2*r-1);
+               if(i<10)rect(0x9370ef,x,18,2,r+1+i/4);
+               if(i%3==0)rect(0xffffff,x,12-r-i/5,1,1);
+            }else{
+               rect(0x298789,x,7+i%4,2,13-i/2);
+               rect(0x6af9db,x,7+i%4,2,2);
+            }
+         }
+         if(mode==2){
+            rect(0x305668,10,13,12,11);rect(0x80ffe1,11,15,3,3);rect(0x80ffe1,18,15,3,3);
+            rect(0x468f98,12,19,8,7);
+         }
+         save(new String[]{"3_6","3_7","4_5"}[mode]);
+      }
+      start();
+      for(int i=0;i<12;i++)for(int s:new int[]{-1,1}){
+         int x=15+s*(i+1),y=8+(11-i)/3;
+         rect(0x9061fc,x,y,2,15);rect(0xffebbd,x,y,2,12);
+         if(i>1&&i<10)for(int k=0;k<3;k++)rect(0xbc7748,x,y+3+k*3,2,1);
+      }
+      rect(0xf65873,14,16,3,12);save("4_6");
    }
 }

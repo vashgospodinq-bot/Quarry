@@ -9,7 +9,9 @@ import net.minecraft.text.Text;
 
 final class AuroraScreen extends Screen {
    private final Screen parent;
-   private record Action(String name,int icon,Runnable run){}
+   private record Action(String name,int icon,String id,Runnable run){
+      Action(String name,int icon,Runnable run){this(name,icon,null,run);}
+   }
    private final List<Action> actions=new ArrayList<>();
    private String query="";
    private int selected,first;
@@ -22,8 +24,8 @@ final class AuroraScreen extends Screen {
       actions.add(new Action("HUD Designer",18,()->client.setScreen(new StudioScreen(this,true))));
       actions.add(new Action("Theme Creator",33,()->client.setScreen(new PaletteScreen(this))));
       actions.add(new Action("Screenshot Studio",29,()->client.setScreen(new Photo(this))));
-      for(String[] f:Config.FEATURES)if(!f[1].equals("configs")){ ids.add(f[1]);
-         actions.add(new Action(f[2],20,()->Config.toggle(f[1])));}
+      for(String[] f:Config.FEATURES)if(!f[1].equals("configs")){
+         actions.add(new Action(f[2],20,f[1],()->Config.toggle(f[1])));}
    }
    @Override public boolean shouldPause(){return false;}
    @Override public void renderBackground(DrawContext g,int x,int y,float d){}
@@ -65,16 +67,14 @@ final class AuroraScreen extends Screen {
          Ui.rrect(g,x+9,top,268,21,7,i==selected?0x55000000|(a&0xffffff):hover?0x30ffffff:0x11000000);
          Ui.symbol(g,row.icon,x+17,top+5,11,a);
          Ui.draw(g,textRenderer,row.name,x+36,top+7,-1,false);
-         int index=actions.indexOf(row);
-         if(index<4)Ui.symbol(g,17,x+254,top+5,10,-1);
+         if(row.id==null)Ui.symbol(g,17,x+254,top+5,10,-1);
          else {
-            boolean on=Config.get(ids.get(index-4));
+            boolean on=Config.get(row.id);
             Ui.draw(g,textRenderer,on?"ON":"OFF",x+244,top+7,on?0xff84ffda:0xffadbbcd,false);
          }
       }
       Ui.draw(g,textRenderer,"Enter   Select       /       Esc   Back",x+17,y+180,0xffb5c2dd,false);
    }
-   private final List<String> ids=new ArrayList<>();
    @Override public boolean mouseScrolled(double x,double y,double h,double v){move(selected-(int)Math.signum(v));return true;}
    @Override public boolean mouseClicked(Click c,boolean twice){
       double x=c.x()-width/2+143,y=c.y()-height/2+99;

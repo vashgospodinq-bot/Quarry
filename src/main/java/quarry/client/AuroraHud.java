@@ -10,6 +10,8 @@ import org.lwjgl.glfw.GLFW;
 import quarry.client.mixin.BossBarAccessor;
 
 public final class AuroraHud {
+   private static final Set<String> floating=Set.of("statistics","doll","pickup","damagehistory","mousehud","visualizer","comboanim");
+   static boolean autoArrange(String id){return floating.contains(id);}
    private record Event(String text,long ends){}
    private static final Deque<Event> gains=new ArrayDeque<>(), losses=new ArrayDeque<>();
    static final String[] awards={"First kill","5 hit combo","Walk 1 km","Wear a pet","Studio photo","30 minutes"};

@@ -134,8 +134,8 @@ public class QTitleScreen extends Screen {
             float d = 40.0F * (1.0F + 0.14F * h) * (0.7F + 0.3F * back(raw));
             Ui.GA = in;
             Ui.tex(g, "glow", cx - d, cy - d, d * 2.0F, d * 2.0F, 128, acc & 16777215 | (int)(h * 150.0F) << 24);
-            Ui.tex(g, "circle", cx - d / 2.0F, cy - d / 2.0F + 2.0F, d, d, 256, 0x40000000);
-            Ui.tex(g, "circle", cx - d / 2.0F, cy - d / 2.0F, d, d, 256, Ui.lerp(0x8C101822, acc & 16777215 | 0xD0000000, h * 0.7F));
+            LiquidUI.panel(g,Math.round(cx-d/2),Math.round(cy-d/2),Math.round(d),Math.round(d),Math.round(d/2),
+               Ui.lerp(0xc0121a2c,acc&0xffffff|0xef000000,h*.75F));
             Ui.tex(g, "circle_ring", cx - d / 2.0F, cy - d / 2.0F, d, d, 256, Ui.lerp(0x60FFFFFF, 0xE0FFFFFF, h));
             float s = d * 0.52F;
             Ui.tex(g, "title_" + ICONS[i], cx - s / 2.0F, cy - s / 2.0F, s, s, 128, Ui.lerp(0xFFE8EAF0, -1, h));

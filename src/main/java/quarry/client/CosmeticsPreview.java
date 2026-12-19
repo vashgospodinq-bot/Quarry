@@ -21,8 +21,8 @@ final class CosmeticsPreview {
 
       // Allow for the tallest ears and helmet at either tilt extreme.
       float span = switch (Config.setting("cosmetics", "pet")) {
-         case 1, 3 -> 1.8F;
-         case 2 -> 2.52F;
+         case 1, 3, 4 -> 1.8F;
+         case 2, 5, 6 -> 2.85F;
          default -> 1.32F;
       };
       if (Config.get("wings")) span = Math.max(span, .65F + 3.12F * Config.setting("wings", "size") / 100F);

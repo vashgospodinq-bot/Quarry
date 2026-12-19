@@ -103,6 +103,11 @@ final class Cape {
             };
             float shine = (float)Math.pow((wave + 1)*.5, 3);
             int shaded = Ui.lerp(0xAFA1D3, 0xFFFFFF, .22F + shine*.78F);
+            if(style==6)shaded=Ui.lerp(0x819cff,0xffedaf,shine);
+            if(style==1){
+               float star=(float)Math.pow(.5+.5*Math.sin(row*71+col*19+s.t*3),12);
+               shaded=Ui.lerp(0x7262cd,0xffffff,Math.min(1,.43F*shine+star));
+            }
             colors[row*(C+1)+col] = Ui.lerp(shaded, tint, tint == 0xFFFFFF ? 0F : .55F);
          }
       }

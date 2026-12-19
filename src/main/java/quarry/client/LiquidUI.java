@@ -71,12 +71,12 @@ public final class LiquidUI {
       int strength=Config.setting("liquidui","bend");
       int radius=Math.round(Math.clamp(2F*r/Math.min(w,h),0F,1F)*255);
       int phase=(int)((System.nanoTime()/32_000_000L)&255);
-      int alpha=Math.round(255*Ui.GA);
+      int alpha=Math.round((tint>>>24)*Ui.GA);
       if (alpha<2) return;
       int data=(alpha<<24)|(radius<<16)|((strength+(title?128:0))<<8)|phase;
       c.drawTexture(LENS,title?TITLE:WORLD,x,y,0F,0F,w,h,w,h,data);
       int opacity=(tint>>>24)*Config.setting("liquidui","shade")/100;
       Ui.rrect(c,x,y,w,h,r,(tint&0xFFFFFF)|(opacity<<24));
-      Ui.ring(c,x,y,w,h,r,0x43D4EDFF);
+      Ui.ring(c,x,y,w,h,r,((tint>>>24)*67/255<<24)|0xD4EDFF);
    }
 }
