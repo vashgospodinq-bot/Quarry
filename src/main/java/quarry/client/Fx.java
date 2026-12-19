@@ -149,21 +149,20 @@ public class Fx {
    private static void kill(MinecraftClient mc) {
       kills++;
       streak++;
+      if(!Config.get("killfx"))return;
       Singularity.spawn(tracked);
       AuroraEffects.kill(tracked);
       Extras.onKill(tracked.getX(),tracked.getY()+tracked.getHeight()*.5,tracked.getZ());
-      if (Config.get("killfx")) {
-         if (Config.setting("killfx", "style") < 3) {
-            KILLS.add(new double[]{tracked.getX(), tracked.getY()+tracked.getHeight()*.5, tracked.getZ(), (double)System.currentTimeMillis(), (double)Config.setting("killfx", "style")});
-         }
+      if (Config.setting("killfx", "style") < 3) {
+         KILLS.add(new double[]{tracked.getX(), tracked.getY()+tracked.getHeight()*.5, tracked.getZ(), (double)System.currentTimeMillis(), (double)Config.setting("killfx", "style")});
+      }
 
-         if (KILLS.size() > 4) {
-            KILLS.remove(0);
-         }
+      if (KILLS.size() > 4) {
+         KILLS.remove(0);
+      }
 
-         if (Config.setting("killfx", "sound") == 1) {
-            mc.getSoundManager().play(PositionedSoundInstance.ui(net.minecraft.sound.SoundEvent.of(net.minecraft.util.Identifier.of("minecraft", "entity.player.attack.crit")), 1.7F, 0.5F));
-         }
+      if (Config.setting("killfx", "sound") == 1) {
+         mc.getSoundManager().play(PositionedSoundInstance.ui(net.minecraft.sound.SoundEvent.of(net.minecraft.util.Identifier.of("minecraft", "entity.player.attack.crit")), 1.7F, 0.5F));
       }
    }
 

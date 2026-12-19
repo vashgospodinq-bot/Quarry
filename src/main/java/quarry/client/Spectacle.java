@@ -15,8 +15,19 @@ final class Spectacle {
    private static double px,py,pz,stride,velocity;
    private static float swing;
    static void clear(){events.clear();swing=0;stride=0;velocity=0;}
+   private static boolean active(String id){
+      int style=switch(id){
+         case "realitybreak" -> 9;
+         case "timefracture" -> 10;
+         case "soulstealer" -> 11;
+         case "origami" -> 12;
+         default -> -1;
+      };
+      if(style<0)return Config.get(id);
+      return Config.get("killfx") && (Config.setting("killfx","style")==style || Config.setting("killfx",id)==1);
+   }
    private static void emit(String id,double x,double y,double z,int tick,int life,double yaw){
-      if(!Config.get(id))return;
+      if(!active(id))return;
       while(events.size()>=Config.budget(32))events.removeFirst();
       events.addLast(new Event(id,x,y,z,tick,life,yaw));
    }
@@ -32,7 +43,7 @@ final class Spectacle {
       emit("stormcage",e.getX(),e.getY(),e.getZ(),tick,12,0);
    }
    static void tick(ClientPlayerEntity p,int tick){
-      events.removeIf(e->tick-e.birth>=e.life || !Config.get(e.id));
+      events.removeIf(e->tick-e.birth>=e.life || !active(e.id));
       double x=p.getX(),y=p.getY(),z=p.getZ(),yaw=toRadians(p.getYaw());
       double dx=x-px,dz=z-pz,dist=hypot(dx,dz);
       boolean ground=p.isOnGround(),walking=!p.hasVehicle()&&!p.isTouchingWater();

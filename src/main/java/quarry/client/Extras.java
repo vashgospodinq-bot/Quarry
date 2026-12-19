@@ -59,6 +59,7 @@ public class Extras {
       AuroraEffects.tick(mc);
       Singularity.tick(mc);
       if (p == null || mc.world == null) {
+         Rain.close();
          STEPS.clear();
          PHANTOMS.clear();
 

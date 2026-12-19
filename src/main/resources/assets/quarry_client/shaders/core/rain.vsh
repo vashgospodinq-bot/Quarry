@@ -4,9 +4,11 @@ layout(std140) uniform Storm {
     mat4 View;
     vec4 Weather;
     vec4 Region;
-    vec4 Tiles[625];
+    vec4 Aqua, Air, Field, Tree;
+    vec4 Tiles[900];
 };
 out vec2 uv;
+flat out int material;
 out vec3 relative;
 flat out vec4 controls;
 flat out vec4 bounds;
@@ -21,11 +23,26 @@ vec3 hash(vec2 p){
     return fract((v.xxy+v.yzz)*v.zyx);
 }
 void main(){
-    int id=gl_VertexID/18;
-    layer=(gl_VertexID/6)%3;
+    if(gl_VertexID>=27000){
+        int k=gl_VertexID-27000;
+        vec2 screen=vec2(k==1?3.:-1.,k==2?3.:-1.);
+        relative=transpose(mat3(View))*vec3(screen.x/ProjMat[0][0],screen.y/ProjMat[1][1],-1.);
+        layer=5;
+        gl_Position=vec4(screen,1.,1.);
+        return;
+    }
+    layer=(gl_VertexID/6)%5;
+    vec4 tile=Tiles[gl_VertexID/30];
+    material=int(tile.w);
+    gl_Position=vec4(2.,2.,2.,1.);
+    if(layer==0 && material==0)return;
+    if((layer==1 || layer==2) && Weather.y<=0.)return;
+    float dist=length(tile.xz+.5);
+    opacity=1.-smoothstep(Region.z*.8,Region.z,dist);
+    if(opacity<.001)return;
+    if(layer>=3 && (dist>24. || material<3))return;
     int ix=gl_VertexID%6;
     uv=vec2(ix==1 || ix==2 || ix==4?1.:0.,ix==2 || ix==4 || ix==5?1.:0.);
-    vec4 tile=Tiles[id];
     vec2 cell=mod(floor(tile.xz+Region.xy+.5),4096.);
     vec3 a=hash(cell),b=hash(cell+vec2(31.7,7.1));
     impacts=.25+.5*vec4(a.xy,b.xy);
@@ -34,19 +51,38 @@ void main(){
     if(b.z>Weather.y)phase.y=-1.;
     controls=Weather;
     bounds=Region;
-    opacity=1.-smoothstep(Region.z*.68,Region.z,length(tile.xz+.5));
     if(layer==0){
-        relative=tile.xyz+vec3(uv.x,.003,uv.y);
-        opacity*=tile.w;
-    }else{
+        relative=tile.xyz+vec3(uv.x,.004+dist*.00012,uv.y);
+    }else if(layer<3){
         float p=layer==1?phase.x:phase.y;
-        vec2 impact=layer==1?impacts.xy:impacts.zw;
-        float h=(1.-p)*13.;
-        vec2 center=tile.xz+impact;
+        if(p<0.)return;
+        vec2 center=tile.xz+(layer==1?impacts.xy:impacts.zw);
         vec2 across=normalize(vec2(-center.y,center.x)+vec2(.0001));
-        vec2 xz=center+across*(uv.x-.5)*.026;
-        relative=vec3(xz.x,tile.y+h+uv.y*.63,xz.y);
-        opacity*=p<0.?0.:smoothstep(.15,1.45,length(center))*(1.-smoothstep(9.,13.,h));
+        float base=max(tile.y,-9.);
+        float h=(1.-p)*15.;
+        vec2 xz=center+across*(uv.x-.5)*(.026+dist*.00125);
+        relative=vec3(xz.x,base+h+uv.y*(.63+.009*dist),xz.y);
+        opacity*=smoothstep(.15,1.45,dist)*(1.-smoothstep(11.,15.,h));
+    }else{
+        opacity*=1.-smoothstep(15.,24.,dist);
+        bool grass=material==3;
+        float strength=grass?(layer==3?Field.x:Field.z):(layer==3?Field.w:Tree.y);
+        if(strength==0. || (layer==4 && a.z>(grass?.24:.35)))return;
+        opacity*=strength;
+        float wind=sin(Weather.x*2.2+dot(cell,vec2(.54,.34))+a.x);
+        vec2 center=tile.xz+(layer==3?a.xy:b.xy)*.6+.2;
+        float y=tile.y+uv.y*(layer==3?.19+.18*b.y:.42);
+        center.x+=wind*.12*uv.y*uv.y;
+        float width=layer==3?.55:.25;
+        if(!grass && layer==4){
+            float age=fract(Weather.x*.25+a.y);
+            center=tile.xz+.5+vec2(cos(a.x*6.28),sin(a.x*6.28))*(.6+age)+.16*wind;
+            y=tile.y+.18-age*4.+uv.y*.16;
+            opacity*=sin(age*3.14159);
+            width=.18;
+        }
+        relative=vec3(center.x,y,center.y);
+        relative.xz+=normalize(vec2(-center.y,center.x)+.0001)*(uv.x-.5)*width;
     }
-    gl_Position=opacity<.001?vec4(2.,2.,2.,1.):ProjMat*View*vec4(relative,1.);
+    gl_Position=ProjMat*View*vec4(relative,1.);
 }

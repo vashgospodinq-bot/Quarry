@@ -21,7 +21,7 @@ import net.minecraft.world.Heightmap;
 import org.joml.Matrix4f;
 import org.slf4j.LoggerFactory;
 
-/** One depth-tested draw for a camera-local patch. No server weather or world changes. */
+/** Batched depth-tested overlays on exposed columns. No server weather or world changes. */
 public final class Rain {
    private static final Identifier ID=Identifier.of("quarry_client","core/rain");
    private static final RenderPipeline PIPE=RenderPipeline.builder()
@@ -32,73 +32,117 @@ public final class Rain {
       .withVertexFormat(VertexFormats.EMPTY,VertexFormat.DrawMode.TRIANGLES)
       .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST).withDepthWrite(false)
       .withBlend(BlendFunction.TRANSLUCENT).withCull(false).build();
-   private static final int MAX=625;
-   private static final ByteBuffer data=ByteBuffer.allocateDirect(96+MAX*16).order(ByteOrder.nativeOrder());
-   private static final int[] heights=new int[MAX];
-   private static final boolean[] surfaces=new boolean[MAX];
+   // Each batch stays under the GL 3.3 minimum uniform block limit of 16 KiB.
+   private static final int MAX=900, HEADER=160, STRIDE=30;
+   private static final ByteBuffer data=ByteBuffer.allocateDirect(HEADER+MAX*16).order(ByteOrder.nativeOrder());
    private static final Matrix4f view=new Matrix4f();
+   private static final String[] effects={"glasswater","sunpaths","waterlace","moonplankton","silksky","polarveil","dustlane","horizonfire","meadowwind","morningdew","wildflowers","canopywind","leaflight","leafdrift","cloudshade"};
+   private static final int WATER=15, SKY=240, GRASS=1792, LEAVES=14336, SHADE=16384;
+   private static final int SIDE=129, SIZE=SIDE*SIDE;
+   private static final int[] xs=new int[SIZE],zs=new int[SIZE],type=new int[SIZE],height=new int[SIZE],visible=new int[SIZE];
+   private static final long[] expiry=new long[SIZE];
    private static GpuBuffer uniform;
    private static Object world;
-   private static int bx,bz,radius;
+   private static int bx,bz,radius,mask,total;
    private static long last=Long.MIN_VALUE;
    private static boolean failed;
 
-   private static void sample(MinecraftClient mc,int x,int z,int range,long tick){
-      if(world==mc.world && bx==x && bz==z && radius==range && last==tick)return;
-      world=mc.world;bx=x;bz=z;radius=range;last=tick;
-      int i=0;
+   private static void sample(MinecraftClient mc,int x,int z,int range,int enabled,long tick){
+      if(world!=mc.world || tick<last){
+         java.util.Arrays.fill(expiry,Long.MIN_VALUE);
+         world=mc.world;
+      }else if(bx==x && bz==z && radius==range && last==tick && mask==enabled)return;
+      bx=x;bz=z;radius=range;last=tick;mask=enabled;total=0;
       var pos=new BlockPos.Mutable();
       for(int a=-range;a<=range;a++)for(int b=-range;b<=range;b++){
-         int h=mc.world.getTopY(Heightmap.Type.WORLD_SURFACE,x+a,z+b);
-         heights[i]=h;
-         pos.set(x+a,h-1,z+b);
-         var state=mc.world.getBlockState(pos);
-         surfaces[i++]=state.getFluidState().isEmpty() && state.isSideSolidFullSquare(mc.world,pos,Direction.UP);
+         int d=a*a+b*b;
+         if(d>(range+1)*(range+1))continue;
+         int wx=x+a,wz=z+b;
+         int i=Math.floorMod(wx,SIDE)*SIDE+Math.floorMod(wz,SIDE);
+         if(xs[i]!=wx || zs[i]!=wz || expiry[i]<=tick){
+            xs[i]=wx;zs[i]=wz;
+            expiry[i]=tick+(d<100?1:5+(i%12));
+            type[i]=-1;
+            if(!mc.world.isChunkLoaded(wx>>4,wz>>4))continue;
+            int h=mc.world.getTopY(Heightmap.Type.WORLD_SURFACE,wx,wz);
+            pos.set(wx,h-1,wz);
+            var state=mc.world.getBlockState(pos);
+            if(state.isOf(net.minecraft.block.Blocks.SHORT_GRASS) || state.isOf(net.minecraft.block.Blocks.TALL_GRASS)){
+               do{
+                  h--;
+                  pos.set(wx,h-1,wz);
+                  state=mc.world.getBlockState(pos);
+               }while(state.isOf(net.minecraft.block.Blocks.TALL_GRASS));
+            }
+            height[i]=h;
+            if(state.isOf(net.minecraft.block.Blocks.WATER) && state.getFluidState().isStill())type[i]=2;
+            else if(state.isOf(net.minecraft.block.Blocks.GRASS_BLOCK))type[i]=3;
+            else if(state.isIn(net.minecraft.registry.tag.BlockTags.LEAVES))type[i]=4;
+            else type[i]=state.getFluidState().isEmpty() && state.isSideSolidFullSquare(mc.world,pos,Direction.UP)?1:0;
+         }
+         int kind=type[i];
+         if(kind<0)continue;
+         int match=switch(kind){case 2->WATER;case 3->GRASS|SHADE;case 4->LEAVES;case 1->SHADE;default->0;};
+         if((enabled&(match|32768))!=0)visible[total++]=i;
       }
    }
 
    static void draw(MinecraftClient mc,Vec3d cam,Matrix4f pose,float partial){
-      if(!Config.get("rain")){if(uniform!=null)close();failed=false;return;}
+      boolean rain=Config.get("rain");
+      int flags=rain?32768:0;
+      for(int i=0;i<effects.length;i++)if(Config.get(effects[i]))flags|=1<<i;
+      if(flags==0){if(world!=null || uniform!=null)close();failed=false;return;}
       if(failed || mc.world==null || !mc.world.getDimension().hasSkyLight())return;
       var fb=mc.getFramebuffer();
       var color=fb.getColorAttachmentView();
       var depth=fb.getDepthAttachmentView();
       if(color==null || depth==null)return;
-      int range=Config.get("optimize")?7:12;
+      int range=rain?Config.setting("rain","distance"):40;
+      if(Config.get("optimize"))range=Math.min(range,32);
       long tick=mc.world.getTime();
-      sample(mc,(int)Math.floor(cam.x),(int)Math.floor(cam.z),range,tick);
+      boolean terrain=(flags&~SKY)!=0;
+      if(terrain)sample(mc,(int)Math.floor(cam.x),(int)Math.floor(cam.z),range,flags,tick);
       data.clear();
       view.set(RenderSystem.getModelViewMatrix()).mul(pose).get(0,data);
       data.position(64);
-      data.putFloat((tick%40960+partial)*.05F).putFloat(Config.setting("rain","density")*.01F)
-         .putFloat(Config.setting("rain","wet")*.01F).putFloat(Config.setting("rain","ripples")*.01F);
+      data.putFloat((tick%40960+partial)*.05F).putFloat(rain?Config.setting("rain","density")*.01F:0)
+         .putFloat(rain?Config.setting("rain","wet")*.01F:0).putFloat(rain?Config.setting("rain","ripples")*.01F:0);
       data.putFloat((float)(cam.x%4096)).putFloat((float)(cam.z%4096)).putFloat(range)
-         .putFloat(mc.world.isDay()?1F:.32F);
-      int i=0,count=0;
-      for(int a=-range;a<=range;a++)for(int b=-range;b<=range;b++){
-         int idx=i++;
-         float x=(float)(bx+a-cam.x),z=(float)(bz+b-cam.z),y=(float)(heights[idx]-cam.y);
-         if(y>12 || (x+.5F)*(x+.5F)+(z+.5F)*(z+.5F)>range*range)continue;
-         data.putFloat(x).putFloat(Math.max(y,-10)).putFloat(z)
-             .putFloat(surfaces[idx] && y<0 && y>=-10?1:0);
-         count++;
-      }
-      if(count==0)return;
-      data.rewind();
+         .putFloat((float)(.32+.68*Math.clamp(.5+2*Math.sin((mc.world.getTimeOfDay()%24000L+partial)*Math.PI/12000.),0.,1.)));
+      for(int i=0;i<effects.length;i++)data.putFloat((flags&(1<<i))==0?0:Config.setting(effects[i],"strength")*.01F);
+      data.putFloat(0);
       try{
-         var device=RenderSystem.getDevice();
-         if(uniform==null)uniform=device.createBuffer(()->"Quarry rain cells",GpuBuffer.USAGE_COPY_DST|GpuBuffer.USAGE_UNIFORM,data.capacity());
-         var encoder=device.createCommandEncoder();
-         encoder.writeToBuffer(uniform.slice(),data);
-         try(var pass=encoder.createRenderPass(()->"Quarry rain",color,OptionalInt.empty(),depth,OptionalDouble.empty())){
-            pass.setPipeline(PIPE);
-            RenderSystem.bindDefaultUniforms(pass);
-            pass.setUniform("Storm",uniform);
-            pass.draw(0,count*18);
+         if((flags&SKY)!=0)submit(mc,MAX*STRIDE,3);
+         if(!terrain)return;
+         int count=0;
+         for(int j=0;j<total;j++){
+            int i=visible[j];
+            float x=(float)(xs[i]-cam.x),z=(float)(zs[i]-cam.z),y=(float)(height[i]-cam.y);
+            if(y>range || (!rain && y < -range))continue;
+            int kind=type[i];
+            if(kind==2)y-=.111F;
+            data.putFloat(x).putFloat(Math.max(y,-range)).putFloat(z).putFloat(y < -range?0:kind);
+            if(++count==MAX){submit(mc,0,count*STRIDE);count=0;}
          }
+         if(count>0)submit(mc,0,count*STRIDE);
       }catch(RuntimeException e){
          close();failed=true;
-         LoggerFactory.getLogger("Quarry").warn("Rain disabled until toggled",e);
+         LoggerFactory.getLogger("Quarry").warn("Weather and nature shader disabled until toggled",e);
+      }
+   }
+   private static void submit(MinecraftClient mc,int first,int vertices){
+      var fb=mc.getFramebuffer();
+      var device=RenderSystem.getDevice();
+      if(uniform==null)uniform=device.createBuffer(()->"Quarry landscape cells",GpuBuffer.USAGE_COPY_DST|GpuBuffer.USAGE_UNIFORM,data.capacity());
+      var encoder=device.createCommandEncoder();
+      data.rewind();
+      encoder.writeToBuffer(uniform.slice(),data);
+      data.clear().position(HEADER);
+      try(var pass=encoder.createRenderPass(()->"Quarry landscape",fb.getColorAttachmentView(),OptionalInt.empty(),fb.getDepthAttachmentView(),OptionalDouble.empty())){
+         pass.setPipeline(PIPE);
+         RenderSystem.bindDefaultUniforms(pass);
+         pass.setUniform("Storm",uniform);
+         pass.draw(first,vertices);
       }
    }
    public static void close(){

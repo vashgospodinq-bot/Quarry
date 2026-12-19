@@ -20,7 +20,7 @@ public class Config {
       "Ember", "Christmas", "Pine", "Gold", "Rose", "Owl", "Violet", "Ocean", "Mint", "Lime", "Ice", "Sunset"
    };
    public static final int[] THEME_COLORS = new int[]{
-      -30133, -1555125, -12599446, -868018, -33839, -13250330, -5870593, -11826177, -10688832, -4788150, -6628097, -41334
+      -30133, -1555125, -12599446, -868018, -33839, -13250330, 0xFF8B5CF6, -11826177, -10688832, -4788150, -6628097, -41334
    };
    public static final int[] THEME_COLORS2 = new int[]{
       -11930, -12599446, -5705544, -30133, -25994, -11826177, -33839, -13244720, -11826177, -12599446, -3557633, -19641
@@ -31,17 +31,29 @@ public class Config {
       {"Interface","island","Dynamic Island","Уведомления и смена трека в верхней панели"},
       {"Interface","uifont","UI Font","Шрифт интерфейса и HUD"},
       {"Interface","uisounds","Menu Sounds","Звуки нажатий и открытия меню"},
+      {"New","glasswater","Crystal Water","Бирюзовые переливы и отражение процедурного неба на открытой воде"},
+      {"New","sunpaths","Sun Glitter","Солнечная дорожка из бегущих бликов на воде"},
+      {"New","waterlace","Water Caustics","Световая сетка на поверхности воды"},
+      {"New","moonplankton","Night Plankton","Биолюминесцентные искры на ночной воде"},
+      {"New","silksky","Silk Clouds","Многослойные облака с ветром"},
+      {"New","polarveil","Polar Veil","Волны северного сияния над горизонтом"},
+      {"New","dustlane","Milky Way","Звёздная пыль и светящаяся полоса Млечного Пути"},
+      {"New","horizonfire","Peach Horizon","Тёплый градиент и свечение у горизонта"},
+      {"New","meadowwind","Meadow Wind","Качающиеся на ветру травинки на дерне"},
+      {"New","morningdew","Diamond Dew","Искры росы на траве"},
+      {"New","wildflowers","Wildflowers","Цветущие поля с лепестками на ветру"},
+      {"New","canopywind","Canopy Breeze","Колышущиеся побеги над кронами"},
+      {"New","leaflight","Leaf Light","Пятна света на верхних листьях"},
+      {"New","leafdrift","Leaf Drift","Падающие с кромки крон золотые листья"},
+      {"New","cloudshade","Cloud Shadows","Скользящие тени облаков на открытой земле"},
       {"New","rain","Rain","Шейдерный дождь, мокрые поверхности, лужи и круги от капель"},
       {"New","liquidarmor","Liquid Armor","Переливы на надетых частях брони"},
       {"New","crystalwings","Crystal Wings","Крылья из вращающихся кристаллов"},
-      {"New","realitybreak","Reality Break","Трещины в пространстве при убийстве"},
       {"New","celestialdragon","Celestial Dragon","Звёздный дракон облетает игрока в F5"},
       {"New","blacksun","Black Sun","Затмение с огненной короной"},
       {"New","voidsteps","Void Steps","Тёмные порталы под ногами"},
       {"New","animeslash","Anime Slash","Двойной разрез при взмахе оружия"},
-      {"New","soulstealer","Soul Stealer","Душа летит от поверженной цели к игроку"},
       {"New","oceansky","Ocean Sky","Подводные лучи и каустика в небе"},
-      {"New","timefracture","Time Fracture","Разлетающийся циферблат при убийстве"},
       {"New","neonrain","Neon Rain","Неоновые капли с отражениями"},
       {"New","superjump","Supernova Jump","Вспышка и волна под ногами при прыжке"},
       {"New","lotusland","Lotus Landing","Распускающийся лотос при приземлении"},
@@ -54,7 +66,6 @@ public class Config {
       {"New","astralkoi","Astral Koi","Две светящиеся рыбы вокруг игрока в F5"},
       {"New","jellyfish","Dream Jellyfish","Медузы с полупрозрачными щупальцами"},
       {"New","stormcage","Storm Cage","Электрическая клетка при попадании"},
-      {"New","origami","Origami Burst","Бумажные птицы разлетаются при убийстве"},
       {"New","moonarch","Moon Gate","Лунные врата при телепортации"},
       {"New","wormhole","Wormhole","Порталы в точках телепортации"},
       {"New","crystalrain","Crystal Rain","Дождь из кристаллов"},
@@ -357,7 +368,7 @@ public class Config {
             "Visuals",
             "killfx",
             "Kill Animation",
-            "\u042d\u0444\u0444\u0435\u043a\u0442, \u043a\u043e\u0433\u0434\u0430 \u0432\u044b \u0434\u043e\u0431\u0438\u0432\u0430\u0435\u0442\u0435 \u0446\u0435\u043b\u044c: вспышка, дух, волны, чёрная дыра, молния или восходящие кристаллы"
+            "13 стилей победы, размер чёрной дыры и звук"
       },
       {
             "Visuals",
@@ -553,7 +564,22 @@ public class Config {
       }
    };
    public static final Map<String, List<Config.Setting>> SETTINGS = Map.ofEntries(
-      Map.entry("rain",List.of(new Setting("density","Rain density",null,10,100,78),new Setting("wet","Wet ground",null,0,100,85),new Setting("ripples","Ripples",null,0,100,85))),
+      Map.entry("glasswater",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("sunpaths",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("waterlace",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("moonplankton",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("silksky",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("polarveil",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("dustlane",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("horizonfire",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("meadowwind",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("morningdew",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("wildflowers",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("canopywind",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("leaflight",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("leafdrift",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("cloudshade",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("rain",List.of(new Setting("distance","Distance (blocks)",null,16,64,48),new Setting("density","Rain density",null,10,100,78),new Setting("wet","Wet ground",null,0,100,85),new Setting("ripples","Ripples",null,0,100,85))),
       Map.entry("liquidui",List.of(new Setting("bend","Refraction",null,0,100,68),new Setting("shade","Shade %",null,15,95,56))),
       Map.entry("menustyle",List.of(new Setting("motion","Animation",new String[]{"Float","Slide","Zoom","Instant"},0,0,0),new Setting("opacity","Opacity %",null,30,100,95),
          new Setting("speed","Animation %",null,50,200,100))),
@@ -678,9 +704,13 @@ public class Config {
       Map.entry(
          "killfx",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion"}, 0, 0, 0),
+            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst"}, 0, 0, 0),
             new Config.Setting("color", "Color", fxColors(), 0, 0, 0),
             new Setting("radius","Hole radius %",null,60,180,110),
+            new Setting("realitybreak","+ Reality Break",onOff(),0,0,0),
+            new Setting("timefracture","+ Time Fracture",onOff(),0,0,0),
+            new Setting("soulstealer","+ Soul Stealer",onOff(),0,0,0),
+            new Setting("origami","+ Origami Burst",onOff(),0,0,0),
             new Config.Setting("sound", "Sound", onOff(), 0, 0, 1)
          )
       ),
@@ -923,9 +953,9 @@ public class Config {
    static final Map<String,Integer> inks=new HashMap<>();
    static final int[] gradients={0xff7462ff,0xff51eeee,0xffff5588,0xffffc05c,0xff43dfab,0xff2582ff};
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
-   private static int theme = 0;
+   private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.6.0-beta.4";
+   public static final String VERSION = "1.6.0-beta.5";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1146,7 +1176,7 @@ public class Config {
 
       int first = o.has("customA") ? o.get("customA").getAsInt() | 0xFF000000 : 0xFF9768FF;
       int second = o.has("customB") ? o.get("customB").getAsInt() | 0xFF000000 : 0xFF4ADDEC;
-      int selected = o.has("theme") ? Math.clamp(o.get("theme").getAsInt(),0,CUSTOM) : 0;
+      int selected = o.has("theme") ? Math.clamp(o.get("theme").getAsInt(),0,CUSTOM) : 6;
       if (scales.values().stream().anyMatch(v -> !Float.isFinite(v) || v<=0)
          || positions.values().stream().anyMatch(v -> !Double.isFinite(v[0]) || !Double.isFinite(v[1])))
          throw new IllegalArgumentException("Invalid HUD geometry");
@@ -1160,6 +1190,17 @@ public class Config {
             if (entry.getKey().contains(".")) entry.getValue().getAsInt();
          }
          next[i]=set;
+      }
+      // Preserve the current kill style and any additional legacy overlays.
+      String[] legacy={"realitybreak","timefracture","soulstealer","origami"};
+      for(int i=0;i<legacy.length;i++){
+         String id=legacy[i];
+         if(!o.has(id) || !o.get(id).getAsBoolean())continue;
+         if(!flags.getOrDefault("killfx",DEFAULT_ON.contains("killfx"))){
+            flags.put("killfx",true);
+            values.put("killfx.style",9+i);
+         }else values.put("killfx."+id,1);
+         if(o.has("fav."+id) && o.get("fav."+id).getAsBoolean())stars.add("killfx");
       }
       // Old builds had separate Halo and Cosmetics modules. Keep the original hat slot.
       if(o.has("halo") && o.get("halo").getAsBoolean())values.put("cosmetics.hat",3);

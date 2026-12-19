@@ -1,4 +1,12 @@
 #version 330
+layout(std140) uniform Storm {
+    mat4 View;
+    vec4 Weather;
+    vec4 Region;
+    vec4 Aqua, Air, Field, Tree;
+    vec4 Tiles[900];
+};
+flat in int material;
 in vec2 uv;
 in vec3 relative;
 flat in vec4 controls;
@@ -27,17 +35,117 @@ float wave(vec2 center,float age){
     float inner=1.-smoothstep(.002,w+.005,abs(delta+.044));
     return step(0.,age)*(outer+.52*inner*smoothstep(.08,.2,age))*(1.-smoothstep(.12,.98,age));
 }
+float silk(vec2 p){
+    return .58*noise(p)+.27*noise(p*2.13)+.15*noise(p*5.3);
+}
+vec4 skyLight(vec3 ray,float t){
+    float h=max(0.,ray.y);
+    vec2 p=ray.xz/(h+.22);
+    float day=Region.w;
+    float sunset=Air.w*exp(-h*5.)*(.65+.35*noise(p*1.2+.035*t));
+    vec3 col=vec3(1.,.42,.26)*sunset;
+    float alpha=.53*sunset;
+    if(Air.z>0.){
+        float band=exp(-9.*abs(dot(ray,normalize(vec3(.47,.35,-.7)))));
+        float dust=silk(p*3.+.005*t);
+        vec2 s=p*110.;
+        float star=step(.985,hash(floor(s)))*(1.-smoothstep(.0,.23,length(fract(s)-.5)));
+        float k=Air.z*(1.-.73*day)*(band*dust+star*(.8+.2*sin(t*2.+s.x)));
+        col+=mix(vec3(.36,.18,.98),vec3(.8,.95,1.),clamp(star+dust*.45,0.,1.))*k;
+        alpha+=k;
+    }
+    if(Air.y>0.){
+        float u=dot(ray.xz,vec2(5.,3.));
+        float arc=.39+.13*sin(u+t*.23)+.04*sin(3.*u-t*.32);
+        float k=Air.y*exp(-abs(h-arc)*(h>arc?6.:32.))*(.48+.52*noise(vec2(u*14.,t*.51)));
+        col+=mix(vec3(.08,1.,.68),vec3(.68,.22,1.),smoothstep(arc-.06,arc+.21,h))*k;
+        alpha+=k;
+    }
+    if(Air.x>0.){
+        float cloud=silk(p*2.2+vec2(.045*t,.009*t));
+        float k=Air.x*smoothstep(.4,.74,cloud);
+        col=mix(col,vec3(.76,.84,1.)*day*(.58+cloud*.6),k);
+        alpha=mix(alpha,1.,k);
+    }
+    return vec4(col/max(.25,alpha),clamp(alpha,0.,.87)*smoothstep(-.05,.08,ray.y));
+}
+vec4 ocean(vec2 p,vec3 eye,float t){
+    vec2 v=p*2.8+vec2(.5*t,-.27*t);
+    float n=noise(v)+.48*noise(v*2.6+.8*t);
+    vec3 normal=normalize(vec3((noise(v+.17)-noise(v))*.55,1.,.1*(n-.73)));
+    vec3 r=reflect(eye,normal);
+    float fresnel=pow(1.-clamp(dot(-eye,normal),0.,1.),3.);
+    vec3 color=vec3(0.);
+    float alpha=0.;
+    if(Aqua.x>0.){
+        vec3 reflection=mix(vec3(.21,.43,.8),vec3(.98,.83,.86),silk(r.xz*6.+.04*t));
+        color=mix(vec3(.02,.64,.68),reflection,.2+.75*fresnel)*Region.w*Aqua.x*.62;
+        alpha=Aqua.x*.62;
+    }
+    float path=pow(max(0.,dot(r,normalize(vec3(.63,.38,.69)))),24.);
+    float gold=Aqua.y*path*smoothstep(.66,1.15,n)*Region.w;
+    float lace=Aqua.z*(1.-smoothstep(.01,.13,abs(sin(v.x+n*6.)+cos(v.y-n*5.))))*.54;
+    vec2 s=p*5.;
+    float lights=Aqua.w*(1.-.84*Region.w)*step(.78,hash(floor(s)))*(.58+.42*sin(t*2.+floor(s.x)));
+    lights*=1.-smoothstep(.01,.32,length(fract(s)-.5+.15*sin(t+floor(s))));
+    color+=vec3(1.,.86,.58)*gold+vec3(.42,.94,1.)*lace+vec3(.03,1.,.91)*lights;
+    alpha+=gold+lace+lights;
+    return vec4(color/max(alpha,.001),min(.92,alpha));
+}
+vec4 plant(float t){
+    vec2 q=uv-.5;
+    if(layer==3){
+        float k=fract(uv.x*5.);
+        float blade=abs(k-.5+.24*sin(floor(uv.x*5.)*4.+uv.y*2.));
+        float edge=material==3?.24*(1.-uv.y):.47*sqrt(max(0.,1.-4.*q.y*q.y));
+        float a=1.-smoothstep(edge,edge+.07,blade);
+        return vec4(mix(vec3(.12,.29,.07),vec3(.71,.87,.31),uv.y)*Region.w,a*.86);
+    }
+    if(material==4){
+        float turn=t*2.+impacts.y*20.;
+        vec2 l=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*q;
+        return vec4(vec3(1.,.57,.12)*Region.w,1.-smoothstep(.39,.46,length(l*vec2(1.,2.))));
+    }
+    vec2 d=(uv-vec2(.5,.72))*vec2(1.,1.68);
+    float edge=.31+.095*cos(5.*atan(d.y,d.x));
+    float petals=1.-smoothstep(edge-.03,edge,length(d));
+    vec3 bloom=mix(vec3(.97,.5,.75),vec3(1.,.95,.81),step(.5,impacts.x));
+    if(length(d)<.12)bloom=vec3(1.,.7,.1);
+    float stem=(1.-smoothstep(.015,.051,abs(q.x)))*step(uv.y,.72);
+    return vec4(mix(vec3(.17,.51,.1),bloom,petals)*Region.w,max(stem,petals));
+}
 void main(){
+    float t=Weather.x;
+    if(layer==5){fragColor=skyLight(normalize(relative),t);return;}
+    if(layer>=3){fragColor=plant(t);fragColor.a*=opacity;return;}
     if(layer!=0){
-        float light=(1.-smoothstep(.04,.5,abs(uv.x-.5)))*pow(1.-uv.y,1.4);
+        float light=(1.-smoothstep(.04,.5,abs(uv.x-.5)))*pow(max(0.,1.-uv.y),1.4);
         fragColor=vec4(.68,.85,1.,opacity*light*.64);
         return;
     }
     vec2 p=relative.xz+bounds.xy;
+    float rings=controls.w*(wave(impacts.xy,phase.x)+wave(impacts.zw,phase.y));
+    if(material==2){
+        fragColor=ocean(p,normalize(relative),t);
+        fragColor.rgb=mix(fragColor.rgb,vec3(.75,.94,1.),min(1.,rings));
+        fragColor.a=opacity*min(.96,fragColor.a+rings*.71);
+        return;
+    }
+    float shade=Tree.z*smoothstep(.39,.73,noise(p*.091+vec2(t*.08,.01*t)))*.34;
+    float highlight=0.;
+    if(material==3 && Field.y>0.){
+        vec2 dew=p*9.;
+        highlight=Field.y*step(.84,hash(floor(dew)))*pow(.5+.5*sin(dot(floor(dew),vec2(37.,18.))+t*3.),6.)*(1.-smoothstep(.03,.24,length(fract(dew)-.5)));
+    }
+    if(material==4)highlight=Tree.x*smoothstep(.52,.9,silk(p*3.+.43*t))*.66;
+    vec3 sun=vec3(1.,.95,.57)*Region.w;
+    if(Weather.z==0. || material==4){
+        fragColor=vec4(mix(vec3(.04,.07,.16),sun,highlight/max(.001,shade+highlight)),opacity*min(1.,shade+highlight));
+        return;
+    }
     float wet=controls.z;
     float basin=.68*noise(p*1.27)+.25*noise(p*3.21)+.07*noise(p*11.);
     float puddle=smoothstep(.68-.31*wet,.746-.31*wet,basin);
-    float rings=controls.w*(wave(impacts.xy,phase.x)+wave(impacts.zw,phase.y));
     vec3 eye=normalize(relative);
     float fresnel=pow(1.-clamp(-eye.y,0.,1.),3.);
     float cloud=noise(eye.xz*6.+p*.13+vec2(controls.x*.052,0.));
@@ -48,5 +156,5 @@ void main(){
     vec3 result=mix(film,sky*(.57+.66*fresnel)+vec3(.36,.39,.43)*glint,puddle);
     result+=vec3(.56,.79,1.)*rings;
     float alpha=wet*(.21+.13*fresnel+.33*puddle+.38*rings);
-    fragColor=vec4(result,opacity*min(.9,alpha));
+    fragColor=vec4(mix(result*(1.-shade),sun,highlight),opacity*min(.94,alpha+shade+highlight));
 }
