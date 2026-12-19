@@ -116,6 +116,7 @@ public class MenuScreen extends Screen {
          this.applyBlur(ctx);
       }
 
+      if(Config.setting("menustyle","motion")==3)p=closing?0:1;
       Ui.GA = p;
 
       try {
@@ -159,8 +160,9 @@ public class MenuScreen extends Screen {
       }
 
       this.fit = Math.min(1.0F, Math.min((this.width - 8.0F) / W, (this.height - 8.0F) / H));
-      this.fit *= .96F+.04F*prog;
-      lift=(1-prog)*9;
+      int motion=Config.setting("menustyle","motion");
+      this.fit *= 1-(1-prog)*(motion==2?.22F:motion==0?.04F:0);
+      lift=(1-prog)*(motion==1?52:motion==0?9:0);
       int mx = (int)this.localX(mouseX);
       int my = (int)this.localY(mouseY);
       hoverX=mx; hoverY=my;
@@ -1106,6 +1108,7 @@ public class MenuScreen extends Screen {
    public boolean keyPressed(KeyInput input) {
       int keyCode = input.key();
       int modifiers = input.modifiers();
+      if(keyCode==75 && (modifiers&2)!=0){client.setScreen(new AuroraScreen(this));return true;}
       if (this.closing) {
          return true;
       } else if (keyCode==344) {
@@ -1143,6 +1146,7 @@ public class MenuScreen extends Screen {
    public void close() {
       if (!this.closing) {
          MenuAudio.play("close");
+         if(Config.setting("menustyle","motion")==3){Config.save();super.close();return;}
          this.closing = true;
          this.closeStart = System.currentTimeMillis();
          Config.save();

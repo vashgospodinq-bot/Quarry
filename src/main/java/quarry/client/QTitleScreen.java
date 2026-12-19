@@ -28,6 +28,8 @@ public class QTitleScreen extends Screen {
    private final Smooth accHov = new Smooth();
    private final Smooth label = new Smooth();
    private String lastName = "";
+   private static boolean shown;
+   private boolean intro=!shown;
    private final long born = System.currentTimeMillis();
 
    public QTitleScreen() {
@@ -91,6 +93,15 @@ public class QTitleScreen extends Screen {
          g.fill(0, 0, this.width, this.height, veil << 24);
       }
 
+      if(intro && Config.setting("mainmenu","intro")==1 && t<1.25F){
+         float f=ease(t/.8F);
+         int size=32+Math.round(f*48);
+         Ui.GA=ease(t/.3F)*ease((1.25F-t)/.3F);
+         Ui.tex(g,"quarry_mark",(width-size)/2,(height-size)/2,size,size,128,-1);
+         Ui.rrect(g,width/2-36,height/2+51,Math.max(1,(int)(72*f)),2,1,acc);
+         Ui.GA=1;return;
+      }
+      shown=true;intro=false;
       float cin = ease((t - 0.15F) / 0.6F);
       if (Config.setting("mainmenu", "clock") == 1 && cin > 0.01F) {
          Ui.GA = cin;
@@ -177,6 +188,7 @@ public class QTitleScreen extends Screen {
    }
 
    public boolean mouseClicked(Click click, boolean doubled) {
+      if(intro){intro=false;shown=true;return true;}
       double mx = click.x();
       double my = click.y();
       int button = click.button();

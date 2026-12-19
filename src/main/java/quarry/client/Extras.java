@@ -56,6 +56,7 @@ public class Extras {
       ClientPlayerEntity p = mc.player;
       More.tick(mc);
       MotionEffects.tick(mc);
+      AuroraEffects.tick(mc);
       Singularity.tick(mc);
       if (p == null || mc.world == null) {
          STEPS.clear();
@@ -140,6 +141,7 @@ public class Extras {
       Sky.render(mc, pt, t);
       Vfx.render(cam, pt);
       MotionEffects.render(p, cam, px, py, pz, pt, third);
+      AuroraEffects.draw(cam,px,py,pz,pt,third);
       Singularity.draw(cam,px,py,pz,t,third);
       Flair.world(cam, mc, pt, t, px, py, pz, p.getHeight(), third);
       if (Config.get("footsteps")) {

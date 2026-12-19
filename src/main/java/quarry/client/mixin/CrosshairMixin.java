@@ -25,4 +25,10 @@ public abstract class CrosshairMixin {
          ci.cancel();
       }
    }
+   @org.spongepowered.asm.mixin.Unique private final quarry.client.Smooth quarry$slot=new quarry.client.Smooth();
+   @org.spongepowered.asm.mixin.injection.ModifyArg(method="renderHotbar",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/DrawContext;drawGuiTexture(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/util/Identifier;IIII)V",ordinal=1),index=2,require=0)
+   private int quarry$slide(int x){
+      if(!Config.get("hotbarplus") || Math.abs(quarry$slot.v-x)>165 || quarry$slot.v==0)quarry$slot.snap(x);
+      return Math.round(quarry$slot.to(x,24));
+   }
 }

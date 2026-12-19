@@ -45,7 +45,9 @@ tasks.register('verifyGuiApi') {
             new java.util.jar.JarFile(jar).withCloseable { it.getEntry('net/minecraft/client/gui/hud/InGameHud.class') != null }
         }
         if (!game) throw new GradleException("Mapped client not found")
-        def symbols = ['net.minecraft.client.gui.hud.InGameHud':['renderHotbar'],
+        def code = new ProcessBuilder('javap','-private','-c','-classpath',game.absolutePath,'net.minecraft.client.gui.hud.InGameHud').start().inputStream.text
+        code.split('private void renderHotbar')[1].split('\n  (public|private|protected) ')[0].readLines().findAll {it.contains('drawGuiTexture') || it.contains('HOTBAR')}.each {println it}
+        def symbols = ['net.minecraft.client.network.ClientPlayNetworkHandler':['onItemPickupAnimation'],'net.minecraft.client.gui.hud.InGameHud':['renderHotbar'],
                        'net.minecraft.client.gui.hud.BossBarHud':['render'],
                        'net.minecraft.client.texture.AbstractTexture':['getGlTexture'],
                        'net.minecraft.client.util.ScreenshotRecorder':['saveScreenshot']]

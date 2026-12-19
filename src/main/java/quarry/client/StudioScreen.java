@@ -12,6 +12,7 @@ final class StudioScreen extends Screen {
    private static final String[] NAMES = {"Galaxy Hand","Liquid Glass","Dynamic Sky","Sky Shaders","Custom Fog","Butterflies","Edge Glow"};
    static volatile Map<String,Boolean> preview;
    final boolean editor;
+   private final java.util.Map<String,Integer> originalInk=new java.util.HashMap<>(Config.inks);
    private final Screen parent;
    private final Map<String,double[]> positions = new HashMap<>();
    private final Map<String,Float> scales = new HashMap<>();
@@ -44,7 +45,7 @@ final class StudioScreen extends Screen {
          Config.HUD_POS.clear();
          Config.HUD_POS.putAll(positions);
          Config.HUD_SCALE.clear();
-         Config.HUD_SCALE.putAll(scales);
+         Config.HUD_SCALE.putAll(scales);Config.inks.clear();Config.inks.putAll(originalInk);
       }
    }
 
@@ -68,7 +69,7 @@ final class StudioScreen extends Screen {
       }
       int x=left(), y=height-45;
       LiquidUI.panel(ctx,x-4,y,308,44,10,0xED101525);
-      String hint=editor ? "Drag   /   Wheel to scale   /   RMB reset   /   Grid "+grid : "Live Preview    /    "+NAMES[effect];
+      String hint=editor ? "Drag   /   Wheel scale   /   MMB color   /   RMB reset   /   Grid "+grid : "Live Preview    /    "+NAMES[effect];
       float size=Math.min(.95F,290F/Ui.width(textRenderer,hint,true));
       Ui.text(ctx,textRenderer,hint,width/2-Math.round(Ui.width(textRenderer,hint,true)*size/2),y+5,-1,size,true,false);
       String[] labels=editor ? new String[]{"Cancel","Reset","Grid -","Grid +","Save"} :
@@ -94,7 +95,7 @@ final class StudioScreen extends Screen {
          else if (Config.saved(EFFECTS[effect])!=enabled) Config.toggle(EFFECTS[effect]);
          close();
       } else if (editor) {
-         if (i==1) { Config.HUD_POS.clear(); Config.HUD_SCALE.clear(); }
+         if (i==1) { Config.HUD_POS.clear(); Config.HUD_SCALE.clear(); Config.inks.clear(); }
          else grid=Math.clamp(i==2 ? grid/2 : grid*2,1,16);
       } else {
          if (i==2) enabled=!enabled;

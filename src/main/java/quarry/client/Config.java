@@ -31,6 +31,22 @@ public class Config {
       {"Interface","island","Dynamic Island","Уведомления и смена трека в верхней панели"},
       {"Interface","uifont","UI Font","Шрифт интерфейса и HUD"},
       {"Interface","uisounds","Menu Sounds","Звуки нажатий и открытия меню"},
+      {"New","wormhole","Wormhole","Порталы в точках телепортации"},
+      {"New","crystalrain","Crystal Rain","Дождь из кристаллов"},
+      {"New","spaceaura","Space Aura","Орбиты планет вокруг игрока"},
+      {"New","watersplash","Water Splash","Брызги при погружении"},
+      {"New","swordorbit","Sword Orbit","Вращающиеся клинки"},
+      {"New","rift","Dimension Rift","Разлом при попадании"},
+      {"New","firejump","Firework Jump","Фейерверк при прыжке"},
+      {"New","visualizer","Music Visualizer","Анимация при воспроизведении музыки"},
+      {"New","statistics","Session Statistics","Дистанция, попадания и убийства"},
+      {"New","doll","Armor Doll","Модель в текущей броне"},
+      {"New","mousehud","Mouse HUD","Движение камеры и кнопки мыши"},
+      {"New","comboanim","Combo Animation","Счётчик серии с импульсом"},
+      {"New","hotbarplus","Dynamic Hotbar","Плавное перемещение рамки"},
+      {"New","pickup","Item Pickup","Новые предметы в инвентаре"},
+      {"New","damagehistory","Damage History","Последние потери здоровья"},
+      {"New","bossplus","BossBar Plus","Здоровье босса в процентах"},
       {"New","blackhole","Black Hole","Вращающаяся чёрная дыра над игроком в F5"},
       {"New","fireaura","Fire Aura","Языки пламени вокруг персонажа"},
       {"New","ghostdash","Ghost Dash","Призрачные силуэты при спринте в F5"},
@@ -520,7 +536,7 @@ public class Config {
    };
    public static final Map<String, List<Config.Setting>> SETTINGS = Map.ofEntries(
       Map.entry("liquidui",List.of(new Setting("bend","Refraction",null,0,100,68),new Setting("shade","Shade %",null,15,95,56))),
-      Map.entry("menustyle",List.of(new Setting("opacity","Opacity %",null,30,100,95),
+      Map.entry("menustyle",List.of(new Setting("motion","Animation",new String[]{"Float","Slide","Zoom","Instant"},0,0,0),new Setting("opacity","Opacity %",null,30,100,95),
          new Setting("speed","Animation %",null,50,200,100))),
       Map.entry("fireaura",List.of(new Setting("color","Color",fxColors(),0,0,4))),
       Map.entry("snowstorm",List.of(new Setting("amount","Snowflakes",null,40,380,175))),
@@ -637,14 +653,14 @@ public class Config {
       Map.entry("uifont", List.of(new Setting("face", "Typeface", new String[]{"Inter", "Inter Bold", "Minecraft"},0,0,0))),
       Map.entry("uisounds", List.of(new Setting("volume","Volume",null,0,100,35))),
       Map.entry("hud_media", List.of(new Setting("source","Source",new String[]{"Auto","Spotify","System"},0,0,0), new Config.Setting("bar", "Progress Bar", onOff(), 0, 0, 1))),
-      Map.entry("mainmenu", List.of(new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
+      Map.entry("mainmenu", List.of(new Setting("wall","Wallpaper",new String[]{"Classic","Northern Lights","Meteor Shower"},0,0,1),new Setting("intro","Intro",onOff(),0,0,1),new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
       Map.entry(
          "attackind", List.of(new Config.Setting("style", "Style", new String[]{"Ring", "Bar"}, 0, 0, 0), new Config.Setting("size", "Size", null, 6, 20, 11))
       ),
       Map.entry(
          "killfx",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova"}, 0, 0, 0),
+            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion"}, 0, 0, 0),
             new Config.Setting("color", "Color", fxColors(), 0, 0, 0),
             new Setting("radius","Hole radius %",null,60,180,110),
             new Config.Setting("sound", "Sound", onOff(), 0, 0, 1)
@@ -852,7 +868,7 @@ public class Config {
       )
    );
    private static final Set<String> DEFAULT_ON = Set.of(
-      "liquidui", "island", "uisounds", "uifont", "menustyle",
+      "hotbarplus", "liquidui", "island", "uisounds", "uifont", "menustyle",
       "zoom",
       "hud_fps",
       "hud_coords",
@@ -887,10 +903,12 @@ public class Config {
    private static final Map<String, Boolean> ON = new HashMap<>();
    private static final Map<String, Integer> VAL = new HashMap<>();
    public static final Map<String, double[]> HUD_POS = new HashMap<>();
+   static final Map<String,Integer> inks=new HashMap<>();
+   static final int[] gradients={0xff7462ff,0xff51eeee,0xffff5588,0xffffc05c,0xff43dfab,0xff2582ff};
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 0;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.5.0-beta.2";
+   public static final String VERSION = "1.6.0-beta.1";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1136,6 +1154,10 @@ public class Config {
       VAL.putAll(values);
       HUD_POS.clear();
       HUD_POS.putAll(positions);
+      inks.clear();
+      for(var e:o.entrySet()) if(e.getKey().startsWith("ink.") && e.getValue().isJsonPrimitive() && e.getValue().getAsJsonPrimitive().isNumber())
+         inks.put(e.getKey().substring(4),Math.clamp(e.getValue().getAsInt(),0,6));
+      for(int i=0;i<6;i++) if(o.has("gradient"+i) && o.get("gradient"+i).isJsonPrimitive() && o.get("gradient"+i).getAsJsonPrimitive().isNumber()) gradients[i]=o.get("gradient"+i).getAsInt()|0xff000000;
       HUD_SCALE.clear();
       HUD_SCALE.putAll(scales);
       customA=first;
@@ -1159,6 +1181,8 @@ public class Config {
       for(int i=0;i<3;i++) if(outfits[i]!=null) o.add("outfit"+i,outfits[i]);
       for (String id:favorites) o.addProperty("fav."+id,true);
       o.addProperty("theme", theme);
+      inks.forEach((id,n)->o.addProperty("ink."+id,n));
+      for(int i=0;i<6;i++) o.addProperty("gradient"+i,gradients[i]);
       o.addProperty("customA", customA);
       o.addProperty("customB", customB);
 

@@ -19,6 +19,7 @@ public final class Media {
    private record Track(String title,String artist,boolean playing,int position,int duration,long stamp) {}
    private static final Track EMPTY = new Track("","",false,0,0,0);
    private static Track track = EMPTY;
+   static boolean playing(){return track.playing && System.currentTimeMillis()-track.stamp<8000;}
    private static boolean cover;
    private static volatile Thread worker;
    private static volatile Process process;
@@ -28,7 +29,7 @@ public final class Media {
    public static void tick(MinecraftClient mc) {
       if (!WINDOWS) return;
       int source=Config.setting("hud_media","source");
-      boolean enabled=Config.get("hud_media");
+      boolean enabled=Config.get("hud_media") || Config.get("visualizer");
       long now=System.currentTimeMillis();
       if (!enabled || mode!=source || (worker!=null && (!worker.isAlive() || now-heartbeat>20000))) {
          if (worker!=null) {
@@ -128,6 +129,8 @@ public final class Media {
       try {
          Ui.GA=p;
          Hud.card(0,0,w,h,10);
+         acc=Hud.tint("media",acc);
+         Ui.rrect(ctx,3,10,2,20,1,acc);
          if (live && cover) {
             ctx.drawTexture(RenderPipelines.GUI_TEXTURED,COVER,6,6,0F,0F,28,28,28,28,0xFFFFFF|(Math.round(255*p)<<24));
          } else {

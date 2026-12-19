@@ -85,6 +85,7 @@ public class Combat {
       combo++;
       lastHitMs = now;
       Fx.trackHit(e);
+      AuroraEffects.hit(e);
       Fx.hitFlash(e);
       hits++;
       boolean crit = p.fallDistance > 0.0F

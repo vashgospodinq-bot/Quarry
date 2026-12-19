@@ -57,6 +57,13 @@ final class PaletteScreen extends Screen {
       LiquidUI.panel(ctx,x,y,300,216,16,0xF3161B2D);
       Ui.ring(ctx,x,y,300,216,16,0x52CCDBFF);
       Ui.text(ctx,textRenderer,"Custom gradient",x+16,y+13,-1,1.15F,true,false);
+      for(int i=0;i<3;i++){
+         int left=x+156+44*i;
+         for(int k=0;k<10;k++)ctx.fill(left+k*4,y+10,left+k*4+4,y+24,Ui.lerp(Config.gradients[2*i],Config.gradients[2*i+1],k/9F));
+         Ui.ring(ctx,left,y+10,40,14,1,0x55ffffff);
+      }
+      if(mx>=x+156&&mx<x+284&&my>=y+7&&my<y+29)
+         Ui.text(ctx,textRenderer,"LMB load  /  RMB save",x+156,y+25,-1,.75F,false,false);
       float[] c=colors[selected];
       int level=Math.round(255*c[2]);
       ctx.drawTexture(RenderPipelines.GUI_TEXTURED,WHEEL,x+14,y+34,0F,0F,128,128,128,128,0xFF000000|level*0x10101);
@@ -97,6 +104,16 @@ final class PaletteScreen extends Screen {
    }
    @Override public boolean mouseClicked(Click click,boolean twice) {
       double x=click.x()-width/2+150,y=click.y()-height/2+108;
+      if(x>=156&&x<284&&y>=7&&y<29){
+         int index=(int)((x-156)/44)*2;
+         if(click.button()==1){
+            Config.gradients[index]=rgb(0);Config.gradients[index+1]=rgb(1);Config.save();
+         }else if(click.button()==0){
+            colors[0]=hsv(Config.gradients[index]);colors[1]=hsv(Config.gradients[index+1]);
+         }
+         MenuAudio.play("tap");
+         return true;
+      }
       if (click.button()!=0) return false;
       if (Math.hypot(x-78,y-98)<=65) drag=1;
       else if (x>=152 && x<=288 && y>=116 && y<=136) drag=2;

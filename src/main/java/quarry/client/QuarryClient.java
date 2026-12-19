@@ -106,6 +106,7 @@ public class QuarryClient implements ClientModInitializer {
 
    private static void tick(MinecraftClient mc) {
       BetaMonitor.tick(mc);
+      AuroraHud.tick(mc);
       if (mc.currentScreen instanceof TitleScreen title) {
          if (BetaSystem.welcome) mc.setScreen(new BetaScreen(title));
          else if (Config.get("mainmenu")) mc.setScreen(new QTitleScreen());

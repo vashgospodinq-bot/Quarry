@@ -150,6 +150,7 @@ public class Fx {
       kills++;
       streak++;
       Singularity.spawn(tracked);
+      AuroraEffects.kill(tracked);
       Extras.onKill(tracked.getX(),tracked.getY()+tracked.getHeight()*.5,tracked.getZ());
       if (Config.get("killfx")) {
          if (Config.setting("killfx", "style") < 3) {
