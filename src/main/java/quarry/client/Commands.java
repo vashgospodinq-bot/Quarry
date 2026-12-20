@@ -120,7 +120,7 @@ public class Commands {
 
    private static void help() {
       say("Команды (через точку):\n"
-         + ".cine orbit / mark / play / stop   ·   .layout minimal / premium / pvp / streamer / undo\n"
+         + ".cine free / orbit / mark / play / stop   ·   .layout minimal / premium / pvp / streamer / undo\n"
          + ".show bus / ufo / piano / train / angel / rocket / supercell\n"
          + ".calc (32+16)*2  /  .portal [x z]  /  .lock\n"
          + ".<функция> [on|off]  включить/выключить, например .sky или .zoom\n"

@@ -33,6 +33,7 @@ public class Wheel {
    private static boolean handle(MinecraftClient mc, double dy) {
       if (dy != 0.0 && mc.player != null) {
          int dir = dy > 0.0 ? 1 : -1;
+         if(mc.currentScreen==null && Cinema.scroll(dir))return true;
          if (mc.currentScreen instanceof ChatScreen) {
             double mx = mc.mouse.getX() * (double)mc.getWindow().getScaledWidth() / (double)mc.getWindow().getWidth();
             double my = mc.mouse.getY() * (double)mc.getWindow().getScaledHeight() / (double)mc.getWindow().getHeight();

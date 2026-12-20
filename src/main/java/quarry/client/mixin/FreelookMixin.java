@@ -15,6 +15,7 @@ import quarry.client.CamFx;
 public abstract class FreelookMixin {
    @Inject(method = {"changeLookDirection"}, at = {@At("HEAD")}, cancellable = true, require = 0)
    private void quarry$look(double dx, double dy, CallbackInfo ci) {
+      if((Object)this==MinecraftClient.getInstance().player && quarry.client.Cinema.look(dx,dy)){ci.cancel();return;}
       if (CamFx.freelook && (Object)this == MinecraftClient.getInstance().player) {
          CamFx.look(dx, dy);
          ci.cancel();

@@ -137,10 +137,10 @@ public final class Rain {
                   double dist=Math.max(1,Math.hypot(x+.5,z+.5));
                   for(int k=1;k<=16;k++){
                      int ax=xs[i]+(int)Math.round((x+.5)*k/dist),az=zs[i]+(int)Math.round((z+.5)*k/dist);
-                     int j=Math.floorMod(ax,SIDE)*SIDE+Math.floorMod(az,SIDE);
-                     if(xs[j]!=ax || zs[j]!=az || type[j]<0 || type[j]==2)continue;
-                     if(height[j]-height[i]>=(-y*k/dist)){
-                        kind=type[j]==3 || type[j]==4?6:7;break;
+                     int bankCell=Math.floorMod(ax,SIDE)*SIDE+Math.floorMod(az,SIDE);
+                     if(xs[bankCell]!=ax || zs[bankCell]!=az || type[bankCell]<0 || type[bankCell]==2)continue;
+                     if(height[bankCell]-height[i]>=(-y*k/dist)){
+                        kind=type[bankCell]==3 || type[bankCell]==4?6:7;break;
                      }
                   }
                }

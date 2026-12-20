@@ -220,7 +220,7 @@ public class Nametags {
       String nick=p.getName().getString();
       boolean friend=Friends.is(nick),quarry=Config.get("quarryusers") && Presence.isUser(nick);
       int accent=friend?0xff70efcb:Config.uiAccent();
-      String name=Ui.trim(font,nick,112);
+      String name=Config.get("streamer")?"Player":Ui.trim(font,nick,112);
       float hp=Math.max(0,p.getHealth()),ratio=Math.min(1,hp/Math.max(1,p.getMaxHealth()));
       float shown=HP.computeIfAbsent(p.getId(),k->new Smooth(ratio)).to(ratio,12);
       String health=bar?Integer.toString((int)Math.ceil(hp)):"";
