@@ -286,6 +286,19 @@ public class MenuScreen extends Screen {
             LiquidUI.surface(g,x-47+(i*37)%94,y-19+dy,2,key.equals("rain")?6:2,1,0xffbceaff);
          }
       }else{
+         if(key.equals("target_esp") && mode==ScanLayer.STYLE){
+            float center=ScanLayer.position()*39;
+            float radius=ScanLayer.radius()*39;
+            int tint=Hitbox.espColor(Config.setting(key,"color"),0);
+            for(int row=0;row<40;row++){
+               float strength=ScanLayer.strength(Math.abs(row-center)/radius);
+               int color=Ui.lerp(0xff525873,Ui.lerp(tint,0xffffffff,strength*.5F),strength);
+               int half=row<10?5:row<25?10:5;
+               g.fill(x-half,y-20+row,x+half,y-19+row,color);
+               if(row>=25)g.fill(x-1,y-20+row,x+1,y-19+row,0xff101324);
+            }
+            return;
+         }
          if(key.equals("target_esp") && mode==20){
             int count=Math.min(9,Config.setting(key,"cards"));
             for(int i=0;i<count;i++){
@@ -465,7 +478,7 @@ public class MenuScreen extends Screen {
       LiquidUI.surface(ctx,x+9,py+12,35,35,11,0x44000000|(acc&0xffffff));
       Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.10 β2";
+      String ver=BetaSystem.safe?"SAFE":"1.10 β3";
       int badge=x+49;
       Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
       Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);

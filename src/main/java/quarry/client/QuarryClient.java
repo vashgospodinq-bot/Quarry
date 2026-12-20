@@ -91,6 +91,7 @@ public class QuarryClient implements ClientModInitializer {
       Fx.init();
       Nametags.init();
       LivingEntityFeatureRendererRegistrationCallback.EVENT.register((LivingEntityFeatureRendererRegistrationCallback)(type, renderer, helper, ctx) -> {
+         helper.register(new ScanLayer(renderer));
          if (renderer instanceof PlayerEntityRenderer pr) {
             helper.register(new HatLayer(pr));
          }

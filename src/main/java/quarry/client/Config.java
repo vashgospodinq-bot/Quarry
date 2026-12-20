@@ -980,9 +980,10 @@ public class Config {
       Map.entry(
          "target_esp",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains", "Saturn", "Butterflies", "Dragon", "Shards", "Singularity", "Playing Cards"}, 0, 0, 8),
+            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains", "Saturn", "Butterflies", "Dragon", "Shards", "Singularity", "Playing Cards", "Scan"}, 0, 0, 8),
             new Config.Setting("color", "Color", espColors(), 0, 0, 0),
             new Setting("cards","Card count",null,4,20,10),
+            new Setting("scanwidth","Scan width %",null,3,30,12),
             new Config.Setting("dust", "Floating Dots", onOff(), 0, 0, 1),
             new Config.Setting("size", "Size", null, 5, 20, 10),
             new Config.Setting("speed", "Speed", null, 0, 20, 8),
@@ -1074,7 +1075,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.10.0-beta.2";
+   public static final String VERSION = "1.10.0-beta.3";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

@@ -56,7 +56,7 @@ public class Hitbox {
       }
    }
 
-   private static int espColor(int choice, double phase) {
+   static int espColor(int choice, double phase) {
       int n = Config.THEME_COLORS.length;
       if (choice <= 0) {
          return Config.accent();
@@ -185,7 +185,7 @@ public class Hitbox {
                   ps.pop();
                }
 
-               if (target != null && !boxStyle && fade > 0.01F) {
+               if (target != null && style != ScanLayer.STYLE && !boxStyle && fade > 0.01F) {
                   glowEsp(ctx, ps, consumers, cam, target, pt, style, fade);
                }
             }

@@ -14,6 +14,12 @@ import quarry.client.Fx;
 @Environment(EnvType.CLIENT)
 @Mixin({LivingEntityRenderer.class})
 public abstract class HitTintMixin {
+   @Inject(method="updateRenderState(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;F)V", at=@At("TAIL"))
+   private void quarry$scanTarget(net.minecraft.entity.LivingEntity entity, LivingEntityRenderState state, float progress,
+                                  org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+      quarry.client.ScanLayer.track(entity, state);
+   }
+
    @Inject(method="setupTransforms",at=@At("HEAD"),require=0)
    private void quarry$pull(LivingEntityRenderState state, net.minecraft.client.util.math.MatrixStack stack,
                             float yaw, float scale, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
