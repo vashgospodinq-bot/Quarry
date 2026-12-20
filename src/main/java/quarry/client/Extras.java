@@ -54,7 +54,7 @@ public class Extras {
 
    public static void tick(MinecraftClient mc) {
       ClientPlayerEntity p = mc.player;
-      More.tick(mc);
+      Nova.tick(mc);More.tick(mc);
       MotionEffects.tick(mc);
       AuroraEffects.tick(mc);
       Singularity.tick(mc);
@@ -147,6 +147,7 @@ public class Extras {
       AuroraEffects.draw(cam,px,py,pz,pt,third);
       Singularity.draw(cam,px,py,pz,t,third);
       OrbitFX.impacts(cam,mc.world);Atmosphere.draw(cam,t);
+      Nova.draw(cam,px,py,pz,third,t);
       WeatherFX.draw(mc,cam,t,px,py,pz,third);
       Flair.world(cam, mc, pt, t, px, py, pz, p.getHeight(), third);
       if (Config.get("footsteps") || Config.get("footprints")) {

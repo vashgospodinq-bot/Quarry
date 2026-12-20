@@ -15,6 +15,8 @@ final class Gfx {
    private static Matrix4f m;
    static Matrix4f swapMatrix(Matrix4f next){Matrix4f old=m;m=next;return old;}
    /** Оси камеры: вправо, вверх, вперёд. */
+   // Like the camera axes these scratch arrays belong to the render thread.
+   private static final double[] gx=new double[9],gy=new double[9],gz=new double[9];
    static double rx, ry, rz, ux, uy, uz, fx, fy, fz;
 
    static void begin(VertexConsumer consumer, Matrix4f matrix, double yawDeg, double pitchDeg) {
@@ -71,9 +73,7 @@ final class Gfx {
          return;
       }
 
-      double[] px = new double[9];
-      double[] py = new double[9];
-      double[] pz = new double[9];
+      double[] px=gx,py=gy,pz=gz;
 
       for (int k = 0; k <= 8; k++) {
          double ang = k * Math.PI / 4.0;

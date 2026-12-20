@@ -28,7 +28,7 @@ public class Config {
    static final int CUSTOM = THEME_NAMES.length;
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
-   public static final String[][] FEATURES = new String[][]{
+   public static final String[][] FEATURES = Nova.modules(new String[][]{
       {"Visuals","landingfx","Landing Pulse","Световые волны при приземлении"},
       {"Visuals","glintfx","Enchantment FX","Блики на зачарованном предмете от первого лица"},
       {"Visuals","impactlens","Impact Distortion","Волна преломления при попадании"},
@@ -649,8 +649,8 @@ public class Config {
             "Optimization",
             "\u041f\u0440\u043e\u0440\u0438\u0441\u043e\u0432\u043a\u0430 4 \u0447\u0430\u043d\u043a\u0430 \u0438 \u0443\u0441\u043a\u043e\u0440\u0435\u043d\u0438\u0435 \u0438\u0433\u0440\u044b"
       }
-   };
-   public static final Map<String, List<Config.Setting>> SETTINGS = Map.ofEntries(
+   });
+   public static final Map<String, List<Config.Setting>> SETTINGS = Nova.settings(Map.ofEntries(
       Map.entry("musicaura",List.of(new Setting("bpm","BPM",null,60,200,120))),
       Map.entry("cinema",List.of(new Setting("radius","Distance",null,2,12,5),new Setting("duration","Seconds",null,3,30,10),new Setting("bars","Letterbox",onOff(),0,0,1),new Setting("focus","Soft edges",onOff(),0,0,1))),
       Map.entry("emotestudio",List.of(new Setting("beat","Tempo",null,40,200,100),new Setting("arms","Arm swing",null,0,160,88),new Setting("legs","Footwork",null,0,100,55),new Setting("lean","Body roll",null,0,70,24),new Setting("jump","Bounce",null,0,60,16))),
@@ -755,6 +755,7 @@ public class Config {
          )
       ),
       Map.entry("hudscale", List.of(new Config.Setting("global", "Size %", null, 60, 160, 100),
+         new Setting("layout","Layout",new String[]{"Nova","Classic"},0,0,0),
          new Setting("opacity","Panel opacity %",null,20,100,82),
          new Setting("radius","Corners",null,2,10,7),
          new Setting("icons","HUD icons",onOff(),0,0,1))),
@@ -920,7 +921,7 @@ public class Config {
       Map.entry("liquidarmor",List.of(
          new Setting("style","Material",new String[]{"Liquid","Glow","Galaxy","Crystal","Lava","Void","Hologram"},0,0,0),
          new Setting("color","Color",fxColors(),0,0,0),
-         new Setting("alpha","Opacity",null,5,100,80),new Setting("speed","Speed",null,0,200,100),
+         new Setting("alpha","Opacity",null,5,100,98),new Setting("speed","Speed",null,0,200,100),
          new Setting("strength","Intensity",null,10,150,100),
          new Setting("head","Helmet",onOff(),0,0,1),new Setting("chest","Chest",onOff(),0,0,1),
          new Setting("legs","Legs",onOff(),0,0,1),new Setting("feet","Boots",onOff(),0,0,1))),
@@ -1022,7 +1023,7 @@ public class Config {
             new Config.Setting("vsync", "VSync", offKeep(), 0, 0, 0)
          )
       )
-   );
+   ));
    private static final Set<String> DEFAULT_ON = Set.of(
       "emotes","dancecam","dancequeue","dancetimer","beatrings","dancefloor","musicorbit",
       "deathmarker","dynamicmenu","friendalerts","fightsummary","beyond",
@@ -1066,7 +1067,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.9.0-beta.2";
+   public static final String VERSION = "1.9.0-beta.3";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

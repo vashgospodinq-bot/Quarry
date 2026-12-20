@@ -106,6 +106,14 @@ final class Runway {
       q.submitCustom(s,RenderLayers.entityTranslucent(WHITE),(entry,v)->{
          Matrix4f m=entry.getPositionMatrix();
          for(int side=0;side<4;side++){
+            if(top < -8 && side==0){
+               int cap=Ui.lerp(a,b,(float)(.5+.5*sin(t*2)));
+               int opacityByte=round(255*opacity);
+               point(m,v,-w,top,-d,0,0,cap,opacityByte,BodyCosmetics.FULL);
+               point(m,v,w,top,-d,0,0,cap,opacityByte,BodyCosmetics.FULL);
+               point(m,v,w,top,d,0,0,cap,opacityByte,BodyCosmetics.FULL);
+               point(m,v,-w,top,d,0,0,cap,opacityByte,BodyCosmetics.FULL);
+            }
             int previous=0;
             for(int j=0;j<=14;j++){
                double phase=t*3.1+j*.52+sin(t*2+side*1.57)+offset;
@@ -119,7 +127,9 @@ final class Runway {
                   case 6 -> j%2==0?.09:.48+.32*sin(phase);
                   default -> .13+.76*pow(ripple,5);
                };
-               int alpha=(int)(255*opacity*min(1,shine*strength));
+               // Preserve body coverage even at a trough in the animated highlight.
+               int alpha=round(255*opacity);
+               if(top < -8 && side==0 && j>4)continue;
                if(j>0){
                   int col=Ui.lerp(Ui.lerp(a,b,(float)ripple),-1,(float)(.74*pow(ripple,8)));
                   col=switch(mode){
@@ -130,7 +140,11 @@ final class Runway {
                      case 6 -> Ui.lerp(a,0x75ffff,(float)shine);
                      default -> col;
                   };
-                  if(mode==5)alpha=(int)(opacity*220);
+                  float highlight=(float)min(1,shine*strength);
+                  if(mode==1)col=Ui.lerp(a,-1,highlight*.76F);
+                  else if(mode==6)col=Ui.lerp(0x091631,col,.26F+.74F*highlight);
+                  else col=Ui.lerp(Ui.lerp(0x080715,col,.69F),col,highlight);
+                  if(mode==0)col=Ui.lerp(col,-1,highlight*highlight*.43F);
                   if(mode>=2 && mode<=5 && custom)col=Ui.lerp(col,a,.42F);
                   strip(m,v,side,w,d,top+(bottom-top)*(j-1)/14,top+(bottom-top)*j/14,col,previous,alpha,BodyCosmetics.FULL,0,16,0);
                }
