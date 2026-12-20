@@ -478,7 +478,7 @@ public class MenuScreen extends Screen {
       LiquidUI.surface(ctx,x+9,py+12,35,35,11,0x44000000|(acc&0xffffff));
       Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.10 β7";
+      String ver=BetaSystem.safe?"SAFE":"1.10 β8";
       int badge=x+49;
       Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
       Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);
@@ -592,7 +592,7 @@ public class MenuScreen extends Screen {
          Ui.ring(ctx,bx,by,56,22,7,0x35FFFFFF);
          float size=Math.min(.9F,48F/Ui.width(textRenderer,label,true));
          Ui.text(ctx,textRenderer,label,bx+28-Math.round(Ui.width(textRenderer,label,true)*size/2),by+7,-1,size,true,false);
-         hits.add(new Hit(bx,by,56,22,()->client.setScreen(new StudioScreen(this,editor)),null));
+         hits.add(new Hit(bx,by,56,22,()->client.setScreen(Config.get(editor?"hudbuilder":"visualstudio")?new LabScreen(this,editor?"buildhud":"studio"):new StudioScreen(this,editor)),null));
       }
    }
 

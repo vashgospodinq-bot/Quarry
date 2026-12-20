@@ -17,6 +17,7 @@ public class Crosshair {
    private static final Smooth ATK = new Smooth();
 
    public static void render(DrawContext ctx, MinecraftClient mc) {
+      if(Config.get("reticlelab")){LabScreen.reticle(ctx,mc);return;}
       if (Config.get("crosshair") && mc.player != null && mc.currentScreen == null) {
          if (mc.options.getPerspective().isFirstPerson() && !mc.player.isSpectator()) {
             int k = (int)Math.max(1L, Math.round(mc.getWindow().getScaleFactor()));

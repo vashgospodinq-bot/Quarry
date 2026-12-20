@@ -151,6 +151,13 @@ public final class Utility {
    }
    private static final java.util.WeakHashMap<Slot,Long> highlights=new java.util.WeakHashMap<>();
    public static void back(DrawContext g,Slot s,boolean hot){
+      if(Config.get("packstyle")){
+         boolean bar=own(s)&&s.getIndex()<9;
+         Ui.rrect(g,s.x-1,s.y-1,18,18,3,hot?Config.uiAccent():bar?0xee383052:0xe5161b2d);
+         Ui.rrect(g,s.x,s.y,16,16,3,hot?0xcc252237:0xee15172c);
+         if(bar)Ui.themeBand(g,s.x+2,s.y+15,12,1,0,Config.theme(),.85F);
+         return;
+      }
       if(!Config.get("invglass")&&!Config.get("liquidui"))return;
       LiquidUI.lens(g,s.x-1,s.y-1,18,18,4,0xda101425,true);
       if(!Config.get("invglass"))return;

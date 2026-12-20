@@ -18,4 +18,11 @@ public abstract class ChatHudMixin {
    private Text quarry$chat(Text msg) {
       return ChatFx.decorate(msg);
    }
+
+   @org.spongepowered.asm.mixin.injection.Inject(method="render(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/client/font/TextRenderer;IIIZZ)V",at=@At("HEAD"))
+   private void quarry$glass(net.minecraft.client.gui.DrawContext g,net.minecraft.client.font.TextRenderer tr,int ticks,int mx,int my,boolean focused,boolean hidden,
+                             org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci){
+      var chat=(ChatHud)(Object)this;
+      quarry.client.PulseHud.chat(g,chat.getWidth(),chat.getVisibleLineCount(),chat.getChatScale());
+   }
 }

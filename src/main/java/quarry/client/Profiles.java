@@ -63,7 +63,7 @@ final class Profiles {
       return !local(k) && !k.startsWith("outfit") && !k.startsWith("fav.");
    }
    private static boolean widgetKey(String k){
-      return k.matches("(pos[.][a-zA-Z0-9_-]{1,48}[.][xy]|scale[.][a-zA-Z0-9_-]{1,48}|ink[.]((motion|style|shape|alpha)[.])?[a-zA-Z0-9_-]{1,48})");
+      return k.matches("(pos[.][a-zA-Z0-9_-]{1,48}[.][xy]|scale[.][a-zA-Z0-9_-]{1,48}|ink[.]((motion|style|shape|alpha|group)[.])?[a-zA-Z0-9_-]{1,48})");
    }
    static String exportCode() throws IOException{
       return exportCode(Config.snapshot());

@@ -29,6 +29,21 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = Nova.modules(new String[][]{
+      {"Helper","hitbearing","Damage Direction","Направление полученного удара"},
+      {"Helper","fightlog","Fight History",".fights · последние 12 боёв за сессию"},
+      {"Interface","hud_chainplot","Combo Graph","График серии за 8 секунд"},
+      {"Helper","reactionlab","Reaction Trainer",".react · пять попыток на реакцию"},
+      {"Interface","reticlelab","Crosshair Constructor",".aim · нарисуй свой прицел"},
+      {"Interface","liquidlife","Liquid Hearts","Пульс, здоровье и поглощение"},
+      {"Interface","foodmeter","Custom Hunger","Шкала сытости и насыщения"},
+      {"Interface","xpflow","XP Wave","Волна прогресса уровня"},
+      {"Interface","barmagnify","Hotbar Magnify","Увеличение активного предмета"},
+      {"Interface","liquidchat","Liquid Chat","Стеклянная подложка сообщений"},
+      {"Interface","scorestyle","Custom Scoreboard","Карточка счёта с цветовыми акцентами"},
+      {"Interface","packstyle","Inventory Redesign","Оформление слотов и панели инвентаря"},
+      {"Interface","hudgroups","HUD Groups","ПКМ по элементу · совместное перемещение"},
+      {"Interface","hudbuilder","HUD Constructor",".buildhud · собрать набор виджетов"},
+      {"Interface","visualstudio","Visual Studio",".studio · смешивать эффекты в мире"},
       {"Helper","invsort","Inventory Sort","Ctrl+S · рюкзак без хотбара"},
       {"Helper","chestsort","Chest Sort","Ctrl+Shift+S · открытый сундук"},
       {"Helper","finditem","Item Finder",".find имя · Ctrl+F, включая шалкеры"},
@@ -710,6 +725,9 @@ public class Config {
       Map.entry("canopywind",List.of(new Setting("strength","Strength %",null,10,100,80))),
       Map.entry("leaflight",List.of(new Setting("strength","Strength %",null,10,100,80))),
       Map.entry("leafdrift",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("barmagnify",List.of(new Setting("size","Zoom %",null,105,150,122))),
+      Map.entry("reticlelab",List.of(new Setting("size","Pixel size",null,1,4,1))),
+      Map.entry("hitbearing",List.of(new Setting("radius","Radius",null,25,110,54))),
       Map.entry("adaptivegfx",List.of(new Setting("target","Target FPS",null,30,240,60))),
       Map.entry("translate",List.of(new Setting("lang","Language",new String[]{"EN → RU","RU → EN"},0,0,0))),
       Map.entry("yearcycle",List.of(new Setting("season","Season",new String[]{"Auto","Spring","Summer","Autumn","Winter"},0,0,0),new Setting("days","Days per season",null,1,30,7))),
@@ -1117,7 +1135,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.10.0-beta.7";
+   public static final String VERSION = "1.10.0-beta.8";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1186,6 +1204,10 @@ public class Config {
       save();
    }
 
+   static void applyLayers(Map<String,Boolean> changes){
+      ON.putAll(changes);
+      save();
+   }
    private static Runnable restoreLayout;
    static void preset(String mode){
       if(mode.equals("undo")){

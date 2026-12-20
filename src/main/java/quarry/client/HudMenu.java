@@ -52,7 +52,10 @@ final class HudMenu {
    private static final Smooth intro=new Smooth();
    static void close(){widget=null;parent=null;}
    static boolean open(){return widget!=null;}
-   private static int height(){return special.containsKey(widget)?169:148;}
+   private static final Option group=new Option(null,"group","Группа",new String[]{"Нет","A","B","C","D","E","F"});
+   private static int count(){return basic.length+(Config.get("hudgroups")?1:0);}
+   private static Option option(int i){return i<basic.length?basic[i]:i<count()?group:i==count()?special.get(widget):null;}
+   private static int height(){return (special.containsKey(widget)?169:148)+(count()-basic.length)*21;}
    static boolean input(Object screen,String over,double mouseX,double mouseY,boolean left,boolean right,int w,int h,boolean editor){
       mx=(int)mouseX;my=(int)mouseY;
       if(screen!=parent)close();
@@ -66,7 +69,7 @@ final class HudMenu {
                Config.inks.put(widget,(dx-8)/24);changed=true;
             }else if(dy>=51){
                int row=(dy-51)/21;
-               Option opt=row<basic.length?basic[row]:row==basic.length?special.get(widget):null;
+               Option opt=option(row);
                if(opt!=null){opt.next(widget,right?-1:1);changed=true;}
             }
             if(changed){MenuAudio.play("tap");if(!editor)Config.save();}
@@ -102,8 +105,8 @@ final class HudMenu {
             Ui.symbol(g,14,u+3,y+33,8,0xff131628);
          }
       }
-      for(int i=0;i<=basic.length;i++){
-         Option o=i<basic.length?basic[i]:special.get(widget);
+      for(int i=0;i<=count();i++){
+         Option o=option(i);
          if(o==null)continue;
          int top=y+51+i*21;
          boolean hot=mx>=x&&mx<x+W&&my>=top&&my<top+21;

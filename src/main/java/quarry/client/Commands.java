@@ -77,6 +77,8 @@ public class Commands {
          String answer=FieldKit.command(mc,head,args);
          if(answer!=null){say(answer);return true;}
          switch (head) {
+            case "aim","react","buildhud","studio" -> LabScreen.request(head);
+            case "fights" -> say(PulseHud.history());
             case "photos" -> FieldKit.openGallery=true;
             case "party" -> say(Quick.party(mc,args));
             case "quick" -> say(Quick.configure(args));
@@ -126,6 +128,7 @@ public class Commands {
 
    private static void help() {
       say("Команды (через точку):\n"
+         + ".react · .aim · .fights · .buildhud · .studio\n"
          + ".kit · новые команды Helper\n"
          + ".replay  ·  .quick 1 /spawn  ·  .party add/remove Ник / mark / clear\n"
          + ".cine free / orbit / mark / play / stop   ·   .layout minimal / premium / pvp / streamer / undo\n"

@@ -10,4 +10,9 @@ abstract class PickupMixin {
    private void quarry$status(net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket packet,CallbackInfo ci){quarry.client.AuroraHud.pop(packet);}
    @Inject(method="onItemPickupAnimation",at=@At("HEAD"))
    private void quarry$pickup(ItemPickupAnimationS2CPacket packet,CallbackInfo ci){quarry.client.AuroraHud.pickup(packet);}
+
+   @Inject(method="onEntityDamage",at=@At("TAIL"))
+   private void quarry$direction(net.minecraft.network.packet.s2c.play.EntityDamageS2CPacket packet,CallbackInfo ci){
+      quarry.client.PulseHud.damage(packet);
+   }
 }

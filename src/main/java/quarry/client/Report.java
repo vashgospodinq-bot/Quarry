@@ -53,6 +53,7 @@ final class Report {
       hp=now;
       if(count>0 && (time-last>=160 || now==0)){
          lastFight=String.format(Locale.ROOT,"%.1fs · %d hits · ×%d · ~%d%% · +%.1f / −%.1f HP",(last-start)/20F,count,best,Math.round(100F*count/Math.max(count,Pvp.swings-swingsAtStart)),dealt,roundLoss);
+         PulseHud.record(lastFight);
          if(Config.get("fightsummary"))Hud.notice(lastFight);
          count=best=0;dealt=roundLoss=0;rounds++;
       }

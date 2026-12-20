@@ -320,6 +320,20 @@ public class Hud {
       }
    }
 
+   private static boolean grouped(){
+      return Config.get("hudgroups")&&HudMenu.value(dragId,"group")>0;
+   }
+   private static void dragGroup(double dx,double dy){
+      int group=HudMenu.value(dragId,"group");
+      for(Box b:prevHits)if(HudMenu.value(b.id(),"group")==group){
+         dx=Math.max(-b.x,Math.min(SW-b.x-b.w,dx));
+         dy=Math.max(-b.y,Math.min(SH-b.y-b.h,dy));
+      }
+      for(Box b:prevHits)if(HudMenu.value(b.id(),"group")==group){
+         double[] pos=Config.HUD_POS.computeIfAbsent(b.id(),id->new double[]{b.x+(id.equals("al")?b.w:0),b.y});
+         pos[0]+=dx;pos[1]+=dy;
+      }
+   }
    private static void editMouse(MinecraftClient mc, DrawContext ctx) {
       boolean previous=edit;
       edit = mc.currentScreen instanceof ChatScreen || inEditor();
@@ -385,7 +399,8 @@ public class Hud {
             }
          }
 
-         if (down && wasDown && dragId != null) {
+         if (down && wasDown && dragId != null && grouped())dragGroup(mx-lastMx,my-lastMy);
+         else if (down && wasDown && dragId != null) {
             double[] f = Config.HUD_POS.get(dragId);
             Hud.Box b = boxOf(dragId);
             if (f != null) {
@@ -400,8 +415,8 @@ public class Hud {
          }
 
          if (!down && wasDown && dragId != null) {
-            if (GLFW.glfwGetKey(win,340)!=1 && GLFW.glfwGetKey(win,344)!=1) align(dragId);
-            if (mc.currentScreen instanceof StudioScreen studio && studio.grid>1) {
+            if (!grouped() && GLFW.glfwGetKey(win,340)!=1 && GLFW.glfwGetKey(win,344)!=1) align(dragId);
+            if (!grouped() && mc.currentScreen instanceof StudioScreen studio && studio.grid>1) {
                double[] pos=Config.HUD_POS.get(dragId);
                if (pos!=null) for (int i=0;i<2;i++) pos[i]=Math.round(pos[i]/studio.grid)*studio.grid;
             }
@@ -823,6 +838,7 @@ public class Hud {
          Report.draw(ctx,mc,sw,sh);Stage.hud(ctx,mc,sw,sh);
          AuroraHud.render(ctx,mc,sw,sh);
          Widgets.render(ctx, mc, sw, sh);
+         PulseHud.draw(ctx,mc,sw,sh);
          if (!island()) toasts();
          editOverlay();
          if(edit)HudMenu.draw(ctx,tr,inks);

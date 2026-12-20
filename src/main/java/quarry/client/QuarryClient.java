@@ -113,6 +113,7 @@ public class QuarryClient implements ClientModInitializer {
       PrismBar.tick(mc,barKey);
       Utility.tick(mc);
       FieldKit.tick(mc);
+      LabScreen.tick(mc);
       Pack.tick(mc);
       Quick.tick(mc);Replay.tick(mc);Atmosphere.tick(mc);
       BetaMonitor.tick(mc);
@@ -139,6 +140,7 @@ public class QuarryClient implements ClientModInitializer {
       FightStats.tick(mc);
       Combat.tick(mc);
       Report.tick(mc);
+      PulseHud.tick(mc);
       Fx.killTick(mc);
       Waypoints.tick(mc);
       Fx.tick(mc);

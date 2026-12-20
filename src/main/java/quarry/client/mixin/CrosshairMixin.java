@@ -21,7 +21,7 @@ public abstract class CrosshairMixin {
       require = 0
    )
    private void quarry$hideCrosshair(DrawContext graphics, RenderTickCounter delta, CallbackInfo ci) {
-      if (Config.get("crosshair")) {
+      if (Config.get("crosshair") || Config.get("reticlelab")) {
          ci.cancel();
       }
    }
@@ -33,5 +33,29 @@ public abstract class CrosshairMixin {
                            net.minecraft.util.Identifier id,int x,int y,int w,int h,
                            com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original){
       if(!quarry.client.PrismBar.decorate(g,id.getPath(),x,y,w,h))original.call(g,pipeline,id,x,y,w,h);
+   }
+
+   @Inject(method="renderHealthBar",at=@At("HEAD"),cancellable=true)
+   private void quarry$health(DrawContext g,net.minecraft.entity.player.PlayerEntity p,int x,int y,int rows,int regen,float max,int hp,int shown,int absorb,boolean blink,CallbackInfo ci){
+      if(quarry.client.PulseHud.life(g))ci.cancel();
+   }
+   @Inject(method="renderFood",at=@At("HEAD"),cancellable=true)
+   private void quarry$food(DrawContext g,net.minecraft.entity.player.PlayerEntity p,int x,int y,CallbackInfo ci){
+      if(quarry.client.PulseHud.hunger(g))ci.cancel();
+   }
+   @Inject(method="renderScoreboardSidebar(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/scoreboard/ScoreboardObjective;)V",at=@At("HEAD"),cancellable=true)
+   private void quarry$board(DrawContext g,net.minecraft.scoreboard.ScoreboardObjective o,CallbackInfo ci){
+      if(quarry.client.PulseHud.score(g,o))ci.cancel();
+   }
+   @com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod(method="renderHotbarItem")
+   private void quarry$zoom(DrawContext g,int x,int y,RenderTickCounter tick,net.minecraft.entity.player.PlayerEntity player,
+                             net.minecraft.item.ItemStack stack,int seed,com.llamalad7.mixinextras.injector.wrapoperation.Operation<Void> original){
+      boolean zoom=Config.get("barmagnify")&&!stack.isEmpty()&&stack==player.getMainHandStack();
+      if(zoom){
+         float f=Config.setting("barmagnify","size")*.01F;
+         var m=g.getMatrices();m.pushMatrix();m.translate(x+8F,y+16F);m.scale(f,f);m.translate(-x-8F,-y-16F);
+      }
+      try{original.call(g,x,y,tick,player,stack,seed);}
+      finally{if(zoom)g.getMatrices().popMatrix();}
    }
 }
