@@ -21,6 +21,7 @@ final class AuroraScreen extends Screen {
       super(Text.literal("Quarry  /  Commands"));
       this.parent=parent;
       actions.add(new Action("Quarry Assist",22,()->client.setScreen(new Hub(this,0))));
+      actions.add(new Action("Quarry Profile",22,()->client.setScreen(new Hub(this,5))));
       actions.add(new Action("Configs / Share",20,()->client.setScreen(new Hub(this,1))));
       actions.add(new Action("Friends / Messages",30,()->client.setScreen(new Hub(this,2))));
       actions.add(new Action("Chat History",20,()->client.setScreen(new Hub(this,3))));

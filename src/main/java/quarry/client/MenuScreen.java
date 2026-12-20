@@ -65,7 +65,8 @@ public class MenuScreen extends Screen {
    private void toast(String text){notice=text;changed=System.nanoTime();}
    private String hintId="";
    private long hintSince;
-   private float desiredYaw=12,desiredPitch;
+   private float desiredYaw=12,desiredPitch,zoomTarget=1.06F;
+   private final Smooth tryOnZoom=new Smooth(1.06F);
    private final Smooth rotation=new Smooth(12),tilt=new Smooth(),faceFocus=new Smooth();
    private String tip = null;
    private MenuScreen.Row dragRow = null;
@@ -307,13 +308,19 @@ public class MenuScreen extends Screen {
       Ui.fill(ctx,x+14,py+259,x+w-14,py+260,0x24ffffff);
       for(int j=0;j<3;j++){
          int index=j,bx=x+7,by=py+266+j*29;
-         boolean over=hoverX>=bx && hoverX<bx+w-14 && hoverY>=by && hoverY<by+25;
-         float a=ease("hub"+j,over,16);
-         Ui.rrect(ctx,bx,by,w-14,25,7,Ui.lerp(0x54192339,0xda374057,a));
-         Ui.symbol(ctx,HUB_ICONS[j],bx+8,by+6,13,Ui.lerp(acc,-1,.32F+.5F*a));
-         Ui.text(ctx,textRenderer,HubLabel[j],bx+28+Math.round(2*a),by+8,-1,1F,true,false);
-         Ui.draw(ctx,textRenderer,">",bx+w-30+Math.round(2*a),by+8,0xffacb7d1,false);
-         hits.add(new Hit(bx,by,w-14,25,()->client.setScreen(new Hub(this,index)),null));
+         int secondaryTab=j==0?5:j==1?4:3;
+         String shortcut=j==0?"Profile":j==1?"Gallery":"Chat";
+         boolean inRow=hoverY>=by && hoverY<by+25;
+         float a=ease("hub"+j,inRow && hoverX>=bx && hoverX<bx+69,16);
+         float b=ease("link"+j,inRow && hoverX>=bx+72 && hoverX<bx+116,16);
+         Ui.rrect(ctx,bx,by,69,25,7,Ui.lerp(0x88192339,0xda374057,a));
+         Ui.rrect(ctx,bx+72,by,44,25,7,Ui.lerp(0x63192339,0xda374057,b));
+         Ui.symbol(ctx,HUB_ICONS[j],bx+5,by+6,13,Ui.lerp(acc,-1,.32F+.5F*a));
+         Ui.text(ctx,textRenderer,HubLabel[j],bx+21,by+8,-1,Math.min(.95F,45F/Ui.width(textRenderer,HubLabel[j],true)),true,false);
+         float scale=Math.min(.88F,39F/Ui.width(textRenderer,shortcut,false));
+         Ui.text(ctx,textRenderer,shortcut,bx+94-Math.round(Ui.width(textRenderer,shortcut,false)*scale/2),by+9,0xffc7bfe6,scale,false,false);
+         hits.add(new Hit(bx,by,69,25,()->client.setScreen(new Hub(this,index)),null));
+         hits.add(new Hit(bx+72,by,44,25,()->client.setScreen(new Hub(this,secondaryTab)),null));
       }
       for (int i=0; i<2; i++) {
          int bx=x+7+i*60, by=py+H-36;
@@ -413,7 +420,7 @@ public class MenuScreen extends Screen {
       int pad = gap * 2;
       int top = pad + 26;
       int h = height - top - pad;
-      int pw = Math.min((width - pad * 2) * 39 / 100, Math.max(96, width - 2 * pad - gap - 174));
+      int pw = Math.min((width - pad * 2) * 46 / 100, Math.max(96, width - 2 * pad - gap - 174));
       int rx = pad + pw + gap;
       int rw = width - pad - rx;
       int tint = acc & 0xFFFFFF;
@@ -468,9 +475,10 @@ public class MenuScreen extends Screen {
       }
       Ui.tex(ctx, "cosmetic/star", pad + pw * .13F, top + h * .21F, 10, 10, 64, -1);
       Ui.tex(ctx, "cosmetic/star", pad + pw * .81F, top + h * .62F, 7, 7, 64, -1);
-      CosmeticsPreview.draw(ctx, pad + 3, top + (cosCat==2?20:3), pad + pw - 3, top + h - 18, rotation.to(desiredYaw,dragPreview?30:11), tilt.to(desiredPitch,dragPreview?30:11),faceFocus.to(cosCat==2 && portrait?1:0,11));
-      centered(ctx,cosCat==2?"Drag to rotate":pw>172?"Drag to rotate   /   RMB reset":pw>120?"Drag to rotate":"Rotate",cx,top+h-15,0xFFC7C9E1);
+      CosmeticsPreview.draw(ctx, pad + 3, top + (cosCat==2?20:3), pad + pw - 3, top + h - 18, rotation.to(desiredYaw,dragPreview?30:11), tilt.to(desiredPitch,dragPreview?30:11),faceFocus.to(cosCat==2 && portrait?1:0,11),tryOnZoom.to(zoomTarget,14));
+      centered(ctx,pw>184?"ЛКМ · Вращать   /   Колесо · Зум":"Zoom  "+Math.round(zoomTarget*100)+"%",cx,top+h-15,0xFFC7C9E1);
       hits.add(new Hit(pad,top,pw,h,()->{},()->{
+         zoomTarget=1.06F;
          if(cosCat==2)portrait=!portrait;
          desiredYaw=cosCat==0 || cosCat==3 ? 160 : 12;
          desiredYaw+=360*Math.round((rotation.v-desiredYaw)/360);
@@ -493,7 +501,7 @@ public class MenuScreen extends Screen {
          int idx = i;
          hits.add(new Hit(x, top, tabW, tabH, () -> {
             if (cosCat != idx) {
-               cosCat = idx;
+               cosCat = idx;zoomTarget=1.06F;
                float target=idx==0 || idx==3 ? 160 : idx==2?0:12;
                desiredYaw=target+360*Math.round((rotation.v-target)/360);
                desiredPitch=0;
@@ -1175,7 +1183,11 @@ public class MenuScreen extends Screen {
    }
 
    public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
-      if (cosmeticsTab) return true;
+      if (cosmeticsTab){
+         if(!syncDialog && !wardrobe && mx>=pvX && mx<pvX+pvW && my>=pvY && my<pvY+pvH)
+            zoomTarget=Math.clamp(zoomTarget+(float)scrollY*.12F,.65F,2.4F);
+         return true;
+      }
       int step = (int)Math.signum(scrollY);
       if (this.dropSetting() != null) {
          this.dropScroll -= step;

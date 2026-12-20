@@ -15,7 +15,7 @@ final class Hub extends Screen {
    private long entered;
    private boolean motion;
    private final Map<Integer,Smooth> hover=new HashMap<>();
-   private final Smooth underline=new Smooth();
+
    private final Screen parent;
    private int tab,offset,limit;
    private float fit=1;
@@ -31,7 +31,7 @@ final class Hub extends Screen {
    Hub(Screen parent,int tab){
       super(Text.literal("Quarry"));
       this.parent=parent;
-      select(tab);underline.snap(tab);
+      select(tab);
    }
    private void select(int i){
       if(tab==4 && i!=4)photos.release();
@@ -46,7 +46,7 @@ final class Hub extends Screen {
    }
    @Override public boolean shouldPause(){return false;}
    @Override public void close(){client.setScreen(parent);}
-   @Override public void removed(){photos.release();super.removed();}
+   @Override public void removed(){dismiss();photos.release();super.removed();}
    @Override public void renderBackground(DrawContext g,int x,int y,float t){}
    private int point(double v,int dim,int span){return (int)Math.floor((v-dim*.5)/fit+span*.5);}
    private void label(String s,int x,int y,int w,int ink){
@@ -54,7 +54,7 @@ final class Hub extends Screen {
    }
    private void button(int x,int y,int w,String s,boolean on,Action fn){
       boolean hot=mx>=x && mx<x+w && my>=y && my<y+21;
-      float glow=motion?hover.computeIfAbsent(x+W*y,k->new Smooth()).to(hot?1:0,17):hot?1:0;
+      float glow=motion?hover.computeIfAbsent(x+4096*y,k->new Smooth()).to(hot?1:0,17):hot?1:0;
       if(on)Ui.themeBand(g,x,y,w,21,7,Config.theme(),.83F);
       else Ui.rrect(g,x,y,w,21,7,Ui.lerp(0xff222b41,0xff435079,glow));
       if(glow>0)Ui.ring(g,x,y,w,21,7,((int)(132*glow)<<24)|0xffffff);
@@ -75,15 +75,18 @@ final class Hub extends Screen {
    }
    @Override public void render(DrawContext ctx,int mouseX,int mouseY,float delta){
       motion=Config.setting("menustyle","motion")!=3;g=ctx;hits.clear();limit=0;
-      fit=Math.min(1F,Math.min((width-8F)/W,(height-8F)/H));
-      mx=point(mouseX,width,W);my=point(mouseY,height,H);
-      ctx.fill(0,0,width,height,0x90050913);
-      var m=ctx.getMatrices();m.pushMatrix();m.translate(width*.5F,height*.5F);m.scale(fit,fit);m.translate(-W*.5F,-H*.5F);
-      LiquidUI.panel(g,0,0,W,H,16,0xf0121729);Ui.ring(g,0,0,W,H,16,0x48c7cef9);
-      for(int i=0;i<tabs.length;i++){int j=i;button(14+i*61,12,57,tabs[i],tab==i,()->select(j));}
-      button(381,12,25,"×",false,this::close);
-      if(!motion)underline.snap(tab);
-      Ui.rrect(g,28+Math.round(61*underline.to(tab,16)),36,29,2,1,0xffc8acff);
+      secondary.clear();
+      fit=Math.min(width/(float)W,height/(float)H);
+      span=tab==1 && draft==null?Math.max(W,(int)(width/fit)):W;
+      mx=point(mouseX,width,span);my=point(mouseY,height,H);
+      Ui.gradV(ctx,0,0,width,height,0xff15172b,0xff090c18);
+      if(motion && Config.get("dynamicmenu"))Beyond.dust(ctx,width,height,mouseX,mouseY);
+      var m=ctx.getMatrices();m.pushMatrix();m.translate(width*.5F,height*.5F);m.scale(fit,fit);m.translate(-span*.5F,-H*.5F);
+      int edge=Math.round(width/fit-span)/2,margin=Math.round(height/fit-H)/2;
+      Ui.tex(g,"quarry_mark",14-edge,10-margin,24,24,128,-1);
+      Ui.text(g,textRenderer,tabs[tab],45-edge,16-margin,-1,1.32F,true,false);
+      button(span+edge-39,12-margin,25,"×",false,this::close);
+      Ui.themeBand(g,14-edge,37-margin,span+2*edge-28,1,0,Config.theme(),.65F);
       if(draft!=null)preview();
       else switch(tab){
          case 0->assistant();
@@ -241,40 +244,134 @@ final class Hub extends Screen {
       String name=input.strip();
       if(!name.matches("[A-Za-z0-9_-]{1,48}")){status="Имя профиля — латиница, цифры, _ и -";return;}
       if(profiles.stream().anyMatch(name::equalsIgnoreCase) && !overwrite.equals(name)){overwrite=name;status="Нажми ещё раз для перезаписи";return;}
-      BetaSystem.saveProfile(name);if(folder!=0)CollectionsIndex.set(name,folder);entered=System.nanoTime();offset=0;profiles=BetaSystem.names();overwrite="";status="Сохранено  ·  "+name;
+      BetaSystem.saveProfile(name);latest=name;if(folder!=0)CollectionsIndex.set(name,folder);entered=System.nanoTime();offset=0;profiles=BetaSystem.names();overwrite="";status="Сохранено  ·  "+name;
+   }
+   private int span=W;
+   private boolean waiting,importing;
+   private String shortInput="",sharing="",latest="";
+   private Share.Ticket ticket;
+   private int job;
+
+   private void dismiss(){
+      job++;waiting=importing=false;ticket=null;sharing=shortInput=status="";
+   }
+   private void transfer(String name,String raw)throws Exception{
+      if(waiting)return;
+      if(BetaSystem.safe){status="Обмен отключён в безопасном режиме";return;}
+      boolean publish=name!=null;
+      String data=publish?Profiles.exportCode(BetaSystem.inspect(name)):Share.normalize(raw);
+      sharing=publish?name:"";waiting=true;status="";
+      int token=++job;
+      var mc=client;
+      Thread worker=new Thread(()->{
+         try{
+            var result=publish?Share.send(data,Share::relay):null;
+            String received=publish?null:Share.receive(data,Share::relay);
+            mc.execute(()->{
+               if(job!=token || mc.currentScreen!=this)return;
+               waiting=false;
+               if(publish){ticket=result;return;}
+               try{var plan=Profiles.readCode(received);dismiss();draft(plan);}
+               catch(Exception invalid){status="Не удалось прочитать конфиг";}
+            });
+         }catch(Exception ex){
+            mc.execute(()->{
+               if(job!=token || mc.currentScreen!=this)return;
+               waiting=false;sharing="";
+               status=ex instanceof java.io.EOFException?"Код не найден или истёк":"Ошибка обмена. Проверь сеть или используй длинный код";
+            });
+         }
+      },"quarry-config");
+      worker.setDaemon(true);worker.start();
+   }
+   private void receive()throws Exception{
+      if(waiting)return;
+      if(shortInput.startsWith("QV7-")){
+         var plan=Profiles.readCode(shortInput);dismiss();draft(plan);return;
+      }
+      try{transfer(null,shortInput);}
+      catch(IllegalArgumentException e){status="Введи шесть символов, например ABC-234";}
+   }
+   private void sharePanel(){
+      int x=(span-340)/2;
+      Ui.rrect(g,x,79,340,195,16,0xff191b31);
+      Ui.ring(g,x,79,340,195,16,0x505f70be);
+      label(importing?"Получить конфиг":"Поделиться   /   "+sharing,x+20,98,300,-1);
+      if(waiting){
+         label(importing?"Проверяю код…":"Создаю код и проверяю загрузку…",x+20,152,300,0xffcfbaff);
+      }else if(importing){
+         Ui.rrect(g,x+20,126,300,36,8,0xff0e1022);
+         label(shortInput.isEmpty()?"XXX-XXX":shortInput.startsWith("QV7-")?"Длинный код QV7":shortInput,x+33,140,270,-1);
+         label("Перед применением покажу изменения",x+20,176,300,0xffb3bdda);
+         button(x+20,201,145,"Вставить",false,()->{shortInput="";append(client.keyboard.getClipboard());});
+         button(x+175,201,145,"Посмотреть",true,this::receive);
+      }else if(ticket!=null){
+         long seconds=Math.max(0,(ticket.until()-System.nanoTime())/1000000000L);
+         Ui.text(g,textRenderer,seconds==0?"Истёк":ticket.code(),x+20,131,-1,2.45F,true,false);
+         label(String.format(Locale.ROOT,"Осталось   %02d:%02d   ·   Доступ по коду",seconds/60,seconds%60),x+20,176,300,0xffcabfff);
+         if(seconds>0)button(x+20,201,300,"Скопировать код",true,()->{client.keyboard.setClipboard(ticket.code());status="Код скопирован";});
+      }
+      button(x+20,236,300,"Назад",false,this::dismiss);
    }
    private void configs(){
+      if(importing || !sharing.isEmpty()){sharePanel();return;}
+      int extra=span-W,side=extra>=184?184:0,left=14+side,right=span-14;
+      int top=side>0?86:140,rows=side>0?6:5,pitch=side>0?40:38;
+      int fw=(right-left-16)/5;
       for(int i=0;i<CollectionsIndex.folders.length;i++){
-         int j=i;button(14+i*79,43,75,CollectionsIndex.folders[i],folder==i,()->{folder=j;offset=0;entered=System.nanoTime();});
+         int j=i;button(left+i*(fw+4),43,fw,CollectionsIndex.folders[i],folder==i,()->{folder=j;offset=0;entered=System.nanoTime();});
       }
-      var visible=profiles.stream().filter(n->folder==0 || CollectionsIndex.get(n)==folder).toList();
-      field("Имя профиля",194);
-      button(214,73,92,"Сохранить",true,this::save);
-      button(312,73,94,"Откат",false,()->{if(BetaSystem.hasUndo()){BetaSystem.undo();status="Восстановлено";}else status="Нет резервной копии";});
-      button(14,102,130,"Копировать код",false,()->{client.keyboard.setClipboard(Profiles.exportCode());status="Код QV7 скопирован. Отправь его другу файлом или в ЛС вне игры.";});
-      button(150,102,135,"Вставить код",false,()->draft(Profiles.readCode(client.keyboard.getClipboard().strip())));
-      button(291,102,115,"Управление",false,()->client.setScreen(new BetaScreen(this,1)));
-      range(visible.size(),5);
-      if(visible.isEmpty())label("Сохрани текущую сборку или вставь код друга.",16,147,380,0xffbdc7de);
+      var visible=profiles.stream().filter(n->folder==0 || CollectionsIndex.get(n)==folder)
+         .sorted(Comparator.comparing(n->!n.equals(latest))).toList();
+      if(side>0){
+         Ui.rrect(g,14,43,171,275,12,0xe1191c33);
+         label("Новый профиль",24,55,148,-1);
+         field("Имя профиля",171);
+         button(23,103,153,"Сохранить",true,this::save);
+         button(23,130,153,"Открыть по коду",false,()->{dismiss();importing=true;});
+         button(23,157,153,"Управление",false,()->client.setScreen(new BetaScreen(this,1)));
+         button(23,184,153,"Откат",false,this::undo);
+         label("Обмен через ntfy.sh",24,227,149,0xffcbb7ff);
+         label("Код действует 1 час",24,245,149,0xffaebbd9);
+         label("ПКМ по «Поделиться»",24,273,149,0xffaebbd9);
+         label("Длинный код без сети",24,290,149,0xffaebbd9);
+      }else{
+         field("Имя профиля",194);
+         button(214,73,92,"Сохранить",true,this::save);
+         button(312,73,94,"Откат",false,this::undo);
+         button(14,102,130,"Открыть по коду",false,()->{dismiss();importing=true;});
+         button(150,102,110,"Управление",false,()->client.setScreen(new BetaScreen(this,1)));
+         label("ntfy.sh  ·  1 час",270,109,137,0xffcbb7ff);
+      }
+      range(visible.size(),rows);
+      if(visible.isEmpty())label("Сохрани профиль или открой код друга",left,top+10,right-left,0xffbdc7de);
       String server=Utility.server(client);
-      for(int i=0;i<5 && offset+i<visible.size();i++){
-         String name=visible.get(offset+i);int y=140+i*38+rise(i);
-         Ui.rrect(g,14,y-6,392,33,9,0xff1a2338);
-         Ui.themeBand(g,20,y+2,4,17,2,Config.theme(),.87F);
-         label(name,31,y+6,98,-1);
+      for(int i=0;i<rows && offset+i<visible.size();i++){
+         String name=visible.get(offset+i);int y=top+i*pitch+rise(i);
+         Ui.rrect(g,left,y-6,right-left,33,9,0xff1a2338);
+         Ui.themeBand(g,left+6,y+2,4,17,2,Config.theme(),.87F);
+         label(name,left+16,y+6,right-left-298,-1);
          int group=CollectionsIndex.get(name);
-         button(132,y,56,group==0?"Папка":CollectionsIndex.folders[group],false,()->{
+         button(right-278,y,49,group==0?"Папка":CollectionsIndex.folders[group],false,()->{
             CollectionsIndex.set(name,(group+1)%CollectionsIndex.folders.length);
             status="Папка   /   "+CollectionsIndex.folders[CollectionsIndex.get(name)];
          });
-         button(194,y,82,"Просмотр",false,()->draft(BetaSystem.inspect(name)));
+         button(right-225,y,67,"Просмотр",false,()->draft(BetaSystem.inspect(name)));
          boolean linked=name.equals(Utility.servers.get(server));
-         button(282,y,119,linked?"Отвязать":"Для сервера",linked,()->{
+         button(right-154,y,61,linked?"Отвязать":"Сервер",linked,()->{
             if(server.isBlank()){status="Сначала подключись к серверу";return;}
             if(linked)Utility.servers.remove(server);else Utility.servers.put(server,name);
             Utility.save();status=linked?"Привязка снята":"Smart Profiles  ·  При следующем входе";
          });
+         button(right-89,y,84,"Поделиться",true,()->transfer(name,null));
+         secondary.add(new Hit(right-89,y,84,21,()->{
+            client.keyboard.setClipboard(Profiles.exportCode(BetaSystem.inspect(name)));status="Длинный код профиля скопирован";
+         }));
       }
+   }
+   private final List<Hit> secondary=new ArrayList<>();
+   private void undo()throws IOException{
+      if(BetaSystem.hasUndo()){BetaSystem.undo();status="Восстановлено";}else status="Нет резервной копии";
    }
    private void add(){
       String n=input.strip();
@@ -369,8 +466,8 @@ final class Hub extends Screen {
       label(photos.title(),102,307,215,-1);
    }
    @Override public boolean mouseClicked(Click c,boolean twice){
-      int x=point(c.x(),width,W),y=point(c.y(),height,H);
-      if(c.button()==0)for(Hit h:hits)if(x>=h.x && x<h.x+h.w && y>=h.y && y<h.y+h.h){run(h.fn);break;}
+      int x=point(c.x(),width,span),y=point(c.y(),height,H);
+      if(c.button()==0 || c.button()==1)for(Hit h:(c.button()==0?hits:secondary))if(x>=h.x && x<h.x+h.w && y>=h.y && y<h.y+h.h){run(h.fn);break;}
       return true;
    }
    @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
@@ -379,6 +476,13 @@ final class Hub extends Screen {
       return true;
    }
    private void append(String text){
+      if(waiting || ticket!=null)return;
+      if(importing){
+         String s=(shortInput+text.strip());
+         if(s.length()<=65536)shortInput=s.startsWith("QV7-")?s:s.substring(0,Math.min(7,s.length())).toUpperCase(Locale.ROOT);
+         status="";
+         return;
+      }
       if(draft!=null || tab>=4 || tab==3 && !Config.get("chatsearch"))return;
       int max=tab==1?48:tab==2 && peer.isEmpty()?16:220;
       text.codePoints().filter(c->!Character.isISOControl(c)).limit(max).forEach(c->{if(input.length()+Character.charCount(c)<=max)input+=Character.toString(c);});
@@ -387,8 +491,15 @@ final class Hub extends Screen {
    @Override public boolean charTyped(CharInput c){append(Character.toString(c.codepoint()));return true;}
    @Override public boolean keyPressed(KeyInput k){
       int code=k.key();
-      if(code==256){if(draft!=null){draft=null;offset=0;status="";}else if(!peer.isEmpty())select(2);else close();return true;}
-      if(draft!=null)return true;
+      if(code==256){if(importing || !sharing.isEmpty()){dismiss();return true;}if(draft!=null){draft=null;offset=0;status="";}else if(!peer.isEmpty())select(2);else close();return true;}
+      if(draft!=null || waiting || ticket!=null)return true;
+      if(importing){
+         if(code==259 && !shortInput.isEmpty())shortInput=shortInput.substring(0,shortInput.length()-1);
+         if((k.modifiers()&2)!=0 && code==86){shortInput="";append(client.keyboard.getClipboard());}
+         if((k.modifiers()&2)!=0 && code==65)shortInput="";
+         if(code==257 || code==335)run(this::receive);
+         return true;
+      }
       if(code==259 && !input.isEmpty()){input=input.substring(0,input.offsetByCodePoints(input.length(),-1));offset=0;}
       if((k.modifiers()&2)!=0 && code==86)append(client.keyboard.getClipboard());
       if((k.modifiers()&2)!=0 && code==65)input="";

@@ -66,3 +66,12 @@ tasks.register('verifyGuiApi') {
         }
     }
 }
+
+tasks.register('verifyShare', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'quarry.client.ShareCheck'
+    enableAssertions = true
+}
+check.dependsOn verifyShare
+tasks.named("test") { failOnNoDiscoveredTests = false }

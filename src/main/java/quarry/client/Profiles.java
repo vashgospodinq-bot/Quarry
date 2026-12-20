@@ -61,8 +61,14 @@ final class Profiles {
       return !local(k) && !k.startsWith("outfit") && !k.startsWith("fav.");
    }
    static String exportCode() throws IOException{
-      var data=Config.snapshot();
-      data.entrySet().removeIf(e->!allowed(e.getKey()));
+      return exportCode(Config.snapshot());
+   }
+   static String exportCode(JsonObject saved)throws IOException{
+      var data=saved.deepCopy();
+      var known=Config.snapshot();
+      data.entrySet().removeIf(e->!allowed(e.getKey()) || !e.getValue().isJsonPrimitive()
+         || !(e.getValue().getAsJsonPrimitive().isNumber() || e.getValue().getAsJsonPrimitive().isBoolean())
+         || !(known.has(e.getKey()) || e.getKey().matches("(pos[.][a-zA-Z0-9_-]{1,48}[.][xy]|scale[.][a-zA-Z0-9_-]{1,48})")));
       var bytes=new ByteArrayOutputStream();
       try(var zip=new GZIPOutputStream(bytes)){zip.write(data.toString().getBytes(StandardCharsets.UTF_8));}
       return "QV7-"+Base64.getUrlEncoder().withoutPadding().encodeToString(bytes.toByteArray());
@@ -78,6 +84,15 @@ final class Profiles {
       for(var e:data.entrySet()){
          String k=e.getKey();var v=e.getValue();
          if(!allowed(k) || !v.isJsonPrimitive())continue;
+         if(k.equals("theme") && (v.getAsInt()<0 || v.getAsInt()>Config.CUSTOM))throw new IOException();
+         if(k.startsWith("s_") && next.has(k)){
+            int dot=k.indexOf('.');
+            var settings=Config.SETTINGS.get(k.substring(2,dot));
+            for(var option:settings)if(option.key().equals(k.substring(dot+1))){
+               int n=v.getAsBigDecimal().intValueExact();
+               if(option.choices()!=null?(n<0 || n>=option.choices().length):(n<option.min() || n>option.max()))throw new IOException();
+            }
+         }
          if(k.matches("(pos[.][a-zA-Z0-9_-]{1,48}[.][xy]|scale[.][a-zA-Z0-9_-]{1,48})")){
             double n=v.getAsDouble();
             if(!Double.isFinite(n)||Math.abs(n)>16384 || k.startsWith("scale.") && (n<.25||n>4))throw new IOException();

@@ -14,9 +14,9 @@ import org.joml.Vector3f;
 @Environment(EnvType.CLIENT)
 final class CosmeticsPreview {
    static void draw(DrawContext ctx, int x1, int y1, int x2, int y2, float yawDeg, float pitchDeg) {
-      draw(ctx,x1,y1,x2,y2,yawDeg,pitchDeg,0F);
+      draw(ctx,x1,y1,x2,y2,yawDeg,pitchDeg,0F,1F);
    }
-   static void draw(DrawContext ctx,int x1,int y1,int x2,int y2,float yawDeg,float pitchDeg,float focus) {
+   static void draw(DrawContext ctx,int x1,int y1,int x2,int y2,float yawDeg,float pitchDeg,float focus,float zoom) {
       ClientPlayerEntity p = MinecraftClient.getInstance().player;
       if (p == null) {
          return;
@@ -31,7 +31,9 @@ final class CosmeticsPreview {
       if (Config.get("wings") || Config.get("crystalwings")) span = Math.max(span, .65F + 3.12F * Config.setting("wings", "size") / 100F);
       float scale = Math.min((y2-y1)/Math.max(2.64F,span*.82F),(x2-x1)/span);
       scale+=(Math.min((y2-y1)/1.28F,(x2-x1)/1.22F)-scale)*focus;
-      Vector3f translation = new Vector3f(0.0F, 1.16F+.43F*focus, 0.0F);
+      scale*=zoom;
+      float lift=Math.clamp((zoom-1.1F)*.33F,0F,.37F);
+      Vector3f translation = new Vector3f(0.0F,1.16F+.43F*focus+lift*(1-focus),0.0F);
       Quaternionf rot = new Quaternionf().rotateZ((float)Math.PI)
          .rotateX((float)Math.toRadians(pitchDeg)).rotateY((float)Math.toRadians(yawDeg));
       MinecraftClient mc = MinecraftClient.getInstance();

@@ -63,6 +63,33 @@ final class Runway {
          point(m,v,w,y,d,u,f,tint,255,light);
          point(m,v,-w,y,d,u,f,tint,255,light);
       });
+      q.submitCustom(s,RenderLayers.entityCutoutNoCull(WHITE),(entry,v)->{
+         Matrix4f m=entry.getPositionMatrix();
+         int trim=Ui.lerp(tint,k==3?0xecffff:k%3==0?0xffca78:0x7166bc,.65F);
+         int seam=Ui.lerp(tint,0x17162e,.78F);
+         if(sleeve){
+            HatLayer.box(m,v,-w-.14F,end-.95F,-d-.14F,w+.14F,end+.05F,d+.14F,seam,light);
+            HatLayer.box(m,v,-w-.21F,end-.48F,-d-.21F,w+.21F,end-.15F,d+.21F,trim,light);
+            if(k==4 || k==9)for(int j=0;j<3;j++){
+               float r=.61F-.16F*j,top=y+1.16F*j;
+               HatLayer.box(m,v,-w-r,top,-d-r,w+r,top+1.03F,d+r,j==1?trim:seam,light);
+            }
+         }else{
+            float belt=k==0?6.3F:k==6?8F:9.45F;
+            HatLayer.box(m,v,-w-.15F,belt,-d-.16F,w+.15F,belt+1.18F,d+.16F,seam,light);
+            HatLayer.box(m,v,-.81F,belt-.13F,-d-.45F,.81F,belt+1.29F,-d-.13F,trim,light);
+            HatLayer.box(m,v,-.45F,belt+.19F,-d-.52F,.45F,belt+.97F,-d-.44F,seam,light);
+            for(int sign:new int[]{-1,1}){
+               Matrix4f lapel=new Matrix4f(m).translate(sign*2.13F/16F,0,0).rotateZ(sign*.5F);
+               HatLayer.box(lapel,v,-.55F,-.14F,-d-.39F,.55F,3.95F,-d+.02F,trim,light);
+               if(k==3 || k==8 || k==9){
+                  float x=sign*(w-1.23F);
+                  HatLayer.box(m,v,x-.93F,belt+.3F,-d-.87F,x+.93F,belt+2.36F,-d,seam,light);
+                  HatLayer.box(m,v,x-1,belt+.16F,-d-.96F,x+1,belt+.72F,-d-.86F,trim,light);
+               }
+            }
+         }
+      });
       s.pop();
    }
 
