@@ -146,7 +146,6 @@ public class Extras {
       MotionEffects.render(p, cam, px, py, pz, pt, third);
       AuroraEffects.draw(cam,px,py,pz,pt,third);
       Singularity.draw(cam,px,py,pz,t,third);
-      BusScene.draw(cam,ps.peek().getPositionMatrix());
       Flair.world(cam, mc, pt, t, px, py, pz, p.getHeight(), third);
       if (Config.get("footsteps")) {
          footsteps(cam, now);
@@ -190,6 +189,7 @@ public class Extras {
          Gfx.dark = false;
       }
 
+      BusScene.draw(cam,ps.peek().getPositionMatrix(),consumers);
       ps.pop();
    }
 

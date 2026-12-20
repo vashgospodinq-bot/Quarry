@@ -2,6 +2,9 @@ package quarry.client;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.*;
+import net.minecraft.util.Identifier;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import static java.lang.Math.*;
@@ -18,32 +21,38 @@ final class BusScene {
    private final long born=System.nanoTime();
    private final Matrix4fStack pose=new Matrix4fStack(8);
    private float alpha;
+   private final Identifier texture;
+   private VertexConsumer skin;
+   private boolean slim;
 
-   private BusScene(MinecraftClient mc,Vec3d pos,boolean preview){
+   private BusScene(MinecraftClient mc,Vec3d pos,boolean preview,AbstractClientPlayerEntity player){
+      texture=player==null?null:player.getSkin().body().texturePath();
+      slim=player!=null && player.getSkin().model().name().equals("SLIM");
       world=mc.world;origin=pos;this.preview=preview;
       Vec3d eye=mc.gameRenderer.getCamera().getCameraPos();
       yaw=(float)atan2(eye.x-pos.x,eye.z-pos.z);
    }
-   static void spawn(MinecraftClient mc,Vec3d pos){
-      if(Config.setting("killfx","style")==STYLE)active=new BusScene(mc,pos,false);
+   static void spawn(MinecraftClient mc,net.minecraft.entity.LivingEntity target){
+      Vec3d pos=new Vec3d(target.getX(),target.getY(),target.getZ());
+      if(Config.setting("killfx","style")==STYLE)active=new BusScene(mc,pos,false,target instanceof AbstractClientPlayerEntity p?p:null);
    }
    static void preview(MinecraftClient mc){
       if(mc.world==null || mc.player==null)return;
       double a=toRadians(mc.player.getYaw());
-      active=new BusScene(mc,new Vec3d(mc.player.getX()-sin(a)*5,mc.player.getY(),mc.player.getZ()+cos(a)*5),true);
+      active=new BusScene(mc,new Vec3d(mc.player.getX()-sin(a)*5,mc.player.getY(),mc.player.getZ()+cos(a)*5),true,mc.player);
    }
    static void tick(MinecraftClient mc){
       if(active!=null && (mc.world!=active.world || mc.player==null || active.age()>=LENGTH ||
          !active.preview && (!Config.get("killfx") || Config.setting("killfx","style")!=STYLE)))active=null;
    }
    private double age(){return (System.nanoTime()-born)*1e-9;}
-   static void draw(Vec3d cam,Matrix4f base){
+   static void draw(Vec3d cam,Matrix4f base,VertexConsumerProvider buffers){
       BusScene s=active;
       if(s==null || s.world!=MinecraftClient.getInstance().world || cam.squaredDistanceTo(s.origin)>64*64)return;
       Vec3d p=s.origin.subtract(cam);
       s.pose.set(base).translate((float)p.x,(float)p.y,(float)p.z).rotateY(s.yaw);
       Matrix4f previous=Gfx.swapMatrix(s.pose);
-      try{s.frame(s.age());}finally{Gfx.swapMatrix(previous);}
+      try{s.frame(s.age(),buffers);}finally{s.skin=null;Gfx.swapMatrix(previous);}
    }
    private static double ease(double t,double a,double b){
       double k=clamp((t-a)/(b-a),0,1);
@@ -51,37 +60,107 @@ final class BusScene {
    }
    private void at(double x,double y,double z){pose.pushMatrix();pose.translate((float)x,(float)y,(float)z);}
    private void back(){pose.popMatrix();}
-   private void frame(double t){
+   private void frame(double t,VertexConsumerProvider buffers){
       if(t>=LENGTH)return;
-      double park=ease(t,0,1.15),depart=ease(t,4.35,LENGTH);
-      double door=ease(t,1,1.53)-ease(t,3.92,4.4);
-      alpha=(float)(ease(t,0,.25)*(1-ease(t,5.1,LENGTH)));
+      double park=1-pow(1-min(1,t/1.15),2),depart=pow(max(0,(t-4.35)/(LENGTH-4.35)),2);
+      double door=ease(t,.99,1.49)-ease(t,3.98,4.38);
+      alpha=(float)(ease(t,0,.24)*(1-ease(t,5.2,LENGTH)));
       double travel=-9*(1-park)+10*depart;
-      at(travel,.033*sin(t*23)*(1-park+depart),-2.95);
+      at(travel,0,-2.95);
+      light(t,door);
+      double brake=max(0,t-.86);
+      pose.rotateZ((float)(-.032*sin(brake*17)*exp(-brake*5)+.018*depart));
       van(t,door,travel);
       back();
-      double approach=ease(t,1.36,2.42),lift=ease(t,2.42,2.87),load=ease(t,2.88,3.99);
-      double walk=sin(PI*approach)+sin(PI*load);
-      double bob=.055*abs(sin(t*12))*walk;
-      if(t>1.36 && t<3.99){
-         double spread=.39+.29*approach-.29*load;
+      double walkOut=ease(t,1.36,2.38),lift=ease(t,2.4,2.94),load=ease(t,2.95,4.06);
+      double walk=sin(PI*walkOut)+sin(PI*load);
+      double bob=.047*abs(sin(t*12))*walk;
+      double crouch=ease(t,2.12,2.43)-ease(t,2.46,2.92);
+      double step=ease(load,.5,.91);
+      if(t>1.36 && t<4.06){
+         double spread=.36+.30*walkOut-.31*load;
          for(int sign:new int[]{-1,1}){
-            at(sign*spread,bob+.46*load,-2.84*(1-approach+load));
-            pose.rotateY((float)(-sign*(ease(t,2.1,2.44)*PI/2+ease(t,2.93,3.4)*PI/2)));
-            pose.scale((float)(1-.26*load));
-            person(true,sin(t*12+sign)*walk,lift,sign);
+            at(sign*spread,bob+.48*step-.155*crouch,-2.93*(1-walkOut+load));
+            pose.rotateY((float)(-sign*ease(t,2.02,2.43)*PI/2));
+            pose.rotateX((float)(.18*crouch));
+            pose.scale(1,(float)(1-.10*step),1);
+            person(true,sin(t*12+sign)*walk,ease(t,2.14,2.55),sign);
             back();
          }
       }
-      if(t<3.91){
-         alpha=(float)ease(t,.55,.91);
-         at(0,.9+.22*lift+.36*load+bob,-2.92*load+.16*lift);
-         pose.rotateZ((float)(lift*1.48));
-         pose.scale((float)(1-.34*load));
+      if(t<4.04){
+         alpha=(float)(ease(t,.56,.92)*(1-ease(load,.88,1)));
+         at(0,.90+.25*lift+.25*step+bob,-2.95*load+.10*lift);
+         pose.rotateZ((float)(lift*(1.45+.035*sin(t*13))-.40*step));
          pose.translate(0,-.9F,0);
-         person(false,sin(t*14)*lift*.5,0,1);
+         if(texture!=null){
+            skin=buffers.getBuffer(RenderLayers.entityTranslucent(texture));
+            passenger(lift,step,t);
+         }else person(false,sin(t*14)*lift*.5,0,1);
          back();
       }
+   }
+   private void light(double t,double door){
+      for(int sign=-1;sign<=1;sign+=2){
+         double z=sign*.68;
+         float a=.38F*alpha;
+         Gfx.quad(2.4,.025,z-.15,0xffecae,a,2.4,.025,z+.15,0xffecae,a,
+            6,.025,z+.92,0xffecae,0,6,.025,z-.92,0xffecae,0);
+         int color=sign>0?0x598dff:0xff4152;
+         float pulse=(float)(.17+.13*sin(t*13)*sign)*alpha;
+         Gfx.quad(.1,.028,sign,color,pulse,2.3,.028,sign,color,pulse,
+            3,.028,sign*2.8,color,0,-.7,.028,sign*2.8,color,0);
+      }
+      float a=(float)(.45*alpha*door);
+      Gfx.quad(-.8,.03,1,0xffdea1,a,.8,.03,1,0xffdea1,a,1.36,.03,2.6,0xffdea1,0,-1.36,.03,2.6,0xffdea1,0);
+   }
+   private void passenger(double lift,double step,double t){
+      at(0,1.35,0);
+      pose.rotateZ((float)(.21*lift));pose.rotateY((float)(.19*sin(t*4)));
+      part(0,.25F,8,8,8,0,0,0,32,0);
+      back();
+      part(0,.975F,8,12,4,16,16,16,32,0);
+      for(int i=-1;i<=1;i+=2){
+         boolean left=i>0;
+         at(i*.125,.6,0);
+         pose.rotateX((float)(-.36*lift-.88*step+.13*i*sin(t*9)*lift));
+         part(0,-.1875F,4,6,4,left?16:0,left?48:16,0,left?48:32,0);
+         pose.translate(0,-.375F,0);pose.rotateX((float)(lift*.65+step*.59));
+         part(0,-.1875F,4,6,4,left?16:0,left?48:16,0,left?48:32,6);
+         back();
+         int w=slim?3:4;
+         at(i*(.25+w/32.),1.34,0);
+         pose.rotateZ((float)(i*.11-lift*.66));pose.rotateX((float)(-.28*lift));
+         part(0,-.1875F,w,6,4,left?32:40,left?48:16,left?48:40,left?48:32,0);
+         pose.translate(0,-.375F,0);pose.rotateX((float)(-.85*lift));
+         part(0,-.1875F,w,6,4,left?32:40,left?48:16,left?48:40,left?48:32,6);
+         back();
+      }
+   }
+   private void part(float x,float y,int w,int h,int d,int u,int v,int ou,int ov,int offset){
+      at(x,y,0);
+      for(int layer=0;layer<2;layer++){
+         float pad=layer*(h==8?.027F:.014F);
+         int a=layer==0?u:ou,b=layer==0?v:ov;
+         float rx=w/32F+pad,ry=h/32F+pad,rz=d/32F+pad;
+         for(int side=0;side<4;side++){
+            int width=side%2==0?w:d;
+            float r=side%2==0?rx:rz,z=side%2==0?rz:rx;
+            int s=a+switch(side){case 0->d;case 1->d+w;case 2->2*d+w;default->0;};
+            at(0,0,0);pose.rotateY((float)(side*PI/2));
+            face(r,ry,z,s,b+d+offset,width,h);back();
+         }
+         if(offset==0){at(0,0,0);pose.rotateX((float)(-PI/2));face(rx,rz,ry,a+d,b,w,d);back();}
+         if(h!=6 || offset!=0){at(0,0,0);pose.rotateX((float)(PI/2));face(rx,rz,ry,a+d+w,b,w,d);back();}
+      }
+      back();
+   }
+   private void face(float x,float y,float z,int u,int v,int w,int h){
+      vertex(-x,y,z,u,v);vertex(-x,-y,z,u,v+h);vertex(x,-y,z,u+w,v+h);vertex(x,y,z,u+w,v);
+   }
+   private void vertex(float x,float y,float z,int u,int v){
+      skin.vertex(pose,x,y,z).color(255,255,255,round(alpha*255))
+         .texture(u/64F,v/64F).overlay(OverlayTexture.DEFAULT_UV).light(0xf000f0).normal(0,1,0);
    }
    private void person(boolean uniform,double step,double hold,int sign){
       int jacket=uniform?0x536348:Config.accent(),pants=uniform?0x354631:0x393657;
@@ -105,13 +184,26 @@ final class BusScene {
          at(i*.338,1.28,0);
          pose.rotateX((float)(i*step*.59*(1-hold)-hold*1.29));
          pose.rotateZ((float)(hold*sign*.19));
-         box(0,-.25,0,.18,.52,.24,jacket);
+         box(0,-.14,0,.18,.30,.24,jacket);
+         pose.translate(0,-.28F,0);pose.rotateX((float)(-.65*hold));pose.translate(0,.28F,0);
+         box(0,-.40,0,.17,.25,.22,jacket);
          box(0,-.57,0,.17,.16,.2,uniform?0x252930:skin);
          back();
       }
    }
    private void van(double t,double door,double travel){
-      int paint=0xb6bca8,trim=0x262e34,glass=0x35516a;
+      int paint=0xbfc3b0,trim=0x242832,glass=0x2b4057;
+      box(0,2.205,.84,1.66,.055,.22,0xffe2a3);
+      box(0,.74,-.46,1.53,.28,.68,0x474652);
+      box(0,1.09,-.78,1.53,.54,.13,0x333442);
+      for(int j=0;j<4;j++)box(2.44,.79+j*.088,0,.055,.047,.77,trim);
+      for(int j=-1;j<=1;j+=2){
+         box(1.78,1.56,j*1.09,.09,.06,.25,trim);
+         box(1.75,1.65,j*1.22,.12,.26,.15,trim);
+         box(-.28,2.39,j*.79,2.95,.08,.075,trim);
+         box(1.39,.79,j*.996,1.17,.13,.035,0x58694c);
+         box(-1.6,.79,j*.996,1.56,.13,.035,0x58694c);
+      }
       box(0,.46,0,4.8,.23,2,trim);
       box(-.2,2.29,0,4.36,.16,2,paint);
       box(-.2,1.38,-.95,4.36,1.75,.11,trim);
