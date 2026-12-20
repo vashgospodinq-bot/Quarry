@@ -163,14 +163,16 @@ public class Hud {
       int opacity=HudMenu.value(currentWidget,"alpha");
       int alpha=opacity>0?Math.min(255,opacity*64):plate>>>24;
       int bg=alpha<<24|(Ui.lerp(0xff080914,ACC,.073F)&0xffffff);
-      if(Config.get("liquidui"))style=1;
+      if(style==0 && Config.get("liquidui"))style=1;
       if(style==4){
          Ui.rrect(G,x,y,w,h,radius,alpha<<24|0x080910);
          Ui.ring(G,x,y,w,h,radius,alpha/5<<24|0xffffff);
          return;
       }
-      if(style==1)
+      if(style==1){
          LiquidUI.lens(G,x,y,w,h,radius,bg,HudMenu.value(currentWidget,"motion")==3);
+         Ui.rrect(G,x+1,y+1,w-2,h-2,Math.max(0,radius-1),(alpha/4<<24)|0x050716);
+      }
       else if(style==2)Ui.rrect(G,x,y,w,h,radius,bg);
       else if(style==3)Ui.rrect(G,x,y,w,h,radius,(alpha/5<<24)|0x090b12);
       else LiquidUI.panel(G,x,y,w,h,radius,bg);
@@ -187,9 +189,26 @@ public class Hud {
          for(int i=0;i<12;i++){
             double t=(i+.5)/12;
             float glow=(float)(Math.sin(t*Math.PI)*(.56+.44*Math.cos(phase-5*t)));
-            int ink=Ui.lerp(ACC,ACC2,(float)t);
+            int ink=Ui.lerp(Ui.lerp(ACC,ACC2,(float)t),-1,glow*.48F);
             Ui.fill(G,x+radius+i*len/12,y,x+radius+(i+1)*len/12,y+1,(int)(alpha*.69F*glow)<<24|(ink&0xffffff));
          }
+      }
+   }
+
+   // Paint only the occupied length. Keep highlights inside the rounded ends.
+   private static void rail(int x,int y,int width,int height,int from,int to){
+      if(width<1)return;
+      Ui.rrect(G,x,y,width,height,height/2,from);
+      int inset=Math.min(width/2,height/2),span=width-2*inset;
+      for(int i=0;i<Math.min(14,span);i++){
+         int n=Math.min(14,span);
+         int a=x+inset+span*i/n,b=x+inset+span*(i+1)/n;
+         int color=Ui.lerp(from,to,(i+.5F)/n);
+         Ui.fill(G,a,y,b,y+height,color);
+      }
+      if(width>2*height){
+         Ui.rrect(G,x+width-height,y,height,height,height/2,to);
+         Ui.fill(G,x+inset,y,x+width-inset,y+1,0x55ffffff);
       }
    }
 
@@ -751,8 +770,8 @@ public class Hud {
             }
 
             Ui.text(ctx, tr, Ui.trim(tr, tgtName, wx - 92), tx + 41, ty + 8, -1, 1.0F, true, false);
-            Ui.rrect(ctx,tx+wx-13-Ui.w(tr,ds),ty+5,Ui.w(tr,ds)+8,14,6,0x22ffffff);
-            Ui.draw(ctx, tr, ds, tx + wx - 9 - Ui.w(tr, ds), ty + 8, 0xB0FFFFFF, false);
+            Ui.rrect(ctx,tx+wx-13-Ui.w(tr,ds),ty+5,Ui.w(tr,ds)+8,14,6,0x6023273b);
+            Ui.draw(ctx, tr, ds, tx + wx - 9 - Ui.w(tr, ds), ty + 8, 0xffe4e6f3, false);
             String extra=absorption>.01F?"+"+Math.round(absorption):"";
             int space=wx-57-Ui.w(tr,extra);
             Ui.draw(ctx,tr,Ui.trim(tr,hs,space),tx+41,ty+20,Ui.lerp(hc,-1,.65F),false);
@@ -761,16 +780,11 @@ public class Hud {
             int filled = Math.round((wx - 50) * Math.clamp(frac, 0F, 1F));
             int trailing=Math.round((wx-50)*sm("loss").to(frac,3.5F));
             if (trailing>filled) Ui.rrect(ctx,tx+41,ty+32,trailing,5,2,0xB5FFF0CC);
-            // Ten cells track the health fraction. Gold sits on a separate rail.
-            for(int n=0;n<10;n++){
-               int l=n*(wx-50)/10,r=(n+1)*(wx-50)/10-1;
-               int amount=Math.clamp(filled-l,0,r-l);
-               int cellX=tx+41+l;
-               Ui.rrect(ctx,cellX,ty+32,r-l,5,1,0x30000000);
-               if(amount>0){
-                  Ui.rrect(ctx,cellX,ty+32,amount,5,1,Ui.lerp(hc,-1,n*.032F));
-                  Ui.fill(ctx,cellX,ty+33,cellX+amount,ty+34,0x44ffffff);
-               }
+            int startInk=frac<.3F?0xffed335c:Ui.lerp(ACC,hc,.24F);
+            rail(tx+41,ty+32,filled,5,startInk,hc);
+            for(int i=1;i<=3;i++){
+               int notch=tx+41+(wx-50)*i/4;
+               Ui.fill(ctx,notch,ty+32,notch+1,ty+37,0x63070812);
             }
             if(absorption>0)Ui.rrect(ctx,tx+41,ty+38,Math.max(1,Math.round((wx-50)*Math.min(1,absorption/tgtMax))),2,1,0xffffd873);
             Ui.GA = 1.0F;
@@ -881,9 +895,9 @@ public class Hud {
          Media.row(G,TR,x,top+22+Math.round(17*progress),width,ACC);
       }
       x+=(width-baseWidth)/2;
-      Ui.rrect(G,x+2,top+2,18,18,7,0x62000000|(ACC&0xffffff));
-      Ui.ring(G,x+2,top+2,18,18,7,0x6c000000|(ACC2&0xffffff));
-      Ui.tex(G, "quarry_mark", x+3, top+2, 18, 18, 128, -1);
+      Ui.themeBand(G,x+2,top+2,18,18,7,Config.theme(),.6F);
+      Ui.ring(G,x+2,top+2,18,18,7,0x55ffffff);
+      Ui.tex(G, "quarry_mark", x+4, top+4, 14, 14, 128, -1);
       int cursor = x + 23;
       if (brand) {
          double phase = Config.themePhase();
@@ -913,17 +927,24 @@ public class Hud {
       }
       if (fps) {
          if(now>=nextSample){
+            if(nextSample==0)java.util.Arrays.fill(fpsSamples,mc.getCurrentFps());
             System.arraycopy(fpsSamples,1,fpsSamples,0,7);
             fpsSamples[7]=mc.getCurrentFps();
             nextSample=now+250;
          }
-         Ui.rrect(G,cursor-4,top+3,fpsWidth+8,16,6,0x22000000|(ACC2&0xffffff));
          int peak=1,low=Integer.MAX_VALUE;
-         for(int frameRate:fpsSamples){peak=Math.max(peak,frameRate);low=Math.min(low,frameRate);}
-         int floor=Math.max(0,low-Math.max(6,peak/8));
-         for(int i=0;i<8;i++){
-            int bar=2+Math.round(9F*(fpsSamples[i]-floor)/(peak-floor));
-            Ui.fill(G,cursor+i*2,top+16-bar,cursor+i*2+1,top+16,Ui.lerp(ACC,fpsSamples[i]<30?0xffff8c84:0xff9efad6,.3F+i/10F));
+         for(int f:fpsSamples){peak=Math.max(peak,f);low=Math.min(low,f);}
+         int pad=Math.max(8,peak/8);
+         int lastY=0;
+         for(int i=0;i<15;i++){
+            float rate=(fpsSamples[i/2]+fpsSamples[(i+1)/2])*.5F;
+            int cy=top+16-Math.round(10F*(rate-low+pad)/(peak-low+2F*pad));
+            int ink=rate<30?0xffff879a:Ui.lerp(ACC,0xff95f3da,i/14F);
+            if(i==0)lastY=cy;
+            Ui.fill(G,cursor+i,cy,cursor+i+1,top+17,0x32000000|(ink&0xffffff));
+            Ui.fill(G,cursor+i,Math.min(cy,lastY),cursor+i+1,Math.max(cy,lastY)+1,ink);
+            if(i==14)Ui.rrect(G,cursor+13,cy-1,3,3,1,ink);
+            lastY=cy;
          }
          cursor+=20;
          Ui.text(G, TR, number, cursor+digits-Ui.width(TR,number,true), top+7, -1, 1F, true, false);
@@ -973,7 +994,10 @@ public class Hud {
             boolean damageable = stack.isDamageable();
             int pct = damageable ? durability(stack) : 100;
             int col = pct <= 10 ? 0xFFFF617D : pct <= 30 ? 0xFFFFC46B : Ui.lerp(ACC,0xffa2ffde,.66F);
-            Ui.ring(G,cx-10,top-2,20,20,6,0x66000000|(col&0xffffff));
+            if(pct<Config.setting("hud_warn","threshold")){
+               int pulse=HudMenu.value("armor","motion")==3?160:155+(int)(75*Math.sin(System.nanoTime()*5e-9));
+               Ui.ring(G,cx-10,top-2,20,20,6,pulse<<24|0xff6480);
+            }
             String label = damageable ? pct + "%" : "∞";
             int mid = vertical ? x+43 : cx;
             int ty = vertical ? top+(bars ? 1 : 4) : top+18;
@@ -985,8 +1009,7 @@ public class Hud {
                Ui.rrect(G,left,ty+10,barW,3,1,0x38FFFFFF);
                if(pct>0){
                   int filled=Math.max(1,Math.round(pct*barW*.01F));
-                  Ui.rrect(G,left,ty+10,filled,3,1,col);
-                  if(filled>3)Ui.fill(G,left+1,ty+10,left+filled-1,ty+11,0x46ffffff);
+                  rail(left,ty+10,filled,3,Ui.lerp(ACC,col,.55F),col);
                }
             }
          }
@@ -1341,8 +1364,8 @@ public class Hud {
                Ui.GA = p;
                Hud.card(px, py, w, 19, 9);
                if (icons) {
-                  Ui.rrect(G,px+3,py+2,15,15,6,0x46000000|(ACC&0xffffff));
-                  Ui.fill(G,px+7,py+2,px+14,py+3,0x50000000|(ACC2&0xffffff));
+                  Ui.rrect(G,px+3,py+2,15,15,6,0x38000000|(ACC&0xffffff));
+                  Ui.ring(G,px+3,py+2,15,15,6,0x32ffffff);
                   if(id.startsWith("cd_") && value.endsWith("%")){
                      int pct=Integer.parseInt(value.substring(0,value.length()-1));
                      for(int j=0;j<32;j++){
@@ -1355,7 +1378,8 @@ public class Hud {
                Ui.draw(G,TR,t[0],px+(icons?21:8),py+6,Ui.lerp(ACC,-1,.62F),false);
                if (!t[1].isEmpty()) {
                   int badge=Hud.stable("p_"+id,t[1],Hud.template(id))+8;
-                  Ui.rrect(G,px+w-badge-4,py+3,badge,13,5,0x29000000|(ACC2&0xffffff));
+                  int divider=px+w-badge-4;
+                  Ui.fill(G,divider,py+5,divider+1,py+14,0x38ffffff);
                   Ui.text(Hud.G, Hud.TR, t[1], px + w - 8 - Ui.width(Hud.TR, t[1], true), py + 6, -1, 1.0F, true, false);
                }
 

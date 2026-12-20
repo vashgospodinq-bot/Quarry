@@ -16,45 +16,49 @@ import quarry.client.mixin.UserAccessor;
 @Environment(EnvType.CLIENT)
 public class Alts {
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_alts.txt");
-   private static final List<String> NAMES = new ArrayList<>();
-   private static boolean loaded = false;
+   private static final Path STARS=FILE.resolveSibling("quarry_alt_stars.txt");
+   private static final List<String> names=new ArrayList<>(),stars=new ArrayList<>();
+   private static Session original;
+   private static boolean loaded,failed;
 
-   public static List<String> list() {
-      if (!loaded) {
-         loaded = true;
-
-         try {
-            if (Files.exists(FILE)) {
-               for (String l : Files.readAllLines(FILE)) {
-                  if (!l.isBlank()) {
-                     NAMES.add(l.trim());
-                  }
-               }
+   static boolean valid(String name){return name.matches("[a-zA-Z0-9_]{3,16}");}
+   static boolean contains(String name){return names.stream().anyMatch(name::equalsIgnoreCase);}
+   static boolean pinned(String name){return stars.contains(name);}
+   static boolean offline(){return original!=null;}
+   static boolean failed(){return failed;}
+   static List<String> list(){
+      if(!loaded){
+         loaded=true;
+         try{
+            if(Files.exists(FILE))for(String line:Files.readAllLines(FILE)){
+               String n=line.strip();
+               if(!n.isEmpty()&&!contains(n))names.add(n);
             }
-         } catch (Exception var2) {
-         }
+            if(Files.exists(STARS))for(String n:Files.readAllLines(STARS))
+               if(names.contains(n)&&!pinned(n))stars.add(n);
+         }catch(java.io.IOException e){failed=true;}
       }
-
-      return NAMES;
+      return List.copyOf(names);
    }
-
-   private static void save() {
-      try {
-         Files.write(FILE, NAMES);
-      } catch (Exception var1) {
-      }
+   private static boolean change(List<String> data,Path file,String name,boolean add){
+      if(failed)return false;
+      var next=new ArrayList<>(data);
+      if(add)next.add(name);else next.remove(name);
+      try{BetaSystem.write(file,String.join("\n",next));}
+      catch(java.io.IOException e){return false;}
+      data.clear();data.addAll(next);return true;
    }
-
-   public static void add(String name) {
-      if (name.length() >= 3 && !list().contains(name)) {
-         NAMES.add(name);
-         save();
-      }
+   static boolean add(String name){
+      list();
+      return valid(name)&&!contains(name)&&change(names,FILE,name,true);
    }
-
-   public static void remove(String name) {
-      list().remove(name);
-      save();
+   static boolean pin(String name){
+      return names.contains(name)&&change(stars,STARS,name,!pinned(name));
+   }
+   static boolean remove(String name){
+      if(!names.contains(name)||!change(names,FILE,name,false))return false;
+      if(pinned(name))change(stars,STARS,name,false);
+      return true;
    }
 
    public static String random() {
@@ -63,13 +67,17 @@ public class Alts {
       return a[(int)(Math.random() * (double)a.length)] + b[(int)(Math.random() * (double)b.length)] + (int)(Math.random() * 100.0);
    }
 
-   public static boolean use(MinecraftClient mc, String name) {
-      try {
-         Session u = new Session(name, Uuids.getOfflinePlayerUuid(name), "0", Optional.empty(), Optional.empty());
-         ((UserAccessor)mc).quarry$setUser(u);
+   static boolean use(MinecraftClient mc,String name){
+      if(mc.world!=null||mc.getNetworkHandler()!=null)return false;
+      if(name==null?original==null:!valid(name)||!names.contains(name))return false;
+      try{
+         Session before=mc.getSession();
+         Session next=name==null?original:new Session(name,Uuids.getOfflinePlayerUuid(name),"0",Optional.empty(),Optional.empty());
+         ((UserAccessor)mc).quarry$setUser(next);
+         if(mc.getSession()!=next)return false;
+         if(name==null)original=null;
+         else if(original==null)original=before;
          return true;
-      } catch (Throwable var3) {
-         return false;
-      }
+      }catch(RuntimeException | LinkageError e){return false;}
    }
 }
