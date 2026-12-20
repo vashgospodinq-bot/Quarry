@@ -20,9 +20,9 @@ public final class Cast {
    private static final Surface[][] cache=new Surface[4][];
    private static final Identifier white=Identifier.of("quarry_client","textures/gui/cosmetic/white.png");
    private static final float[] shoulder={.49F,.62F,.405F,.36F};
-   private static final float[] width={.178F,.164F,.277F,.102F};
+   private static final float[] width={.178F,.164F,.277F,.115F};
    private static final float[] hip={.156F,.406F,.265F,.17F};
-   private static final float[] angle={1.51F,.84F,1.12F,.91F};
+   private static final float[] angle={1.28F,.57F,1.12F,.48F};
    private static final float[] height={1.78F,1.87F,1.72F,1.79F};
    private static final ThreadLocal<float[]> work=ThreadLocal.withInitial(()->new float[0]);
    private static float ramp(float x){x=clamp(x,0F,1F);return x*x*(3-2*x);}
@@ -30,12 +30,14 @@ public final class Cast {
    private record Point(float x,float y,float z,float u,float v,int color,int bone,float strength){
       static Point read(DataInputStream in,int k)throws IOException{
          float x=in.readShort()/30000F,z=in.readShort()/30000F,y=in.readShort()/30000F;
+         if(k==3)x+=.052F;
          float u=in.readUnsignedShort()/65535F,v=in.readUnsignedShort()/65535F;
          int rgb=in.readUnsignedByte()<<16|in.readUnsignedByte()<<8|in.readUnsignedByte();
          int part=in.readUnsignedByte(),bone=0;
          float s=0,dx=abs(x);
          boolean arm=k==2?part==5||part==6||part==8||part==13:
-            abs(y-shoulder[k])<(k==1?.29F:.134F) && (k!=1 || part==0);
+            k==3?y<.39F && y>.24F && dx>.115F:
+            k==1?part==0 && dx>.17F && abs(y-shoulder[k])<.42F:abs(y-shoulder[k])<.134F;
          if(arm){
             bone=x>0?1:2;
             s=ramp((dx-width[k]+.026F)/.083F);
@@ -100,7 +102,9 @@ public final class Cast {
       }
    }
    private static Matrix4f joint(float x,float y,ModelPart part,float roll){
-      return new Matrix4f().translation(x,y,0).rotateY(part.yaw).rotateX(-part.pitch)
+      // Keep raised hands clear of the wide sponge silhouette.
+      float clearance=abs(x)==width[2]?copySign(.64F*ramp((-part.pitch-1.25F)/1.25F),x):0F;
+      return new Matrix4f().translation(x,y,0).rotateZ(-clearance).rotateY(part.yaw).rotateX(-part.pitch)
          .rotateZ(roll-part.roll).translate(-x,-y,0);
    }
    public static boolean render(PlayerEntityRenderState state,PlayerEntityModel model,MatrixStack ps,OrderedRenderCommandQueue queue){

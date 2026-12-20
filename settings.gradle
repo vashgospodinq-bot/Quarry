@@ -1,7 +1,17 @@
 pluginManagement {
     repositories {
         maven { name = 'Fabric'; url = 'https://maven.fabricmc.net/' }
+        maven { name = 'CentralMirror'; url = 'https://maven-central.storage-download.googleapis.com/maven2/' }
         mavenCentral()
         gradlePluginPortal()
+    }
+}
+
+// Resolve Central dependencies even when the runner's shared IP is rate-limited.
+gradle.beforeProject { project ->
+    project.repositories.maven {
+        name = 'CentralMirror'
+        url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+        content { excludeGroupByRegex 'net[.]fabricmc.*' }
     }
 }
