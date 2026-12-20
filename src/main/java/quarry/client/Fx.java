@@ -153,6 +153,7 @@ public class Fx {
       streak++;
       if(!Config.get("killfx"))return;
       Singularity.spawn(tracked);
+      BusScene.spawn(mc,new net.minecraft.util.math.Vec3d(tracked.getX(),tracked.getY(),tracked.getZ()));
       AuroraEffects.kill(tracked);
       Extras.onKill(tracked.getX(),tracked.getY()+tracked.getHeight()*.5,tracked.getZ());
       if (Config.setting("killfx", "style") < 3) {

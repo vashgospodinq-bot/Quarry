@@ -13,6 +13,7 @@ import org.joml.Matrix4f;
 final class Gfx {
    private static VertexConsumer vc;
    private static Matrix4f m;
+   static Matrix4f swapMatrix(Matrix4f next){Matrix4f old=m;m=next;return old;}
    /** Оси камеры: вправо, вверх, вперёд. */
    static double rx, ry, rz, ux, uy, uz, fx, fy, fz;
 

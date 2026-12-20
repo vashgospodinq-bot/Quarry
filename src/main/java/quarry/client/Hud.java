@@ -159,7 +159,7 @@ public class Hud {
       radius=Math.min(radius,Math.min(w,h)/2);
       int opacity=HudMenu.value(currentWidget,"alpha");
       int alpha=opacity>0?Math.min(255,opacity*64):plate>>>24;
-      int bg=alpha<<24|(Ui.lerp(0xff090a15,ACC,.074F)&0xffffff);
+      int bg=alpha<<24|(Ui.lerp(0xff080a13,ACC,.095F)&0xffffff);
       if(style==1)LiquidUI.lens(G,x,y,w,h,radius,bg);
       else if(style==2)Ui.rrect(G,x,y,w,h,radius,bg);
       else if(style==3)Ui.rrect(G,x,y,w,h,radius,(alpha/5<<24)|0x090b12);
@@ -167,6 +167,11 @@ public class Hud {
       Ui.ring(G,x,y,w,h,radius,((style==3?alpha:alpha/4)<<24)|(Ui.lerp(ACC,-1,.58F)&0xffffff));
       if(w>30 && h>=18 && alpha>0) {
          int len=w-radius*2;
+         if(style!=3){
+            int rim=Ui.lerp(ACC,-1,.45F)&0xffffff;
+            Ui.ring(G,x+1,y+1,w-2,h-2,Math.max(0,radius-1),(alpha/12<<24)|rim);
+            if(radius>=5 && w>44)Ui.rrect(G,x+radius,y+h-2,w-2*radius,1,0,(alpha/7<<24)|(ACC2&0xffffff));
+         }
          Ui.rrect(G,x+1,y+1,w-2,h-2,Math.max(0,radius-1),(alpha/24<<24)|0xffffff);
          double phase=HudMenu.value(currentWidget,"motion")==3?0:Config.themePhase()+x*.013+y*.02;
          for(int i=0;i<12;i++){
@@ -700,9 +705,11 @@ public class Hud {
             tx=box.x;ty=box.y;
             begin(tx, ty, tsc);
             float frac = sm("hp").to(Math.min(1.0F, tgtHp / tgtMax), 9.0F);
-            int hc = frac > 0.5F ? -8593270 : (frac > 0.25F ? -14249 : -38037);
+            int hc=frac<.5F?Ui.lerp(0xffff466c,0xffffc063,frac*2):Ui.lerp(0xffffc063,0xff65f4cd,frac*2-1);
             Ui.GA = pt;
             card(tx, ty, wx, 42, 12);
+            Ui.rrect(ctx,tx+4,ty+4,34,34,9,0x32000000|(hc&0xffffff));
+            Ui.ring(ctx,tx+4,ty+4,34,34,9,0x90000000|(hc&0xffffff));
             LivingEntity te = t;
             if (te instanceof AbstractClientPlayerEntity pl && tgtName.equals(pl.getName().getString())) {
                if (pt > 0.5F) {
@@ -714,6 +721,7 @@ public class Hud {
             }
 
             Ui.text(ctx, tr, Ui.trim(tr, tgtName, wx - 92), tx + 41, ty + 8, -1, 1.0F, true, false);
+            Ui.rrect(ctx,tx+wx-13-Ui.w(tr,ds),ty+5,Ui.w(tr,ds)+8,14,6,0x22ffffff);
             Ui.draw(ctx, tr, ds, tx + wx - 9 - Ui.w(tr, ds), ty + 8, 0xB0FFFFFF, false);
             Ui.draw(ctx, tr, hs, tx + 41, ty + 20, 0xC8FFFFFF, false);
             Ui.rrect(ctx, tx + 41, ty + 32, wx - 50, 5, 2, 0x70202A40);
@@ -722,6 +730,7 @@ public class Hud {
             if (trailing>filled) Ui.rrect(ctx,tx+41,ty+32,trailing,5,2,0xB5FFF0CC);
             if (filled>0) {
                Ui.rrect(ctx,tx+41,ty+32,filled,5,2,hc);
+               if(filled>6)Ui.rrect(ctx,tx+38+filled,ty+32,3,5,1,Ui.lerp(hc,-1,.74F));
                Ui.rrect(ctx,tx+41,ty+32,filled,2,1,0x45FFFFFF);
             }
             for (int n=1; n<5; n++) {
@@ -831,7 +840,8 @@ public class Hud {
          Media.row(G,TR,x,top+22+Math.round(17*progress),width,ACC);
       }
       x+=(width-baseWidth)/2;
-      Ui.rrect(G,x+2,top+2,18,18,7,0x42000000|(ACC&0xffffff));
+      Ui.rrect(G,x+2,top+2,18,18,7,0x62000000|(ACC&0xffffff));
+      Ui.ring(G,x+2,top+2,18,18,7,0x6c000000|(ACC2&0xffffff));
       Ui.tex(G, "quarry_mark", x+3, top+2, 18, 18, 128, -1);
       int cursor = x + 23;
       if (brand) {
@@ -862,11 +872,12 @@ public class Hud {
             nextSample=now+250;
          }
          Ui.rrect(G,cursor-4,top+3,fpsWidth+8,16,6,0x22000000|(ACC2&0xffffff));
-         int peak=1;
-         for(int frameRate:fpsSamples)peak=Math.max(peak,frameRate);
+         int peak=1,low=Integer.MAX_VALUE;
+         for(int frameRate:fpsSamples){peak=Math.max(peak,frameRate);low=Math.min(low,frameRate);}
+         int floor=Math.max(0,low-Math.max(6,peak/8));
          for(int i=0;i<8;i++){
-            int bar=2+Math.round(9F*fpsSamples[i]/peak);
-            Ui.fill(G,cursor+i*2,top+16-bar,cursor+i*2+1,top+16,Ui.lerp(ACC,0xff9efad6,i/7F));
+            int bar=2+Math.round(9F*(fpsSamples[i]-floor)/(peak-floor));
+            Ui.fill(G,cursor+i*2,top+16-bar,cursor+i*2+1,top+16,Ui.lerp(ACC,fpsSamples[i]<30?0xffff8c84:0xff9efad6,.3F+i/10F));
          }
          cursor+=20;
          Ui.text(G, TR, number, cursor+digits-Ui.width(TR,number,true), top+7, -1, 1F, true, false);
@@ -916,6 +927,7 @@ public class Hud {
             boolean damageable = stack.isDamageable();
             int pct = damageable ? durability(stack) : 100;
             int col = pct <= 10 ? 0xFFFF617D : pct <= 30 ? 0xFFFFC46B : Ui.lerp(ACC,0xffa2ffde,.66F);
+            Ui.ring(G,cx-10,top-2,20,20,6,0x66000000|(col&0xffffff));
             String label = damageable ? pct + "%" : "∞";
             int mid = vertical ? x+43 : cx;
             int ty = vertical ? top+(bars ? 1 : 4) : top+18;
@@ -1260,7 +1272,7 @@ public class Hud {
             String[] t = Hud.LAST.get(id);
             if (t != null) {
                float sc = Hud.scaleOf(id);
-               int w = Ui.w(Hud.TR, t[0]) + (t[1].isEmpty() ? 0 : Hud.stable("p_" + id, t[1], Hud.template(id)) + 8) + (icons?30:17);
+               int w = Ui.w(Hud.TR, t[0]) + (t[1].isEmpty() ? 0 : Hud.stable("p_" + id, t[1], Hud.template(id)) + 14) + (icons?30:17);
                sc=Math.min(sc,(SW-4F)/w);
                int ws = Math.round((float)w * sc);
                int hs = Math.round(19.0F * sc);
@@ -1283,11 +1295,14 @@ public class Hud {
                Ui.GA = p;
                Hud.card(px, py, w, 19, 9);
                if (icons) {
-                  Ui.rrect(G,px+3,py+2,15,15,6,0x32000000|(ACC&0xffffff));
+                  Ui.rrect(G,px+3,py+2,15,15,6,0x46000000|(ACC&0xffffff));
+                  Ui.ring(G,px+3,py+2,15,15,6,0x40000000|(ACC2&0xffffff));
                   Ui.symbol(G,icon(id),px+6,py+5,9,Ui.lerp(ACC,-1,.4F));
                }
                Ui.draw(G,TR,t[0],px+(icons?21:8),py+6,Ui.lerp(ACC,-1,.62F),false);
                if (!t[1].isEmpty()) {
+                  int badge=Hud.stable("p_"+id,t[1],Hud.template(id))+8;
+                  Ui.rrect(G,px+w-badge-4,py+3,badge,13,5,0x29000000|(ACC2&0xffffff));
                   Ui.text(Hud.G, Hud.TR, t[1], px + w - 8 - Ui.width(Hud.TR, t[1], true), py + 6, -1, 1.0F, true, false);
                }
 

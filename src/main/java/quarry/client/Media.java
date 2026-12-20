@@ -26,6 +26,14 @@ public final class Media {
       long ms=track.position+(track.playing?Math.max(0,System.currentTimeMillis()-track.stamp):0);
       return Math.max(0,track.duration>0?Math.min(track.duration,ms):ms);
    }
+   private static void equalizer(DrawContext g,int x,int y,int accent,boolean playing){
+      boolean moving=playing && Config.setting("menustyle","motion")!=3;
+      double phase=moving?System.nanoTime()*6e-9:0;
+      for(int i=0;i<5;i++){
+         int h=playing?3+(int)(10*Math.abs(Math.sin(phase+i*.8)*Math.cos(phase*.45-i*.3))):2;
+         Ui.rrect(g,x+i*3,y-h/2,2,h,1,Ui.lerp(accent,-1,.23F+i*.13F));
+      }
+   }
    static void row(DrawContext g,TextRenderer font,int x,int y,int w,int accent){
       boolean live=playing() && !track.title.isBlank();
       if(cover && live)g.drawTexture(RenderPipelines.GUI_TEXTURED,COVER,x+6,y+3,0F,0F,22,22,22,22,-1);
@@ -36,9 +44,10 @@ public final class Media {
             Ui.rrect(g,x+10+4*i,y+14-bar/2,2,bar,1,-1);
          }
       }
-      Ui.draw(g,font,Ui.trim(font,live?track.title:"Music HUD",w-43),x+34,y+4,-1,false);
+      Ui.draw(g,font,Ui.trim(font,live?track.title:"Music HUD",w-62),x+34,y+4,-1,false);
+      equalizer(g,x+w-22,y+12,accent,live);
       String artist=live?track.artist:"Ожидание музыки";
-      Ui.text(g,font,Ui.trim(font,artist,(int)((w-45)/.82F)),x+34,y+15,Ui.lerp(accent,-1,.66F),.82F,false,false);
+      Ui.text(g,font,Ui.trim(font,artist,(int)((w-62)/.82F)),x+34,y+15,Ui.lerp(accent,-1,.66F),.82F,false,false);
       if(Config.setting("hud_media","bar")==1 && live && track.duration>0){
          int n=(int)((w-16)*elapsed()/track.duration);
          Ui.rrect(g,x+8,y+27,w-16,2,1,0x32ffffff);
@@ -169,9 +178,9 @@ public final class Media {
          }
          String title=live ? track.title : "Music HUD";
          String artist=live ? track.artist : "Waiting for playback";
-         Ui.draw(ctx,font,Ui.trim(font,title,146),42,6,-1,false);
-         Ui.draw(ctx,font,Ui.trim(font,artist,146),42,18,0xFFB9C2DA,false);
-         Ui.rrect(ctx,192,8,5,5,2,live && track.playing?0xFF58E3A7:0xFF84899A);
+         Ui.draw(ctx,font,Ui.trim(font,title,134),42,6,-1,false);
+         Ui.draw(ctx,font,Ui.trim(font,artist,134),42,18,0xFFB9C2DA,false);
+         equalizer(ctx,182,16,acc,live && track.playing);
          if (Config.setting("hud_media","bar")==1 && live && track.duration>0) {
             float elapsed=elapsed();
             float fraction=Math.clamp(elapsed/track.duration,0F,1F);

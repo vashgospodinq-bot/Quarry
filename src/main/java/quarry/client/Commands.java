@@ -75,6 +75,7 @@ public class Commands {
 
       try {
          switch (head) {
+            case "bus" -> BusScene.preview(mc);
             case "calc" -> say(Config.get("calculator") ? Calculator.compute(String.join(" ",args)):"Chat Calculator disabled");
             case "portal" -> say(Utility.portal(mc,args));
             case "lock" -> Utility.lock(mc.player.getInventory().getSelectedSlot());
@@ -108,6 +109,7 @@ public class Commands {
 
    private static void help() {
       say("Команды (через точку):\n"
+         + ".bus  предпросмотр Бусика ТЦК\n"
          + ".calc (32+16)*2  /  .portal [x z]  /  .lock\n"
          + ".<функция> [on|off]  включить/выключить, например .sky или .zoom\n"
          + ".<функция> <настройка> <значение>  например .sky style sunset\n"
