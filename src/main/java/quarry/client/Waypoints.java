@@ -205,7 +205,7 @@ public class Waypoints {
    }
 
    private static boolean visible(MinecraftClient mc,Wp p){
-      if(!path.isEmpty())return p==path.peek();
+      if(!path.isEmpty() && !p.name().startsWith("Death@") && !groupMarkers.containsKey(p))return p==path.peek();
       return p.name().startsWith("Death@") ? mc.world!=null && Config.get("deathmarker") && p.name().equals("Death@"+mc.world.getRegistryKey().toString()) : groupMarkers.containsKey(p) ? Config.get("party") && Quick.member(p.name().substring(6)) : Config.get("waypoints");
    }
    private static record Wp(String world, String name, double x, double y, double z) {

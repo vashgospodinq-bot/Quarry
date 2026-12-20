@@ -75,7 +75,7 @@ public class Commands {
 
       try {
          String answer=FieldKit.command(mc,head,args);
-         if(answer!=null){say(answer);return;}
+         if(answer!=null){say(answer);return true;}
          switch (head) {
             case "photos" -> FieldKit.openGallery=true;
             case "party" -> say(Quick.party(mc,args));

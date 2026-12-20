@@ -41,7 +41,7 @@ final class FieldKit {
     }
     static String read(String k){return data.getOrDefault(k,"");}
     static boolean store(String k,String v){
-        if(!writable)return false;
+        if(!writable){Hud.notice("Проверь quarry_personal.json");return false;}
         String old=data.get(k);
         if(v.isBlank())data.remove(k);else data.put(k,v);
         try{
