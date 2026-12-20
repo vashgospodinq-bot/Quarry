@@ -21,7 +21,7 @@ void main(){
     vec2 n=vec2(dFdx(sd),dFdy(sd));
     n/=max(length(n),.001);
     vec2 wave=vec2(sin(local.y*5.0+t),cos(local.x*5.0-t));
-    vec2 offset=pixel*bend*(n*edge*min(19.0,halfBox.y*.63)+wave*1.65);
+    vec2 offset=pixel*bend*(n*edge*min(19.0,halfBox.y*.63)+wave*.52);
     vec2 uv=screen-offset;
     if(title){
         float aspect=pixel.y/pixel.x;
@@ -36,7 +36,15 @@ void main(){
     vec2 split=offset*.12;
     c.r=mix(c.r,texture(Sampler0,clamp(uv+split,.001,.999)).r,.32);
     c.b=mix(c.b,texture(Sampler0,clamp(uv-split,.001,.999)).b,.32);
-    float light=pow(abs(dot(n,vec2(cos(t),sin(t)))),5.);
-    c+=vec3(.74,.89,1.)*(edge*(.07+.28*light)+.035*(1.-local.y));
+    vec2 key=normalize(vec2(-.68+.23*sin(t),.76+.13*cos(t)));
+    float light=pow(abs(dot(n,key)),6.);
+    float lip=exp(-abs(sd+1.4)*.85);
+    float line=local.x+.26*local.y-.56-.57*sin(t);
+    float silk=exp(-30.*line*line);
+    c=mix(vec3(dot(c,vec3(.2126,.7152,.0722))),c,.77);
+    c*=.83+.10*(1.-local.y);
+    c+=vec3(.83,.78,1.)*(.053*silk+lip*(.08+.50*light));
+    c+=vec3(.16,.28,.45)*edge*edge*(1.-light)*.3;
+    c+=vec3(.74,.89,1.)*(edge*(.04+.17*light)+.035*(1.-local.y));
     fragColor=vec4(c,coverage*params.a);
 }

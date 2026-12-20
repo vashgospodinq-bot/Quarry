@@ -66,6 +66,9 @@ public final class LiquidUI {
       lens(c,x,y,w,h,r,tint);
    }
    static void lens(DrawContext c,int x,int y,int w,int h,int r,int tint) {
+      lens(c,x,y,w,h,r,tint,false);
+   }
+   static void lens(DrawContext c,int x,int y,int w,int h,int r,int tint,boolean still) {
       if (w<1 || h<1) return;
       boolean title=MinecraftClient.getInstance().world==null;
       if ((!title && !ready) || w<6 || h<6) {
@@ -74,7 +77,7 @@ public final class LiquidUI {
       }
       int strength=Config.setting("liquidui","bend");
       int radius=Math.round(Math.clamp(2F*r/Math.min(w,h),0F,1F)*255);
-      int phase=(int)((System.nanoTime()/32_000_000L)&255);
+      int phase=still || Config.setting("menustyle","motion")==3?0:(int)((System.nanoTime()/32_000_000L)&255);
       int alpha=Math.round((tint>>>24)*Ui.GA);
       if (alpha<2) return;
       int data=(alpha<<24)|(radius<<16)|((strength+(title?128:0))<<8)|phase;

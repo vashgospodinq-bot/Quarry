@@ -630,7 +630,7 @@ public class Config {
       Map.entry("rain",List.of(new Setting("distance","Distance (blocks)",null,16,64,48),new Setting("density","Rain density",null,10,100,78),new Setting("wet","Wet ground",null,0,100,85),new Setting("ripples","Ripples",null,0,100,85))),
       Map.entry("liquidui",List.of(new Setting("bend","Refraction",null,0,100,68),new Setting("shade","Shade %",null,15,95,56))),
       Map.entry("menustyle",List.of(new Setting("motion","Animation",new String[]{"Float","Slide","Zoom","Instant"},0,0,0),new Setting("opacity","Opacity %",null,30,100,95),
-         new Setting("speed","Animation %",null,50,200,100))),
+         new Setting("speed","Animation %",null,50,200,100),new Setting("layout","Layout",new String[]{"Grid","List"},0,0,0))),
       Map.entry("fireaura",List.of(new Setting("color","Color",fxColors(),0,0,4))),
       Map.entry("snowstorm",List.of(new Setting("amount","Snowflakes",null,40,380,175))),
       Map.entry("orbs", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("count", "Amount", null, 1, 8, 3))),
@@ -947,7 +947,7 @@ public class Config {
          )
       ),
       Map.entry("hud_keys", List.of(new Config.Setting("extra", "Mouse & Space", onOff(), 0, 0, 1))),
-      Map.entry("hud_watermark", List.of(new Setting("music","Music HUD",onOff(),0,0,0), new Config.Setting("name", "Show Nickname", onOff(), 0, 0, 1))),
+      Map.entry("hud_watermark", List.of(new Setting("music","Music HUD",onOff(),0,0,0),new Setting("portrait","Avatar",onOff(),0,0,1), new Config.Setting("name", "Show Nickname", onOff(), 0, 0, 1))),
       Map.entry(
          "hud_arraylist", List.of(new Config.Setting("gradient", "Gradient", onOff(), 0, 0, 1), new Config.Setting("bg", "Background", onOff(), 0, 0, 1))
       ),

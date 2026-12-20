@@ -65,6 +65,7 @@ public class Hud {
    private static int tgtId = -1;
    private static String tgtName = "";
    private static double tgtDist = 0.0;
+   private static float absorption;
    private static float tgtHp = 0.0F;
    private static float tgtMax = 1.0F;
    private static String lastAlert = "";
@@ -159,8 +160,14 @@ public class Hud {
       radius=Math.min(radius,Math.min(w,h)/2);
       int opacity=HudMenu.value(currentWidget,"alpha");
       int alpha=opacity>0?Math.min(255,opacity*64):plate>>>24;
-      int bg=alpha<<24|(Ui.lerp(0xff080a13,ACC,.095F)&0xffffff);
-      if(style==1)LiquidUI.lens(G,x,y,w,h,radius,bg);
+      int bg=alpha<<24|(Ui.lerp(0xff080914,ACC,.073F)&0xffffff);
+      if(style==4){
+         Ui.rrect(G,x,y,w,h,radius,alpha<<24|0x080910);
+         Ui.ring(G,x,y,w,h,radius,alpha/5<<24|0xffffff);
+         return;
+      }
+      if(style==1 || style==0 && Config.get("liquidui"))
+         LiquidUI.lens(G,x,y,w,h,radius,bg,HudMenu.value(currentWidget,"motion")==3);
       else if(style==2)Ui.rrect(G,x,y,w,h,radius,bg);
       else if(style==3)Ui.rrect(G,x,y,w,h,radius,(alpha/5<<24)|0x090b12);
       else LiquidUI.panel(G,x,y,w,h,radius,bg);
@@ -421,15 +428,17 @@ public class Hud {
          for (Hud.Box b : hits) {
             boolean d = b.id().equals(dragId);
             int color=tint(b.id(),ACC);
-            int c = d ? color : color & 16777215 | -1728053248;
-            if (d) {
-               Ui.fill(G, b.x(), b.y(), b.x() + b.w(), b.y() + b.h(), ACC & 16777215 | 805306368);
+            boolean focus=d || !HudMenu.open() && lastMx>=b.x() && lastMx<b.x()+b.w() && lastMy>=b.y() && lastMy<b.y()+b.h();
+            int ink=(focus?0xed000000:0x40000000)|(color&0xffffff);
+            int x=b.x()-1,y=b.y()-1,w=b.w()+2,h=b.h()+2;
+            Ui.ring(G,x,y,w,h,Math.min(9,h/2),ink);
+            if(focus){
+               if(d)Ui.rrect(G,x,y,w,h,8,0x24000000|(color&0xffffff));
+               for(int i=0;i<4;i++){
+                  int ax=x+((i&1)==0?1:w-5),ay=y+(i<2?1:h-5);
+                  Ui.rrect(G,ax,ay,4,4,2,-1);
+               }
             }
-
-            Ui.fill(G, b.x() - 1, b.y() - 1, b.x() + b.w() + 1, b.y(), c);
-            Ui.fill(G, b.x() - 1, b.y() + b.h(), b.x() + b.w() + 1, b.y() + b.h() + 1, c);
-            Ui.fill(G, b.x() - 1, b.y(), b.x(), b.y() + b.h(), c);
-            Ui.fill(G, b.x() + b.w(), b.y(), b.x() + b.w() + 1, b.y() + b.h(), c);
          }
 
          String target=handsMode==1?handsPre:hoveredHand;
@@ -443,7 +452,7 @@ public class Hud {
          if (dragId!=null) {
             Box drag=boxOf(dragId);
             if (drag!=null) {
-               String info=dragId+"   "+drag.x+", "+drag.y;
+               String info=dragId+"   "+drag.x+", "+drag.y+"   "+Math.round(scaleOf(dragId)*100)+"%";
                int w=Ui.w(TR,info)+12;
                int x=clamp(drag.x,0,SW-w),y=drag.y<20?drag.y+drag.h+3:drag.y-19;
                card(x,y,w,16,5);
@@ -668,6 +677,7 @@ public class Hud {
             tgtName = t.getName().getString();
             tgtDist = Math.sqrt(mc.player.squaredDistanceTo(t));
             tgtHp = t.getHealth();
+            absorption=t.getAbsorptionAmount();
             tgtMax = Math.max(1.0F, t.getMaxHealth());
             double[] tp = Nametags.pos(t);
             tgtX = tp[0];
@@ -723,20 +733,26 @@ public class Hud {
             Ui.text(ctx, tr, Ui.trim(tr, tgtName, wx - 92), tx + 41, ty + 8, -1, 1.0F, true, false);
             Ui.rrect(ctx,tx+wx-13-Ui.w(tr,ds),ty+5,Ui.w(tr,ds)+8,14,6,0x22ffffff);
             Ui.draw(ctx, tr, ds, tx + wx - 9 - Ui.w(tr, ds), ty + 8, 0xB0FFFFFF, false);
-            Ui.draw(ctx, tr, hs, tx + 41, ty + 20, 0xC8FFFFFF, false);
+            String extra=absorption>.01F?"+"+Math.round(absorption):"";
+            int space=wx-57-Ui.w(tr,extra);
+            Ui.draw(ctx,tr,Ui.trim(tr,hs,space),tx+41,ty+20,Ui.lerp(hc,-1,.65F),false);
+            if(!extra.isEmpty())Ui.draw(ctx,tr,extra,tx+wx-9-Ui.w(tr,extra),ty+20,0xffffd873,false);
             Ui.rrect(ctx, tx + 41, ty + 32, wx - 50, 5, 2, 0x70202A40);
             int filled = Math.round((wx - 50) * Math.clamp(frac, 0F, 1F));
             int trailing=Math.round((wx-50)*sm("loss").to(frac,3.5F));
             if (trailing>filled) Ui.rrect(ctx,tx+41,ty+32,trailing,5,2,0xB5FFF0CC);
-            if (filled>0) {
-               Ui.rrect(ctx,tx+41,ty+32,filled,5,2,hc);
-               if(filled>6)Ui.rrect(ctx,tx+38+filled,ty+32,3,5,1,Ui.lerp(hc,-1,.74F));
-               Ui.rrect(ctx,tx+41,ty+32,filled,2,1,0x45FFFFFF);
+            // Ten cells track the health fraction. Gold sits on a separate rail.
+            for(int n=0;n<10;n++){
+               int l=n*(wx-50)/10,r=(n+1)*(wx-50)/10-1;
+               int amount=Math.clamp(filled-l,0,r-l);
+               int left=tx+41+l;
+               Ui.rrect(ctx,left,ty+32,r-l,5,1,0x30000000);
+               if(amount>0){
+                  Ui.rrect(ctx,left,ty+32,amount,5,1,Ui.lerp(hc,-1,n*.032F));
+                  Ui.fill(ctx,left,ty+33,left+amount,ty+34,0x44ffffff);
+               }
             }
-            for (int n=1; n<5; n++) {
-               int mark = tx + 41 + n*(wx-50)/5;
-               Ui.fill(ctx,mark,ty+32,mark+1,ty+37,0x88202636);
-            }
+            if(absorption>0)Ui.rrect(ctx,tx+41,ty+38,Math.max(1,Math.round((wx-50)*Math.min(1,absorption/tgtMax))),2,1,0xffffd873);
             Ui.GA = 1.0F;
             end();
          }
@@ -790,7 +806,8 @@ public class Hud {
       if (!brand && !fps) return;
       String user = !Config.get("streamer") && brand && Config.setting("hud_watermark", "name") == 1 ? mc.player.getName().getString() : "";
       String number = Integer.toString(mc.getCurrentFps());
-      int nameWidth = user.isEmpty() ? 0 : Ui.w(TR, user) + 13;
+      boolean portrait=!user.isEmpty() && Config.setting("hud_watermark","portrait")==1;
+      int nameWidth = user.isEmpty() ? 0 : Ui.w(TR, user) + (portrait?27:13);
       int brandWidth = brand ? Ui.width(TR, "Quarry", true) + nameWidth : 0;
       int digits = stable("fps", number, "000");
       int fpsWidth = fps ? digits + Ui.w(TR, "FPS") + 24 : 0;
@@ -856,8 +873,13 @@ public class Hud {
          }
          cursor += Ui.width(TR, "Quarry", true);
          if (!user.isEmpty()) {
-            Ui.rrect(G, cursor+5, top+10, 3, 3, 1, ACC);
-            Ui.draw(G, TR, user, cursor+13, top+7, 0xFFE0E4F3, false);
+            if(portrait){
+               Ui.rrect(G,cursor+6,top+2,18,18,5,0x48000000|(ACC&0xffffff));
+               PlayerSkinDrawer.draw(G,mc.player.getSkin(),cursor+8,top+4,14);
+               Ui.rrect(G,cursor+18,top+13,6,6,3,0xff101322);
+               Ui.rrect(G,cursor+19,top+14,4,4,2,0xff80ebc0);
+            }else Ui.rrect(G,cursor+5,top+10,3,3,1,ACC);
+            Ui.draw(G, TR, user, cursor+(portrait?27:13), top+7, 0xFFE0E4F3, false);
             cursor += nameWidth;
          }
          if (fps) {

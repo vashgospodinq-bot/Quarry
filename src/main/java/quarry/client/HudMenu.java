@@ -14,7 +14,7 @@ final class HudMenu {
       }
    }
    private static final Option[] basic={
-      new Option(null,"style","Стиль",new String[]{"Тема","Liquid","Матовый","Контур"}),
+      new Option(null,"style","Стиль",new String[]{"Тема","Liquid","Матовый","Контур","Графит"}),
       new Option(null,"motion","Анимация",new String[]{"Обычная","Парение","Пульс","Статика"}),
       new Option(null,"alpha","Фон",new String[]{"По теме","25%","50%","75%","100%"}),
       new Option(null,"shape","Углы",new String[]{"По теме","Прямые","Мягкие","Капсула"})
@@ -86,16 +86,21 @@ final class HudMenu {
       if(widget==null)return;
       int h=height(),accent=Hud.tint(widget,Config.uiAccent());
       float a=Config.setting("menustyle","motion")==3?1:intro.to(1,19);
-      Ui.rrect(g,x,y,W,h,12,0xfc101323);
+      LiquidUI.panel(g,x,y,W,h,12,0xfe0d0f1e);
+      Ui.rrect(g,x+5,y+4,W-10,20,8,0x38000000|(accent&0xffffff));
+      Ui.themeBand(g,x+15,y,W-30,1,0,Config.theme(),.84F);
       Ui.ring(g,x,y,W,h,12,Ui.lerp(0x34ffffff,accent,a*.5F));
-      String name=switch(widget){case "wm"->"Watermark";case "media"->"Music HUD";case "armor"->"Armor";case "al"->"ArrayList";case "tgt"->"Target";default->widget;};
+      String name=switch(widget){case "wm"->"Watermark";case "media"->"Music HUD";case "armor"->"Armor";case "al"->"ArrayList";case "tgt"->"Target";case "hud_inventory"->"Inventory";case "hud_minimap"->"Minimap";case "hud_graph"->"Performance";default->widget;};
       Ui.text(g,font,Ui.trim(font,name,138),x+12,y+10,-1,1F,true,false);
       Ui.draw(g,font,"×",x+W-17,y+10,0xffbfc8e7,false);
       for(int i=0;i<colors.length;i++){
          int u=x+13+i*24;
          if(i==0)Ui.themeBand(g,u,y+30,14,14,7,Config.theme(),1);
          else Ui.rrect(g,u,y+30,14,14,7,colors[i]);
-         if(Config.inks.getOrDefault(widget,0)==i)Ui.ring(g,u-3,y+27,20,20,10,-1);
+         if(Config.inks.getOrDefault(widget,0)==i){
+            Ui.ring(g,u-3,y+27,20,20,10,-1);
+            Ui.symbol(g,14,u+3,y+33,8,0xff131628);
+         }
       }
       for(int i=0;i<=basic.length;i++){
          Option o=i<basic.length?basic[i]:special.get(widget);

@@ -78,12 +78,13 @@ final class BusScene {
       double crouch=ease(t,2.12,2.43)-ease(t,2.46,2.92);
       double step=ease(load,.5,.91);
       if(t>1.36 && t<4.06){
+         alpha=(float)(ease(t,1.36,1.61)*(1-ease(t,3.78,4.06)));
          double spread=.36+.30*walkOut-.31*load;
          for(int sign:new int[]{-1,1}){
-            at(sign*spread,bob+.48*step-.155*crouch,-2.93*(1-walkOut+load));
+            at(sign*spread,bob+.40*step-.155*crouch,-2.93*(1-walkOut+load));
             pose.rotateY((float)(-sign*ease(t,2.02,2.43)*PI/2));
             pose.rotateX((float)(.18*crouch));
-            pose.scale(1,(float)(1-.10*step),1);
+            pose.rotateX((float)(.26*step));
             person(true,sin(t*12+sign)*walk,ease(t,2.14,2.55),sign);
             back();
          }
@@ -150,8 +151,8 @@ final class BusScene {
             at(0,0,0);pose.rotateY((float)(side*PI/2));
             face(r,ry,z,s,b+d+offset,width,h);back();
          }
-         if(offset==0){at(0,0,0);pose.rotateX((float)(-PI/2));face(rx,rz,ry,a+d,b,w,d);back();}
-         if(h!=6 || offset!=0){at(0,0,0);pose.rotateX((float)(PI/2));face(rx,rz,ry,a+d+w,b,w,d);back();}
+         {at(0,0,0);pose.rotateX((float)(-PI/2));face(rx,rz,ry,a+d,b,w,d);back();}
+         {at(0,0,0);pose.rotateX((float)(PI/2));face(rx,rz,ry,a+d+w,b,w,d);back();}
       }
       back();
    }
