@@ -129,41 +129,8 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
    }
 
    private static void hat(Matrix4f m, VertexConsumer vc, int kind, int light, float t, float speed, float lift,Outfit look) {
-      if(kind==2 || kind>=4 && kind<=8 || kind==10){Silk.hat(m,vc,kind,light,t,speed,lift,look);return;}
-      int acc = look.color(1,look.accent());
-      float pulse = .5F + .5F * (float)Math.sin(t * 3.6);
-      int gem = Ui.lerp(acc, 0xFFFFFF, pulse * .68F);
-      int gold = 15909198;
-      int dark = 1381658;
-      int pink = 16751304;
-      switch (kind) {
-         case 9:
-            for (int i=0;i<10;i++) {
-               Matrix4f orbit=new Matrix4f(m).rotateY(t*.63F+i*.628319F);
-               Matrix4f crystal=joint(orbit,0,-11.7F+.5F*(float)Math.sin(t*2.6+i*.63),5.2F).rotateZ(.7854F);
-               float size=i%2==0?1.35F:.85F;
-               box(crystal,vc,-size,-size,-.46F,size,size,.46F,acc,FULL);
-               box(crystal,vc,-size,-size,.47F,0,size,.51F,gem,FULL);
-               box(crystal,vc,-.22F,-.22F,.51F,.22F,.22F,.6F,-1,FULL);
-               box(orbit,vc,-1.8F,-10.6F,4.92F,1.8F,-10.25F,5.25F,0xFFF1AB,FULL);
-            }
-            break;
-         case 1:
-            box(m, vc, -4.5F, -10.4F, -4.5F, 4.5F, -8.2F, 4.5F, gold, light);
-
-            for (int i = 0; i < 4; i++) {
-               float x = i < 2 ? -4.5F : 3.3F;
-               float z = i % 2 == 0 ? -4.5F : 3.3F;
-               box(m, vc, x, -13.0F, z, x + 1.2F, -10.4F, z + 1.2F, gold, light);
-            }
-
-            box(m, vc, -0.6F, -12.4F, -4.7F, 0.6F, -10.6F, -4.4F, gem, FULL);
-            break;
-         case 11: case 12:
-            Atelier.hat(m,vc,light,t,look);
-            break;
-
-      }
+      if(kind==11 || kind==12)Atelier.hat(m,vc,light,t,look);
+      else Silk.hat(m,vc,kind,light,t,speed,lift,look);
    }
 
    private static void cone(Matrix4f m, VertexConsumer vc) {

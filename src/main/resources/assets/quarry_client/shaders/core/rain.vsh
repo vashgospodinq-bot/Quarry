@@ -5,8 +5,10 @@ layout(std140) uniform Storm {
     vec4 Weather;
     vec4 Region;
     vec4 Aqua, Air, Field, Tree;
+    vec4 Detail;
     vec4 Tiles[900];
 };
+flat out int shore;
 out vec2 uv;
 flat out int material;
 out vec3 relative;
@@ -34,7 +36,8 @@ void main(){
     int stride=Tree.w==6.?6:30;
     layer=(gl_VertexID%stride)/6;
     vec4 tile=Tiles[gl_VertexID/stride];
-    material=int(tile.w);
+    shore=int(tile.w);
+    material=shore>=6?2:shore;
     gl_Position=vec4(2.,2.,2.,1.);
     if(layer==0 && material==0)return;
     if((layer==1 || layer==2) && Weather.y<=0.)return;
@@ -73,7 +76,9 @@ void main(){
         float wind=sin(Weather.x*2.2+dot(cell,vec2(.54,.34))+a.x);
         vec2 center=tile.xz+(layer==3?a.xy:b.xy)*.6+.2;
         float y=tile.y+uv.y*(layer==3?.19+.18*b.y:.42);
-        center.x+=wind*.12*uv.y*uv.y;
+        float gust=sin(dot(cell,vec2(.13,.06))-Weather.x*1.45);
+        center.x+=(wind*.12+Detail.z*gust*.21)*uv.y*uv.y;
+        center.y+=Detail.z*.10*gust*uv.y;
         float width=layer==3?.55:.25;
         if(!grass && layer==4){
             float age=fract(Weather.x*.25+a.y);

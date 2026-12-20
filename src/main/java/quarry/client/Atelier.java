@@ -59,6 +59,10 @@ final class Atelier {
    private static void vertex(Matrix4f m,VertexConsumer vc,int i,int[] c){
       HatLayer.vert(m,vc,X[i],Y[i],Z[i],c[i],FULL);
    }
+   private static void surface(Matrix4f m,VertexConsumer v,float x,float y,float z,int c,int light){
+      float curve=.037F*x*x-(float)exp(-x*x*.54)*max(0,min(1,(y+4)*.6F))*.34F;
+      HatLayer.vert(m,v,x/16,y/16,(z+curve)/16,c,light);
+   }
    static void mask(Matrix4f m,VertexConsumer vc,int light,float t,Outfit look){
       int kind=look.mask();
       String[] rows=MaskDesign.ROWS[kind];
@@ -73,13 +77,18 @@ final class Atelier {
             if(mat=='.'){x++;continue;}
             int end=x+1;
             while(end<16 && end/2==x/2 && row.charAt(end)==mat && mat!='A')end++;
-            float depth=4.78F+.16F*min(x/2,(15-x)/2)+(mat=='D'?0:mat=='A'?.24F:.13F);
-            if(kind==7 && x>=6 && x<10)depth+=.52F;
-            if(kind==4 && y>8 && x>=6 && x<10)depth+=.29F;
+            float depth=5.32F;
+
             float beam=(float)max(0,1-abs(x-scan)*.53);
             int c=MaskDesign.ink(kind,mat,Ui.lerp(accent,-1,.12F+.62F*beam));
             float yy=top+y*rowH;
-            box(m,vc,(x-8)*.56F,yy,-depth,(end-8)*.56F,yy+rowH,-4.39F,c,mat=='A'||mat=='G'?FULL:light);
+            float left=(x-8)*.56F,right=(end-8)*.56F;
+            int brightness=mat=='A'||mat=='G'?FULL:light;
+            int bottom=Ui.lerp(c,0x130f28,.12F);
+            surface(m,vc,left,yy,-depth,c,brightness);
+            surface(m,vc,left,yy+rowH,-depth,bottom,brightness);
+            surface(m,vc,right,yy+rowH,-depth,bottom,brightness);
+            surface(m,vc,right,yy,-depth,c,brightness);
             x=end;
          }
       }

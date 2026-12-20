@@ -235,14 +235,69 @@ public class MenuScreen extends Screen {
          int tw = Ui.w(this.textRenderer, this.tip) + 14;
          int tipX = Math.clamp(mx+10,px+5,px+W-tw-5);
          int tipY = my+36>py+H?my-25:my+13;
+         miniature(ctx,Math.clamp(mx,px+60,px+W-60),tipY<py+56?tipY+45:tipY-28,acc);
          Ui.panel(ctx,tipX,tipY,tw,18,6,0xFF121929,0xFF53617D);
          Ui.draw(ctx, this.textRenderer, this.tip, tipX + 7, tipY + 5, -594716, false);
       }
 
+      pointer(ctx,mx,my,acc);
       ctx.getMatrices().popMatrix();
       super.render(ctx, mouseX, mouseY, delta);
    }
 
+   private final int[] trailX=new int[12],trailY=new int[12];
+   private int trail;
+   private long sampleTime;
+   private void pointer(DrawContext g,int mx,int my,int color){
+      if(!Config.get("cursorfx") || Config.setting("menustyle","motion")==3)return;
+      long now=System.nanoTime();
+      if(now-sampleTime>220_000_000L)trail=0;
+      if(now-sampleTime>14_000_000L){
+         trailX[trail%12]=mx;trailY[trail%12]=my;trail++;sampleTime=now;
+      }
+      for(int j=0;j<Math.min(12,trail);j++){
+         int k=(trail-1-j)%12;
+         if(trailX[k]==mx && trailY[k]==my)continue;
+         int d=j<4?4:2;
+         Ui.rrect(g,trailX[k]-d/2,trailY[k]-d/2,d,d,d/2,((12-j)*14<<24)|(color&0xffffff));
+      }
+      Ui.ring(g,mx-5,my-5,10,10,5,0x96000000|(color&0xffffff));
+   }
+   private void miniature(DrawContext g,int x,int y,int acc){
+      String key=underCursor;
+      if(key==null || !Config.get("menupreview"))return;
+      boolean water=key.equals("rain") || key.equals("crystalsnow");
+      boolean tag=key.equals("nametags");
+      boolean kill=key.equals("killfx");
+      if(!water && !tag && !kill && !key.equals("target_esp") && !key.equals("musicaura"))return;
+      LiquidUI.lens(g,x-57,y-24,114,48,10,0xee0a0d19);
+      double time=System.nanoTime()*1e-9;
+      if(tag){
+         if(client.player!=null)Nametags.sample(g,textRenderer,client.player,x,y+15);
+         return;
+      }
+      int mode=Config.setting(key,"style");
+      if(water){
+         for(int i=0;i<20;i++){
+            int dy=(int)((time*(key.equals("rain")?60:21)+i*81)%33);
+            Ui.rrect(g,x-47+(i*37)%94,y-19+dy,2,key.equals("rain")?6:2,1,0xffbceaff);
+         }
+      }else{
+         int n=key.equals("target_esp") && mode==14?16:32;
+         for(int i=0;i<n;i++){
+            double a=i*Math.TAU/n+time*2;
+            double r=kill?(.5+.5*Math.sin(time*3+i*.08)):1.;
+            int u=x+(int)(35*Math.cos(a)*r),v=y+(int)(12*Math.sin(mode==12?a*2:a)*r);
+            int ink=Ui.lerp(acc,-1,i/(float)n);
+            if(mode==14 && !kill)Ui.ring(g,u-5,v-3,10,6,3,ink);
+            else Ui.rrect(g,u-1,v-1,3,3,1,ink);
+         }
+         if(kill || key.equals("target_esp")){
+            String label=Config.SETTINGS.get(key).get(0).choices()[mode];
+            Ui.text(g,textRenderer,label,x-Math.round(Ui.w(textRenderer,label)*.4F),y-3,-1,.8F,false,false);
+         }
+      }
+   }
    private void sidebar(DrawContext ctx, int px, int py, int acc) {
       int x = px + 7;
       int w = SIDE_W - 6;
@@ -331,7 +386,23 @@ public class MenuScreen extends Screen {
          this.settingsFor = null;
       }, null));
       Ui.fill(ctx,x+14,py+259,x+w-14,py+260,0x24ffffff);
-      for(int j=0;j<3;j++){
+      boolean dock=Config.get("glassdock");
+      if(dock){
+         LiquidUI.lens(ctx,x+5,py+264,w-10,89,12,0xd60b0e1d);
+         for(int i=0;i<6;i++){
+            int id=i,dx=x+10+i%3*37,dy=py+268+i/3*41;
+            boolean hot=hoverX>=dx && hoverX<dx+36 && hoverY>=dy && hoverY<dy+39;
+            float hover=ease("dock"+i,hot,17);
+            int top=dy-Math.round(hover*2);
+            Ui.rrect(ctx,dx,top,35,37,8,Math.round(31+65*hover)<<24|(acc&0xffffff));
+            Ui.symbol(ctx,i<3?HUB_ICONS[i]:i==3?28:i==4?20:30,dx+10,top+4,15,Ui.lerp(acc,-1,.63F));
+            String label=i<3?HubLabel[i]:i==3?"Chat":i==4?"Gallery":"Profile";
+            float f=Math.min(.76F,32F/Math.max(1,Ui.w(textRenderer,label)));
+            Ui.text(ctx,textRenderer,label,dx+17-Math.round(Ui.w(textRenderer,label)*f/2),top+24,-1,f,false,false);
+            hits.add(new Hit(dx,dy,36,39,()->client.setScreen(new Hub(this,id)),null));
+         }
+      }
+      for(int j=0;!dock && j<3;j++){
          int index=j,bx=x+7,by=py+266+j*29;
          int secondaryTab=j==0?5:j==1?4:3;
          String shortcut=j==0?"Profile":j==1?"Gallery":"Chat";

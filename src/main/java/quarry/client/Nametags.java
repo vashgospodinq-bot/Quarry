@@ -203,6 +203,11 @@ public class Nametags {
       }
    }
 
+   static void sample(DrawContext ctx,TextRenderer font,PlayerEntity player,int x,int y){
+      var m=ctx.getMatrices();m.pushMatrix();
+      try{m.translate(x,y);m.scale(.65F,.65F);drawTag(ctx,font,new Tag(player,0,0,3));}
+      finally{m.popMatrix();}
+   }
    private static void drawTag(DrawContext ctx, TextRenderer font, Nametags.Tag t) {
       PlayerEntity p = t.p();
       float size = (float)Config.setting("nametags", "size") / 100.0F;

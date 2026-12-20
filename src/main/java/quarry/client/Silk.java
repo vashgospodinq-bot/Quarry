@@ -34,6 +34,21 @@ final class Silk {
    }
    static void hat(Matrix4f m,VertexConsumer v,int kind,int l,float t,float speed,float lift,Outfit look){
       int ink=look.color(1,look.accent()),shine=Ui.lerp(ink,-1,.56F);
+      if(kind==1 || kind==9){
+         int metal=kind==1?0xffd576:ink;
+         var crown=joint(m,0,kind==1?-9.32F:-10.52F,0).rotateY(kind==1?0:t*.58F);
+         rim(crown,v,metal,0,5,.22F);
+         rim(crown,v,metal,-.67F,5,.115F);
+         for(int j=0;j<10;j++){
+            float height=j%2==0?2.68F:1.53F;
+            if(kind==9)height+=.38F*(float)sin(t*3+j);
+            Matrix4f spike=joint(crown,0,-.37F,-5);
+            band(spike,v,l,metal,0,.65F,0,-height,.05F,0,-.45F);
+            oval(spike,v,FULL,shine,0,-height,0,.22F,.32F,.22F);
+            crown.rotateY((float)(TAU/10));
+         }
+         return;
+      }
       if(kind==2){
          oval(m,v,l,0x22213c,0,-8.55F,0,6.45F,.43F,6.45F);
          band(m,v,l,0x2e2947,-8.5F,4.75F,0,-14,5,0,0);
@@ -52,7 +67,18 @@ final class Silk {
          }
          return;
       }
-      if(kind==7)rim(new Matrix4f(m).rotateX(1.570796F).translate(0,0,.25F).scale(1,1.08F,1),v,0x332f48,0,5,.45F);
+      if(kind==7){
+         for(int j=0;j<6;j++){
+            double a=TAU*j/6,b=a+TAU/6;
+            var arc=joint(m,0,-4,0).rotateX(1.570796F);
+            for(int i=0;i<N/2;i++){
+               float r=5+.38F*(float)cos(a),q=5+.38F*(float)cos(b);
+               float y=.82F*(float)sin(a),z=.82F*(float)sin(b);
+               ring(arc,v,l,0x332f48,y,r,0,0,i);ring(arc,v,l,0x332f48,z,q,0,0,i);
+               ring(arc,v,l,0x332f48,z,q,0,0,i+1);ring(arc,v,l,0x332f48,y,r,0,0,i+1);
+            }
+         }
+      }
       for(int side=-1;side<=1;side+=2){
          Matrix4f p=new Matrix4f(m).scale(side,1,1);
          if(kind==7){

@@ -71,14 +71,14 @@ public class Extras {
 
       ticks++;
       long now = System.currentTimeMillis();
-      if (Config.get("footsteps") && p.isOnGround()) {
+      if ((Config.get("footsteps") || Config.get("footprints")) && p.isOnGround()) {
          double dx = p.getX() - lastStepX;
          double dz = p.getZ() - lastStepZ;
          if (dx * dx + dz * dz > 0.6) {
             lastStepX = p.getX();
             lastStepZ = p.getZ();
             stepSide = -stepSide;
-            STEPS.add(new double[]{p.getX(), p.getY() + 0.02, p.getZ(), now, Math.atan2(dz, dx), stepSide});
+            STEPS.add(new double[]{p.getX(), p.getY() + 0.02, p.getZ(), now, Math.atan2(dz, dx), stepSide,WeatherFX.ground(mc)});
          }
       }
 
@@ -147,8 +147,9 @@ public class Extras {
       AuroraEffects.draw(cam,px,py,pz,pt,third);
       Singularity.draw(cam,px,py,pz,t,third);
       OrbitFX.impacts(cam,mc.world);
+      WeatherFX.draw(mc,cam,t,px,py,pz,third);
       Flair.world(cam, mc, pt, t, px, py, pz, p.getHeight(), third);
-      if (Config.get("footsteps")) {
+      if (Config.get("footsteps") || Config.get("footprints")) {
          footsteps(cam, now);
       }
 
@@ -202,6 +203,8 @@ public class Extras {
          double x = s[0] - cam.x - sn * 0.16 * s[5];
          double z = s[2] - cam.z + c * 0.16 * s[5];
          double y = s[1] - cam.y;
+         if(Config.get("footprints"))WeatherFX.print(x,y,z,c,sn,(int)s[6],a);
+         if(!Config.get("footsteps"))continue;
          int col = Gfx.color("footsteps", a);
          Gfx.flat(x - c * 0.13, z - sn * 0.13, x + c * 0.13, z + sn * 0.13, y, 0.11, col, a * 0.85F);
          Gfx.ring(x, y, z, 0.18 + 0.2 * (1.0 - a), 0.04, col, a * 0.35F);

@@ -4,9 +4,11 @@ layout(std140) uniform Storm {
     vec4 Weather;
     vec4 Region;
     vec4 Aqua, Air, Field, Tree;
+    vec4 Detail;
     vec4 Tiles[900];
 };
 flat in int material;
+flat in int shore;
 in vec2 uv;
 in vec3 relative;
 flat in vec4 controls;
@@ -67,6 +69,22 @@ vec4 skyLight(vec3 ray,float t){
         col=mix(col,vec3(.76,.84,1.)*day*(.58+cloud*.6),k);
         alpha=mix(alpha,1.,k);
     }
+    if(Detail.x>0. && h>.025){
+        float trans=1.;
+        vec3 cloudColor=vec3(0.);
+        for(int j=0;j<8;j++){
+            if(float(j)>=Detail.x || trans<.04)break;
+            float z=(float(j)+.5)/Detail.x;
+            vec2 samplePos=ray.xz*(1.15+.49*z)/(h+.09)+vec2(t*.019,t*.004);
+            float density=smoothstep(.37,.72,silk(samplePos*2.6)-.63*abs(z-.5));
+            float stepAlpha=1.-exp(-density*5./Detail.x);
+            vec3 lit=mix(vec3(.35,.41,.63),vec3(1.,.94,.88),z)*(day+.12);
+            cloudColor+=trans*stepAlpha*lit;
+            trans*=1.-stepAlpha;
+        }
+        col=col*trans+cloudColor;
+        alpha=1.-(1.-alpha)*trans;
+    }
     return vec4(col/max(.25,alpha),clamp(alpha,0.,.87)*smoothstep(-.05,.08,ray.y));
 }
 vec4 ocean(vec2 p,vec3 eye,float t){
@@ -79,6 +97,10 @@ vec4 ocean(vec2 p,vec3 eye,float t){
     float alpha=0.;
     if(Aqua.x>0.){
         vec3 reflection=mix(vec3(.21,.43,.8),vec3(.98,.83,.86),silk(r.xz*6.+.04*t));
+        if(shore>=6){
+            vec3 bank=shore==6?vec3(.15,.35,.22):vec3(.41,.37,.34);
+            reflection=mix(reflection,bank,.69+.18*n);
+        }
         color=mix(vec3(.02,.64,.68),reflection,.2+.75*fresnel)*Region.w*Aqua.x*.62;
         alpha=Aqua.x*.62;
     }

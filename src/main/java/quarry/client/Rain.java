@@ -33,7 +33,7 @@ public final class Rain {
       .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST).withDepthWrite(false)
       .withBlend(BlendFunction.TRANSLUCENT).withCull(false).build();
    // Each batch stays under the GL 3.3 minimum uniform block limit of 16 KiB.
-   private static final int MAX=900, HEADER=160, STRIDE=30;
+   private static final int MAX=900, HEADER=176, STRIDE=30;
    private static final ByteBuffer data=ByteBuffer.allocateDirect(HEADER+MAX*16).order(ByteOrder.nativeOrder());
    private static final Matrix4f view=new Matrix4f();
    private static final String[] effects={"glasswater","sunpaths","waterlace","moonplankton","silksky","polarveil","dustlane","horizonfire","meadowwind","morningdew","wildflowers","canopywind","leaflight","leafdrift","cloudshade"};
@@ -91,6 +91,10 @@ public final class Rain {
       boolean rain=Config.get("rain");
       int flags=rain?32768:0;
       for(int i=0;i<effects.length;i++)if(Config.get(effects[i]))flags|=1<<i;
+      boolean clouds=Config.get("volclouds"),shore=Config.get("reflections"),wind=Config.get("dynamicwind");
+      if(clouds)flags|=16;
+      if(shore)flags|=1;
+      if(wind)flags|=(1<<8)|(1<<11);
       if(flags==0){if(world!=null || uniform!=null)close();failed=false;return;}
       if(failed || mc.world==null || !mc.world.getDimension().hasSkyLight())return;
       var fb=mc.getFramebuffer();
@@ -109,10 +113,15 @@ public final class Rain {
          .putFloat(rain?Config.setting("rain","wet")*.01F:0).putFloat(rain?Config.setting("rain","ripples")*.01F:0);
       data.putFloat((float)(cam.x%4096)).putFloat((float)(cam.z%4096)).putFloat(range)
          .putFloat((float)(.32+.68*Math.clamp(.5+2*Math.sin((mc.world.getTimeOfDay()%24000L+partial)*Math.PI/12000.),0.,1.)));
-      for(int i=0;i<effects.length;i++)data.putFloat((flags&(1<<i))==0?0:Config.setting(effects[i],"strength")*.01F);
+      for(int i=0;i<effects.length;i++){
+         float weight=Config.get(effects[i])?Config.setting(effects[i],"strength")*.01F:0;
+         if(wind && (i==8||i==11))weight=Math.max(weight,.93F);
+         if(shore && i==0)weight=Math.max(weight,.82F);
+         data.putFloat(weight);
+      }
       // Skip four invisible quads per tile when only ground/water shaders are active.
       int stride=rain || (flags&((1<<8)|(1<<10)|(1<<11)|(1<<13)))!=0?STRIDE:6;
-      data.putFloat(stride);
+      data.putFloat(stride).putFloat(clouds?(Config.get("optimize")?4:8):0).putFloat(shore?1:0).putFloat(wind?1:0).putFloat(0);
       try{
          if((flags&SKY)!=0)submit(mc,MAX*STRIDE,3);
          if(!terrain)return;
@@ -122,7 +131,20 @@ public final class Rain {
             float x=(float)(xs[i]-cam.x),z=(float)(zs[i]-cam.z),y=(float)(height[i]-cam.y);
             if(y>range || (!rain && y < -range))continue;
             int kind=type[i];
-            if(kind==2)y-=.111F;
+            if(kind==2){
+               y-=.111F;
+               if(shore && y<0){
+                  double dist=Math.max(1,Math.hypot(x+.5,z+.5));
+                  for(int k=1;k<=16;k++){
+                     int ax=xs[i]+(int)Math.round((x+.5)*k/dist),az=zs[i]+(int)Math.round((z+.5)*k/dist);
+                     int j=Math.floorMod(ax,SIDE)*SIDE+Math.floorMod(az,SIDE);
+                     if(xs[j]!=ax || zs[j]!=az || type[j]<0 || type[j]==2)continue;
+                     if(height[j]-height[i]>=(-y*k/dist)){
+                        kind=type[j]==3 || type[j]==4?6:7;break;
+                     }
+                  }
+               }
+            }
             data.putFloat(x).putFloat(Math.max(y,-range)).putFloat(z).putFloat(y < -range?0:kind);
             if(++count==MAX){submit(mc,0,count*stride);count=0;}
          }
