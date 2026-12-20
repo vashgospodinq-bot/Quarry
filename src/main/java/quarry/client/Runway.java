@@ -100,6 +100,7 @@ final class Runway {
       s.translate(offset/16F,0,0);
       int a=Gfx.color("liquidarmor",0),b=Config.setting("liquidarmor","color")==0?Config.uiAccent2():Ui.lerp(a,-1,.55F);
       int mode=Config.setting("liquidarmor","style");
+      boolean custom=Config.setting("liquidarmor","color")!=0;
       float opacity=Config.setting("liquidarmor","alpha")*.01F;
       float strength=Config.setting("liquidarmor","strength")*.01F;
       q.submitCustom(s,RenderLayers.entityTranslucent(WHITE),(entry,v)->{
@@ -130,11 +131,12 @@ final class Runway {
                      default -> col;
                   };
                   if(mode==5)alpha=(int)(opacity*220);
+                  if(mode>=2 && mode<=5 && custom)col=Ui.lerp(col,a,.42F);
                   strip(m,v,side,w,d,top+(bottom-top)*(j-1)/14,top+(bottom-top)*j/14,col,previous,alpha,BodyCosmetics.FULL,0,16,0);
                }
                if(mode==2 && j%3==1){
                   float px=(float)((Gfx.rnd(j,side)*1.8-.9)*w),py=top+(bottom-top)*(j+.4F)/15;
-                  float pz=(side<2?-1:1)*(d+.03F);
+
                   Matrix4f star=new Matrix4f(m).rotateY((float)(side*PI/2));
                   float radius=.045F+.075F*(float)(.5+.5*sin(phase*2));
                   float depth=-(side%2==0?d:w)-.025F;

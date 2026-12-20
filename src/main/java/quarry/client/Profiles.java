@@ -12,11 +12,11 @@ final class Profiles {
    private static final String[] words={"оптим|слаб|фпс|fps|производ|лаг|потян|бюджет","pvp|пвп|дуэл|(?<![а-я])бой|битв|соревн|комбо|арен","pve|пве|выжив|ферм|моб|шахт|(?<![а-я])строй|приключ","комфор|comfort|спокой|красив|уют|расслаб|чил|атмосфер"};
    private static final String[] options={
       "optimize hud_fps hud_ping hud_armor hud_warn toolsaver",
-      "hud_fps hud_ping hud_armor hud_warn hud_target hud_cooldowns hud_keys hud_effects hud_combo hud_cps hud_reach pvpsafe hitmarker pvppace pvpwindow pvpbest pvpburst pvpsupply pvpshield pvpguard pvpfriend",
+      "adaptivehud smartnotice fightsummary hud_fps hud_ping hud_armor hud_warn hud_target hud_cooldowns hud_keys hud_effects hud_combo hud_cps hud_reach pvpsafe hitmarker pvppace pvpwindow pvpbest pvpburst pvpsupply pvpshield pvpguard pvpfriend",
       "hud_armor hud_coords hud_effects hud_items hud_warn toolsaver invfull invsearch itemcounter compassplus waypoints shulkerpeek",
       "hud_clock hud_coords hud_armor liquidui saturation meadowwind silksky glasswater sunpaths morningdew toolsaver invsearch shulkerpeek"
    };
-   static final Set<String> heavy=Set.of("snowphysics","softshadows","mistbanks","blackholesky","shootingstars","oceandepth","sunflare","rain","prismforge","crystalweapons","galaxyhand","liquidglass","saturation","skyfx","silksky","glasswater","polarveil","dustlane","cloudshade","hud_minimap","waterlace","meadowwind","canopywind","wildflowers","leafdrift","leaflight","morningdew","moonplankton","sunpaths","horizonfire","weaponglow");
+   static final Set<String> heavy=Set.of("nebula","liquidarmor","impactlens","torchlight","glintfx","snowphysics","softshadows","mistbanks","blackholesky","shootingstars","oceandepth","sunflare","rain","prismforge","crystalweapons","galaxyhand","liquidglass","saturation","skyfx","silksky","glasswater","polarveil","dustlane","cloudshade","hud_minimap","waterlace","meadowwind","canopywind","wildflowers","leafdrift","leaflight","morningdew","moonplankton","sunpaths","horizonfire","weaponglow");
    static JsonObject plan(String request){
       String q=request.toLowerCase(Locale.ROOT).replace("ё","е").replace("пвп","pvp").replace("пве","pve");
       var chosen=new HashSet<String>();

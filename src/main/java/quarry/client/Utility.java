@@ -148,11 +148,16 @@ public final class Utility {
       }
       return false;
    }
+   private static final java.util.WeakHashMap<Slot,Long> highlights=new java.util.WeakHashMap<>();
    public static void back(DrawContext g,Slot s,boolean hot){
       if(!Config.get("invglass")&&!Config.get("liquidui"))return;
-      LiquidUI.panel(g,s.x-1,s.y-1,18,18,4,0xda101425);
-      if(hot){
-         int alpha=(int)(145+65*Math.sin(System.nanoTime()*5e-9));
+      LiquidUI.lens(g,s.x-1,s.y-1,18,18,4,0xda101425,true);
+      if(!Config.get("invglass"))return;
+      long now=System.nanoTime();
+      if(hot)highlights.put(s,now);
+      long age=now-highlights.getOrDefault(s,now-200000000L);
+      if(age<180000000L){
+         int alpha=(int)((145+65*Math.sin(now*5e-9))*(1-age/180000000.));
          Ui.ring(g,s.x-1,s.y-1,18,18,4,alpha<<24|(Config.uiAccent()&0xffffff));
       }
    }
@@ -168,12 +173,12 @@ public final class Utility {
       var mc=MinecraftClient.getInstance();
       int w=g.getScaledWindowWidth(),h=g.getScaledWindowHeight();
       if(typing || !search.isEmpty()){
-         Ui.rrect(g,w/2-91,2,182,16,5,0xf4141425);
+         LiquidUI.panel(g,w/2-91,2,182,16,5,0xf4141425);
          Ui.draw(g,mc.textRenderer,Ui.trim(mc.textRenderer,"Ctrl+F   "+search+(typing?"_":""),169),w/2-84,6,-1,false);
       }
       if(!Config.get("shulkerpeek") || hovered==null || typing)return;
       long win=mc.getWindow().getHandle();
-      if(GLFW.glfwGetKey(win,340)!=1 && GLFW.glfwGetKey(win,344)!=1)return;
+      if(Config.setting("shulkerpeek","trigger")==1 && GLFW.glfwGetKey(win,340)!=1 && GLFW.glfwGetKey(win,344)!=1)return;
       var box=hovered.getStack().get(DataComponentTypes.CONTAINER);
       if(box==null)return;
       var items=DefaultedList.ofSize(27,ItemStack.EMPTY);box.copyTo(items);

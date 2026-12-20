@@ -15,6 +15,17 @@ import net.minecraft.client.gui.DrawContext;
 public class Waypoints {
    private static final List<Waypoints.Wp> LIST = new ArrayList<>();
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_waypoints.txt");
+   private static final java.util.Map<Wp,Long> groupMarkers=new java.util.HashMap<>();
+   static void marker(MinecraftClient mc,String nick,int x,int y,int z){
+      load();
+      groupMarkers.keySet().removeIf(p->{
+         if(!p.name().equalsIgnoreCase("Party-"+nick))return false;
+         LIST.removeIf(v->v==p);return true;
+      });
+      Wp point=new Wp(world(mc),"Party-"+nick,x,y,z);
+      groupMarkers.put(point,System.nanoTime()+120_000_000_000L);
+      LIST.add(point);
+   }
    private static boolean loaded = false;
    private static boolean wasDead = false;
    private static double lx;
@@ -44,6 +55,7 @@ public class Waypoints {
          List<String> out = new ArrayList<>();
 
          for (Waypoints.Wp w : LIST) {
+            if(groupMarkers.containsKey(w))continue;
             out.add(w.world() + ";" + w.name() + ";" + w.x() + ";" + w.y() + ";" + w.z());
          }
 
@@ -94,6 +106,14 @@ public class Waypoints {
    }
 
    public static void tick(MinecraftClient mc) {
+      if(!groupMarkers.isEmpty()){
+         long now=System.nanoTime();
+         groupMarkers.entrySet().removeIf(entry->{
+            Wp point=entry.getKey();
+            if(mc.world!=null && Config.get("party") && Quick.member(point.name().substring(6)) && now<entry.getValue())return false;
+            LIST.removeIf(v->v==point);return true;
+         });
+      }
       if (mc.player != null && mc.world != null) {
          boolean dead = mc.player.isDead();
          if (dead && !wasDead && Config.get("deathmarker")) {
@@ -111,7 +131,7 @@ public class Waypoints {
    }
 
    public static void render(DrawContext ctx, MinecraftClient mc, TextRenderer font) {
-      if (!Config.get("streamer") && (Config.get("waypoints") || Config.get("deathmarker")) && mc.player != null && mc.world != null) {
+      if (!Config.get("streamer") && (Config.get("waypoints") || Config.get("deathmarker") || Config.get("party")) && mc.player != null && mc.world != null) {
          load();
          String w = world(mc);
          float size = (float)Config.setting("waypoints", "size") / 100.0F;
@@ -129,7 +149,7 @@ public class Waypoints {
                   ctx.getMatrices().pushMatrix();
                   ctx.getMatrices().translate(s[0], s[1]);
                   ctx.getMatrices().scale(size, size);
-                  Ui.rrect(ctx, -tw / 2 - 7, -22, tw + 14, 17, 8, -1071967728);
+                  LiquidUI.panel(ctx, -tw / 2 - 7, -22, tw + 14, 17, 8, -1071967728);
                   Ui.draw(ctx, font, label, -tw / 2, -17, -1, false);
                   Ui.draw(ctx, font, "\u25c6", -Ui.w(font, "\u25c6") / 2, -5, acc, false);
                   ctx.getMatrices().popMatrix();
@@ -162,7 +182,7 @@ public class Waypoints {
    }
 
    private static boolean visible(MinecraftClient mc,Wp p){
-      return p.name().startsWith("Death@") ? mc.world!=null && Config.get("deathmarker") && p.name().equals("Death@"+mc.world.getRegistryKey().toString()) : Config.get("waypoints") || p.name().startsWith("Party-") && Config.get("party");
+      return p.name().startsWith("Death@") ? mc.world!=null && Config.get("deathmarker") && p.name().equals("Death@"+mc.world.getRegistryKey().toString()) : groupMarkers.containsKey(p) ? Config.get("party") && Quick.member(p.name().substring(6)) : Config.get("waypoints");
    }
    private static record Wp(String world, String name, double x, double y, double z) {
    }

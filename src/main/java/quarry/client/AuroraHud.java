@@ -12,7 +12,10 @@ import quarry.client.mixin.BossBarAccessor;
 public final class AuroraHud {
    public static void pop(net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket packet){
       var mc=MinecraftClient.getInstance();
-      if(packet.getStatus()==35 && mc.world!=null && mc.player!=null && packet.getEntity(mc.world)==mc.player)Report.pops++;
+      if(packet.getStatus()!=35 || mc.world==null || mc.player==null)return;
+      var target=packet.getEntity(mc.world);
+      if(target==mc.player)Report.pops++;
+      else if(target instanceof net.minecraft.entity.player.PlayerEntity player)Pvp.pop(player);
    }
    private static final Set<String> floating=Set.of("statistics","doll","pickup","damagehistory","mousehud","visualizer","comboanim");
    static boolean autoArrange(String id){return floating.contains(id);}

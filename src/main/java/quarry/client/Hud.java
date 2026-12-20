@@ -163,20 +163,21 @@ public class Hud {
       int opacity=HudMenu.value(currentWidget,"alpha");
       int alpha=opacity>0?Math.min(255,opacity*64):plate>>>24;
       int bg=alpha<<24|(Ui.lerp(0xff080914,ACC,.073F)&0xffffff);
+      if(Config.get("liquidui"))style=1;
       if(style==4){
          Ui.rrect(G,x,y,w,h,radius,alpha<<24|0x080910);
          Ui.ring(G,x,y,w,h,radius,alpha/5<<24|0xffffff);
          return;
       }
-      if(style==1 || style==0 && Config.get("liquidui"))
+      if(style==1)
          LiquidUI.lens(G,x,y,w,h,radius,bg,HudMenu.value(currentWidget,"motion")==3);
       else if(style==2)Ui.rrect(G,x,y,w,h,radius,bg);
       else if(style==3)Ui.rrect(G,x,y,w,h,radius,(alpha/5<<24)|0x090b12);
       else LiquidUI.panel(G,x,y,w,h,radius,bg);
-      Ui.ring(G,x,y,w,h,radius,((style==3?alpha:alpha/4)<<24)|(Ui.lerp(ACC,-1,.58F)&0xffffff));
+      if(style!=1)Ui.ring(G,x,y,w,h,radius,((style==3?alpha:alpha/4)<<24)|(Ui.lerp(ACC,-1,.58F)&0xffffff));
       if(w>30 && h>=18 && alpha>0) {
          int len=w-radius*2;
-         if(style!=3){
+         if(style!=3 && style!=1){
             int rim=Ui.lerp(ACC,-1,.45F)&0xffffff;
             Ui.ring(G,x+1,y+1,w-2,h-2,Math.max(0,radius-1),(alpha/12<<24)|rim);
             if(radius>=5 && w>44)Ui.rrect(G,x+radius,y+h-2,w-2*radius,1,0,(alpha/7<<24)|(ACC2&0xffffff));
@@ -652,6 +653,8 @@ public class Hud {
          if(Config.get("pvpsupply"))right.pill("supply",true,"Kit",FightStats.supply());
          if(Config.get("pvpguard"))right.pill("guard",edit || mc.targetedEntity instanceof LivingEntity foe && foe.isUsingItem() && foe.getActiveItem().isOf(Items.SHIELD),"Target","Shield up");
          if(Config.get("pvpfriend"))right.pill("ally",edit || mc.targetedEntity instanceof net.minecraft.entity.player.PlayerEntity ally && Friends.is(ally.getName().getString()),"Friend",Config.get("pvpsafe")?"Protected":"Check aim");
+         int popped=Combat.target instanceof net.minecraft.entity.player.PlayerEntity foe ? Pvp.pops(foe):0;
+         right.pill("enemy_pops",Config.get("totempops") && (edit || popped>0 && fighting),"Totem pops","×"+(edit?2:popped));
          boolean cdOn = Config.get("hud_cooldowns");
          Item[] its = new Item[]{
             Items.ENDER_PEARL, Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE, Items.CHORUS_FRUIT, Items.SHIELD, Items.WIND_CHARGE

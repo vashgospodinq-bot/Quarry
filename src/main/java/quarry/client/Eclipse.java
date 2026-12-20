@@ -53,13 +53,15 @@ final class Eclipse {
             glow(X,Y,Z,r*.29,ink,fade*.26F);
             face.orient(X,Y,Z,.62*sin(t*2.1+seed)+.2*cos(q),.15+.85*abs(turn),r*.018,fade);
             face.rect(-6,-8,12,16,turn>0?0xfff8ec:0x251346);
+            face.x-=fx*.002;face.y-=fy*.002;face.z-=fz*.002;
             face.rect(-5,-9,10,1,ink);face.rect(-5,8,10,1,ink);
             int suit=i%4,c=suit%2==0?0x211936:0xe32954;
             if(turn>0){
                face.glyph(RANK[i%6],-5,-7,1,c);
                face.glyph(SUIT[suit],-3.5,-1,1,c);
             }else{
-               face.rect(-5,-7,10,14,ink);face.rect(-4,-6,8,12,0x241435);
+               face.rect(-5,-7,10,1,ink);face.rect(-5,6,10,1,ink);
+               face.rect(-5,-6,1,12,ink);face.rect(4,-6,1,12,ink);
                face.glyph(SUIT[3],-3.5,-3.5,1,-1);
             }
          }else if(mode==15 || mode==19){

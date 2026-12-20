@@ -5,20 +5,20 @@ import java.util.Map;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
+
 import net.minecraft.client.MinecraftClient;
 
 @Environment(EnvType.CLIENT)
 public class Pvp {
    public static int swings = 0;
-   private static final Map<Integer, Boolean> HAD = new HashMap<>();
+
    private static final Map<String, Integer> POPS = new HashMap<>();
    private static boolean prevAttack = false;
    private static int prevHurt = 0;
    private static long lastTaken = 0L;
 
    static void reset(){
-      swings=prevHurt=0;lastTaken=0;prevAttack=false;HAD.clear();POPS.clear();
+      swings=prevHurt=0;lastTaken=0;prevAttack=false;POPS.clear();
    }
    public static void tick(MinecraftClient mc) {
       if (mc.player != null && mc.world != null) {
@@ -37,29 +37,18 @@ public class Pvp {
             Fx.streak = 0;
          }
 
-         if (!Config.get("totempops")) {
-            HAD.clear();
-         } else {
-            for (PlayerEntity p : mc.world.getPlayers()) {
-               if (p != mc.player && !(p.squaredDistanceTo(mc.player) > 1600.0)) {
-                  boolean has = p.getOffHandStack().isOf(Items.TOTEM_OF_UNDYING) || p.getMainHandStack().isOf(Items.TOTEM_OF_UNDYING);
-                  Boolean was = HAD.put(p.getId(), has);
-                  if (was != null && was && !has && p.isAlive() && p.getAbsorptionAmount() > 0.0F) {
-                     String n = p.getName().getString();
-                     int c = POPS.merge(n, 1, Integer::sum);
-                     Hud.notice((Config.get("streamer")?"Player":n) + " popped a totem  (" + c + ")");
-                  }
-               }
-            }
-
-            if (HAD.size() > 200) {
-               HAD.clear();
-            }
-         }
-      } else {
-         HAD.clear();
+         if(!Config.get("totempops"))POPS.clear();
       }
    }
+
+   static void pop(PlayerEntity player){
+      if(!Config.get("totempops"))return;
+      if(POPS.size()>=256)POPS.clear();
+      String name=player.getName().getString();
+      int count=POPS.merge(name,1,Integer::sum);
+      Hud.notice((Config.get("streamer")?"Player":name)+"  ·  Totem ×"+count);
+   }
+   static int pops(PlayerEntity player){return POPS.getOrDefault(player.getName().getString(),0);}
 
    public static float combatLeft() {
       long last = Math.max(lastTaken, Combat.hitMs());

@@ -283,6 +283,19 @@ public class MenuScreen extends Screen {
             LiquidUI.surface(g,x-47+(i*37)%94,y-19+dy,2,key.equals("rain")?6:2,1,0xffbceaff);
          }
       }else{
+         if(key.equals("target_esp") && mode==20){
+            int count=Math.min(9,Config.setting(key,"cards"));
+            for(int i=0;i<count;i++){
+               double angle=i*Math.TAU/count+time*(.65+.034*i);
+               int u=x+(int)(43*Math.cos(angle)),v=y+(int)(13*Math.sin(angle*2+i));
+               boolean front=Math.cos(i+time*1.7)>0;
+               Ui.rrect(g,u-6,v-8,12,16,2,front?0xfffcf6ec:0xff262040);
+               Ui.ring(g,u-6,v-8,12,16,2,front?0xfff8dcbb:acc);
+               String rank=front?String.valueOf("6KAJQ9".charAt(i%6)):"Q";
+               Ui.draw(g,textRenderer,rank,u-Ui.w(textRenderer,rank)/2,v-4,front?(i%2==0?0xff241932:0xffcd2144):acc,false);
+            }
+            return;
+         }
          int n=key.equals("target_esp") && mode==14?16:32;
          for(int i=0;i<n;i++){
             double a=i*Math.TAU/n+time*2;
@@ -521,7 +534,8 @@ public class MenuScreen extends Screen {
       int rx = pad + pw + gap;
       int rw = width - pad - rx;
       int tint = acc & 0xFFFFFF;
-      Ui.gradV(ctx, 0, 0, width, height, 0xFA18192B, 0xFE0B0D18);
+      if(Config.get("liquidui"))Ui.gradV(ctx,0,0,width,height,0xb913142a,0xe3090b18);
+      else Ui.gradV(ctx, 0, 0, width, height, 0xFA18192B, 0xFE0B0D18);
       Ui.tex(ctx,"cat_cosmetics",pad,pad+1,16,16,64,Ui.lerp(acc,-1,.45F));
       if(width>=398)Ui.text(ctx,textRenderer,"Cosmetics",pad+21,pad+4,-1,1.2F,true,false);
       int closeX = width - pad - 20;

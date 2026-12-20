@@ -79,7 +79,8 @@ final class Hub extends Screen {
       fit=Math.min(width/(float)W,height/(float)H);
       span=tab==1 && draft==null?Math.max(W,(int)(width/fit)):W;
       mx=point(mouseX,width,span);my=point(mouseY,height,H);
-      Ui.gradV(ctx,0,0,width,height,0xff15172b,0xff090c18);
+      if(Config.get("liquidui"))Ui.gradV(ctx,0,0,width,height,0xc00c1024,0xe6070915);
+      else Ui.gradV(ctx,0,0,width,height,0xff15172b,0xff090c18);
       if(motion && Config.get("dynamicmenu"))Beyond.dust(ctx,width,height,mouseX,mouseY);
       var m=ctx.getMatrices();m.pushMatrix();m.translate(width*.5F,height*.5F);m.scale(fit,fit);m.translate(-span*.5F,-H*.5F);
       int edge=Math.round(width/fit-span)/2,margin=Math.round(height/fit-H)/2;
@@ -500,7 +501,11 @@ final class Hub extends Screen {
          label(c.online()?"Онлайн  ·  "+c.ping():"Офлайн",202,54,104,c.online()?0xff80efbe:0xffaab9cf);
          label(c.mode()+"   ·   Команда  "+c.team(),75,71,227,0xffcbbcff);
          label(c.activity()+"   ·   ЛС  "+rows.size(),75,88,315,0xffb7c9e7);
-         label("Статус на текущем сервере",24,106,170,0xff95a8c5);
+         if(Config.get("party")){
+            boolean member=Quick.member(peer);
+            button(22,99,164,member?"Party  ·  Убрать из группы":"+  Добавить в Party",member,
+                  ()->status=Quick.party(client,new String[]{member?"remove":"add",peer}));
+         }else label("Статус на текущем сервере",24,106,170,0xff95a8c5);
          button(310,76,89,"Копировать ник",false,()->{client.keyboard.setClipboard(c.name);status="Ник скопирован";});
          if(recentTicket!=null && recentTicket.until()>System.nanoTime()){
             button(199,99,200,"Вставить код · "+recentProfile,false,()->{

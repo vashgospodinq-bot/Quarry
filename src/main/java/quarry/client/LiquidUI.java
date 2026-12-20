@@ -31,7 +31,7 @@ public final class LiquidUI {
 
    public static void capture() {
       ready=false;
-      if (!Config.get("liquidui") && !Config.get("nametags") && !Config.get("cinema") && !(WorldLyrics.enabled() && Media.playing()) && !HudMenu.needsLens()) { close();failed=false;return; }
+      if (!Config.get("liquidui") && !(Config.get("invglass") && MinecraftClient.getInstance().currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen) && !Config.get("nametags") && !Config.get("cinema") && !(WorldLyrics.enabled() && Media.playing()) && !HudMenu.needsLens()) { close();failed=false;return; }
       if (failed) return;
       MinecraftClient mc=MinecraftClient.getInstance();
       if (mc.options.hudHidden && mc.currentScreen==null) return;

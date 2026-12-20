@@ -38,7 +38,7 @@ final class Quick extends Screen {
             }
          }catch(Exception e){Hud.notice("Не удалось прочитать quarry-wheel.txt");}
       }
-      if(server!=mc.getNetworkHandler()||!Config.get("party")){server=mc.getNetworkHandler();group.clear();}
+      if(server!=mc.world||!Config.get("party")){server=mc.world;group.clear();}
       boolean down=GLFW.glfwGetKey(mc.getWindow().getHandle(),GLFW.GLFW_KEY_G)==1;
       boolean ok=mc.player!=null && mc.isWindowFocused() && Config.get("quickwheel") && !mc.player.isDead();
       if(mc.currentScreen instanceof Quick q){
@@ -64,6 +64,7 @@ final class Quick extends Screen {
       String label=selected<0?"G  ·  отмена":Ui.trim(textRenderer,"/"+commands[selected],r);
       Ui.draw(g,textRenderer,label,x-Ui.w(textRenderer,label)/2,y-4,-1,false);
    }
+   static boolean member(String name){return Friends.is(name) && group.contains(name.toLowerCase(Locale.ROOT));}
    static String party(MinecraftClient mc,String[] a){
       if(!Config.get("party"))return "Включи Party в Helper";
       group.removeIf(n->!Friends.is(n));
@@ -92,8 +93,7 @@ final class Quick extends Screen {
       try{
          int x=Integer.parseInt(a[2]),y=Integer.parseInt(a[3]),z=Integer.parseInt(a[4]);
          if(Math.abs((long)x)>30000000||Math.abs((long)z)>30000000||y< -2048||y>2048)return;
-         String key="Party-"+name;
-         Waypoints.add(mc,key,x,y,z);Hud.notice("Метка · "+name);
+         Waypoints.marker(mc,name,x,y,z);Hud.notice("Метка · "+name);
       }catch(NumberFormatException ignored){}
    }
 }

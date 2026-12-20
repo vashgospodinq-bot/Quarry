@@ -47,14 +47,15 @@ final class Replay extends Screen {
       long stamp=System.nanoTime();
       while(!frames.isEmpty()&&stamp-frames.getFirst().stamp>30_000_000_000L)frames.removeFirst().image.close();
       if(open&&mc.currentScreen==null){open=false;if(frames.size()>1)mc.setScreen(new Replay());return;}
-      if(mc.currentScreen!=null||!mc.isWindowFocused()||busy||stamp<next||failed)return;
+      if(mc.currentScreen!=null||!mc.isWindowFocused()){next=stamp+150_000_000L;return;}
+      if(busy||stamp<next||failed)return;
       next=stamp+125_000_000L;
       int token=generation;
       busy=true;
       try{
          ScreenshotRecorder.takeScreenshot(mc.getFramebuffer(),source->mc.execute(()->{
             try(source){
-               if(token!=generation||mc.currentScreen!=null)return;
+               if(token!=generation||mc.currentScreen!=null||mc.world!=world||Config.get("streamer"))return;
                NativeImage img=new NativeImage(W,H,false);
                try{
                   source.resizeSubRectTo(0,0,source.getWidth(),source.getHeight(),img);
