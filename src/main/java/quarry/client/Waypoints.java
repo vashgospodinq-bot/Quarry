@@ -105,7 +105,30 @@ public class Waypoints {
       return r;
    }
 
+   private static final java.util.ArrayDeque<Wp> path=new java.util.ArrayDeque<>();
+   private static Object routeWorld;
+   static String route(MinecraftClient mc,String[] args){
+      load();
+      if(args.length==0)return ".route дом шахта · .route stop";
+      if(args[0].equalsIgnoreCase("stop")){path.clear();routeWorld=null;return "Маршрут остановлен";}
+      var plan=new ArrayList<Wp>();
+      for(String name:args){
+         var match=LIST.stream().filter(w->w.world().equals(world(mc))&&w.name().equalsIgnoreCase(name)).findFirst();
+         if(match.isEmpty())return "Нет метки "+name+" · .way list";
+         plan.add(match.get());
+      }
+      path.clear();path.addAll(plan);routeWorld=mc.world;
+      return "Маршрут · "+String.join(" → ",args);
+   }
    public static void tick(MinecraftClient mc) {
+      if(mc.world!=routeWorld||!Config.get("routes")||mc.player==null){path.clear();routeWorld=null;}
+      if(!path.isEmpty()){
+         Wp next=path.peek();
+         if(!LIST.contains(next)||mc.player.squaredDistanceTo(next.x,next.y,next.z)<9){
+            path.remove();
+            Hud.notice(path.isEmpty()?"Маршрут завершён":"Осталось точек · "+path.size());
+         }
+      }
       if(!groupMarkers.isEmpty()){
          long now=System.nanoTime();
          groupMarkers.entrySet().removeIf(entry->{
@@ -131,7 +154,7 @@ public class Waypoints {
    }
 
    public static void render(DrawContext ctx, MinecraftClient mc, TextRenderer font) {
-      if (!Config.get("streamer") && (Config.get("waypoints") || Config.get("deathmarker") || Config.get("party")) && mc.player != null && mc.world != null) {
+      if (!Config.get("streamer") && (!path.isEmpty() || Config.get("waypoints") || Config.get("deathmarker") || Config.get("party")) && mc.player != null && mc.world != null) {
          load();
          String w = world(mc);
          float size = (float)Config.setting("waypoints", "size") / 100.0F;
@@ -143,7 +166,7 @@ public class Waypoints {
                float[] s = Nametags.project(p.x() + 0.5, p.y() + 1.4, p.z() + 0.5, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight());
                if (s != null) {
                   double d = Math.sqrt(mc.player.squaredDistanceTo(p.x(), p.y(), p.z()));
-                  String name=p.name().startsWith("Death@")?"Death":p.name();
+                  String name=p==path.peek()?"→ "+p.name()+" ["+path.size()+"]":p.name().startsWith("Death@")?"Death":p.name();
                   String label = dist ? name + "  " + Math.round(d) + "m" : name;
                   int tw = Ui.w(font, label);
                   ctx.getMatrices().pushMatrix();
@@ -182,6 +205,7 @@ public class Waypoints {
    }
 
    private static boolean visible(MinecraftClient mc,Wp p){
+      if(!path.isEmpty())return p==path.peek();
       return p.name().startsWith("Death@") ? mc.world!=null && Config.get("deathmarker") && p.name().equals("Death@"+mc.world.getRegistryKey().toString()) : groupMarkers.containsKey(p) ? Config.get("party") && Quick.member(p.name().substring(6)) : Config.get("waypoints");
    }
    private static record Wp(String world, String name, double x, double y, double z) {

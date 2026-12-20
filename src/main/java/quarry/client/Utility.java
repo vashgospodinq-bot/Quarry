@@ -128,7 +128,8 @@ public final class Utility {
       var mc=MinecraftClient.getInstance();
       int key=k.key();boolean ctrl=(k.modifiers()&2)!=0;
       if(mc.currentScreen instanceof HandledScreen){
-         if(first && ctrl && key==70 && Config.get("invsearch")){
+         if(!typing && first && ctrl && Pack.key(mc,key,(k.modifiers()&1)!=0))return true;
+         if(first && ctrl && key==70 && (Config.get("invsearch")||Config.get("finditem"))){
             typing=true;container=mc.currentScreen;search="";return true;
          }
          if(typing && container==mc.currentScreen){
@@ -140,7 +141,7 @@ public final class Utility {
          }
          if(key==76 && own(hovered) && Config.get("slotlock")){if(first)lock(hovered.getIndex());return true;}
       }
-      if(first && mc.currentScreen instanceof ChatScreen && ctrl && key==70 && (Config.get("chatsearch")||Config.get("chatcopy"))){
+      if(first && mc.currentScreen instanceof ChatScreen && ctrl && key==70 && (Config.get("chatsearch")||Config.get("chatcopy")||Config.get("chattabs"))){
          mc.setScreen(new Hub(mc.currentScreen,3));return true;
       }
       if(first && mc.player!=null && mc.currentScreen==null && k.modifiers()==0 && Config.get("quickbind") && binds.containsKey(key)){
@@ -162,8 +163,8 @@ public final class Utility {
       }
    }
    public static void slot(DrawContext g,Slot s){
-      if(!search.isBlank() && Config.get("invsearch")){
-         boolean match=!s.getStack().isEmpty() && s.getStack().getName().getString().toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT));
+      if(!search.isBlank() && (Config.get("invsearch")||Config.get("finditem"))){
+         boolean match=Pack.matches(s.getStack(),search.toLowerCase(Locale.ROOT))>0;
          if(match)Ui.ring(g,s.x-1,s.y-1,18,18,3,Config.uiAccent());
          else g.fill(s.x,s.y,s.x+16,s.y+16,0x93060915);
       }
@@ -176,6 +177,7 @@ public final class Utility {
          LiquidUI.panel(g,w/2-91,2,182,16,5,0xf4141425);
          Ui.draw(g,mc.textRenderer,Ui.trim(mc.textRenderer,"Ctrl+F   "+search+(typing?"_":""),169),w/2-84,6,-1,false);
       }
+      if(!typing)Pack.tip(g,hovered,mx);
       if(!Config.get("shulkerpeek") || hovered==null || typing)return;
       long win=mc.getWindow().getHandle();
       if(Config.setting("shulkerpeek","trigger")==1 && GLFW.glfwGetKey(win,340)!=1 && GLFW.glfwGetKey(win,344)!=1)return;
@@ -205,7 +207,7 @@ public final class Utility {
    static void chat(Text msg){
       String text=msg.getString();
       if(Config.get("streamer"))return;
-      if(Config.get("chatcopy")||Config.get("chatsearch")){
+      if(Config.get("chatcopy")||Config.get("chatsearch")||Config.get("chattabs")){
          messages.add(0,text);if(messages.size()>256)messages.removeLast();
       }
       if(!Config.get("friends")&&!Config.get("party"))return;

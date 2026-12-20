@@ -74,7 +74,10 @@ public class Commands {
       System.arraycopy(parts, 1, args, 0, args.length);
 
       try {
+         String answer=FieldKit.command(mc,head,args);
+         if(answer!=null){say(answer);return;}
          switch (head) {
+            case "photos" -> FieldKit.openGallery=true;
             case "party" -> say(Quick.party(mc,args));
             case "quick" -> say(Quick.configure(args));
             case "replay" -> say(Replay.play());
@@ -123,6 +126,7 @@ public class Commands {
 
    private static void help() {
       say("Команды (через точку):\n"
+         + ".kit · новые команды Helper\n"
          + ".replay  ·  .quick 1 /spawn  ·  .party add/remove Ник / mark / clear\n"
          + ".cine free / orbit / mark / play / stop   ·   .layout minimal / premium / pvp / streamer / undo\n"
          + ".show bus / ufo / piano / train / angel / rocket / supercell / sword / glass / chess / slots / nuke / express / butterfly / sand / coffin / quarry\n"

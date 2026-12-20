@@ -37,7 +37,7 @@ final class Hub extends Screen {
       if(tab==4 && i!=4)photos.release();
       entered=System.nanoTime();hover.clear();
       tab=i;input=status=peer=overwrite="";offset=0;draft=null;
-      try{if(i==1)profiles=BetaSystem.names();if(i==4 && Config.get("gallery"))photos.scan();}
+      try{if(i==1)profiles=BetaSystem.names();if(i==4 && (Config.get("gallery")||Config.get("photoedit")))photos.scan();}
       catch(IOException e){status="Не удалось открыть папку";}
    }
    private void run(Action task){
@@ -521,11 +521,17 @@ final class Hub extends Screen {
          button(312,297,94,c.online()?"Отправить":"Офлайн",c.online(),this::send);
       }
    }
+   private int channel;
+   private static final String[] channels={"Все","ЛС","Друзья","Упоминания"};
    private void chat(){
       label("История чата    /    Нажми на сообщение для копирования",15,49,391,-1);
       if(Config.get("streamer")){status="История скрыта в Streamer Mode";return;}
       if(Config.get("chatsearch"))field("Поиск по чату",392);
-      history(Utility.messages.stream().filter(s->s.toLowerCase(Locale.ROOT).contains(input.toLowerCase(Locale.ROOT))).toList(),105,11);
+      boolean tabsOn=Config.get("chattabs");
+      if(tabsOn)for(int i=0;i<4;i++){
+         int k=i;button(14+i*99,101,95,channels[k],channel==k,()->{channel=k;offset=0;});
+      }
+      history(Utility.messages.stream().filter(s->(!tabsOn||FieldKit.tab(channel,s))&&s.toLowerCase(Locale.ROOT).contains(input.toLowerCase(Locale.ROOT))).toList(),tabsOn?128:105,tabsOn?10:11);
    }
    private void history(List<String> rows,int y,int n){
       range(rows.size(),n);
@@ -536,9 +542,25 @@ final class Hub extends Screen {
          hits.add(new Hit(14,top,392,18,()->{if(Config.get("chatcopy")){client.keyboard.setClipboard(s);status="Скопировано";}}));
       }
    }
+   private boolean exporting;
+   private void editPhoto(int mode){
+      if(exporting)return;
+      if(!photos.ready()){status="Сначала сделай снимок";return;}
+      exporting=true;status="Сохранение копии…";
+      photos.edit(mode).whenComplete((path,error)->net.minecraft.client.MinecraftClient.getInstance().execute(()->{
+         exporting=false;
+         if(error!=null){status="Ошибка записи копии";return;}
+         if(client!=null&&client.currentScreen==this&&tab==4)run(()->{photos.scan();photos.select(path);status="Сохранена копия в screenshots";});
+      }));
+   }
    private void gallery(){
-      if(!Config.get("gallery")){label("Включи Screenshot Manager в Helper",15,50,390,-1);return;}
+      if(!Config.get("gallery")&&!Config.get("photoedit")){label("Включи Screenshot Manager в Helper",15,50,390,-1);return;}
       photos.draw(g);
+      if(Config.get("photoedit")){
+         button(14,45,122,"Обрезать 80%",false,()->editPhoto(0));
+         button(141,45,122,"Зеркало",false,()->editPhoto(1));
+         button(268,45,138,"Чёрно-белое",false,()->editPhoto(2));
+      }
       button(14,300,80,"←",false,()->photos.move(-1));
       button(325,300,81,"→",false,()->photos.move(1));
       label(photos.title(),102,307,215,-1);

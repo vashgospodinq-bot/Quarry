@@ -46,9 +46,45 @@ final class Gallery {
    String title(){return files.isEmpty()?"Нет снимков":(index+1)+" / "+files.size()+"   "+files.get(index).getFileName();}
    void draw(DrawContext g){
       if(!loaded)return;
-      double ratio=Math.min(390./w,242./h);
+      double ratio=Math.min(390./w,218./h);
       int a=(int)(w*ratio),b=(int)(h*ratio);
-      g.drawTexture(RenderPipelines.GUI_TEXTURED,PREVIEW,(420-a)/2,47+(242-b)/2,0F,0F,a,b,w,h,w,h);
+      g.drawTexture(RenderPipelines.GUI_TEXTURED,PREVIEW,(420-a)/2,72+(218-b)/2,0F,0F,a,b,w,h,w,h);
+   }
+   boolean ready(){return loaded&&!files.isEmpty();}
+   void select(Path path)throws IOException{
+      int next=files.indexOf(path);if(next>=0)move(next-index);
+   }
+   java.util.concurrent.CompletableFuture<Path> edit(int mode){
+      Path src=files.get(index);int width=w,height=h;
+      return java.util.concurrent.CompletableFuture.supplyAsync(()->{
+         Path temp=null;
+         try{
+            if(!Files.isRegularFile(src,LinkOption.NOFOLLOW_LINKS)||Files.size(src)>48000000)throw new IOException();
+            java.awt.image.BufferedImage image;
+            try(var in=javax.imageio.ImageIO.createImageInputStream(src.toFile())){
+               var reader=javax.imageio.ImageIO.getImageReadersByFormatName("png").next();
+               try{
+                  reader.setInput(in);
+                  if(reader.getWidth(0)!=width||reader.getHeight(0)!=height)throw new IOException();
+                  image=reader.read(0);
+               }finally{reader.dispose();}
+            }
+            int a=mode==0?Math.max(1,width*4/5):width,b=mode==0?Math.max(1,height*4/5):height;
+            var out=new java.awt.image.BufferedImage(a,b,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            for(int y=0;y<b;y++)for(int x=0;x<a;x++){
+               int pixel=image.getRGB(mode==1?a-1-x:x+(width-a)/2,y+(height-b)/2);
+               if(mode==2){
+                  int grey=(54*(pixel>>16&255)+183*(pixel>>8&255)+19*(pixel&255))>>8;
+                  pixel=(pixel&0xff000000)|grey*0x010101;
+               }
+               out.setRGB(x,y,pixel);
+            }
+            temp=Files.createTempFile(src.getParent(),"quarry-",".tmp");
+            if(!javax.imageio.ImageIO.write(out,"png",temp.toFile()))throw new IOException();
+            return Files.move(temp,src.resolveSibling("Quarry-"+System.currentTimeMillis()+".png"));
+         }catch(IOException e){throw new java.util.concurrent.CompletionException(e);}
+         finally{if(temp!=null)try{Files.deleteIfExists(temp);}catch(IOException ignored){}}
+      });
    }
    void release(){
       if(loaded)MinecraftClient.getInstance().getTextureManager().destroyTexture(PREVIEW);

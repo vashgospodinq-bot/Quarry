@@ -29,6 +29,26 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = Nova.modules(new String[][]{
+      {"Helper","invsort","Inventory Sort","Ctrl+S · рюкзак без хотбара"},
+      {"Helper","chestsort","Chest Sort","Ctrl+Shift+S · открытый сундук"},
+      {"Helper","finditem","Item Finder",".find имя · Ctrl+F, включая шалкеры"},
+      {"Helper","tooltips","Better Tooltips","ID, количество, прочность при наведении"},
+      {"Helper","armorcompare","Armor Compare","Сравнение с надетой бронёй"},
+      {"Helper","craftcalc","Craft Calculator",".craft torch 64 · список рецептов .craft"},
+      {"Helper","invprofiles","Inventory Profiles","Ctrl+Shift+1–3 сохранить, Ctrl+1–3 применить"},
+      {"Helper","rejoin","Auto Reconnect","Одна попытка через 10 с · выход отменяет"},
+      {"Helper","favservers","Server Favorites",".fav add / list / copy номер"},
+      {"Helper","translate","Chat Translator","Локальный словарь игровых фраз EN ↔ RU · .tr"},
+      {"Helper","chattabs","Chat Tabs","Ctrl+F в чате · ЛС, друзья и упоминания"},
+      {"Helper","wordfilter","Chat Filter",".filter add / del / list · скрыть фразу"},
+      {"Helper","photoedit","Screenshot Editor","Галерея · обрезка, отражение, ч/б"},
+      {"Helper","routes","Waypoint Routes",".route дом шахта · .route stop"},
+      {"Helper","deathlog","Death History",".deaths · последние 10 смертей"},
+      {"Helper","srvnotes","Server Notes",".note текст · .note для просмотра"},
+      {"Helper","brewcalc","Potion Calculator",".brew speed 6 · список зелий .brew"},
+      {"Helper","analytics","Session Analytics",".stats · время, путь и бои"},
+      {"Helper","profiler","FPS Profiler",".perf · FPS за минуту, память и пинг"},
+      {"Helper","adaptivegfx","Adaptive Graphics","Автоподбор плотности эффектов по FPS"},
       {"Visuals","waterwake","Interactive Water","Волны от шагов и входа в воду"},
       {"Visuals","fallmist","Waterfall Mist","Водяная пыль у подножия потоков"},
       {"Visuals","breakphysics","Block Break Physics","Осколки блока с отскоком"},
@@ -690,6 +710,8 @@ public class Config {
       Map.entry("canopywind",List.of(new Setting("strength","Strength %",null,10,100,80))),
       Map.entry("leaflight",List.of(new Setting("strength","Strength %",null,10,100,80))),
       Map.entry("leafdrift",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("adaptivegfx",List.of(new Setting("target","Target FPS",null,30,240,60))),
+      Map.entry("translate",List.of(new Setting("lang","Language",new String[]{"EN → RU","RU → EN"},0,0,0))),
       Map.entry("yearcycle",List.of(new Setting("season","Season",new String[]{"Auto","Spring","Summer","Autumn","Winter"},0,0,0),new Setting("days","Days per season",null,1,30,7))),
       Map.entry("gusts",List.of(new Setting("force","Wind %",null,10,180,85))),
       Map.entry("lensrain",List.of(new Setting("amount","Drops",null,6,48,24))),
@@ -1095,7 +1117,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.10.0-beta.6";
+   public static final String VERSION = "1.10.0-beta.7";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1193,6 +1215,7 @@ public class Config {
       save();
    }
    static int budget(int full) {
+      full=FieldKit.budget(full);
       if (!get("optimize")) return full;
       return Math.min(full,Math.max(8,full*setting("optimize","budget")/100));
    }

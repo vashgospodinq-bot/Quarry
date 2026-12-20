@@ -85,6 +85,7 @@ public class QuarryClient implements ClientModInitializer {
       Borders.init();
       Vfx.init();
       Utility.init();
+      FieldKit.init();
       Extras.init();
       Friends.init();
       Commands.init();
@@ -111,6 +112,8 @@ public class QuarryClient implements ClientModInitializer {
    private static void tick(MinecraftClient mc) {
       PrismBar.tick(mc,barKey);
       Utility.tick(mc);
+      FieldKit.tick(mc);
+      Pack.tick(mc);
       Quick.tick(mc);Replay.tick(mc);Atmosphere.tick(mc);
       BetaMonitor.tick(mc);
       AuroraHud.tick(mc);
