@@ -39,6 +39,7 @@ final class OrbitFX {
    }
    static void render(int mode,double x,double y,double z,double w,double h,double t,float a,double size,int color,int edge){
       double r=(w*.6+.48)*size,mid=y+.55*h;
+      if(mode>ScanLayer.STYLE){new Arcana(x,mid,z,r,h,t,a,color,edge).draw(mode);return;}
       int bright=Ui.lerp(color,-1,.7F);
       if(mode>=15){Eclipse.orbit(mode,x,mid,z,r,h,t,a,color,edge);return;}
       if(mode==12){

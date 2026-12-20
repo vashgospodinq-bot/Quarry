@@ -300,15 +300,14 @@ public class Hitbox {
       double z = MathHelper.lerp((double)pt, t.lastZ, t.getZ()) - cam.z;
       double w = (double)t.getWidth();
       double h = (double)t.getHeight();
-      double ts = (double)(System.currentTimeMillis() % 1000000L) / 1000.0 * speed;
+      double ts = style>ScanLayer.STYLE ? System.nanoTime()*1e-9*speed : (System.currentTimeMillis() % 1000000L) * .001 * speed;
       ITEMS.clear();
-      if(style>=12 && style<=20){
+      if(style>=12 && style!=ScanLayer.STYLE){
          Gfx.begin(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()),ps.peek().getPositionMatrix(),Math.toDegrees(yaw),Math.toDegrees(pitch));
          OrbitFX.render(style,x,y,z,w,h,ts,fade,sc,espColor(choice,0),choice==0?Config.accent2():espColor(choice,.55));
          if(!dust)return;
       }
-      switch (style) {
-         case 12:case 13:case 14:case 15:case 16:case 17:case 18:case 19:case 20:break;
+      if(style<12) switch (style) {
          case 0:
             ghosts(x, y, z, w, h, ts, choice, fade, sc);
             break;
