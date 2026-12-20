@@ -23,6 +23,8 @@ public abstract class ChatHudMixin {
    private void quarry$glass(net.minecraft.client.gui.DrawContext g,net.minecraft.client.font.TextRenderer tr,int ticks,int mx,int my,boolean focused,boolean hidden,
                              org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci){
       var chat=(ChatHud)(Object)this;
-      quarry.client.PulseHud.chat(g,chat.getWidth(),chat.getVisibleLineCount(),chat.getChatScale());
+      var options=net.minecraft.client.MinecraftClient.getInstance().options;
+      int width=(int)Math.floor(280*options.getChatWidth().getValue()+40);
+      quarry.client.PulseHud.chat(g,width,chat.getVisibleLineCount(),options.getChatScale().getValue());
    }
 }

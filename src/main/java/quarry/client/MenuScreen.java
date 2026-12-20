@@ -1281,7 +1281,12 @@ public class MenuScreen extends Screen {
             (Profiles.heavy.contains(f[1])?"GPU+   ":"")+f[3]+(Config.get("quickbind")?"   ·   СКМ — бинд":"");
       }
 
-      this.hits.add(new MenuScreen.Hit(bx, by, cw, 37, () -> {Config.toggle(f[1]);toast(f[2]+(Config.get(f[1])?"   ON":"   OFF"));}, () -> {
+      this.hits.add(new MenuScreen.Hit(bx, by, cw, 37, () -> {Config.toggle(f[1]);if(f[1].equals("reactionlab")&&Config.get(f[1])){client.setScreen(new LabScreen(this,"react"));return;}toast(f[2]+(Config.get(f[1])?"   ON":"   OFF"));}, () -> {
+         String tool=switch(f[1]){
+            case "reactionlab"->"react";case "reticlelab"->"aim";
+            case "hudbuilder"->"buildhud";case "visualstudio"->"studio";default->null;
+         };
+         if(tool!=null&&(!tool.equals("aim")||!Config.get("reticlelab"))){client.setScreen(new LabScreen(this,tool));return;}
          this.settingsFor = f[1].equals(this.settingsFor) ? null : f[1];
          this.setScroll = MenuMemory.get("settings."+f[1]);
       }));

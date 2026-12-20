@@ -170,7 +170,7 @@ public final class PulseHud {
             Hud.card(x,y,width,height,9);
             Ui.themeBand(g,x+6,y+17,width-12,1,0,Config.theme(),.9F);
             var font=mc.textRenderer;
-            var title=font.trimToWidth(o.getDisplayName(),width-12);
+            var title=net.minecraft.util.Language.getInstance().reorder(font.trimToWidth(o.getDisplayName(),width-12));
             g.drawTextWithShadow(font,title,x+(width-font.getWidth(title))/2,y+5,-1);
             int v=y+21;
             for(var row:rows){
@@ -178,7 +178,7 @@ public final class PulseHud {
                 var name=Team.decorateName(team,row.name());
                 String score=Integer.toString(row.value());
                 int right=x+width-6-font.getWidth(score);
-                g.drawTextWithShadow(font,font.trimToWidth(name,max(1,right-x-10)),x+6,v,-1);
+                g.drawTextWithShadow(font,net.minecraft.util.Language.getInstance().reorder(font.trimToWidth(name,max(1,right-x-10))),x+6,v,-1);
                 Ui.draw(g,font,score,right,v,Config.uiAccent(),false);
                 v+=11;
             }

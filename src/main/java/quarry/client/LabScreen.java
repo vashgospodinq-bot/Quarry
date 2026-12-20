@@ -17,6 +17,25 @@ final class LabScreen extends Screen {
     private final int[] pixels=new int[121];
     private static final int[] colors={0,0xffffffff,0xffa2f6ca,0xffff809f,0xff8fdfff,0xfffff19d,0xffaa85ff};
     private int ink=1,page;
+    private boolean compare;
+    private final ArrayDeque<int[]> undo=new ArrayDeque<>();
+    private void remember(){
+        if(undo.size()==24)undo.removeFirst();
+        undo.addLast(pixels.clone());
+    }
+    @Override public boolean keyPressed(net.minecraft.client.input.KeyInput key){
+        if(mode.equals("aim")&&key.key()==90&&(key.modifiers()&2)!=0){
+            if(!undo.isEmpty())System.arraycopy(undo.removeLast(),0,pixels,0,121);
+            return true;
+        }
+        return super.keyPressed(key);
+    }
+    @Override public boolean mouseDragged(Click click,double dx,double dy){
+        if(!mode.equals("aim"))return false;
+        int x=(int)click.x()-width/2+55,y=(int)click.y()-height/2+77;
+        if(x>=0&&x<110&&y>=0&&y<110)pixels[y/10*11+x/10]=click.button()==1?0:ink;
+        return true;
+    }
     private int attempts,best=99999,total;
     private long when;
     private boolean signal;
@@ -92,7 +111,7 @@ final class LabScreen extends Screen {
         if(mode.equals("aim")){
             int x=width/2-91,y=height/2-102;
             LiquidUI.panel(g,x,y,182,204,12,0xf512162a);
-            label(g,"Прицел  ·  ПКМ стирает",x,y+9,182,-1);
+            label(g,"ПКМ ластик  ·  Ctrl+Z",x,y+9,182,-1);
             for(int i=0;i<121;i++){
                 int u=x+36+i%11*10,v=y+25+i/11*10;
                 Ui.rrect(g,u,v,9,9,2,pixels[i]==0?0xff2c334a:colors[pixels[i]]);
@@ -104,6 +123,10 @@ final class LabScreen extends Screen {
             button(g,"Очистить",x+9,y+175,74,false);button(g,"Применить",x+88,y+175,85,true);
             return;
         }
+        boolean before=org.lwjgl.glfw.GLFW.glfwGetKey(client.getWindow().getHandle(),32)==1;
+        if(before!=compare){compare=before;StudioScreen.preview=compare?Map.of():Map.copyOf(changes);}
+        LiquidUI.panel(g,6,6,133,19,6,0xe3121628);
+        label(g,compare?"До изменений":"Пробел · сравнить",6,11,133,-1);
         int x=width-157,y=12;
         page=Math.min(page,pages()-1);
         LiquidUI.panel(g,x-6,y-5,156,rows()*22+67,11,0xee101528);
@@ -135,10 +158,10 @@ final class LabScreen extends Screen {
         }
         if(mode.equals("aim")){
             x-=width/2-91;y-=height/2-102;
-            if(x>=36&&x<146&&y>=25&&y<135)pixels[(y-25)/10*11+(x-36)/10]=click.button()==1?0:ink;
+            if(x>=36&&x<146&&y>=25&&y<135){remember();pixels[(y-25)/10*11+(x-36)/10]=click.button()==1?0:ink;}
             if(x>=21&&x<165&&y>=143&&y<164)ink=1+(x-21)/24;
             if(y>=175&&y<194){
-                if(x>=9&&x<83)Arrays.fill(pixels,0);
+                if(x>=9&&x<83){remember();Arrays.fill(pixels,0);}
                 if(x>=88&&x<173&&Arrays.stream(pixels).anyMatch(n->n>0)){
                     for(int i=0;i<121;i++)Config.inks.put("aim_"+i,pixels[i]);
                     Config.applyLayers(Map.of("reticlelab",true));close();
@@ -150,7 +173,7 @@ final class LabScreen extends Screen {
         if(x<0||x>=144||y<0)return true;
         if(y<rows()*22){
             int k=page*rows()+y/22;
-            if(k<layers.size()&&y%22<19){
+            if(!compare&&k<layers.size()&&y%22<19){
                 String id=layers.get(k)[1];boolean on=!Config.get(id);
                 if(on)for(String group:new String[]{"galaxyhand liquidglass prismforge","dynamicsky skyfx"}){
                     var ids=List.of(group.split(" "));
@@ -164,8 +187,11 @@ final class LabScreen extends Screen {
             if(x<65)close();
             else if(x>=68){
                 StudioScreen.preview=null;
-                Config.applyLayers(changes);
-                if(mode.equals("buildhud"))client.setScreen(new StudioScreen(parent,true));else close();
+                if(mode.equals("buildhud")){
+                    var screen=new StudioScreen(parent,true);
+                    client.setScreen(screen);
+                    screen.stage(changes);
+                }else{Config.applyLayers(changes);close();}
             }
         }
         return true;

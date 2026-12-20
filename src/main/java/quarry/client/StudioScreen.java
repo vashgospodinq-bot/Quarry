@@ -19,6 +19,11 @@ final class StudioScreen extends Screen {
    private final Map<String,Integer> originalOptions=HudMenu.snapshot();
    private boolean committed, enabled = true;
    private int effect;
+   private Map<String,Boolean> staged=Map.of();
+   void stage(Map<String,Boolean> layers){
+      staged=Map.copyOf(layers);
+      preview=staged;
+   }
 
    StudioScreen(Screen parent, boolean editor) {
       super(Text.literal(editor ? "HUD Editor" : "Live Preview"));
@@ -93,11 +98,11 @@ final class StudioScreen extends Screen {
       else if (i==4) {
          preview=null;
          committed=true;
-         if (editor) Config.save();
+         if (editor) Config.applyLayers(staged);
          else if (Config.saved(EFFECTS[effect])!=enabled) Config.toggle(EFFECTS[effect]);
          close();
       } else if (editor) {
-         if (i==1) { Config.HUD_POS.clear(); Config.HUD_SCALE.clear(); Config.inks.clear(); }
+         if (i==1) { Config.HUD_POS.clear(); Config.HUD_SCALE.clear(); Config.inks.keySet().removeIf(k->!k.startsWith("aim_")); }
          else grid=Math.clamp(i==2 ? grid/2 : grid*2,1,16);
       } else {
          if (i==2) enabled=!enabled;
