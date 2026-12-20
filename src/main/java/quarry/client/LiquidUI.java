@@ -38,10 +38,6 @@ public final class LiquidUI {
       var source=mc.getFramebuffer().getColorAttachment();
       if (source==null) return;
       int w=source.getWidth(0),h=source.getHeight(0);
-      if (!Config.get("liquidui")){Ui.rrect(c,x,y,w,h,r,tint);return;}
-      lens(c,x,y,w,h,r,tint);
-   }
-   static void lens(DrawContext c,int x,int y,int w,int h,int r,int tint) {
       if (w<1 || h<1) return;
       try {
          if (scene==null || w!=width || h!=height) {

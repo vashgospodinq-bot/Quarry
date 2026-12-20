@@ -106,10 +106,10 @@ final class WorldLyrics {
       boolean follow=Config.setting("worldlyrics","mode")==1;
       if(anchor==null || at!=index || ms<previous || ms-previous>1500 || follow ||
          title && previous/6000!=ms/6000 || eye.squaredDistanceTo(anchor)>distance*distance*3){
-         double yaw=Math.toRadians(camera.getYaw());
-         side=new Vec3d(-Math.cos(yaw),0,-Math.sin(yaw));
-         Vec3d front=Vec3d.fromPolar(camera.getPitch(),camera.getYaw());
-         anchor=eye.add(front.multiply(distance)).add(0,distance*.19,0);
+         var right=camera.getRotation().transform(new org.joml.Vector3f(1,0,0));
+         var forward=camera.getRotation().transform(new org.joml.Vector3f(0,.19F,-1));
+         side=new Vec3d(right.x,right.y,right.z);
+         anchor=eye.add(new Vec3d(forward.x,forward.y,forward.z).multiply(distance));
          index=at;
       }
       previous=ms;
