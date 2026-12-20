@@ -9,7 +9,7 @@ import java.util.zip.*;
 /** Local intent matcher. Always returns a draft, never writes the config. */
 final class Profiles {
    static final String[] prompts={"Оптимизация","PvP","PvE","Комфорт"};
-   private static final String[] words={"оптим|слаб|фпс|fps|производ|лаг|потян|бюджет","pvp|пвп|дуэл|бой|битв|соревн|комбо|арен","pve|пве|выжив|ферм|моб|шахт|строй|приключ","комфор|comfort|спокой|красив|уют|расслаб|чил|атмосфер"};
+   private static final String[] words={"оптим|слаб|фпс|fps|производ|лаг|потян|бюджет","pvp|пвп|дуэл|(?<![а-я])бой|битв|соревн|комбо|арен","pve|пве|выжив|ферм|моб|шахт|(?<![а-я])строй|приключ","комфор|comfort|спокой|красив|уют|расслаб|чил|атмосфер"};
    private static final String[] options={
       "optimize hud_fps hud_ping hud_armor hud_warn toolsaver",
       "hud_fps hud_ping hud_armor hud_warn hud_target hud_cooldowns hud_keys hud_effects hud_combo hud_cps hud_reach pvpsafe hitmarker",
@@ -38,17 +38,18 @@ final class Profiles {
       }
       for(String pair:List.of("дожд:rain","брон:hud_armor","координ:hud_coords","листв:canopywind","насыщ:saturation","пинг:hud_ping","облак:silksky","трав:meadowwind")){
          String[] a=pair.split(":");
-         if(q.contains(a[0]))next.addProperty(a[1],!q.matches(".*(без|убери|отключи|не надо) +"+a[0]+".*"));
+         int at=q.lastIndexOf(a[0]);
+         if(at>=0)next.addProperty(a[1],!q.substring(0,at).matches(".*(без|убери|отключи|не надо) +"));
       }
       if(q.contains("фиолет"))next.addProperty("theme",6);
-      if(q.contains("розов"))next.addProperty("theme",4);
+      if(q.lastIndexOf("розов")>q.lastIndexOf("фиолет"))next.addProperty("theme",4);
       if(q.contains("без шейдер"))for(String id:heavy)next.addProperty(id,false);
       if(next.get("saturation").getAsBoolean())next.addProperty("s_saturation.amount",115);
       return next;
    }
    static List<String> diff(JsonObject next){
       var now=Config.snapshot();var list=new ArrayList<String>();
-      for(String[] f:Config.FEATURES)if(!Objects.equals(now.get(f[1]),next.get(f[1])))list.add((next.get(f[1]).getAsBoolean()?"+  ":"−  ")+f[2]);
+      for(String[] f:Config.FEATURES)if(next.has(f[1]) && !Objects.equals(now.get(f[1]),next.get(f[1])))list.add((next.get(f[1]).getAsBoolean()?"+  ":"−  ")+f[2]);
       for(var e:next.entrySet())if(!Objects.equals(now.get(e.getKey()),e.getValue())&&!e.getValue().isJsonObject()&&!e.getValue().getAsJsonPrimitive().isBoolean())list.add(e.getKey()+"   "+e.getValue());
       return list;
    }

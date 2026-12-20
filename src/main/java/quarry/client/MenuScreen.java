@@ -18,11 +18,12 @@ import net.minecraft.client.gui.screen.Screen;
 @Environment(EnvType.CLIENT)
 public class MenuScreen extends Screen {
    private static final String[] HubLabel={"Assist","Configs","Friends"};
+   private static final int[] HUB_ICONS={22,20,30};
    private static final String[] CATS = new String[]{"New", "Visuals", "Interface", "Helper"};
    private static final String[] CAT_NAMES = new String[]{"New", "Visuals", "Interface", "Helper"};
    private static final String[] CAT_ICONS = new String[]{"new", "visuals", "interface", "helper"};
    private static final int W = 500;
-   private static final int H = 310;
+   private static final int H = 396;
    private static final int SIDE_W = 136;
    private static final int CARD_W = 168;
    private static final int PANEL_TINT = 0xF3121725;
@@ -255,10 +256,10 @@ public class MenuScreen extends Screen {
       String shown = this.query.isEmpty() && !this.searching ? "Search" : this.query + (caret ? "|" : "");
       Ui.draw(ctx, this.textRenderer, Ui.trim(this.textRenderer, shown, w - 60), x + 30, py + 61, this.query.isEmpty() ? 0x90FFFFFF : -1, false);
       this.hits.add(new MenuScreen.Hit(x + 8, py + 52, w - 16, 22, () -> {searching=true;settingsFor=null;}, null));
-      int y = py + 79;
+      int y = py + 84;
       int selected = stars || !this.query.isEmpty() ? -1 : (cosmeticsTab ? CATS.length + 1 : (themes ? CATS.length : tab));
       if (selected >= 0) {
-         float target = py + 79 + selected * 24 + (selected >= CATS.length ? 3 : 0);
+         float target = py + 84 + selected * 28 + (selected >= CATS.length ? 5 : 0);
          if (this.navAnim.v < 0.0F) {
             this.navAnim.snap(target);
          }
@@ -280,11 +281,11 @@ public class MenuScreen extends Screen {
 
             this.settingsFor = null;
          }, null));
-         y += 24;
+         y += 28;
       }
 
       Ui.fill(ctx,x+14,y+1,x+w-14,y+2,0x16FFFFFF);
-      y += 3;
+      y += 5;
       this.navItem(ctx, x + 7, y, w - 14, "Themes", "themes", themes && this.query.isEmpty(), acc);
       this.hits.add(new MenuScreen.Hit(x + 7, y, w - 14, 24, () -> {
          stars=false;
@@ -293,7 +294,7 @@ public class MenuScreen extends Screen {
          this.query = "";
          this.settingsFor = null;
       }, null));
-      y += 24;
+      y += 28;
       this.navItem(ctx, x + 7, y, w - 14, "Cosmetics", "cosmetics", cosmeticsTab && this.query.isEmpty(), acc);
       this.hits.add(new MenuScreen.Hit(x + 7, y, w - 14, 24, () -> {
          cosmeticsTab = true;
@@ -302,14 +303,16 @@ public class MenuScreen extends Screen {
          this.query = "";
          this.settingsFor = null;
       }, null));
+      Ui.fill(ctx,x+14,py+259,x+w-14,py+260,0x24ffffff);
       for(int j=0;j<3;j++){
-         int index=j,bx=x+6+j*40,by=py+232;
-         String title=HubLabel[j];
-         boolean over=hoverX>=bx && hoverX<bx+38 && hoverY>=by && hoverY<by+21;
-         Ui.rrect(ctx,bx,by,38,21,6,over?0xff494067:0xff232a43);
-         float size=Math.min(.88F,32F/Ui.width(textRenderer,title,true));
-         Ui.text(ctx,textRenderer,title,bx+19-Math.round(size*Ui.width(textRenderer,title,true)/2),by+7,-1,size,true,false);
-         hits.add(new Hit(bx,by,38,21,()->client.setScreen(new Hub(this,index)),null));
+         int index=j,bx=x+7,by=py+266+j*29;
+         boolean over=hoverX>=bx && hoverX<bx+w-14 && hoverY>=by && hoverY<by+25;
+         float a=ease("hub"+j,over,16);
+         Ui.rrect(ctx,bx,by,w-14,25,7,Ui.lerp(0x54192339,0xda374057,a));
+         Ui.symbol(ctx,HUB_ICONS[j],bx+8,by+6,13,Ui.lerp(acc,-1,.32F+.5F*a));
+         Ui.text(ctx,textRenderer,HubLabel[j],bx+28+Math.round(2*a),by+8,-1,1F,true,false);
+         Ui.draw(ctx,textRenderer,">",bx+w-30+Math.round(2*a),by+8,0xffacb7d1,false);
+         hits.add(new Hit(bx,by,w-14,25,()->client.setScreen(new Hub(this,index)),null));
       }
       for (int i=0; i<2; i++) {
          int bx=x+7+i*60, by=py+H-36;
@@ -603,27 +606,27 @@ public class MenuScreen extends Screen {
 
       for (int i = 0; i < Config.THEME_COLORS.length; i++) {
          int bx = x + i % 4 * (cardW + 6);
-         int by = y + 24 + i / 4 * 72;
+         int by = y + 24 + i / 4 * 96;
          boolean sel = i == Config.theme();
          int c1 = Config.themeColor(i, Config.themePhase());
-         LiquidUI.panel(ctx, bx, by, cardW, 64, 14, sel ? 0x90404C66 : 0x55404C66);
-         Ui.ring(ctx, bx, by, cardW, 64, 14, sel ? c1 : 0x33FFFFFF);
-         Ui.themeBand(ctx, bx+6, by+6, cardW-12, 36, 10, i, 1F);
+         LiquidUI.panel(ctx, bx, by, cardW, 86, 14, sel ? 0x90404C66 : 0x55404C66);
+         Ui.ring(ctx, bx, by, cardW, 86, 14, sel ? c1 : 0x33FFFFFF);
+         Ui.themeBand(ctx, bx+6, by+6, cardW-12, 56, 10, i, 1F);
          if (sel) {
             Ui.rrect(ctx,bx+cardW-23,by+10,13,13,6,0xAD101320);
             Ui.rrect(ctx,bx+cardW-19,by+14,5,5,2,-1);
          }
          String nm = Config.THEME_NAMES[i];
-         Ui.draw(ctx, this.textRenderer, nm, bx + cardW / 2 - Ui.w(this.textRenderer, nm) / 2, by + 49, -1, false);
+         Ui.draw(ctx, this.textRenderer, nm, bx + cardW / 2 - Ui.w(this.textRenderer, nm) / 2, by + 69, -1, false);
          int idx = i;
-         this.hits.add(new MenuScreen.Hit(bx, by, cardW, 64, () -> Config.setTheme(idx), null));
+         this.hits.add(new MenuScreen.Hit(bx, by, cardW, 86, () -> Config.setTheme(idx), null));
       }
 
-      Ui.rrect(ctx,x,y+241,338,32,10,0x79141B30);
-      Ui.themeBand(ctx,x+6,y+247,87,20,7,Config.CUSTOM,1F);
-      Ui.text(ctx,textRenderer,"Custom gradient",x+104,y+253,-1,1F,true,false);
-      Ui.draw(ctx,textRenderer,"Color Picker  >",x+244,y+253,0xFFE4ECFF,false);
-      hits.add(new Hit(x,y+241,338,32,()->client.setScreen(new PaletteScreen(this)),null));
+      Ui.rrect(ctx,x,y+319,338,32,10,0x79141B30);
+      Ui.themeBand(ctx,x+6,y+325,87,20,7,Config.CUSTOM,1F);
+      Ui.text(ctx,textRenderer,"Custom gradient",x+104,y+331,-1,1F,true,false);
+      Ui.draw(ctx,textRenderer,"Color Picker  >",x+244,y+331,0xFFE4ECFF,false);
+      hits.add(new Hit(x,y+319,338,32,()->client.setScreen(new PaletteScreen(this)),null));
       this.maxScroll = 0;
    }
 

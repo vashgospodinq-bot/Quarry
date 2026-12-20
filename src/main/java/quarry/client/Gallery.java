@@ -46,9 +46,9 @@ final class Gallery {
    String title(){return files.isEmpty()?"Нет снимков":(index+1)+" / "+files.size()+"   "+files.get(index).getFileName();}
    void draw(DrawContext g){
       if(!loaded)return;
-      double ratio=Math.min(390./w,168./h);
+      double ratio=Math.min(390./w,242./h);
       int a=(int)(w*ratio),b=(int)(h*ratio);
-      g.drawTexture(RenderPipelines.GUI_TEXTURED,PREVIEW,(420-a)/2,41+(168-b)/2,0F,0F,a,b,w,h,w,h);
+      g.drawTexture(RenderPipelines.GUI_TEXTURED,PREVIEW,(420-a)/2,47+(242-b)/2,0F,0F,a,b,w,h,w,h);
    }
    void release(){
       if(loaded)MinecraftClient.getInstance().getTextureManager().destroyTexture(PREVIEW);

@@ -70,6 +70,7 @@ final class BetaSystem {
       }
    }
    static void saveProfile(String name) throws IOException { write(file(name),Config.snapshot().toString()); }
+   static JsonObject inspect(String name) throws IOException {return Config.read(file(name));}
    static void loadProfile(String name) throws IOException { replace(Config.read(file(name))); }
    static boolean hasUndo() { return Files.exists(UNDO); }
    static void undo() throws IOException { replace(Config.read(UNDO)); }

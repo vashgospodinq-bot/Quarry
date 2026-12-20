@@ -11,7 +11,11 @@ import net.minecraft.text.Text;
 
 final class Hub extends Screen {
    private static final String[] tabs={"Assistant","Configs","Friends","Chat","Gallery"};
-   private static final int W=420,H=276;
+   private static final int W=420,H=360;
+   private long entered;
+   private boolean motion;
+   private final Map<Integer,Smooth> hover=new HashMap<>();
+   private final Smooth underline=new Smooth();
    private final Screen parent;
    private int tab,offset,limit;
    private float fit=1;
@@ -27,9 +31,11 @@ final class Hub extends Screen {
    Hub(Screen parent,int tab){
       super(Text.literal("Quarry"));
       this.parent=parent;
-      select(tab);
+      select(tab);underline.snap(tab);
    }
    private void select(int i){
+      if(tab==4 && i!=4)photos.release();
+      entered=System.nanoTime();hover.clear();
       tab=i;input=status=peer=overwrite="";offset=0;draft=null;
       try{if(i==1)profiles=BetaSystem.names();if(i==4 && Config.get("gallery"))photos.scan();}
       catch(IOException e){status="Не удалось открыть папку";}
@@ -48,25 +54,27 @@ final class Hub extends Screen {
    }
    private void button(int x,int y,int w,String s,boolean on,Action fn){
       boolean hot=mx>=x && mx<x+w && my>=y && my<y+21;
+      float glow=motion?hover.computeIfAbsent(x+W*y,k->new Smooth()).to(hot?1:0,17):hot?1:0;
       if(on)Ui.themeBand(g,x,y,w,21,7,Config.theme(),.83F);
-      else Ui.rrect(g,x,y,w,21,7,hot?0xff394465:0xff222b41);
-      if(hot)Ui.ring(g,x,y,w,21,7,0x84ffffff);
+      else Ui.rrect(g,x,y,w,21,7,Ui.lerp(0xff222b41,0xff435079,glow));
+      if(glow>0)Ui.ring(g,x,y,w,21,7,((int)(132*glow)<<24)|0xffffff);
       String show=Ui.trim(textRenderer,s,w-7);
       label(show,x+(w-Ui.w(textRenderer,show))/2,y+7,w-4,-1);
       hits.add(new Hit(x,y,w,21,fn));
    }
    private void field(String hint,int w){
-      Ui.rrect(g,14,72,w,24,8,0xff0b1020);Ui.ring(g,14,72,w,24,8,0x779e8be8);
+      int y=tab==0 || tab==2&&!peer.isEmpty()?296:72;
+      Ui.rrect(g,14,y,w,24,8,0xff0b1020);Ui.ring(g,14,y,w,24,8,0x779e8be8);
       String value=input;
       while(!value.isEmpty() && Ui.w(textRenderer,value)>w-20)value=value.substring(value.offsetByCodePoints(0,1));
-      label(input.isBlank()?hint:value+(System.currentTimeMillis()%1000<500?"|":""),21,80,w-12,input.isBlank()?0xffaab4cb:-1);
+      label(input.isBlank()?hint:value+(System.currentTimeMillis()%1000<500?"|":""),21,y+8,w-12,input.isBlank()?0xffaab4cb:-1);
    }
    private void range(int total,int rows){
       limit=Math.max(0,total-rows);offset=Math.clamp(offset,0,limit);
-      if(limit>0)label((offset+1)+"–"+Math.min(total,offset+rows)+" / "+total,326,251,84,0xffbfcbe5);
+      if(limit>0)label((offset+1)+"–"+Math.min(total,offset+rows)+" / "+total,326,337,84,0xffbfcbe5);
    }
    @Override public void render(DrawContext ctx,int mouseX,int mouseY,float delta){
-      g=ctx;hits.clear();limit=0;
+      motion=Config.setting("menustyle","motion")!=3;g=ctx;hits.clear();limit=0;
       fit=Math.min(1F,Math.min((width-8F)/W,(height-8F)/H));
       mx=point(mouseX,width,W);my=point(mouseY,height,H);
       ctx.fill(0,0,width,height,0x90050913);
@@ -74,6 +82,8 @@ final class Hub extends Screen {
       LiquidUI.panel(g,0,0,W,H,16,0xf0121729);Ui.ring(g,0,0,W,H,16,0x48c7cef9);
       for(int i=0;i<tabs.length;i++){int j=i;button(14+i*73,12,69,tabs[i],tab==i,()->select(j));}
       button(381,12,25,"×",false,this::close);
+      if(!motion)underline.snap(tab);
+      Ui.rrect(g,34+Math.round(73*underline.to(tab,16)),36,29,2,1,0xffc8acff);
       if(draft!=null)preview();
       else switch(tab){
          case 0->assistant();
@@ -82,43 +92,99 @@ final class Hub extends Screen {
          case 3->chat();
          case 4->gallery();
       }
-      label(status.isEmpty()?"Esc  /  Назад     ·     Колесо  /  Прокрутка":status,15,251,307,status.isEmpty()?0xff8592af:0xffcbbeff);
+      label(status.isEmpty()?"Esc  /  Назад     ·     Колесо  /  Прокрутка":status,15,337,307,status.isEmpty()?0xff8592af:0xffcbbeff);
       m.popMatrix();g=null;
    }
    private void draft(JsonObject plan){
-      changes=Profiles.diff(plan);draft=plan;offset=0;status="До подтверждения настройки не изменятся";
+      entered=System.nanoTime();changes=Profiles.diff(plan);draft=plan;offset=0;status="До подтверждения настройки не изменятся";
    }
    private void preview(){
       label("Изменения    /    "+changes.size(),15,49,360,-1);
-      range(changes.size(),8);
-      for(int i=0;i<8 && i+offset<changes.size();i++){
+      range(changes.size(),13);
+      for(int i=0;i<13 && i+offset<changes.size();i++){
          String row=changes.get(i+offset);
-         label(row,19,71+i*17,380,row.startsWith("+")?0xff88f4ce:row.startsWith("−")?0xffffa8bc:0xffcedaf8);
+         label(row,19,71+i*17+rise(i),380,row.startsWith("+")?0xff88f4ce:row.startsWith("−")?0xffffa8bc:0xffcedaf8);
       }
-      button(14,217,190,"Применить",true,()->{
-         BetaSystem.replace(draft);draft=null;offset=0;status="Готово. Откат доступен в Configs";
+      button(14,302,190,"Применить",true,()->{
+         BetaSystem.replace(draft);if(tab==0)Assist.reply("Готово! Конфиг применён. В Configs есть кнопка отката.");draft=null;offset=0;status="Готово. Откат доступен в Configs";
       });
-      button(212,217,194,"Отмена",false,()->{draft=null;status="";offset=0;});
+      button(212,302,194,"Отмена",false,()->{draft=null;status="";offset=0;});
    }
    private void plan(){
-      try{draft(Profiles.plan(input));}catch(IllegalArgumentException e){status=e.getMessage();}
+      if(input.isBlank())return;
+      Assist.ask(input);input=status="";offset=0;
+   }
+   private int rise(int index){
+      if(!motion)return 0;
+      double t=Math.clamp((System.nanoTime()-entered)/210000000.0-index*.12,0,1);
+      return (int)Math.round(9*Math.pow(1-t,3));
+   }
+   private List<String> wrap(String message){
+      List<String> lines=new ArrayList<>();
+      String row="";
+      for(String word:message.split(" ")){
+         String joined=row.isEmpty()?word:row+" "+word;
+         if(Ui.w(textRenderer,joined)<=308){row=joined;continue;}
+         if(!row.isEmpty())lines.add(row);
+         row="";
+         for(int i=0;i<word.length();){
+            int end=word.offsetByCodePoints(i,1);
+            String ch=word.substring(i,end);i=end;
+            if(Ui.w(textRenderer,row+ch)>308){lines.add(row);row="";}
+            row+=ch;
+         }
+      }
+      lines.add(row);
+      return lines;
+   }
+   private void bubbles(List<String> rows,boolean bot,int top,int bottom){
+      int size=bot?Assist.history.size():rows.size();
+      limit=Math.max(0,size-1);offset=Math.clamp(offset,0,limit);
+      if(size==0)label("Начни разговор первым",24,top+12,340,0xffbecbee);
+      for(int i=offset;i<size && bottom-top>=24;i++){
+         var line=bot?Assist.history.get(size-i-1):null;
+         String s=bot?Assist.visible(line,motion):rows.get(i);
+         boolean mine=bot?line.mine():s.startsWith("Я  ·  ");
+         if(!bot && mine)s=s.substring(6);
+         var lines=wrap(s);
+         int h=12+lines.size()*12;
+         if(bottom-h<top){
+            if(i!=offset)break;
+            int capacity=(bottom-top-12)/12;
+            lines=lines.subList(0,capacity);
+            lines.set(capacity-1,Ui.trim(textRenderer,lines.getLast(),290)+"…");
+            h=12+12*capacity;
+         }
+         int w=24;
+         for(String part:lines)w=Math.max(w,Ui.w(textRenderer,part)+20);
+         int x=mine?405-w:42,y=bottom-h;
+         if(!mine){
+            if(bot)Ui.tex(g,"quarry_mark",14,y+2,21,21,128,-1);
+            else avatar(Roster.get(peer),14,y+2,20);
+         }
+         if(mine)Ui.themeBand(g,x,y,w,h,9,Config.theme(),.73F);
+         else Ui.rrect(g,x,y,w,h,9,0xff242f47);
+         Ui.ring(g,x,y,w,h,9,0x24cfcaff);
+         for(int k=0;k<lines.size();k++)label(lines.get(k),x+10,y+7+k*12,w-16,-1);
+         bottom=y-6;
+      }
+      if(offset>0)button(326,330,80,"К новым",false,()->offset=0);
    }
    private void assistant(){
-      label("Quarry Assist    /    Локальный подбор по запросу",15,49,388,-1);
-      field("Собери мне кфг для PvP на слабом ПК",294);
-      button(314,73,92,"Подобрать",true,this::plan);
-      for(int i=0;i<4;i++){int j=i;button(14+i*99,108,95,Profiles.prompts[i],false,()->{input=Profiles.prompts[j];plan();});}
-      Ui.rrect(g,14,144,392,89,10,0x63101a2b);
-      label("Можно сочетать режимы и уточнять пожелания",24,155,366,-1);
-      label("«Хочу ПвЕ с координатами и без дождя»",24,174,366,0xffd8caff);
-      label("«Комфорт, розовая тема, облака и трава»",24,191,366,0xffd8caff);
-      label("Работает офлайн. Запрос остаётся на компьютере.",24,213,370,0xffa5b6d2);
+      Assist.hello();
+      label("Quarry Assist   ·   Локально",15,49,195,0xffcbbcff);
+      if(!Assist.request.isEmpty())button(212,43,102,"Изменения",true,()->draft(Profiles.plan(Assist.request)));
+      button(319,43,87,"Новый чат",false,()->{Assist.clear();Assist.hello();offset=0;input=status="";});
+      bubbles(List.of(),true,70,248);
+      for(int i=0;i<4;i++){int j=i;button(14+i*99,259+rise(i),95,Profiles.prompts[i],false,()->{input=Profiles.prompts[j];plan();});}
+      field("Напиши сообщение или попроси собрать конфиг…",292);
+      button(312,297,94,"Отправить",true,this::plan);
    }
    private void save() throws IOException{
       String name=input.strip();
       if(!name.matches("[A-Za-z0-9_-]{1,48}")){status="Имя профиля — латиница, цифры, _ и -";return;}
       if(profiles.stream().anyMatch(name::equalsIgnoreCase) && !overwrite.equals(name)){overwrite=name;status="Нажми ещё раз для перезаписи";return;}
-      BetaSystem.saveProfile(name);profiles=BetaSystem.names();overwrite="";status="Сохранено  ·  "+name;
+      BetaSystem.saveProfile(name);entered=System.nanoTime();offset=0;profiles=BetaSystem.names();overwrite="";status="Сохранено  ·  "+name;
    }
    private void configs(){
       label("Профили    /    Код передаёт текущие настройки без переписки",14,49,395,-1);
@@ -128,15 +194,17 @@ final class Hub extends Screen {
       button(14,102,130,"Копировать код",false,()->{client.keyboard.setClipboard(Profiles.exportCode());status="Код QV7 скопирован. Отправь его другу файлом или в ЛС вне игры.";});
       button(150,102,135,"Вставить код",false,()->draft(Profiles.readCode(client.keyboard.getClipboard().strip())));
       button(291,102,115,"Управление",false,()->client.setScreen(new BetaScreen(this,1)));
-      range(profiles.size(),4);
+      range(profiles.size(),5);
       if(profiles.isEmpty())label("Сохрани текущую сборку или вставь код друга.",16,147,380,0xffbdc7de);
       String server=Utility.server(client);
-      for(int i=0;i<4 && offset+i<profiles.size();i++){
-         String name=profiles.get(offset+i);int y=135+i*26;
-         label(name,18,y+6,170,-1);
-         button(194,y,82,"Загрузить",false,()->{BetaSystem.loadProfile(name);status="Загружен "+name;});
+      for(int i=0;i<5 && offset+i<profiles.size();i++){
+         String name=profiles.get(offset+i);int y=140+i*38+rise(i);
+         Ui.rrect(g,14,y-6,392,33,9,0xff1a2338);
+         Ui.themeBand(g,20,y+2,4,17,2,Config.theme(),.87F);
+         label(name,31,y+6,156,-1);
+         button(194,y,82,"Просмотр",false,()->draft(BetaSystem.inspect(name)));
          boolean linked=name.equals(Utility.servers.get(server));
-         button(282,y,124,linked?"Отвязать":"Для сервера",linked,()->{
+         button(282,y,119,linked?"Отвязать":"Для сервера",linked,()->{
             if(server.isBlank()){status="Сначала подключись к серверу";return;}
             if(linked)Utility.servers.remove(server);else Utility.servers.put(server,name);
             Utility.save();status=linked?"Привязка снята":"Smart Profiles  ·  При следующем входе";
@@ -146,7 +214,7 @@ final class Hub extends Screen {
    private void add(){
       String n=input.strip();
       if(!n.matches("[a-zA-Z0-9_]{1,16}")){status="Проверь ник игрока";return;}
-      Friends.add(n);peer=n.toLowerCase(Locale.ROOT);input="";offset=0;status="Добавлен в локальный список";
+      Friends.add(n);Roster.update(client);peer=n.toLowerCase(Locale.ROOT);input="";offset=0;status="Добавлен в локальный список";
    }
    private void send(){
       String text=input.strip();
@@ -160,32 +228,62 @@ final class Hub extends Screen {
       net.sendChatCommand("msg "+recipient+" "+text);
       Utility.line(peer,"Я  ·  "+text);input="";offset=0;status="Команда /msg отправлена. Доставку подтверждает сервер.";
    }
+   private void avatar(Roster.Contact c,int x,int y,int size){
+      if(c.face!=null)net.minecraft.client.gui.PlayerSkinDrawer.draw(g,c.face,x,y,size);
+      else{
+         Ui.themeBand(g,x,y,size,size,6,Config.theme(),.7F);
+         String initial=c.name.substring(0,1).toUpperCase(Locale.ROOT);
+         label(initial,x+(size-Ui.w(textRenderer,initial))/2,y+size/2-4,size,-1);
+      }
+      Ui.rrect(g,x+size-7,y+size-7,10,10,5,0xff11192a);
+      Ui.rrect(g,x+size-5,y+size-5,6,6,3,c.online()?0xff65efbb:0xff949fb8);
+   }
    private void friends(){
       if(Config.get("streamer")){label("Личные сообщения скрыты в Streamer Mode",15,50,382,-1);return;}
       if(peer.isEmpty()){
-         label("Друзья   /   Список хранится только у тебя",15,49,380,-1);
-         field("Ник игрока",288);button(309,73,97,"Добавить",true,this::add);
-         var people=Friends.all().stream().sorted().toList();range(people.size(),5);
+         var all=Friends.all();
+         long count=all.stream().filter(n->Roster.get(n).online()).count();
+         label("Друзья   ·   "+count+" / "+all.size()+" онлайн на этом сервере",15,49,390,0xffa3efcf);
+         field("Поиск или ник нового друга",288);button(309,73,97,"Добавить",true,this::add);
+         String query=input.strip().toLowerCase(Locale.ROOT);
+         var people=all.stream().filter(n->n.contains(query)).sorted(Comparator.comparing((String n)->!Roster.get(n).online()).thenComparing(n->n)).toList();
+         range(people.size(),5);
+         if(people.isEmpty())label("Введи полный ник и нажми «Добавить»",18,122,375,0xffbcccea);
          for(int i=0;i<5 && offset+i<people.size();i++){
-            String n=people.get(offset+i);int y=108+i*26;
-            label(n,18,y+6,184,-1);
-            button(210,y,95,"ЛС",false,()->{peer=n;offset=0;input="";status="";});
-            button(312,y,94,"Убрать",false,()->Friends.remove(n));
+            String n=people.get(offset+i);int y=105+i*44+rise(i);
+            var c=Roster.get(n);
+            Ui.rrect(g,14,y,392,40,9,0xff192338);
+            avatar(c,21,y+6,27);
+            label(c.name,58,y+7,115,-1);
+            label(c.online()?"Онлайн  ·  "+c.ping():"Офлайн",176,y+7,88,c.online()?0xff84efbb:0xffa3afc5);
+            label((c.online()?c.mode()+"   ·   ":"")+c.activity(),58,y+23,203,0xffb2bcde);
+            Action open=()->{peer=n;offset=0;input=status="";entered=System.nanoTime();};
+            hits.add(new Hit(14,y,248,40,open));
+            button(264,y+9,72,"Профиль",false,open);
+            button(341,y+9,60,"Убрать",false,()->Friends.remove(n));
          }
       }else{
-         label(peer,15,48,167,-1);
-         button(191,42,215,"К списку друзей",false,()->select(2));
-         field("Сообщение через /msg",292);button(312,73,94,"Отправить",true,this::send);
-         label("На одном сервере с /msg. Администрация может читать ЛС.",14,105,396,0xffffd499);
+         var c=Roster.get(peer);
          var rows=Utility.conversations.getOrDefault(peer,List.of());
-         history(rows,124,6);
+         Ui.rrect(g,14,44,392,79,10,0xff1a2338);
+         avatar(c,24,55,40);
+         label(c.name,75,54,125,-1);
+         label(c.online()?"Онлайн  ·  "+c.ping():"Офлайн",202,54,104,c.online()?0xff80efbe:0xffaab9cf);
+         label(c.mode()+"   ·   Команда  "+c.team(),75,71,227,0xffcbbcff);
+         label(c.activity()+"   ·   ЛС  "+rows.size(),75,88,315,0xffb7c9e7);
+         label("Статус по списку игроков текущего сервера",24,106,370,0xff95a8c5);
+         button(310,51,89,"К друзьям",false,()->select(2));
+         bubbles(rows,false,128,266);
+         label("ЛС через /msg. Администрация сервера может их читать.",14,276,396,0xffffd499);
+         field("Сообщение для "+c.name,292);
+         button(312,297,94,c.online()?"Отправить":"Офлайн",c.online(),this::send);
       }
    }
    private void chat(){
       label("История чата    /    Нажми на сообщение для копирования",15,49,391,-1);
       if(Config.get("streamer")){status="История скрыта в Streamer Mode";return;}
       if(Config.get("chatsearch"))field("Поиск по чату",392);
-      history(Utility.messages.stream().filter(s->s.toLowerCase(Locale.ROOT).contains(input.toLowerCase(Locale.ROOT))).toList(),105,7);
+      history(Utility.messages.stream().filter(s->s.toLowerCase(Locale.ROOT).contains(input.toLowerCase(Locale.ROOT))).toList(),105,11);
    }
    private void history(List<String> rows,int y,int n){
       range(rows.size(),n);
@@ -199,9 +297,9 @@ final class Hub extends Screen {
    private void gallery(){
       if(!Config.get("gallery")){label("Включи Screenshot Manager в Helper",15,50,390,-1);return;}
       photos.draw(g);
-      button(14,216,80,"←",false,()->photos.move(-1));
-      button(325,216,81,"→",false,()->photos.move(1));
-      label(photos.title(),102,223,215,-1);
+      button(14,300,80,"←",false,()->photos.move(-1));
+      button(325,300,81,"→",false,()->photos.move(1));
+      label(photos.title(),102,307,215,-1);
    }
    @Override public boolean mouseClicked(Click c,boolean twice){
       int x=point(c.x(),width,W),y=point(c.y(),height,H);
@@ -210,7 +308,7 @@ final class Hub extends Screen {
    }
    @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
       int step=-(int)Math.signum(dy);
-      if(tab==4)run(()->photos.move(step));else offset=Math.clamp(offset+step,0,limit);
+      if(tab==4)run(()->photos.move(step));else offset=Math.clamp(offset+((draft==null && (tab==0 || !peer.isEmpty()))?-step:step),0,limit);
       return true;
    }
    private void append(String text){

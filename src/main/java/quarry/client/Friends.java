@@ -15,6 +15,8 @@ import net.minecraft.entity.player.PlayerEntity;
 @Environment(EnvType.CLIENT)
 public class Friends {
    private static final Set<String> SET = new TreeSet<>();
+   private static final java.util.Map<String,String> spelling=new java.util.HashMap<>();
+   static String display(String id){return spelling.getOrDefault(id,id);}
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_friends.txt");
 
    public static void init() {
@@ -22,7 +24,7 @@ public class Friends {
          if (Files.exists(FILE)) {
             for (String l : Files.readAllLines(FILE)) {
                if (!l.isBlank()) {
-                  SET.add(l.trim().toLowerCase(Locale.ROOT));
+                  String key=l.trim().toLowerCase(Locale.ROOT);SET.add(key);spelling.put(key,l.trim());
                }
             }
          }
@@ -43,12 +45,14 @@ public class Friends {
    }
 
    public static boolean add(String name) {
+      spelling.put(name.toLowerCase(Locale.ROOT),name);
       boolean r = SET.add(name.toLowerCase(Locale.ROOT));
       save();
       return r;
    }
 
    public static boolean remove(String name) {
+      spelling.remove(name.toLowerCase(Locale.ROOT));
       boolean r = SET.remove(name.toLowerCase(Locale.ROOT));
       save();
       return r;
@@ -60,7 +64,7 @@ public class Friends {
 
    private static void save() {
       try {
-         Files.write(FILE, SET);
+         Files.write(FILE, SET.stream().map(Friends::display).toList());
       } catch (Exception var1) {
       }
    }

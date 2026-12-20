@@ -58,6 +58,7 @@ public final class Utility {
       var p=mc.player;
       Object now=p==null?null:mc.getNetworkHandler();
       if(now!=session){
+         Roster.reset();Assist.clear();
          session=now;messages.clear();conversations.clear();active=System.nanoTime();full=false;lastTool="";
          String profile=servers.get(server(mc));
          if(now!=null && profile!=null && Config.get("smartprofiles")){
@@ -70,6 +71,7 @@ public final class Utility {
             GLFW.glfwGetMouseButton(mc.getWindow().getHandle(),0)==1)active=System.nanoTime();
       lastX=p.getX();lastY=p.getY();lastZ=p.getZ();yaw=p.getYaw();pitch=p.getPitch();
       if(++count%5!=0)return;
+      Roster.update(mc);
       var inv=p.getInventory();
       var stack=p.getMainHandStack();
       int total=0;boolean packed=true;
