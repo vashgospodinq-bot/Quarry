@@ -745,11 +745,11 @@ public class Hud {
             for(int n=0;n<10;n++){
                int l=n*(wx-50)/10,r=(n+1)*(wx-50)/10-1;
                int amount=Math.clamp(filled-l,0,r-l);
-               int left=tx+41+l;
-               Ui.rrect(ctx,left,ty+32,r-l,5,1,0x30000000);
+               int cellX=tx+41+l;
+               Ui.rrect(ctx,cellX,ty+32,r-l,5,1,0x30000000);
                if(amount>0){
-                  Ui.rrect(ctx,left,ty+32,amount,5,1,Ui.lerp(hc,-1,n*.032F));
-                  Ui.fill(ctx,left,ty+33,left+amount,ty+34,0x44ffffff);
+                  Ui.rrect(ctx,cellX,ty+32,amount,5,1,Ui.lerp(hc,-1,n*.032F));
+                  Ui.fill(ctx,cellX,ty+33,cellX+amount,ty+34,0x44ffffff);
                }
             }
             if(absorption>0)Ui.rrect(ctx,tx+41,ty+38,Math.max(1,Math.round((wx-50)*Math.min(1,absorption/tgtMax))),2,1,0xffffd873);
