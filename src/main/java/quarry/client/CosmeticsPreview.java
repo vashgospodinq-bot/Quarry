@@ -13,6 +13,12 @@ import org.joml.Vector3f;
 /** Превью скина игрока для вкладки Cosmetics: вращается по двум осям, пока зажата ЛКМ. */
 @Environment(EnvType.CLIENT)
 final class CosmeticsPreview {
+   static void target(DrawContext g,net.minecraft.entity.LivingEntity target,int x,int y,float size){
+      var mc=MinecraftClient.getInstance();
+      var state=mc.getEntityRenderDispatcher().getRenderer(target).getAndUpdateRenderState(target,mc.getRenderTickCounter().getTickProgress(false));
+      float fit=size/Math.max(1F,Math.max(target.getHeight()*1.24F,target.getWidth()*1.6F));
+      g.addEntity(state,fit,new Vector3f(0,target.getHeight()*.55F,0),new Quaternionf().rotateZ((float)Math.PI).rotateY((float)Math.toRadians(160-target.getYaw())),null,x,y,x+Math.round(size),y+Math.round(size));
+   }
    static void draw(DrawContext ctx, int x1, int y1, int x2, int y2, float yawDeg, float pitchDeg) {
       draw(ctx,x1,y1,x2,y2,yawDeg,pitchDeg,0F,1F);
    }

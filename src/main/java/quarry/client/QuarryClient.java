@@ -118,6 +118,7 @@ public class QuarryClient implements ClientModInitializer {
       Info.tick(mc);
       Wheel.tick(mc);
       Media.tick(mc);
+      Cinema.tick(mc);
       WorldLyrics.tick(mc);
 
       while (menuKey.wasPressed()) {

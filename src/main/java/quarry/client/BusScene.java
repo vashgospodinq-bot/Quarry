@@ -18,6 +18,7 @@ final class BusScene {
    private final Vec3d origin;
    private final float yaw;
    private final boolean preview;
+   private final int style;
    private final long born=System.nanoTime();
    private final Matrix4fStack pose=new Matrix4fStack(8);
    private float alpha;
@@ -25,7 +26,8 @@ final class BusScene {
    private VertexConsumer skin;
    private boolean slim;
 
-   private BusScene(MinecraftClient mc,Vec3d pos,boolean preview,AbstractClientPlayerEntity player){
+   private BusScene(MinecraftClient mc,Vec3d pos,boolean preview,AbstractClientPlayerEntity player,int style){
+      this.style=style;
       texture=player==null?null:player.getSkin().body().texturePath();
       slim=player!=null && player.getSkin().model().name().equals("SLIM");
       world=mc.world;origin=pos;this.preview=preview;
@@ -34,16 +36,18 @@ final class BusScene {
    }
    static void spawn(MinecraftClient mc,net.minecraft.entity.LivingEntity target){
       Vec3d pos=new Vec3d(target.getX(),target.getY(),target.getZ());
-      if(Config.setting("killfx","style")==STYLE)active=new BusScene(mc,pos,false,target instanceof AbstractClientPlayerEntity p?p:null);
+      int mode=Config.setting("killfx","style");
+      if(mode>=STYLE && mode<=20)active=new BusScene(mc,pos,false,target instanceof AbstractClientPlayerEntity p?p:null,mode);
    }
-   static void preview(MinecraftClient mc){
+   static void preview(MinecraftClient mc){preview(mc,STYLE);}
+   static void preview(MinecraftClient mc,int mode){
       if(mc.world==null || mc.player==null)return;
       double a=toRadians(mc.player.getYaw());
-      active=new BusScene(mc,new Vec3d(mc.player.getX()-sin(a)*5,mc.player.getY(),mc.player.getZ()+cos(a)*5),true,mc.player);
+      active=new BusScene(mc,new Vec3d(mc.player.getX()-sin(a)*5,mc.player.getY(),mc.player.getZ()+cos(a)*5),true,mc.player,mode);
    }
    static void tick(MinecraftClient mc){
-      if(active!=null && (mc.world!=active.world || mc.player==null || active.age()>=LENGTH ||
-         !active.preview && (!Config.get("killfx") || Config.setting("killfx","style")!=STYLE)))active=null;
+      if(active!=null && (mc.world!=active.world || mc.player==null || active.age()>=(active.style==STYLE?LENGTH:4) ||
+         !active.preview && (!Config.get("killfx") || Config.setting("killfx","style")!=active.style)))active=null;
    }
    private double age(){return (System.nanoTime()-born)*1e-9;}
    static void draw(Vec3d cam,Matrix4f base,VertexConsumerProvider buffers){
@@ -52,7 +56,7 @@ final class BusScene {
       Vec3d p=s.origin.subtract(cam);
       s.pose.set(base).translate((float)p.x,(float)p.y,(float)p.z).rotateY(s.yaw);
       Matrix4f previous=Gfx.swapMatrix(s.pose);
-      try{s.frame(s.age(),buffers);}finally{s.skin=null;Gfx.swapMatrix(previous);}
+      try{if(s.style==STYLE)s.frame(s.age(),buffers);else s.finale(s.age(),buffers);}finally{s.skin=null;Gfx.swapMatrix(previous);}
    }
    private static double ease(double t,double a,double b){
       double k=clamp((t-a)/(b-a),0,1);
@@ -60,6 +64,135 @@ final class BusScene {
    }
    private void at(double x,double y,double z){pose.pushMatrix();pose.translate((float)x,(float)y,(float)z);}
    private void back(){pose.popMatrix();}
+   private void finale(double t,VertexConsumerProvider buffers){
+      double u=t/4;
+      alpha=(float)(ease(t,0,.3)*(1-ease(t,3.33,4)));
+      int tint=Gfx.color("killfx",u),white=0xfff4ed;
+      double up=0,turn=0,tilt=0,scale=1,side=0;
+      switch(style){
+         case 15 -> {
+            double dy=3.55+5*(1-ease(t,0,.86))+8*ease(t,2.75,4);
+            up=2.72*ease(t,1,2.7);
+            scale=1-.999*ease(t,1.95,2.75);turn=t*6;
+            at(0,dy,0);
+            pose.rotateY((float)t*2);
+            for(int i=0;i<24;i++){
+               pose.rotateY((float)(TAU/24));
+               box(0,0,1.19,.36,.22,.56,0x42455c);
+               box(0,-.02,1.48,.19,.09,.06,i%3==0?white:tint);
+               box(0,.18,.7,.23,.23,.65,0x737f9f);
+               box(0,.42,.44,.16,.38,.32,0x8bede7);
+               float a=alpha*(float)(.21*ease(t,.6,1)*(1-ease(t,2.54,2.9)));
+               Gfx.quad(-.054,-.14,.38,tint,a,.054,-.14,.38,tint,a,.20,-dy,1.39,tint,a*.24F,-.20,-dy,1.39,tint,a*.24F);
+            }
+            box(0,.14,0,.92,.92,.92,0xb6fffa);
+            back();
+         }
+         case 16 -> {
+            double drop=ease(t,.36,1.32);
+            double bounce=max(0,t-1.32);
+            double y=7*(1-drop)+.42*abs(sin(bounce*10))*exp(-bounce*3);
+            scale=1-.999*ease(t,1.01,1.34);
+            at(0,y,0);pose.rotateZ((float)((1-drop)*.21));
+            box(0,.98,0,2.64,1.64,.92,0x231929);
+            box(0,1.83,0,2.74,.13,1,0x463050);
+            box(0,.86,.58,2.65,.21,.62,0x150f21);
+            box(0,1.3,.47,2.6,.045,.05,0xeac15d);
+            for(int j=0;j<21;j++){
+               double x=(j-10)*.12;
+               box(x,1,.68,.113,.07,.44,white);
+               if(j<20 && j%7!=2 && j%7!=6)box(x+.06,1.06,.61,.059,.06,.26,0x17101c);
+            }
+            for(int s=-1;s<=1;s+=2)box(s*1.18,.48,.63,.15,.95,.18,0x3a283e);
+            back();
+            if(bounce>0)for(int i=0;i<9;i++){
+               at(sin(i*3.7)*bounce*1.54,1.41+bounce*(.9+i*.13),.79);
+               pose.rotateZ((float)sin(t*3+i)*.45F);
+               box(0,0,0,.16,.115,.1,tint);box(.07,.14,0,.03,.3,.04,white);box(.13,.27,0,.13,.04,.03,white);
+               back();
+            }
+         }
+         case 17 -> {
+            double travel=t*6.7-10;
+            side=max(0,travel+.2);tilt=-ease(t,1.43,1.94)*2;scale=1-.999*ease(t,1.52,2.18);
+            for(int j=-1;j<=1;j+=2)box(0,.04,.56*j,22,.08,.105,0x686675);
+            for(int car=0;car<3;car++){
+               at(travel-car*3.89-1.95,0,0);
+               box(0,1.05,0,3.75,1.28,1.67,car==0?0x9f2844:0x233052);
+               box(0,1.72,0,3.79,.15,1.72,0x12142a);
+               box(0,.92,.85,3.73,.09,.05,tint);
+               for(int j=0;j<4;j++){
+                  box(j*.86-1.3,1.34,.85,.66,.43,.06,0xffd38e);
+                  at(j*.88-1.32,.32,.76);pose.rotateZ((float)(-travel/.3));
+                  for(int n=0;n<3;n++){box(0,0,0,.57,.33,.22,0x1c1a27);pose.rotateZ(1.0472F);}
+                  box(0,0,.13,.23,.23,.05,0xa39681);back();
+               }
+               if(car==0){box(1.15,2,0,.42,.66,.42,0x1c1a27);box(1.91,1,0,.1,.43,.43,white);}
+               back();
+            }
+         }
+         case 18 -> {
+            up=5*ease(t,.41,3.94);
+            double spread=ease(t,0,.83);
+            at(0,up,0);
+            for(int j=-1;j<=1;j+=2){
+               at(0,1.26,-.26);pose.scale(j,1,1);
+               pose.rotateY((float)(.44+.42*sin(5*t)));
+               for(int i=0;i<15;i++){
+                  at(.19+i*.059,.032*i,0);
+                  pose.rotateZ((float)(-.96+i*.119)* (float)spread);
+                  double d=(.44+i*.045)*spread;
+                  box(d*.5,0,0,d,.135,.1,Ui.lerp(white,tint,i/22F));
+                  back();
+               }
+               back();
+            }
+            Gfx.ring(0,2.15,0,.41,.048,0xffdd7c,alpha);
+            back();
+         }
+         case 19 -> {
+            double thrust=pow(max(0,t-2.28),2)*5;
+            up=thrust+.85*ease(t,0,.93);scale=1-.55*ease(t,.1,.88);
+            box(0,.1,0,2.58,.2,2.3,0x394258);
+            at(0,thrust,0);
+            box(0,1.42,-.37,1.04,2.15,.46,white);
+            for(int j=-1;j<=1;j+=2){
+               box(j*.51,1.39,0,.29,2.2,.93,white);
+               box(j*.72,.58,0,.27,.74,.66,0xe14156);
+               box(j*.55,1.99,.48,.19,.15,.04,tint);
+            }
+            box(0,.65,0,1.14,.55,.93,0xec3852);
+            for(int j=0;j<9;j++)box(0,2.52+j*.1,0,1.27-j*.135,.11,1-j*.10,0xef4352);
+            for(int j=0;j<3;j++)box((j-1)*.29,2.29,.5,.20,.1,.08,t<.76*(j+1)?0xffe15d:0x303044);
+            if(t>2.28)for(int j=0;j<12;j++)box(0,.39-j*.134,0,.77-j*.05,.16,.51,j<5?white:0xff861a);
+            back();
+         }
+         case 20 -> {
+            double collapse=ease(t,1.26,2.19),blast=ease(t,2.19,3.96);
+            up=collapse;turn=t*t*2;scale=1-.999*collapse;
+            at(0,1.28,0);
+            for(int i=0;i<6;i++){
+               at(0,0,0);pose.rotateY((float)(t+i*PI/3));pose.rotateX((float)(i*.49+t*.51));
+               Gfx.ring(0,0,0,(1.65-i*.16)*(1-collapse)+.08+blast*(2+i*.38),.033,i%2==0?tint:white,alpha);
+               back();
+            }
+            for(int i=0;i<72;i++){
+               double r=(1-collapse)*2+blast*(1.2+i%9*.4);
+               at(cos(i*2.4+t)*r,sin(i*9.4+t)*r,sin(i*2.4+t)*r);
+               pose.rotateZ((float)t+i);
+               box(0,0,0,.07,.07+.23*blast,.07,i%3==0?white:tint);
+               back();
+            }
+            back();
+         }
+      }
+      if(scale<.01)return;
+      alpha*=(float)ease(t,.35,.72);
+      at(side,up,0);pose.rotateY((float)turn);pose.rotateZ((float)tilt);pose.scale((float)scale);
+      if(texture!=null){skin=buffers.getBuffer(RenderLayers.entityTranslucent(texture));passenger(0,0,t);}
+      else person(false,0,0,1);
+      back();
+   }
    private void frame(double t,VertexConsumerProvider buffers){
       if(t>=LENGTH)return;
       double park=1-pow(1-min(1,t/1.15),2),depart=pow(max(0,(t-4.35)/(LENGTH-4.35)),2);

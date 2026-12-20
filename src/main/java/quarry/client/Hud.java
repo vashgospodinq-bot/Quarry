@@ -509,6 +509,7 @@ public class Hud {
             return;
          }
 
+         Cinema.draw(ctx,sw,sh);
          WorldLyrics.draw(ctx,mc,sw,sh);
          if (Config.get("edge_glow")) {
             int al = Math.min(255, Config.setting("edge_glow", "power") * 2) << 24;
@@ -721,7 +722,9 @@ public class Hud {
             Ui.rrect(ctx,tx+4,ty+4,34,34,9,0x32000000|(hc&0xffffff));
             Ui.ring(ctx,tx+4,ty+4,34,34,9,0x90000000|(hc&0xffffff));
             LivingEntity te = t;
-            if (te instanceof AbstractClientPlayerEntity pl && tgtName.equals(pl.getName().getString())) {
+            if(Config.get("targetmodel") && te!=null && te.getId()==tgtId && pt>.5F){
+               CosmeticsPreview.target(ctx,te,tx+5,ty+5,32);
+            }else if (te instanceof AbstractClientPlayerEntity pl && tgtName.equals(pl.getName().getString())) {
                if (pt > 0.5F) {
                   PlayerSkinDrawer.draw(ctx, pl.getSkin(), tx + 7, ty + 7, 28);
                }
@@ -817,8 +820,12 @@ public class Hud {
       Toast toast=TOASTS.isEmpty()?null:TOASTS.getLast();
       boolean message=now-noticeAt<1900 && !noticeText.isBlank();
       boolean sample=edit && Config.get("hud_notify");
-      boolean expanded=island() && (sample || message || toast!=null);
-      if (expanded && sample && !message && toast==null) {
+      boolean stats=Config.get("islandstats") && (Combat.combo>0 || edit);
+      boolean expanded=island() && (sample || message || toast!=null || stats);
+      if(expanded && stats && !message && toast==null){
+         islandLine="Combo ×"+Combat.combo+"    ·    "+QuarryClient.cps()+" CPS    ·    "+Report.kills+" Kills";
+         islandColor=Config.uiAccent();
+      }else if (expanded && sample && !message && toast==null) {
          islandLine="Notifications";
          islandColor=ACC;
       } else if (expanded) {

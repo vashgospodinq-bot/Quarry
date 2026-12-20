@@ -146,6 +146,7 @@ public class Extras {
       MotionEffects.render(p, cam, px, py, pz, pt, third);
       AuroraEffects.draw(cam,px,py,pz,pt,third);
       Singularity.draw(cam,px,py,pz,t,third);
+      OrbitFX.impacts(cam,mc.world);
       Flair.world(cam, mc, pt, t, px, py, pz, p.getHeight(), third);
       if (Config.get("footsteps")) {
          footsteps(cam, now);

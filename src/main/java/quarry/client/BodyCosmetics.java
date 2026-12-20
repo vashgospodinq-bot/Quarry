@@ -58,6 +58,10 @@ final class BodyCosmetics {
       float size = look.wingSize() / 100F;
       float beat = sin(t * 3.1);
       float target = sneak ? 1F : 0F;
+      if(Config.get("reactwings") && !sneak){
+         target=.72F-Math.min(1F,Math.abs(motion.lift)*5F+speed*.3F);
+         beat=sin(t*(3.1+Math.abs(motion.lift)*6));
+      }
       float dt = t - motion.lastTime;
       motion.tuck = dt < 0 || dt > .5F ? target : motion.tuck + (target-motion.tuck)*(1F-(float)Math.exp(-dt*9));
       motion.lastTime = t;
@@ -269,7 +273,12 @@ final class BodyCosmetics {
       int dark = Ui.lerp(c,0x160D36,.56F);
       float breath = .15F*sin(3.3*t);
       Matrix4f dragon = kind==5?joint(body,16*sin(t),-4+2*sin(t*2),16*sin(t+Math.PI/2)).rotateY(t-1.5708F):joint(body,6.9F,-.3F,0);
-      box(dragon,v,-1.7F,-3+breath,-1.8F,1.7F,0,2.1F,c,light);
+      if(kind==1 && Config.get("flightpet")){
+         float flight=(float)Math.clamp(.85-1.32*Math.cos(t*.49),0,1);
+         flight*=flight*(3-2*flight);
+         dragon=joint(body,6.9F+flight*(16*sin(t)-6.9F),-.3F+flight*(-6+2*sin(t*2)),flight*16*sin(t+1.57)).rotateY(flight*sin(t)*1.6F);
+      }
+      Silk.oval(dragon,v,light,c,0,-1.5F+breath,.15F,1.8F,1.6F,2.1F);
       Matrix4f head = joint(dragon,0,-3.7F+breath,-1.2F).rotateY(.35F*sin(1.7*t));
       box(head,v,-1.9F,-1.6F,-1.8F,1.9F,1.6F,1.6F,c,light);
       box(head,v,-1.35F,.15F,-2.7F,1.35F,1.35F,-1.8F,dark,light);

@@ -26,8 +26,28 @@ public class Config {
       -11930, -12599446, -5705544, -30133, -25994, -11826177, -33839, -13244720, -11826177, -12599446, -3557633, -19641
    };
    static final int CUSTOM = THEME_NAMES.length;
+   static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = new String[][]{
+      {"Visuals","swordimpact","Sword Impact","Световой разрез при ударе"},
+      {"Visuals","perfecthit","Perfect Hit","Вспышка и искры при крите"},
+      {"Visuals","volclouds","Volumetric Clouds","Слои облаков с объёмным освещением"},
+      {"Visuals","godrays","God Rays","Лучи сквозь просветы листвы"},
+      {"Visuals","reflections","Water Reflections","Приближённые отражения берегов и неба"},
+      {"Visuals","dynamicwind","Dynamic Wind","Общий ветер в траве и кронах"},
+      {"Visuals","crystalsnow","Crystal Snow","Мерцающие шестилучевые снежинки"},
+      {"Visuals","cinelight","Cinematic Lighting","Тонировка и мягкое затемнение краёв"},
+      {"Visuals","flightpet","Companion Dragon","Дракон с плеча отправляется в полёт"},
+      {"Visuals","reactwings","Reactive Wings","Крылья реагируют на прыжок и посадку"},
+      {"Visuals","musicaura","Music Aura","Кольца по позиции трека и заданному BPM"},
+      {"Visuals","footprints","Footprints","Отпечатки на земле, снегу и песке"},
+      {"Visuals","cinema","Quarry Cinema","Камера для съёмки • .cine mark / play / stop"},
+      {"Visuals","emotestudio","Emote Studio","Своя хореография вместо Диско в колесе V"},
+      {"Interface","targetmodel","Target HUD 3D","Модель цели в Target HUD"},
+      {"Interface","islandstats","Island Stats","Статистика в Dynamic Island во время боя"},
+      {"Interface","glassdock","Glass Dock","Панель быстрых действий в меню"},
+      {"Interface","menupreview","Menu Preview","Живые миниатюры эффектов при наведении"},
+      {"Interface","cursorfx","Animated Cursor","Плавный цветной след в меню"},
       {"Visuals","worldlyrics","World Lyrics","Текст в мире · поиск по треку в LRCLIB или локальные LRC"},
       {"New","emotes","Emote Wheel","Удерживай V и отпусти над эмоцией"},
       {"New","dancecam","Dance Camera","Вид спереди на время эмоции"},
@@ -422,7 +442,7 @@ public class Config {
             "Visuals",
             "killfx",
             "Kill Animation",
-            "15 стилей победы, размер чёрной дыры и звук"
+            "21 стиль победы, размер чёрной дыры и звук"
       },
       {
             "Visuals",
@@ -612,6 +632,9 @@ public class Config {
       }
    };
    public static final Map<String, List<Config.Setting>> SETTINGS = Map.ofEntries(
+      Map.entry("musicaura",List.of(new Setting("bpm","BPM",null,60,200,120))),
+      Map.entry("cinema",List.of(new Setting("radius","Distance",null,2,12,5),new Setting("duration","Seconds",null,3,30,10),new Setting("bars","Letterbox",onOff(),0,0,1),new Setting("focus","Soft edges",onOff(),0,0,1))),
+      Map.entry("emotestudio",List.of(new Setting("beat","Tempo",null,40,200,100),new Setting("arms","Arm swing",null,0,160,88),new Setting("legs","Footwork",null,0,100,55),new Setting("lean","Body roll",null,0,70,24),new Setting("jump","Bounce",null,0,60,16))),
       Map.entry("glasswater",List.of(new Setting("strength","Strength %",null,10,100,80))),
       Map.entry("sunpaths",List.of(new Setting("strength","Strength %",null,10,100,80))),
       Map.entry("waterlace",List.of(new Setting("strength","Strength %",null,10,100,80))),
@@ -759,7 +782,7 @@ public class Config {
       Map.entry(
          "killfx",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death", "Бусик ТЦК"}, 0, 0, 0),
+            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death", "Бусик ТЦК", "UFO", "Piano", "Train", "Angel", "Rocket", "Supercell"}, 0, 0, 0),
             new Config.Setting("color", "Color", fxColors(), 0, 0, 0),
             new Setting("radius","Hole radius %",null,60,180,110),
             new Setting("realitybreak","+ Reality Break",onOff(),0,0,0),
@@ -919,7 +942,7 @@ public class Config {
       Map.entry(
          "target_esp",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown"}, 0, 0, 8),
+            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains"}, 0, 0, 8),
             new Config.Setting("color", "Color", espColors(), 0, 0, 0),
             new Config.Setting("dust", "Floating Dots", onOff(), 0, 0, 1),
             new Config.Setting("size", "Size", null, 5, 20, 10),
@@ -1012,7 +1035,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.7.0-beta.7";
+   public static final String VERSION = "1.8.0-beta.1";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1076,6 +1099,33 @@ public class Config {
       save();
    }
 
+   private static Runnable restoreLayout;
+   static void preset(String mode){
+      if(mode.equals("undo")){
+         if(restoreLayout!=null){restoreLayout.run();restoreLayout=null;save();}
+         return;
+      }
+      var flags=new HashMap<String,Boolean>();
+      for(String[] f:FEATURES)if(f[1].startsWith("hud_") || Set.of("island","targetmodel","islandstats","streamer").contains(f[1]))flags.put(f[1],saved(f[1]));
+      var positions=new HashMap<>(HUD_POS);var scales=new HashMap<>(HUD_SCALE);
+      int layout=setting("hud_armor","orientation");
+      if(restoreLayout==null)restoreLayout=()->{
+         ON.putAll(flags);HUD_POS.clear();HUD_POS.putAll(positions);HUD_SCALE.clear();HUD_SCALE.putAll(scales);
+         setSettingQuiet("hud_armor","orientation",layout);
+      };
+      boolean pvp=mode.equals("pvp"),full=mode.equals("premium"),stream=mode.equals("streamer");
+      if(!pvp && !full && !stream && !mode.equals("minimal"))throw new IllegalArgumentException();
+      for(String[] f:FEATURES)if(f[1].startsWith("hud_"))ON.put(f[1],false);
+      for(String key:List.of("watermark","fps","notify"))ON.put("hud_"+key,true);
+      if(pvp||full)for(String key:List.of("armor","keys","target","ping","effects","cps"))ON.put("hud_"+key,true);
+      if(full || stream){ON.put("hud_clock",true);ON.put("hud_speed",true);}
+      if(stream)ON.put("streamer",true);
+      ON.put("targetmodel",full);ON.put("islandstats",full||pvp);
+      ON.put("island",true);
+      setSettingQuiet("hud_armor","orientation",pvp?0:1);
+      HUD_POS.clear();HUD_SCALE.clear();
+      save();
+   }
    static int budget(int full) {
       if (!get("optimize")) return full;
       return Math.min(full,Math.max(8,full*setting("optimize","budget")/100));
@@ -1148,9 +1198,12 @@ public class Config {
       return (System.nanoTime() % 6400000000L) * (Math.PI * 2 / 6400000000.0);
    }
 
+   static int gradient(int a,int m,int b,float f){
+      return m==0?Ui.lerp(a,b,f):f<.5F?Ui.lerp(a,m,2*f):Ui.lerp(m,b,2*f-1);
+   }
    static int themeColor(int index, double phase) {
       float blend = .5F - .5F * (float)Math.cos(phase);
-      if (index == CUSTOM) return Ui.lerp(customA, customB, blend);
+      if(index==CUSTOM)return gradient(customA,customMid,customB,blend);
       return Ui.lerp(THEME_COLORS[index], THEME_COLORS2[index], blend);
    }
 
@@ -1286,6 +1339,7 @@ public class Config {
       for(int i=0;i<6;i++) if(o.has("gradient"+i) && o.get("gradient"+i).isJsonPrimitive() && o.get("gradient"+i).getAsJsonPrimitive().isNumber()) gradients[i]=o.get("gradient"+i).getAsInt()|0xff000000;
       HUD_SCALE.clear();
       HUD_SCALE.putAll(scales);
+      customMid=o.has("customMid") && o.get("customMid").isJsonPrimitive() && o.get("customMid").getAsJsonPrimitive().isNumber()?o.get("customMid").getAsInt():0;
       customA=first;
       customB=second;
       theme=selected;
@@ -1309,7 +1363,7 @@ public class Config {
       o.addProperty("theme", theme);
       inks.forEach((id,n)->o.addProperty("ink."+id,n));
       for(int i=0;i<6;i++) o.addProperty("gradient"+i,gradients[i]);
-      o.addProperty("customA", customA);
+      o.addProperty("customA", customA);o.addProperty("customMid",customMid);
       o.addProperty("customB", customB);
 
       for (Entry<String, Float> e : HUD_SCALE.entrySet()) {

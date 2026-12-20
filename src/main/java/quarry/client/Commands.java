@@ -75,6 +75,17 @@ public class Commands {
 
       try {
          switch (head) {
+            case "cine" -> say(Cinema.command(mc,args));
+            case "layout" -> {
+               if(args.length==1 && java.util.Set.of("minimal","premium","pvp","streamer","undo").contains(args[0])){
+                  Config.preset(args[0]);say("HUD · "+args[0]);
+               }else say(".layout minimal / premium / pvp / streamer / undo");
+            }
+            case "show" -> {
+               int index=java.util.List.of("bus","ufo","piano","train","angel","rocket","supercell").indexOf(args.length==0?"supercell":args[0].toLowerCase(Locale.ROOT));
+               if(index<0)say(".show bus / ufo / piano / train / angel / rocket / supercell");
+               else BusScene.preview(mc,14+index);
+            }
             case "bus" -> BusScene.preview(mc);
             case "calc" -> say(Config.get("calculator") ? Calculator.compute(String.join(" ",args)):"Chat Calculator disabled");
             case "portal" -> say(Utility.portal(mc,args));
@@ -109,7 +120,8 @@ public class Commands {
 
    private static void help() {
       say("Команды (через точку):\n"
-         + ".bus  предпросмотр Бусика ТЦК\n"
+         + ".cine orbit / mark / play / stop   ·   .layout minimal / premium / pvp / streamer / undo\n"
+         + ".show bus / ufo / piano / train / angel / rocket / supercell\n"
          + ".calc (32+16)*2  /  .portal [x z]  /  .lock\n"
          + ".<функция> [on|off]  включить/выключить, например .sky или .zoom\n"
          + ".<функция> <настройка> <значение>  например .sky style sunset\n"

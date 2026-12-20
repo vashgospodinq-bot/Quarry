@@ -125,6 +125,14 @@ public final class Stage extends Screen {
          case 6->{hop=3.6F*beat;leg=.41F*step;left=right=-2.68F*beat;spread=.9F*beat;}
          case 7->{left=right=-1.64F+.14F*step;m.leftArm.yaw-=k*.42F;m.rightArm.yaw+=k*.42F;lean=.11F;}
       }
+      if(move==0 && Config.get("emotestudio")){
+         double music=phase*Config.setting("emotestudio","beat")/60.;
+         float s=(float)sin(music);
+         left=-.8F+s*Config.setting("emotestudio","arms")*.01F;right=-1.6F-left;
+         leg=s*Config.setting("emotestudio","legs")*.01F;
+         roll=(float)cos(music)*Config.setting("emotestudio","lean")*.01F;
+         hop=abs(s)*Config.setting("emotestudio","jump")*.1F;
+      }
       if(Config.get("dancemirror")){m.leftArm.roll-=wave;float swap=left;left=right;right=swap;roll=-roll;leg=-leg;
          float yaw=m.leftArm.yaw;m.leftArm.yaw=-m.rightArm.yaw;m.rightArm.yaw=-yaw;}else m.rightArm.roll+=wave;
       m.leftArm.pitch+=(left-m.leftArm.pitch)*k;m.rightArm.pitch+=(right-m.rightArm.pitch)*k;

@@ -212,75 +212,59 @@ public class Nametags {
 
       boolean bar = Config.setting("nametags", "health") == 1;
       boolean items = Config.setting("nametags", "items") == 1;
-      int acc = Config.accent();
-      String name = Ui.trim(font, p.getDisplayName().getString(), 190);
-      float hp = p.getHealth();
-      float max = Math.max(1.0F, p.getMaxHealth());
-      float frac = Math.max(0.0F, Math.min(1.0F, hp / max));
-      float shown = HP.computeIfAbsent(p.getId(), k -> {
-         Smooth s = new Smooth();
-         s.snap(frac);
-         return s;
-      }).to(frac, 9.0F);
-      String hs = hp % 1.0F == 0.0F ? String.valueOf((int)hp) : String.format("%.1f", hp);
-      int hc = frac > 0.5F ? -8593270 : (frac > 0.25F ? -14249 : -38037);
-      boolean quarry = Config.get("quarryusers") && Presence.isUser(p.getName().getString());
-      int bw = quarry ? Ui.w(font, "\u25c6") + 5 : 0;
-      int nw = Ui.width(font, name, true);
-      int hw = Ui.w(font, hs);
-      int w = Math.max(64, nw + hw + 30 + bw);
-      int h = bar ? 25 : 18;
-      ItemStack[] stacks = new ItemStack[6];
-      int ni = 0;
-      if (items) {
-         stacks[ni++] = p.getMainHandStack();
-
-         for (EquipmentSlot s : SLOTS) {
-            stacks[ni++] = p.getEquippedStack(s);
+      String nick=p.getName().getString();
+      boolean friend=Friends.is(nick),quarry=Config.get("quarryusers") && Presence.isUser(nick);
+      int accent=friend?0xff70efcb:Config.uiAccent();
+      String name=Ui.trim(font,nick,112);
+      float hp=Math.max(0,p.getHealth()),ratio=Math.min(1,hp/Math.max(1,p.getMaxHealth()));
+      float shown=HP.computeIfAbsent(p.getId(),k->new Smooth(ratio)).to(ratio,12);
+      String health=bar?Integer.toString((int)Math.ceil(hp)):"";
+      int hc=Ui.lerp(0xffff738e,0xff84f3cd,ratio);
+      boolean right=p.getMainArm()==net.minecraft.util.Arm.RIGHT;
+      ItemStack left=right?p.getOffHandStack():p.getMainHandStack();
+      ItemStack main=right?p.getMainHandStack():p.getOffHandStack();
+      int armor=0;
+      if(items)for(EquipmentSlot slot:SLOTS)if(!p.getEquippedStack(slot).isEmpty())armor++;
+      boolean gear=items && (armor>0 || !left.isEmpty() || !main.isEmpty());
+      int icon=quarry?12:friend?7:0;
+      int textW=Ui.width(font,name,true)+icon+(bar?Ui.w(font,health)+9:0);
+      int w=Math.max(textW+14,gear?82:38),h=(gear?31:16)+(bar?3:0);
+      size*=.82F;
+      var m=ctx.getMatrices();float old=Ui.GA;
+      m.pushMatrix();
+      try{
+         Ui.GA=old*(p.isSneaky()?.68F:1F);
+         m.translate((float)t.sx(),(float)t.sy()-2);m.scale(size,size);m.translate(-w*.5F,-h);
+         LiquidUI.lens(ctx,0,0,w,h,8,0xe80b0d19,true);
+         Ui.ring(ctx,0,0,w,h,8,0x48000000|(accent&0xffffff));
+         int x=(w-textW)/2;
+         if(quarry)Ui.tex(ctx,"quarry_mark",x,3,10,10,128,-1);
+         else if(friend)Ui.rrect(ctx,x,6,4,4,2,accent);
+         Ui.text(ctx,font,name,x+icon,4,friend?accent:-1,1F,true,false);
+         if(bar){
+            Ui.draw(ctx,font,health,x+textW-Ui.w(font,health),4,hc,false);
+            Ui.rrect(ctx,7,14,w-14,2,1,0x36ffffff);
+            int fill=Math.round((w-14)*shown);
+            if(fill>0)Ui.rrect(ctx,7,14,fill,2,1,hc);
          }
-
-         stacks[ni++] = p.getOffHandStack();
-      }
-
-      float fade = p.isSneaky() ? 0.6F : 1.0F;
-      Ui.GA = fade;
-      ctx.getMatrices().pushMatrix();
-      ctx.getMatrices().translate((float)t.sx(), (float)t.sy());
-      ctx.getMatrices().scale(size, size);
-      int x = -w / 2;
-      int y = -h - (items ? 15 : 3);
-      Ui.glass(ctx, x, y, w, h, 8);
-      Ui.rrect(ctx, x + 6, y + 6, 2, 7, 1, acc);
-      if (quarry) {
-         Ui.draw(ctx, font, "\u25c6", x + 12, y + 5, acc, false);
-      }
-
-      Ui.text(ctx, font, name, x + 12 + bw, y + 5, Friends.is(p.getName().getString()) ? -8593270 : -1, 1.0F, true, false);
-      Ui.draw(ctx, font, hs, x + w - 8 - hw, y + 5, hc, false);
-      if (bar) {
-         Ui.rrect(ctx, x + 8, y + 17, w - 16, 3, 1, 0x30FFFFFF);
-         Ui.rrect(ctx, x + 8, y + 17, Math.max(2, Math.round((float)(w - 16) * shown)), 3, 1, hc);
-      }
-
-      if (items && ni > 0) {
-         int rw = ni * 12 + 6;
-         int rx = -rw / 2;
-         int ry = y + h + 3;
-         Ui.glass(ctx, rx, ry, rw, 13, 6);
-
-         for (int i = 0; i < ni; i++) {
-            if (!stacks[i].isEmpty()) {
-               ctx.getMatrices().pushMatrix();
-               ctx.getMatrices().translate((float)(rx + 4 + i * 12), (float)(ry + 2));
-               ctx.getMatrices().scale(0.56F, 0.56F);
-               ctx.drawItem(stacks[i], 0, 0);
-               ctx.getMatrices().popMatrix();
+         if(gear){
+            int y=h-14;
+            gearIcon(ctx,left,4,y,true,accent);
+            int cx=(w-armor*11)/2;
+            for(EquipmentSlot slot:SLOTS){
+               ItemStack piece=p.getEquippedStack(slot);
+               if(!piece.isEmpty()){gearIcon(ctx,piece,cx,y,false,accent);cx+=11;}
             }
+            gearIcon(ctx,main,w-16,y,true,accent);
          }
-      }
-
-      ctx.getMatrices().popMatrix();
-      Ui.GA = 1.0F;
+      }finally{m.popMatrix();Ui.GA=old;}
+   }
+   private static void gearIcon(DrawContext g,ItemStack stack,int x,int y,boolean hand,int accent){
+      if(hand)Ui.rrect(g,x,y,12,12,4,0x35000000|(accent&0xffffff));
+      if(stack.isEmpty())return;
+      var mat=g.getMatrices();mat.pushMatrix();
+      try{mat.translate(x+1,y+1);mat.scale(.625F,.625F);g.drawItem(stack,0,0);}
+      finally{mat.popMatrix();}
    }
 
    private static void floaters(DrawContext ctx, TextRenderer font, int sw, int sh) {

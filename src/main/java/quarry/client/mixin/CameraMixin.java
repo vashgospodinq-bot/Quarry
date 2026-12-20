@@ -16,6 +16,8 @@ import quarry.client.Config;
 public abstract class CameraMixin {
    @ModifyArgs(method = {"update"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Camera;setRotation(FF)V"), require = 0)
    private void quarry$freelook(Args args) {
+      float[] frame=quarry.client.Cinema.angles();
+      if(frame!=null){args.set(0,frame[0]);args.set(1,frame[1]);return;}
       float[] off = CamFx.camOffsets();
       if (CamFx.freelook) {
          args.set(0, CamFx.yaw + off[0]);
@@ -30,6 +32,6 @@ public abstract class CameraMixin {
 
    @ModifyVariable(method = {"clipToSpace"}, at = @At("HEAD"), argsOnly = true, require = 0)
    private float quarry$dist(float d) {
-      return Config.get("camdist") ? d * (float)Config.setting("camdist", "distance") / 4.0F : d;
+      return quarry.client.Cinema.distance(Config.get("camdist") ? d * (float)Config.setting("camdist", "distance") / 4.0F : d);
    }
 }

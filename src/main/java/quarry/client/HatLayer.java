@@ -69,7 +69,8 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
          boolean liquid=self && Config.get("liquidarmor");
          boolean shards=self && Config.get("crystalwings");
          if(look.wear()>=5 || liquid)Runway.draw(ps,queue,this.getContextModel(),pl,look,light,time,chest,liquid);
-         if (shards || look.wings()>0 || look.pet()>0 || look.back()>0 || look.wear()>0) {
+         boolean buddy=self && Config.get("flightpet");
+         if (buddy || shards || look.wings()>0 || look.pet()>0 || look.back()>0 || look.wear()>0) {
             ps.push();
             this.getContextModel().body.applyTransform(ps);
             queue.submitCustom(ps, net.minecraft.client.render.RenderLayers.entityCutoutNoCull(WEAVE_TEXTURE), (entry, vc) -> {
@@ -78,7 +79,8 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
                if(look.back()>0) BodyCosmetics.back(body,vc,light,time,speed,look,motion);
                if(shards)BodyCosmetics.crystals(body,vc,time,speed,look);
                else if(look.wings()>0) BodyCosmetics.wings(body,vc,light,time,speed,sneak,look,motion);
-               if(look.pet()>0) BodyCosmetics.pet(body,vc,look.pet(),light,time,look);
+               if(buddy)BodyCosmetics.pet(body,vc,1,light,time,look);
+               else if(look.pet()>0) BodyCosmetics.pet(body,vc,look.pet(),light,time,look);
             });
             ps.pop();
          }
@@ -127,6 +129,7 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
    }
 
    private static void hat(Matrix4f m, VertexConsumer vc, int kind, int light, float t, float speed, float lift,Outfit look) {
+      if(kind==2 || kind>=4 && kind<=8 || kind==10){Silk.hat(m,vc,kind,light,t,speed,lift,look);return;}
       int acc = look.color(1,look.accent());
       float pulse = .5F + .5F * (float)Math.sin(t * 3.6);
       int gem = Ui.lerp(acc, 0xFFFFFF, pulse * .68F);
@@ -134,14 +137,6 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
       int dark = 1381658;
       int pink = 16751304;
       switch (kind) {
-         case 10:
-            for(int i=0;i<36;i++){
-               Matrix4f orbit=new Matrix4f(m).rotateZ(.18F).rotateY(t*.9F+i*.174533F);
-               float r=i%12==0?.85F:i%6==0?.45F:.12F;
-               int color=i%12==0?new int[]{0xffbe65,0x8adfff,0xff8cac}[i/12]:gem;
-               box(orbit,vc,5.8F-r,-11.4F-r,-r,5.8F+r,-11.4F+r,r,color,FULL);
-            }
-            break;
          case 9:
             for (int i=0;i<10;i++) {
                Matrix4f orbit=new Matrix4f(m).rotateY(t*.63F+i*.628319F);
@@ -164,82 +159,10 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
 
             box(m, vc, -0.6F, -12.4F, -4.7F, 0.6F, -10.6F, -4.4F, gem, FULL);
             break;
-         case 2:
-            box(m, vc, -5.2F, -8.9F, -5.2F, 5.2F, -8.0F, 5.2F, dark, light);
-            box(m, vc, -3.4F, -14.6F, -3.4F, 3.4F, -8.9F, 3.4F, dark, light);
-            box(m, vc, -3.5F, -10.4F, -3.5F, 3.5F, -9.3F, 3.5F, gem, FULL);
-            break;
          case 11: case 12:
             Atelier.hat(m,vc,light,t,look);
             break;
-         case 8:
-            m = joint(m,0,.58F*(float)Math.sin(t*2),0).rotateY(t*.82F);
-            int rim = look.color(1, 0xB197FF);
-            if (kind == 8) {
-               for (int i=0; i<4; i++) {
-                  Matrix4f star = new Matrix4f(m).rotateY(i*1.5707964F);
-                  star = joint(star,6.1F,-13+.7F*(float)Math.sin(i+t*3),0).rotateZ(t*1.4F);
-                  box(star,vc,-.2F,-1,-.2F,.2F,1,.2F,0xFFF3AD,FULL);
-                  box(star,vc,-.8F,-.2F,-.2F,.8F,.2F,.2F,0xFFF3AD,FULL);
-               }
-            }
-            for (int i = 0; i < 16; i++) {
-               float cx = (float)Math.cos((double)i * Math.PI / 8.0) * 4.8F;
-               float cz = (float)Math.sin((double)i * Math.PI / 8.0) * 4.8F;
-               box(m, vc, cx - 0.7F, -13.6F, cz - 0.7F, cx + 0.7F, -12.8F, cz + 0.7F, i % 4 == 0 ? 0xFFF8DF : rim, FULL);
-            }
-            break;
-         case 4:
-            for (int s = -1; s <= 1; s += 2) {
-               box(m, vc, (float)s * 3.0F - 0.8F, -10.5F, -0.8F, (float)s * 3.0F + 0.8F, -8.0F, 0.8F, look.color(1, 13115947), light);
-               box(m, vc, (float)s * 3.8F - 0.7F, -12.6F, -0.7F, (float)s * 3.8F + 0.7F, -10.5F, 0.7F, look.color(1, 13115947), light);
-               box(m, vc, (float)s * 4.6F - 0.6F, -14.2F, -0.6F, (float)s * 4.6F + 0.6F, -12.6F, 0.6F, gem, FULL);
-            }
-            break;
-         case 5:
-            for (int side=-1; side<=1; side+=2) {
-               float twitch = (float)Math.pow(Math.max(0, Math.sin(t*2.4+side*.64)), 18);
-               Matrix4f ear = joint(m, side*2.55F,-8.1F,0)
-                  .rotateZ(side*(.31F*twitch + .07F*speed*(float)Math.sin(t*11)))
-                  .rotateX(-.33F*speed).translate(-side*2.55F/16,8.1F/16,0);
-               // Stepped silhouette with a pink inset on the front only.
-               for (int row = 0; row < 5; row++) {
-                  float center = side * (2.55F + row * 0.23F);
-                  float half = 1.65F - row * 0.30F;
-                  float y = -8.1F - row * 0.85F;
-                  box(ear, vc, center - half, y - 0.85F, -1.25F, center + half, y, 0.65F, acc, light);
-                  if (row < 3) {
-                     float inner = half - 0.56F;
-                     box(ear, vc, center - inner, y - 0.85F, -1.31F, center + inner, y, -1.25F, pink, light);
-                  }
-               }
-            }
-            break;
-         case 6:
-            for (int side=-1;side<=1;side+=2) {
-               float bounce = (.06F + speed*.15F)*(float)Math.sin(t*9+side*.4) + lift*.62F;
-               Matrix4f ear = joint(m,side*2.15F,-8,0).rotateX(bounce-.16F).rotateZ(side*(.1F+.13F*bounce));
-               box(ear,vc,-.95F,-6.9F,-.62F,.95F,.1F,.62F,WHITE,light);
-               box(ear,vc,-.62F,-7.55F,-.54F,.62F,-6.9F,.54F,WHITE,light);
-               box(ear,vc,-.45F,-6.44F,-.68F,.45F,-.82F,-.62F,look.color(1,pink),light);
-            }
-            break;
-         case 7:
-            box(m,vc,-4.9F,-9.25F,-.95F,4.9F,-8.5F,.95F,dark,light);
-            for (int side=-1;side<=1;side+=2) {
-               Matrix4f cup = new Matrix4f(m).scale(side,1,1);
-               int led = look.color(1,Fx.hsv((t*.22F+side*.12F)%1F,.74F,1));
-               box(cup,vc,4.46F,-8.6F,-.8F,5.12F,-4.1F,.8F,dark,light);
-               box(cup,vc,4.43F,-5.83F,-2,6.15F,-1.65F,2,0x28243B,light);
-               box(cup,vc,6.15F,-5.4F,-1.55F,6.38F,-2.08F,1.55F,led,FULL);
-               box(cup,vc,6.38F,-4.9F,-1.1F,6.5F,-2.58F,1.1F,dark,light);
-               for(int k=-1;k<=1;k++){
-                  float height=.4F+(Media.playing()?1.36F:.72F)*(.5F+.5F*(float)Math.sin(8*t+k*2));
-                  box(cup,vc,6.5F,-2.89F-height,k*.56F-.14F,6.6F,-2.89F,k*.56F+.14F,led,FULL);
-               }
-               box(cup,vc,4.9F,-5.52F,-2.1F,5.6F,-2.05F,-2,led,FULL);
-            }
-            break;
+
       }
    }
 

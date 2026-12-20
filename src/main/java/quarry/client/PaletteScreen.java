@@ -13,7 +13,8 @@ import net.minecraft.util.Identifier;
 final class PaletteScreen extends Screen {
    private static final Identifier WHEEL=Identifier.of("quarry_client","runtime/wheel");
    private final Screen parent;
-   private final float[][] colors={hsv(Config.customA),hsv(Config.customB)};
+   private final float[][] colors={hsv(Config.customA),hsv(Config.customB),hsv(Config.customMid==0?Ui.lerp(Config.customA,Config.customB,.5F):Config.customMid)};
+   private boolean middle=Config.customMid!=0;
    private int selected,drag;
    private boolean registered;
 
@@ -71,12 +72,12 @@ final class PaletteScreen extends Screen {
       int py=y+98+(int)Math.round(63*c[1]*Math.sin(c[0]*Math.TAU));
       Ui.ring(ctx,px-5,py-5,11,11,5,0xFF111421);
       Ui.ring(ctx,px-4,py-4,9,9,4,-1);
-      for (int i=0;i<2;i++) {
-         int by=y+34+i*33;
-         Ui.rrect(ctx,x+156,by,128,28,8,0x66404D70);
-         Ui.ring(ctx,x+156,by,128,28,8,selected==i?-1:0x36FFFFFF);
-         Ui.rrect(ctx,x+162,by+6,16,16,6,rgb(i));
-         Ui.draw(ctx,textRenderer,String.format("%s    #%06X",i==0?"A":"B",rgb(i)&0xFFFFFF),x+186,by+10,-1,false);
+      for (int i=0;i<3;i++) {
+         int by=y+34+i*23;
+         Ui.rrect(ctx,x+156,by,128,21,7,0x66404D70);
+         Ui.ring(ctx,x+156,by,128,21,7,selected==i?-1:0x36FFFFFF);
+         Ui.rrect(ctx,x+162,by+3,15,15,6,rgb(i));
+         Ui.draw(ctx,textRenderer,String.format("%s    #%06X",i==0?"A":i==1?"B":middle?"Mid":"Off",rgb(i)&0xFFFFFF),x+186,by+7,-1,false);
       }
       Ui.draw(ctx,textRenderer,"Brightness   "+Math.round(c[2]*100)+"%",x+156,y+107,0xFFE3EAFF,false);
       for (int i=0;i<128;i++) ctx.fill(x+156+i,y+122,x+157+i,y+131,Color.HSBtoRGB(c[0],c[1],i/127F));
@@ -84,7 +85,7 @@ final class PaletteScreen extends Screen {
       Ui.rrect(ctx,thumb-2,y+119,5,15,2,-1);
       double phase=Config.themePhase();
       for (int i=0;i<128;i++) {
-         int col=Ui.lerp(rgb(0),rgb(1),.5F+.5F*(float)Math.sin(phase+4.6*i/128));
+         int col=Config.gradient(rgb(0),middle?rgb(2):0,rgb(1),.5F+.5F*(float)Math.sin(phase+4.6*i/128));
          ctx.fill(x+156+i,y+144,x+157+i,y+161,col);
       }
       Ui.rrect(ctx,x+161,y+146,54,13,4,0xbe101227);
@@ -117,14 +118,17 @@ final class PaletteScreen extends Screen {
          MenuAudio.play("tap");
          return true;
       }
+      if(x>=156 && x<284 && y>=80 && y<102){
+         middle=click.button()==0;selected=middle?2:0;return true;
+      }
       if (click.button()!=0) return false;
       if (Math.hypot(x-78,y-98)<=65) drag=1;
       else if (x>=152 && x<=288 && y>=116 && y<=136) drag=2;
-      else if (x>=156 && x<284 && y>=34 && y<95) selected=y<65?0:1;
+      else if (x>=156 && x<284 && y>=34 && y<80) selected=y<57?0:1;
       else if (y>=176 && y<202 && (x>=14 && x<142 || x>=156 && x<284)) {
          if (x>=156) {
             Config.customA=rgb(0);
-            Config.customB=rgb(1);
+            Config.customB=rgb(1);Config.customMid=middle?rgb(2):0;
             Config.setTheme(Config.CUSTOM);
          }
          MenuAudio.play("tap");
