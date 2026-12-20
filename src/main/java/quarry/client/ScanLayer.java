@@ -96,6 +96,7 @@ public final class ScanLayer extends FeatureRenderer<LivingEntityRenderState,Ent
             return this;
         }
         public VertexConsumer texture(float u,float v){this.u=u;this.v=v;return this;}
+        public VertexConsumer color(int argb){return this;}
         public VertexConsumer color(int r,int g,int b,int a){return this;}
         public VertexConsumer light(int u,int v){return this;}
         public VertexConsumer overlay(int u,int v){return this;}
