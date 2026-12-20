@@ -28,12 +28,14 @@ final class CosmeticsPreview {
          case 2, 5, 6 -> 2.85F;
          default -> 1.32F;
       };
-      if (Config.get("wings") || Config.get("crystalwings")) span = Math.max(span, .65F + 3.12F * Config.setting("wings", "size") / 100F);
+      if(Config.setting("cosmetics","mascot")>=6)span=1.86F;
+      else if (Config.get("wings") || Config.get("crystalwings")) span = Math.max(span, .65F + 3.12F * Config.setting("wings", "size") / 100F);
       float scale = Math.min((y2-y1)/Math.max(2.64F,span*.82F),(x2-x1)/span);
+      if(Config.setting("cosmetics","mascot")>=6)scale=Math.min((y2-y1)/2.08F,(x2-x1)/1.94F);
       scale+=(Math.min((y2-y1)/1.28F,(x2-x1)/1.22F)-scale)*focus;
       scale*=zoom;
       float lift=Math.clamp((zoom-1.1F)*.33F,0F,.37F);
-      Vector3f translation = new Vector3f(0.0F,1.16F+.43F*focus+lift*(1-focus),0.0F);
+      Vector3f translation = new Vector3f(0.0F,(Config.setting("cosmetics","mascot")>=6?.93F:1.16F)+.43F*focus+lift*(1-focus),0.0F);
       Quaternionf rot = new Quaternionf().rotateZ((float)Math.PI)
          .rotateX((float)Math.toRadians(pitchDeg)).rotateY((float)Math.toRadians(yawDeg));
       MinecraftClient mc = MinecraftClient.getInstance();

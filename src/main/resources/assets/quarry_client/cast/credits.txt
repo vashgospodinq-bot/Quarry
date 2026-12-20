@@ -1,0 +1,18 @@
+Quarry / Models • Adapted from user-provided Sketchfab GLB files
+Changes: triangulation, mesh simplification, texture resizing, lighting, game-specific animation weights and previews.
+
+Patrick Star — Surya.W.A (https://sketchfab.com/wahyusuryaxmm)
+https://sketchfab.com/3d-models/patrick-star-efd56cae2f3845ed805adc2bc12d7443
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Homer Simpson — Ian Murnane (https://sketchfab.com/imurnane)
+https://sketchfab.com/3d-models/homer-simpson-8f06dcdc00734a81a7eb94e6aeb846bf
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+The SpongeBob Squarepants — Pixel (https://sketchfab.com/stefan.lengyel1)
+https://sketchfab.com/3d-models/the-spongebob-squarepants-74e87e0af5b2495792d8068d561fd816
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+Plankton — 1ooooJ0Y (https://sketchfab.com/1ooooJ0Y)
+https://sketchfab.com/3d-models/plankton-683b0ce1f9324ae9ba59bcda10a18d80
+CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)

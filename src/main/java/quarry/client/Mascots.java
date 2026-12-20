@@ -11,10 +11,15 @@ import org.joml.Matrix4f;
 import static quarry.client.HatLayer.box;
 
 final class Mascots {
-   static final String[] names={"None","Axie","Ember","Pulsar","Sprout","Honey"};
+   static final String[] names={"None","Axie","Ember","Pulsar","Sprout","Honey","Patrick","Homer","SpongeBob","Plankton"};
    private static final int[] colors={0,0xff89bb,0xf57938,0x9a82ff,0x60d992,0xffbf32};
    private static final Identifier WHITE=Identifier.of("quarry_client","textures/gui/cosmetic/white.png");
    static void icon(DrawContext g,int id,int x,int y,int size){
+      if(id>=6){
+         g.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,
+            Identifier.of("quarry_client","textures/cast/icon"+id+".png"),x-size/2,y,0F,0F,size,size,128,128,128,128);
+         return;
+      }
       var m=g.getMatrices();m.pushMatrix();m.translate(x-size*.5F,y);m.scale(size/24F,size/24F);
       int c=0xff000000|colors[id],ink=0xff201d38;
       Ui.rrect(g,4,7,16,15,4,Ui.lerp(c,ink,.48F));
@@ -35,7 +40,9 @@ final class Mascots {
       Ui.rrect(g,10,15,4,2,1,ink);m.popMatrix();
    }
    static void draw(MatrixStack ps,OrderedRenderCommandQueue q,PlayerEntityModel model,Outfit look,float time,int light,boolean chest,boolean helm){
-      int id=look.mascot(),base=look.color(6,colors[id]),ink=0x231d36,cream=0xffefd9;
+      int id=look.mascot();
+      if(id>=6)return;
+      int base=look.color(6,colors[id]),ink=0x231d36,cream=0xffefd9;
       int dark=Ui.lerp(base,ink,.48F);
       ModelPart[] parts={model.head,model.body,model.leftArm,model.rightArm,model.leftLeg,model.rightLeg};
       for(int i=0;i<parts.length;i++){

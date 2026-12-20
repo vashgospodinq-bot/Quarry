@@ -26,7 +26,7 @@ public class MenuScreen extends Screen {
    private static final int H = 396;
    private static final int SIDE_W = 136;
    private static final int CARD_W = 168;
-   private static final int PANEL_TINT = 0xF3121725;
+   private static final int PANEL_TINT = 0xF30D0F1B;
    private static final int DROP_W = 108;
    private static final int DROP_ROW = 18;
    private String dropKey = null;
@@ -152,7 +152,7 @@ public class MenuScreen extends Screen {
    private static void frost(DrawContext ctx, int x, int y, int w, int h, int r) {
       Ui.rrectLow(ctx, x - 2, y + 4, w + 4, h + 1, r + 2, 0x30000000);
       int alpha=Config.get("menustyle")?Config.setting("menustyle","opacity")*255/100:243;
-      LiquidUI.panel(ctx,x,y,w,h,r,alpha<<24 | (Config.get("liquidui")?0x202C42:PANEL_TINT&0xFFFFFF));
+      LiquidUI.panel(ctx,x,y,w,h,r,alpha<<24 | (Config.get("liquidui")?0x14182B:PANEL_TINT&0xFFFFFF));
       Ui.ring(ctx, x, y, w, h, r, 0x30FFFFFF);
    }
 
@@ -237,17 +237,18 @@ public class MenuScreen extends Screen {
       int x = px + 7;
       int w = SIDE_W - 6;
       int panelAlpha=Config.get("menustyle")?65+Config.setting("menustyle","opacity")*17/10:224;
-      LiquidUI.panel(ctx,x,py+7,w,H-14,15,0x1C2436 | panelAlpha<<24);
+      LiquidUI.panel(ctx,x,py+7,w,H-14,15,0x101323 | panelAlpha<<24);
       Ui.ring(ctx,x,py+7,w,H-14,15,0x24FFFFFF);
+      Ui.rrect(ctx,x+9,py+12,35,35,11,0x2b000000|(acc&0xffffff));
       Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"BETA";
+      String ver=BetaSystem.safe?"SAFE":"1.7 β4";
       int badge=x+49;
       Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
       Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);
       Ui.symbol(ctx,17,badge+34,py+34,8,-1);
       hits.add(new Hit(x+10,py+11,w-20,36,()->client.setScreen(new BetaScreen(this)),null));
-      Ui.rrect(ctx,x+8,py+53,w-16,23,7,0xB60C1220);
+      Ui.rrect(ctx,x+8,py+53,w-16,23,7,0xCC090C18);
       Ui.ring(ctx,x+8,py+53,w-16,23,7,searching?acc:0x28FFFFFF);
       Ui.symbol(ctx,13,x+15,py+59,11,0xFFC0CADE);
       if (!query.isEmpty()) {
@@ -267,7 +268,8 @@ public class MenuScreen extends Screen {
          }
 
          int navY=Math.round(navAnim.to(target,18F));
-         Ui.themeBand(ctx,x+7,navY,w-14,24,7,Config.theme(),.44F);
+         Ui.themeBand(ctx,x+7,navY,w-14,24,8,Config.theme(),.36F);
+         Ui.ring(ctx,x+7,navY,w-14,24,8,0x40000000|(acc&0xffffff));
          Ui.rrect(ctx,x+7,navY+6,2,12,1,Ui.lerp(acc,-1,.55F));
       }
 
@@ -518,12 +520,12 @@ public class MenuScreen extends Screen {
          case 6 -> Mascots.names;
          default -> COS_PETS;
       };
-      int cols = names.length==9?3:names.length>12?(rw>=340?5:4):rw>=288?4:3;
+      int cols = cosCat==6 && rw>=290?5:names.length==9?3:names.length>12?(rw>=340?5:4):rw>=288?4:3;
       int rows = Math.max(2, (names.length + cols - 1) / cols);
       int cw = (rw - (cols - 1) * gap) / cols;
       int ch = Math.min((h - tabH - rows * gap) / rows, cw * 3 / 2);
       for (int cell=0;cell<names.length;cell++){
-         int i=cosCat==1 && cell>=1 && cell<=3?(cell==1?3:cell-1):cell;
+         int i=cosCat==6?new int[]{0,6,7,8,9,1,2,3,4,5}[cell]:cosCat==1 && cell>=1 && cell<=3?(cell==1?3:cell-1):cell;
          int x=rx+cell%cols*(cw+gap);
          int y=top+tabH+gap+cell/cols*(ch+gap);
          boolean selected = cosSelected(i);
@@ -662,8 +664,13 @@ public class MenuScreen extends Screen {
       String title=stars?"Favorites":q.isEmpty()?CAT_NAMES[tab]:"Search";
       Ui.text(ctx,textRenderer,title,x+2,y+7,-1,1.25F,true,false);
       int tx=x+12+Math.round(1.25F*Ui.width(textRenderer,title,true));
-      Ui.draw(ctx,textRenderer,active+" / "+total,tx,y+9,0xFFADBBD3,false);
-      Ui.text(ctx,textRenderer,"RMB settings",x+144,y+9,0xFF9CAAC3,.78F,false,false);
+      String count=active+" / "+total;
+      int badge=Ui.w(textRenderer,count)+14;
+      Ui.rrect(ctx,tx,y+4,badge,17,8,0x26000000|(acc&0xffffff));
+      Ui.draw(ctx,textRenderer,count,tx+7,y+9,Ui.lerp(acc,-1,.71F),false);
+      Ui.rrect(ctx,x+1,y+26,338,2,1,0x20ffffff);
+      if(total>0 && active>0)Ui.themeBand(ctx,x+1,y+26,Math.max(2,338*active/total),2,1,Config.theme(),.85F);
+      if(tx+badge<x+144)Ui.text(ctx,textRenderer,"ПКМ · опции",x+147,y+9,0xFFBCC1D6,.78F,false,false);
       Ui.rrect(ctx,x+214,y+2,22,20,7,stars?0xFF5B492C:0xFF242C40);
       Ui.symbol(ctx,22,x+218,y+5,14,stars?0xFFFFD36B:0xFFBFC9DE);
       hits.add(new Hit(x+214,y+2,22,20,()->{stars=!stars;onlyActive=false;settingsFor=null;},null));
@@ -861,24 +868,28 @@ public class MenuScreen extends Screen {
       boolean on=Config.get(f[1]);
       float a=ease("t_"+f[1],on,17);
       float hv=ease("h_"+f[1],hov,18);
-      int bg=Ui.lerp(0xFF20283A,Ui.lerp(0xFF1E2638,acc,.15F),a);
+      int tint=Ui.lerp(acc,Config.uiAccent2(),(float)(.5+.5*Math.cos(Config.themePhase()+by*.018+bx*.01)));
+      int bg=Ui.lerp(0xFF171B2A,Ui.lerp(0xFF17182A,tint,.16F),a);
       int opacity=Config.get("menustyle")?Config.setting("menustyle","opacity"):100;
-      int plate=(Ui.lerp(bg,0xFF415173,hv*.46F)&0xFFFFFF) | ((80+175*opacity/100)<<24);
+      int plate=(Ui.lerp(bg,0xFF525772,hv*.32F)&0xFFFFFF) | ((80+175*opacity/100)<<24);
       LiquidUI.panel(ctx,bx,by,CARD_W,37,9,plate);
-      Ui.ring(ctx,bx,by,CARD_W,37,9,Ui.lerp(0x1FFFFFFF,Ui.lerp(acc,-1,.17F),.41F*a+.31F*hv));
+      Ui.ring(ctx,bx,by,CARD_W,37,9,Ui.lerp(0x18FFFFFF,Ui.lerp(tint,-1,.22F),.31F*a+.36F*hv));
       if(hov)underCursor=f[1];
       if(Profiles.heavy.contains(f[1]))for(int i=0;i<3;i++)ctx.fill(bx+CARD_W-27+i*4,by+33-i*2,bx+CARD_W-25+i*4,by+35,on?0xffffc874:0x829aa7bc);
       boolean favorite=Config.favorites.contains(f[1]);
       boolean pin=hov && mx<bx+25;
-      Ui.symbol(ctx,pin || favorite?22:ModuleIcon.forId(f[1]),bx+6,by+11,14,
-         pin || favorite?0xFFFFD36B:Ui.lerp(acc,-1,on?.43F:.66F));
+      int iconColor=pin||favorite?0xffffce65:tint;
+      Ui.rrect(ctx,bx+5,by+8,21,21,7,((int)(24+32*a+18*hv)<<24)|(iconColor&0xffffff));
+      Ui.symbol(ctx,pin || favorite?22:ModuleIcon.forId(f[1]),bx+9,by+12,13,
+         pin || favorite?0xFFFFD36B:Ui.lerp(tint,-1,on?.49F:.72F));
       hits.add(new Hit(bx,by,24,37,()->Config.favorite(f[1]),null));
-      int textW=CARD_W-58;
+      int textW=CARD_W-65;
       float font=Math.min(.98F,textW/(float)Math.max(1,Ui.width(textRenderer,f[2],true)));
-      Ui.text(ctx,textRenderer,f[2],bx+25,by+8,-1,font,true,false);
+      Ui.text(ctx,textRenderer,f[2],bx+31,by+8,-1,font,true,false);
       String desc=caption(f);
-      float small=Math.min(.76F,textW/(float)Math.max(1,Ui.w(textRenderer,desc)));
-      Ui.text(ctx,textRenderer,desc,bx+25,by+22,0xFFB5C2D9,small,false,false);
+      desc=Ui.trim(textRenderer,desc,(int)(textW/.70F));
+      float small=Math.min(.80F,textW/(float)Math.max(1,Ui.w(textRenderer,desc)));
+      Ui.text(ctx,textRenderer,desc,bx+31,by+22,0xFFC2C7DE,small,false,false);
       int tx = bx + CARD_W - 32;
       int ty = by + 11;
       if (f[1].equals("configs")) {
@@ -890,6 +901,7 @@ public class MenuScreen extends Screen {
       }
       if (a > .01F) Ui.themeBand(ctx, tx, ty, 26, 14, 7, Config.theme(), a*.85F);
       else Ui.rrect(ctx, tx, ty, 26, 14, 7, 0xC0141A28);
+      Ui.ring(ctx,tx,ty,26,14,7,0x2cffffff);
       int knob=tx+2+Math.round(a*12);
       Ui.rrect(ctx,knob,ty+2,10,10,5,Ui.lerp(0xFFA6B4CA,-1,a));
       if (a>.92F) Ui.symbol(ctx,14,knob+1,ty+3,8,0xFF20263C);

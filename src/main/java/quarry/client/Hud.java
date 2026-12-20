@@ -132,13 +132,20 @@ public class Hud {
 
    static void card(int x, int y, int w, int h, int r) {
       int radius = Math.min(r, corner);
-      int bg=(plate&0xff000000)|(Ui.lerp(0xff080e1b,ACC,.095F)&0xffffff);
+      int bg=(plate&0xff000000)|(Ui.lerp(0xff090a15,ACC,.074F)&0xffffff);
       LiquidUI.panel(G,x,y,w,h,radius,bg);
-      Ui.ring(G,x,y,w,h,radius,(edge&0xff000000)|(Ui.lerp(ACC,-1,.42F)&0xffffff));
+      Ui.ring(G,x,y,w,h,radius,(edge&0xff000000)|(Ui.lerp(ACC,-1,.58F)&0xffffff));
       if(w>30 && h>=18 && (plate>>>24)>0) {
-         int len=Math.min(48,w-2*radius);
-         for(int i=0;i<8;i++) G.fill(x+(w-len)/2+i*len/8,y,x+(w-len)/2+(i+1)*len/8,y+1,
-            (Ui.lerp(ACC,ACC2,i/7F)&0xffffff)|((int)(Ui.GA*(110-Math.abs(7-i*2)*13))<<24));
+         int alpha=plate>>>24;
+         int len=w-radius*2;
+         Ui.rrect(G,x+1,y+1,w-2,h-2,Math.max(0,radius-1),(alpha/24<<24)|0xffffff);
+         double phase=Config.themePhase()+x*.013+y*.02;
+         for(int i=0;i<12;i++){
+            double t=(i+.5)/12;
+            float glow=(float)(Math.sin(t*Math.PI)*(.56+.44*Math.cos(phase-5*t)));
+            int ink=Ui.lerp(ACC,ACC2,(float)t);
+            Ui.fill(G,x+radius+i*len/12,y,x+radius+(i+1)*len/12,y+1,(int)(alpha*.69F*glow)<<24|(ink&0xffffff));
+         }
       }
    }
 
@@ -782,7 +789,7 @@ public class Hud {
       hits.add(new Box("wm", x, top, w, h));
       begin(x, top, sc);
       card(x, top, width, 22+extra, 10);
-      Ui.rrect(G,x+2,top+2,18,18,8,0x30000000|(ACC&0xffffff));
+
       if(progress>.1F) Ui.rrect(G,x+10,top+21,width-20,1,0,0x33000000|(ACC&0xffffff));
       if (saved==null) shift+=h-22;
       if (progress>.85F) {
@@ -793,6 +800,7 @@ public class Hud {
          Ui.GA=1;
       }
       x+=(width-baseWidth)/2;
+      Ui.rrect(G,x+2,top+2,18,18,7,0x42000000|(ACC&0xffffff));
       Ui.tex(G, "quarry_mark", x+3, top+2, 18, 18, 128, -1);
       int cursor = x + 23;
       if (brand) {
@@ -822,11 +830,12 @@ public class Hud {
             fpsSamples[7]=mc.getCurrentFps();
             nextSample=now+250;
          }
+         Ui.rrect(G,cursor-4,top+3,fpsWidth+8,16,6,0x22000000|(ACC2&0xffffff));
          int peak=1;
          for(int frameRate:fpsSamples)peak=Math.max(peak,frameRate);
          for(int i=0;i<8;i++){
             int bar=2+Math.round(9F*fpsSamples[i]/peak);
-            Ui.fill(G,cursor+i*2,top+16-bar,cursor+i*2+1,top+16,Ui.lerp(ACC,ACC2,i/7F));
+            Ui.fill(G,cursor+i*2,top+16-bar,cursor+i*2+1,top+16,Ui.lerp(ACC,0xff9efad6,i/7F));
          }
          cursor+=20;
          Ui.text(G, TR, number, cursor+digits-Ui.width(TR,number,true), top+7, -1, 1F, true, false);
@@ -867,7 +876,7 @@ public class Hud {
                if (vertical) Ui.fill(G,x+7,top-3,x+width-7,top-2,0x25FFFFFF);
                else Ui.fill(G,cx-15,y+7,cx-14,y+height-7,0x25FFFFFF);
             }
-            Ui.rrect(G,cx-9,top-1,18,18,6,0x26000000|(ACC&0xffffff));
+            Ui.rrect(G,cx-9,top-1,18,18,6,0x30000000|(Ui.lerp(ACC,ACC2,i/3F)&0xffffff));
             if (stack.isEmpty()) {
                Ui.rrect(G,cx-4,top+7,8,2,1,0x50FFFFFF);
                continue;
@@ -885,7 +894,11 @@ public class Hud {
                int barW = vertical ? 32 : 22;
                int left = mid-barW/2;
                Ui.rrect(G,left,ty+10,barW,3,1,0x38FFFFFF);
-               if (pct>0) Ui.rrect(G,left,ty+10,Math.max(1,Math.round(pct*barW*.01F)),3,1,col);
+               if(pct>0){
+                  int filled=Math.max(1,Math.round(pct*barW*.01F));
+                  Ui.rrect(G,left,ty+10,filled,3,1,col);
+                  if(filled>3)Ui.fill(G,left+1,ty+10,left+filled-1,ty+11,0x46ffffff);
+               }
             }
          }
       } finally {
