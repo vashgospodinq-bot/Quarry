@@ -1,0 +1,31 @@
+package quarry.client;
+
+import java.util.*;
+
+/** Presentation only. Profiles, key bindings and the HUD retain the original module IDs. */
+final class ShaderShelf {
+   static final String TITLE="Шейдеры";
+   static final String[] LABELS={"Все","Стекло","Предметы","Свет","Небо","Мир","Вода"};
+   private static final String[] GROUPS={
+      "",
+      "liquidui liquidglass invglass glassdock",
+      "liquidarmor prismforge glintfx weaponglow galaxyhand crystalweapons",
+      "saturation fullbright godrays softshadows torchlight sunflare cinelight vignette edge_glow impactlens",
+      "skyfx dynamicsky silksky nebula volclouds blackholesky oceansky polarveil horizonfire dustlane blacksun shootingstars",
+      "dynamicwind meadowwind morningdew wildflowers canopywind leaflight leafdrift cloudshade grasstint foliagetint customfog mistbanks snowphysics",
+      "rain glasswater reflections watertint oceandepth waterlace moonplankton sunpaths"
+   };
+   private static final Map<String,Integer> groups=new HashMap<>(),order=new HashMap<>();
+   static {
+      for(int i=1;i<GROUPS.length;i++)for(String key:GROUPS[i].split(" ")){
+         groups.put(key,i);order.put(key,order.size());
+      }
+   }
+   static int group(String id){return groups.getOrDefault(id,0);}
+   static String category(String[] row){return group(row[1])>0?"Shaders":row[0];}
+   static int order(String[] row){return order.getOrDefault(row[1],Integer.MAX_VALUE);}
+   static String keywords(String id){
+      int section=group(id);
+      return section==0?"":TITLE+" shaders "+LABELS[section];
+   }
+}

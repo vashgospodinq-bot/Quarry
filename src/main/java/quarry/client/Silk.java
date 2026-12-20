@@ -26,7 +26,7 @@ final class Silk {
          band(p,v,l,c,(float)sin(a),(float)cos(a),0,(float)sin(b),(float)cos(b),0,(float)sin(a));
       }
    }
-   private static void rim(Matrix4f m,VertexConsumer v,int c,float y,float r,float thick){
+   static void rim(Matrix4f m,VertexConsumer v,int c,float y,float r,float thick){
       for(int k=0;k<6;k++){
          double a=TAU*k/6,b=a+TAU/6;
          band(m,v,FULL,c,y+thick*(float)sin(a),r+thick*(float)cos(a),0,y+thick*(float)sin(b),r+thick*(float)cos(b),0,0);

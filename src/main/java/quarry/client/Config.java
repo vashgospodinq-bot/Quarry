@@ -731,7 +731,7 @@ public class Config {
          new Config.Setting("range", "Range", null, 8, 64, 32),
          new Config.Setting("show", "Show", new String[]{"Players", "Players + Hostile", "All", "Friends"}, 0, 0, 1))),
       Map.entry("meteors", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 4), new Config.Setting("count", "Amount", null, 1, 16, 6))),
-      Map.entry("wings", List.of(new Config.Setting("model", "Model", new String[]{"Glow", "Angel", "Demon", "Dragon", "Fire", "Lightning", "Butterfly"}, 0, 0, 0), new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("size", "Size", null, 60, 160, 100))),
+      Map.entry("wings", List.of(new Config.Setting("model", "Model", Solstice.MODELS, 0, 0, 0), new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("size", "Size", null, 60, 160, 100))),
       Map.entry("magiccircle", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("size", "Size", null, 8, 30, 15))),
       Map.entry("dragon", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0))),
       Map.entry("fireflies", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 4), new Config.Setting("count", "Amount", null, 10, 120, 45))),
@@ -822,11 +822,11 @@ public class Config {
       Map.entry(
          "cosmetics",
          List.of(
-            new Config.Setting("hat", "Hat", new String[]{"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo", "Crystal Crown", "Orbit Halo", "Night Cap", "Astral Witch"}, 0, 0, 0),
-            new Config.Setting("mask", "Mask", new String[]{"None", "Visor", "Ninja", "Oni", "Kitsune", "Spectre", "Sakura", "Reactor", "Frost"}, 0, 0, 0),
+            new Config.Setting("hat", "Hat", Solstice.HATS, 0, 0, 0),
+            new Config.Setting("mask", "Mask", Solstice.MASKS, 0, 0, 0),
             new Config.Setting("cape", "Cape", onOff(), 0, 0, 0),
             new Config.Setting("capestyle", "Cape Style", new String[]{"Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose", "Beta Tester"}, 0, 0, 0),
-            new Config.Setting("pet", "Pet", new String[]{"None", "Dragon", "Ghost", "Cat", "Fox", "Sky Dragon", "Spellbook"}, 0, 0, 0),
+            new Config.Setting("pet", "Pet", Solstice.PETS, 0, 0, 0),
             new Setting("wear","Clothing",new String[]{"None","Silk Scarf","Tech Vest","Royal Mantle","Street Hoodie","Koi Kimono","Varsity","Star Robe","Arctic Parka","Samurai","Racer","Sun Poncho","Raven Coat","Sakura Knit","Prism Tech"},0,0,0),
             new Setting("sword","Back",new String[]{"None","Floating Sword","Katana","Demon Tail"},0,0,0),
             CosmeticStyle.tint(0, "Cape Tint"), CosmeticStyle.tint(1, "Hat Tint"),
@@ -1074,7 +1074,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.10.0-beta.1";
+   public static final String VERSION = "1.10.0-beta.2";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

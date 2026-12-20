@@ -129,7 +129,8 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
    }
 
    private static void hat(Matrix4f m, VertexConsumer vc, int kind, int light, float t, float speed, float lift,Outfit look) {
-      if(kind==11 || kind==12)Atelier.hat(m,vc,light,t,look);
+      if(kind>=13)Solstice.hat(m,vc,t,look);
+      else if(kind==11 || kind==12)Atelier.hat(m,vc,light,t,look);
       else Silk.hat(m,vc,kind,light,t,speed,lift,look);
    }
 

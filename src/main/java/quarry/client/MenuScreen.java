@@ -19,9 +19,9 @@ import net.minecraft.client.gui.screen.Screen;
 public class MenuScreen extends Screen {
    private static final String[] HubLabel={"Assist","Configs","Friends"};
    private static final int[] HUB_ICONS={22,20,30};
-   private static final String[] CATS = new String[]{"New", "Visuals", "Interface", "Helper"};
-   private static final String[] CAT_NAMES = new String[]{"New", "Visuals", "Interface", "Helper"};
-   private static final String[] CAT_ICONS = new String[]{"new", "visuals", "interface", "helper"};
+   private static final String[] CATS = new String[]{"New", "Visuals", "Interface", "Helper", "Shaders"};
+   private static final String[] CAT_NAMES = new String[]{"New", "Visuals", "Interface", "Helper", ShaderShelf.TITLE};
+   private static final String[] CAT_ICONS = new String[]{"new", "visuals", "interface", "helper", "shaders"};
    private static final int W = 500;
    private static final int H = 396;
    private static final int SIDE_W = 136;
@@ -35,6 +35,7 @@ public class MenuScreen extends Screen {
    private int dropScroll = 0;
    private long dropAt = 0L;
    private static int tab = MenuMemory.tab;
+   private static int shelf=MenuMemory.shelf;
    private static boolean themes = MenuMemory.themes;
    private boolean cosmeticsTab = false;
    private int cosCat = MenuMemory.category;
@@ -52,7 +53,7 @@ public class MenuScreen extends Screen {
    private boolean searching = false;
    private final int[] enabledCounts=new int[CATS.length];
    private boolean matches(String[] f,String[] terms){
-      String haystack=(f[1]+" "+f[2]+" "+f[3]+" "+caption(f)).toLowerCase(java.util.Locale.ROOT);
+      String haystack=(f[1]+" "+f[2]+" "+f[3]+" "+caption(f)+" "+ShaderShelf.keywords(f[1])).toLowerCase(java.util.Locale.ROOT);
       for(String word:terms)if(!haystack.contains(word))return false;
       return true;
    }
@@ -95,7 +96,7 @@ public class MenuScreen extends Screen {
    }
 
    @Override public void removed(){
-      MenuMemory.tab=tab;
+      MenuMemory.home=home;MenuMemory.tab=tab;MenuMemory.shelf=shelf;
       MenuMemory.themes=themes;
       MenuMemory.category=cosCat;
       MenuMemory.query=query;
@@ -204,7 +205,7 @@ public class MenuScreen extends Screen {
       Ui.themeBand(ctx,px+35,py,W-70,1,0,Config.theme(),.65F);
       java.util.Arrays.fill(enabledCounts,0);
       for(String[] feature:Config.FEATURES)if(Config.get(feature[1])){
-         for(int n=0;n<CATS.length;n++)if(CATS[n].equals(feature[0])){enabledCounts[n]++;break;}
+         for(int n=0;n<CATS.length;n++)if(CATS[n].equals(ShaderShelf.category(feature))){enabledCounts[n]++;break;}
       }
       if(!query.isEmpty())home=false;
       this.sidebar(ctx, px, py, acc);
@@ -313,7 +314,7 @@ public class MenuScreen extends Screen {
          }
       }
    }
-   private static boolean home=true;
+   private static boolean home=MenuMemory.home;
    private final Smooth orbitX=new Smooth(),orbitY=new Smooth();
    private static final String[] scenes={"Cosmos","Kinetic","Phantom"};
    private static final String[] descriptions={"Небо и орбиты","Рывки и прыжки","Магия боя"};
@@ -464,7 +465,7 @@ public class MenuScreen extends Screen {
       LiquidUI.surface(ctx,x+9,py+12,35,35,11,0x44000000|(acc&0xffffff));
       Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.10 β1";
+      String ver=BetaSystem.safe?"SAFE":"1.10 β2";
       int badge=x+49;
       Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
       Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);
@@ -482,10 +483,10 @@ public class MenuScreen extends Screen {
       String shown = this.query.isEmpty() && !this.searching ? "Search" : this.query + (caret ? "|" : "");
       Ui.draw(ctx, this.textRenderer, Ui.trim(this.textRenderer, shown, w - 60), x + 30, py + 61, this.query.isEmpty() ? 0x90FFFFFF : -1, false);
       this.hits.add(new MenuScreen.Hit(x + 8, py + 52, w - 16, 22, () -> {searching=true;settingsFor=null;}, null));
-      int y = py + 84;
+      int y = py + 82;
       int selected = home || stars || !this.query.isEmpty() ? -1 : (cosmeticsTab ? CATS.length + 1 : (themes ? CATS.length : tab));
       if (selected >= 0) {
-         float target = py + 84 + selected * 28 + (selected >= CATS.length ? 5 : 0);
+         float target = py + 82 + selected * 24 + (selected >= CATS.length ? 5 : 0);
          if (this.navAnim.v < 0.0F) {
             this.navAnim.snap(target);
          }
@@ -513,7 +514,7 @@ public class MenuScreen extends Screen {
 
             this.settingsFor = null;
          }, null));
-         y += 28;
+         y += 24;
       }
 
       Ui.fill(ctx,x+14,y+1,x+w-14,y+2,0x16FFFFFF);
@@ -526,7 +527,7 @@ public class MenuScreen extends Screen {
          this.query = "";
          this.settingsFor = null;
       }, null));
-      y += 28;
+      y += 24;
       this.navItem(ctx, x + 7, y, w - 14, "Cosmetics", "cosmetics", cosmeticsTab && this.query.isEmpty(), acc);
       this.hits.add(new MenuScreen.Hit(x + 7, y, w - 14, 24, () -> {
          cosmeticsTab = true;
@@ -587,16 +588,23 @@ public class MenuScreen extends Screen {
       float f=ease("nav_"+icon,hover && !selected,18);
       if (f>.01F) LiquidUI.surface(ctx,x,y,w,24,7,0xFFFFFF | (int)(24*f)<<24);
       int ink=selected || hover ? -1 : 0xFFBDC8DE;
-      Ui.tex(ctx,"cat_"+icon,x+9+f,y+6,12,12,64,ink);
+      if(icon.equals("shaders")){
+         for(int i=0;i<3;i++){
+            int col=Ui.lerp(acc,-1,.25F+i*.31F);
+            int xx=x+8+i*4;
+            Ui.rrect(ctx,xx,y+6+i,3,12-i*2,1,col);
+            Ui.fill(ctx,xx,y+8+i,xx+3,y+9+i,-1);
+         }
+      }else Ui.tex(ctx,"cat_"+icon,x+9+f,y+6,12,12,64,ink);
       Ui.text(ctx,textRenderer,name,x+28+Math.round(f),y+8,ink,1F,selected,false);
    }
 
    private static final String[] COS_TABS = {"Capes", "Hats", "Masks", "Wings", "Pets", "Wear", "Models"};
    private static final String[] COS_CAPES = {"None", "Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose", "Beta Tester"};
-   private static final String[] COS_HATS = {"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo", "Crystal Crown", "Orbit Halo", "Night Cap", "Astral Witch"};
-   private static final String[] COS_FACES = {"None", "Visor", "Ninja", "Oni", "Kitsune", "Spectre", "Sakura", "Reactor", "Frost"};
-   private static final String[] COS_WINGS = {"None", "Glow Wings", "Angel", "Demon", "Dragon Wings", "Fire Wings", "Lightning", "Butterfly"};
-   private static final String[] COS_PETS = {"None", "Dragon", "Ghost", "Cat", "Fox", "Sky Dragon", "Spellbook"};
+   private static final String[] COS_HATS = Solstice.HATS;
+   private static final String[] COS_FACES = Solstice.MASKS;
+   private static final String[] COS_WINGS = Solstice.WINGS;
+   private static final String[] COS_PETS = Solstice.PETS;
 
    private static final String[] CLOTHES={"None","Silk Scarf","Tech Vest","Royal Mantle","Street Hoodie","Koi Kimono","Varsity","Star Robe","Arctic Parka","Samurai","Racer","Sun Poncho","Raven Coat","Sakura Knit","Prism Tech"};
 
@@ -766,12 +774,34 @@ public class MenuScreen extends Screen {
          case 6 -> Mascots.names;
          default -> COS_PETS;
       };
-      int cols = cosCat==6 && rw>=290?5:names.length==9?3:names.length>12?(rw>=340?5:4):rw>=288?4:3;
-      int rows = Math.max(2, (names.length + cols - 1) / cols);
-      int cw = (rw - (cols - 1) * gap) / cols;
-      int ch = Math.min((h - tabH - rows * gap) / rows, cw * 3 / 2);
-      for (int cell=0;cell<names.length;cell++){
-         int i=cosCat==6?new int[]{0,6,7,8,9,1,2,3,4,5}[cell]:cosCat==1 && cell>=1 && cell<=3?(cell==1?3:cell-1):cell;
+      int cols=Math.clamp((rw+gap)/(62+gap),3,5);
+      int cw=(rw-(cols-1)*gap)/cols;
+      int grid=h-tabH;
+      int rows=Math.max(1,grid/(54+gap));
+      boolean paging=names.length>cols*rows;
+      if(paging){
+         grid-=25;
+         rows=Math.max(1,grid/(54+gap));
+      }
+      int capacity=rows*cols;
+      lastPage=(names.length-1)/capacity;
+      if(pageCategory!=cosCat || pageCapacity!=capacity){
+         pageCategory=cosCat;pageCapacity=capacity;
+         wardrobePage=0;
+         for(int j=0;j<names.length;j++)if(cosSelected(displayIndex(j)))wardrobePage=j/capacity;
+      }
+      wardrobePage=Math.clamp(wardrobePage,0,lastPage);
+      if(paging){
+         int by=top+h-21;
+         homeButton(ctx,rx,by,42,"<",false,()->wardrobePage=Math.floorMod(wardrobePage-1,lastPage+1));
+         homeButton(ctx,rx+rw-42,by,42,">",false,()->wardrobePage=(wardrobePage+1)%(lastPage+1));
+         centered(ctx,(wardrobePage+1)+" / "+(lastPage+1),rx+rw/2,by+6,0xffc4cce6);
+      }
+      int shown=Math.min(capacity,names.length-wardrobePage*capacity);
+      int rowCount=Math.min(rows,Math.max(2,(names.length+cols-1)/cols));
+      int ch=Math.min(grid/rowCount-gap,cw*3/2);
+      for(int cell=0;cell<shown;cell++){
+         int i=displayIndex(wardrobePage*capacity+cell);
          int x=rx+cell%cols*(cw+gap);
          int y=top+tabH+gap+cell/cols*(ch+gap);
          boolean selected = cosSelected(i);
@@ -788,7 +818,9 @@ public class MenuScreen extends Screen {
             LiquidUI.surface(ctx,mid-halo/2,y+(ch-13-halo)/2,halo,halo,halo/2,((selected?46:hover?32:13)<<24)|tint);
             if(selected || hover)iy+=(int)Math.round(Math.sin(phase*3+i)*Math.min(2,size*.05));
          }
-         if(cosCat==6 && i>0)Mascots.icon(ctx,i,mid,iy,size);
+         if(cosCat>=1 && cosCat<=4 && i>=Solstice.FIRST[cosCat]){
+            Solstice.icon(ctx,cosCat,i,mid,iy,size);
+         }else if(cosCat==6 && i>0)Mascots.icon(ctx,i,mid,iy,size);
          else if (cosCat == 0 && i > 0) {
             Identifier id = Cape.TEXS[i - 1];
             ctx.getMatrices().pushMatrix();
@@ -811,6 +843,13 @@ public class MenuScreen extends Screen {
          int idx = i;
          hits.add(new Hit(x, y, cw, ch, () -> cosPick(idx), null));
       }
+   }
+
+   private int wardrobePage,lastPage,pageCategory=-1,pageCapacity;
+   private static final int[] MODEL_ORDER={0,6,7,8,9,1,2,3,4,5};
+   private int displayIndex(int n){
+      if(cosCat==6)return MODEL_ORDER[n];
+      return cosCat==1&&n>=1&&n<=3?(n==1?3:n-1):n;
    }
 
    private boolean cosSelected(int i) {
@@ -849,6 +888,9 @@ public class MenuScreen extends Screen {
          case 2:
             Config.setSetting("cosmetics", "mask", i);
             break;
+         case 4:
+            if(Config.get("flightpet"))Config.toggle("flightpet");
+            Config.setSetting("cosmetics","pet",i);return;
          case 3:
             if(Config.get("crystalwings"))Config.toggle("crystalwings");
             if (i > 0) Config.setSetting("wings", "model", i - 1);
@@ -898,10 +940,12 @@ public class MenuScreen extends Screen {
       String[] terms=q.split("\\s+");
       List<List<String[]>> lines=new ArrayList<>();
       List<String[]> found=new ArrayList<>();
+      boolean shaders=q.isEmpty()&&!stars&&CATS[tab].equals("Shaders");
       int active=0,total=0;
       for (String[] f:Config.FEATURES) {
          if (stars && !Config.favorites.contains(f[1])) continue;
-         if (q.isEmpty() ? !stars && !f[0].equals(CATS[tab]) :
+         if(shaders&&shelf>0&&ShaderShelf.group(f[1])!=shelf)continue;
+         if (q.isEmpty() ? !stars && !ShaderShelf.category(f).equals(CATS[tab]) :
                !matches(f,terms)) continue;
          boolean on=Config.get(f[1]);
          total++;
@@ -943,6 +987,19 @@ public class MenuScreen extends Screen {
          Ui.draw(ctx,textRenderer,label,bx+(49-Ui.w(textRenderer,label))/2,y+8,-1,false);
          hits.add(new Hit(bx,y+2,49,20,()->{onlyActive=filter;settingsFor=null;},null));
       }
+      if(shaders){
+         found.sort(java.util.Comparator.comparingInt(ShaderShelf::order));
+         int[] widths={31,48,65,40,41,37,42};
+         int bx=x;
+         for(int j=0;j<ShaderShelf.LABELS.length;j++){
+            int k=j;
+            homeButton(ctx,bx,y+32,widths[j],ShaderShelf.LABELS[j],shelf==j,()->{
+               shelf=k;settingsFor=null;dropKey=null;
+            });
+            bx+=widths[j]+6;
+         }
+         y+=26;h-=26;
+      }
       int columns=wide?1:2;
       for (int i=0;i<found.size();i+=columns)lines.add(found.subList(i,Math.min(i+columns,found.size())));
       y+=32;
@@ -956,7 +1013,7 @@ public class MenuScreen extends Screen {
 
       final int rowHeight=42;
       maxScroll=Math.max(0,lines.size()-h/rowHeight);
-      String now=(q.isEmpty()?"":"?"+q+"|")+(stars?"favorites":CATS[tab])+(onlyActive?".active":".all")+(wide?".wide":"");
+      String now=(q.isEmpty()?"":"?"+q+"|")+(stars?"favorites":CATS[tab])+(shaders?"."+shelf:"")+(onlyActive?".active":".all")+(wide?".wide":"");
       if (!now.equals(page)) {
          page=now;
          pageAnim.snap(0);
@@ -1183,6 +1240,10 @@ public class MenuScreen extends Screen {
       float font=Math.min(.98F,textW/(float)Math.max(1,Ui.width(textRenderer,f[2],true)));
       Ui.text(ctx,textRenderer,f[2],bx+31,by+8,-1,font,true,false);
       String desc=wide?f[3]:caption(f);
+      if(!wide && ShaderShelf.group(f[1])!=0 && shelf==0 && !stars && query.isBlank()){
+         int group=ShaderShelf.group(f[1]);
+         desc=ShaderShelf.LABELS[group]+"  ·  "+desc;
+      }
       desc=Ui.trim(textRenderer,desc,(int)(textW/.70F));
       float small=Math.min(.80F,textW/(float)Math.max(1,Ui.w(textRenderer,desc)));
       Ui.text(ctx,textRenderer,desc,bx+31,by+22,Ui.lerp(0xffa8aec6,0xffe3e5f2,a*.6F+hv*.4F),small,false,false);
@@ -1518,6 +1579,8 @@ public class MenuScreen extends Screen {
       if (cosmeticsTab){
          if(!syncDialog && !wardrobe && mx>=pvX && mx<pvX+pvW && my>=pvY && my<pvY+pvH)
             zoomTarget=Math.clamp(zoomTarget+(float)scrollY*.12F,.65F,2.4F);
+         else if(!syncDialog&&!wardrobe&&mx>=pvX+pvW&&my>=pvY)
+            wardrobePage=Math.clamp(wardrobePage-(int)Math.signum(scrollY),0,lastPage);
          return true;
       }
       int step = (int)Math.signum(scrollY);

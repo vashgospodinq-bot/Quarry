@@ -12,14 +12,16 @@ final class MenuMemory {
    private static final Path FILE=Config.file().resolveSibling("quarry_menu.json");
    private static final Map<String,Integer> rows=new LinkedHashMap<>();
    private static final Map<String,Integer> searches=new LinkedHashMap<>();
-   static int tab,category=1;
-   static boolean themes,stars,active;
+   static int tab,shelf,category=1;
+   static boolean themes,stars,active,home=true;
    static String query="";
    static {
       try {
          if(Files.exists(FILE) && Files.size(FILE)<65536){
             JsonObject o=JsonParser.parseString(Files.readString(FILE)).getAsJsonObject();
-            tab=Math.clamp(o.get("tab").getAsInt(),0,3);
+            if(o.has("home"))home=o.get("home").getAsBoolean();
+            tab=Math.clamp(o.get("tab").getAsInt(),0,4);
+            if(o.has("shelf"))shelf=Math.clamp(o.get("shelf").getAsInt(),0,ShaderShelf.LABELS.length-1);
             category=Math.clamp(o.get("category").getAsInt(),0,6);
             themes=o.get("themes").getAsBoolean();
             stars=o.get("stars").getAsBoolean();
@@ -40,7 +42,7 @@ final class MenuMemory {
    }
    static void save(){
       JsonObject o=new JsonObject(),list=new JsonObject();
-      o.addProperty("tab",tab);
+      o.addProperty("home",home);o.addProperty("tab",tab);o.addProperty("shelf",shelf);
       o.addProperty("category",category);
       o.addProperty("themes",themes);
       o.addProperty("stars",stars);
