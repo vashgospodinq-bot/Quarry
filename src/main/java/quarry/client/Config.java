@@ -28,6 +28,21 @@ public class Config {
    static final int CUSTOM = THEME_NAMES.length;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = new String[][]{
+      {"New","emotes","Emote Wheel","Удерживай V и отпусти над эмоцией"},
+      {"New","dancecam","Dance Camera","Вид спереди на время эмоции"},
+      {"New","dancequeue","Dance Queue","ПКМ по следующей эмоции перед выбором первой"},
+      {"New","danceloop","Dance Loop","Повторять до остановки"},
+      {"New","dancemirror","Mirror Dance","Зеркальная хореография"},
+      {"New","victorymove","Victory Dance","Диско после победы вне атаки"},
+      {"New","dancetimer","Emote Timer","Название, очередь и время эмоции"},
+      {"New","beatrings","Beat Rings","Импульсные круги под ногами"},
+      {"New","dancefloor","Disco Floor","Светящиеся плитки в такт танцу"},
+      {"New","laserfan","Laser Fan","Веер цветных лучей"},
+      {"New","musicorbit","Music Orbit","Орбита музыкальных нот"},
+      {"New","starcrown","Star Crown","Венец звёзд во время танца"},
+      {"New","danceconfetti","Confetti","Разноцветные конфетти во время танца"},
+      {"New","spiraldance","Helix Dance","Двойная спираль вокруг модели"},
+      {"New","heartburst","Heart Burst","Сияющее сердце над игроком"},
       {"New","blackholesky","Black Hole Sky","Чёрная дыра с вращающимся диском"},
       {"New","shootingstars","Shooting Stars","Ночной метеорный поток"},
       {"New","oceandepth","Ocean Depth","Подводные лучи и глубина"},
@@ -128,7 +143,7 @@ public class Config {
       {"New","snowstorm","Snowstorm","Метель с порывами ветра"},
       {"Interface","menustyle","Menu Style","Прозрачность и скорость анимации меню"},
       {"New", "freelook", "Freelook", "Зажмите Alt: камера уходит в F5 и вы осматриваетесь, а персонаж идёт прямо"},
-      {"New", "cinematic", "Cinematic Camera", "Плавная камера для красивых кадров (клавиша V включает и выключает)"},
+      {"New", "cinematic", "Cinematic Camera", "Плавная камера для красивых кадров (короткое нажатие V)"},
       {"New", "camdist", "Third Person Distance", "Своя дистанция камеры в третьем лице"},
       {"New", "watertint", "Water Tint", "Свой цвет воды в мире (после смены нажмите F3+A)"},
       {"Interface", "hud_inventory", "Inventory HUD", "Инвентарь прямо на экране"},
@@ -758,6 +773,7 @@ public class Config {
             new Setting("sword","Back",new String[]{"None","Floating Sword","Katana","Demon Tail"},0,0,0),
             CosmeticStyle.tint(0, "Cape Tint"), CosmeticStyle.tint(1, "Hat Tint"),
             CosmeticStyle.tint(2, "Face Tint"), CosmeticStyle.tint(3, "Wing Tint"),
+            new Setting("mascot","Model",Mascots.names,0,0,0),CosmeticStyle.tint(6,"Model Tint"),
             CosmeticStyle.tint(4, "Pet Tint"), CosmeticStyle.tint(5, "Clothing Tint"),
             new Setting("haloColor","Halo Color",fxColors(),0,0,4)
          )
@@ -946,6 +962,7 @@ public class Config {
       )
    );
    private static final Set<String> DEFAULT_ON = Set.of(
+      "emotes","dancecam","dancequeue","dancetimer","beatrings","dancefloor","musicorbit",
       "deathmarker","dynamicmenu","friendalerts","fightsummary","beyond",
       "invsearch","shulkerpeek","toolsaver","invfull","slotlock","calculator","chatcopy","chatsearch","portalcalc","quickbind","smartprofiles","gallery","spotlight",
       "hotbarplus", "liquidui", "island", "uisounds", "uifont", "menustyle",
@@ -987,7 +1004,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.7.0-beta.2";
+   public static final String VERSION = "1.7.0-beta.3";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

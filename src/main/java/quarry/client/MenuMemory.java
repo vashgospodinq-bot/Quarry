@@ -20,7 +20,7 @@ final class MenuMemory {
          if(Files.exists(FILE) && Files.size(FILE)<65536){
             JsonObject o=JsonParser.parseString(Files.readString(FILE)).getAsJsonObject();
             tab=Math.clamp(o.get("tab").getAsInt(),0,3);
-            category=Math.clamp(o.get("category").getAsInt(),0,5);
+            category=Math.clamp(o.get("category").getAsInt(),0,6);
             themes=o.get("themes").getAsBoolean();
             stars=o.get("stars").getAsBoolean();
             active=o.get("active").getAsBoolean();

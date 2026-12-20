@@ -344,7 +344,7 @@ public class MenuScreen extends Screen {
       Ui.text(ctx,textRenderer,name,x+28+Math.round(f),y+8,ink,1F,selected,false);
    }
 
-   private static final String[] COS_TABS = {"Capes", "Hats", "Masks", "Wings", "Pets", "Wear"};
+   private static final String[] COS_TABS = {"Capes", "Hats", "Masks", "Wings", "Pets", "Wear", "Models"};
    private static final String[] COS_CAPES = {"None", "Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose", "Beta Tester"};
    private static final String[] COS_HATS = {"None", "Crown", "Top Hat", "Halo", "Horns", "Cat Ears", "Bunny Ears", "Headphones", "Star Halo", "Crystal Crown", "Orbit Halo", "Night Cap", "Astral Witch"};
    private static final String[] COS_FACES = {"None", "Visor", "Ninja", "Oni", "Kitsune", "Spectre", "Sakura", "Reactor", "Frost"};
@@ -515,6 +515,7 @@ public class MenuScreen extends Screen {
          case 2 -> COS_FACES;
          case 3 -> COS_WINGS;
          case 5 -> CLOTHES;
+         case 6 -> Mascots.names;
          default -> COS_PETS;
       };
       int cols = names.length==9?3:names.length>12?(rw>=340?5:4):rw>=288?4:3;
@@ -539,7 +540,8 @@ public class MenuScreen extends Screen {
             Ui.rrect(ctx,mid-halo/2,y+(ch-13-halo)/2,halo,halo,halo/2,((selected?46:hover?32:13)<<24)|tint);
             if(selected || hover)iy+=(int)Math.round(Math.sin(phase*3+i)*Math.min(2,size*.05));
          }
-         if (cosCat == 0 && i > 0) {
+         if(cosCat==6 && i>0)Mascots.icon(ctx,i,mid,iy,size);
+         else if (cosCat == 0 && i > 0) {
             Identifier id = Cape.TEXS[i - 1];
             ctx.getMatrices().pushMatrix();
             ctx.getMatrices().translate(mid - size * 256F / 820, iy);
@@ -573,6 +575,7 @@ public class MenuScreen extends Screen {
             return Config.setting("cosmetics", "mask") == i;
          case 3:
             return Config.get("wings") ? i == Config.setting("wings", "model") + 1 : i == 0;
+         case 6: return Config.setting("cosmetics","mascot")==i;
          case 5: return Config.setting("cosmetics","wear")==i;
          default:
             return Config.setting("cosmetics", "pet") == i;
@@ -580,6 +583,8 @@ public class MenuScreen extends Screen {
    }
 
    private void cosPick(int i) {
+      if(cosCat==6){Config.setSetting("cosmetics","mascot",i);return;}
+      if(Config.setting("cosmetics","mascot")!=0)Config.setSetting("cosmetics","mascot",0);
 
       switch (cosCat) {
          case 0:

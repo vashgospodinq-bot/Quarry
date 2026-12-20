@@ -75,6 +75,7 @@ final class Spectacle {
    static void draw(Vec3d cam,double x,double y,double z,double time,boolean third){
       double t=time*.05;
       Beyond.draw(cam,t);
+      Stage.effects(x,y,z);
       if(third && Config.get("celestialdragon"))dragon(x,y,z,t);
       if(third && Config.get("astralkoi"))koi(x,y,z,t);
       if(third && Config.get("runebelt"))runes(x,y,z,t);

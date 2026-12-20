@@ -11,11 +11,13 @@ record Outfit(int hat,int mask,int cape,int wings,int pet,int wear,int back,
       if(BetaSystem.safe)return EMPTY;
       int tints=0;
       for(int i=0;i<CosmeticStyle.KEYS.length;i++)tints|=get(CosmeticStyle.KEYS[i])<<(3*i);
+      tints|=get("mascot")<<21;
       return new Outfit(get("hat"),get("mask"),get("cape")==1?1+get("capestyle"):0,
          Config.get("wings")?1+Config.setting("wings","model"):0,get("pet"),get("wear"),get("sword"),
          Config.setting("wings","size"),Config.setting("wings","color"),get("haloColor"),
          Config.accent()&0xffffff,Config.accent2()&0xffffff,tints);
    }
+   int mascot(){return Math.min(5,tints>>>21);}
    int color(int slot,int original){return CosmeticStyle.resolve((tints>>>(3*slot))&7,original);}
    int wing(double phase){return Gfx.palette(wingColor,phase,accent|0xff000000,secondary|0xff000000);}
    int halo(){return color(1,Gfx.palette(haloColor,0,accent|0xff000000,secondary|0xff000000));}
@@ -25,7 +27,7 @@ record Outfit(int hat,int mask,int cape,int wings,int pet,int wear,int back,
          out.add(Integer.toString(v,36));
       return out.toString();
    }
-   private static final int[] MAX={12,8,7,7,6,14,3,160,6,6,0xffffff,0xffffff,0x3ffff};
+   private static final int[] MAX={12,8,7,7,6,14,3,160,6,6,0xffffff,0xffffff,0xbfffff};
    static Outfit decode(String data){
       if(data.length()>90)return null;
       String[] parts=data.split(",",-1);

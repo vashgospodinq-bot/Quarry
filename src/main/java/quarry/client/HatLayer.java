@@ -49,6 +49,10 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
          boolean cape=look.cape()>0;
          boolean helm = !pl.getEquippedStack(EquipmentSlot.HEAD).isEmpty();
          boolean chest = !pl.getEquippedStack(EquipmentSlot.CHEST).isEmpty();
+         if(look.mascot()>0){
+            Mascots.draw(ps,queue,this.getContextModel(),look,time,light,chest,helm);
+            return;
+         }
          // Attach Halo to the crown in body space. Looking up or down must not put it through the face.
          if(hat==3){
             ps.push();

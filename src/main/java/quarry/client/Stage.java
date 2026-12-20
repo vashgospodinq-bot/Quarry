@@ -1,0 +1,201 @@
+package quarry.client;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.option.Perspective;
+import net.minecraft.client.render.entity.model.PlayerEntityModel;
+import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
+import net.minecraft.text.Text;
+import org.lwjgl.glfw.GLFW;
+import static java.lang.Math.*;
+import static quarry.client.Gfx.*;
+
+public final class Stage extends Screen {
+   static final String[] names={"Диско","Привет","Шаффл","Поклон","Робот","Даб","Джамп","Сердце"};
+   private static int move=-1,queued=-1,hold;
+   private static long start;
+   private static Perspective restore;
+   private static Object owner;
+   private final int key;
+   private int hovered=-1;
+   private final Smooth appear=new Smooth();
+   Stage(int key){super(Text.literal("Quarry • Emotes"));this.key=key;}
+   @Override public boolean shouldPause(){return false;}
+   @Override public void renderBackground(DrawContext g,int x,int y,float delta){}
+   static double age(){return (System.nanoTime()-start)*1e-9;}
+   static void stop(MinecraftClient mc){
+      if(restore!=null && mc.options.getPerspective()==Perspective.THIRD_PERSON_FRONT)mc.options.setPerspective(restore);
+      restore=null;move=queued=-1;
+   }
+   static void play(MinecraftClient mc,int id){
+      if(id<0){stop(mc);return;}
+      if(Config.get("dancecam") && mc.options.getPerspective().isFirstPerson()){
+         restore=mc.options.getPerspective();mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
+      }
+      move=id;start=System.nanoTime();
+   }
+   static void win(){
+      var mc=MinecraftClient.getInstance();
+      if(Config.get("victorymove") && Config.get("emotes") && move<0 && mc.currentScreen==null && !mc.options.attackKey.isPressed())play(mc,0);
+   }
+   static boolean tick(MinecraftClient mc,int key,boolean tapped){
+      if(mc.player!=owner){stop(mc);hold=0;owner=mc.player;}
+      if(mc.player==null || !mc.isWindowFocused() || mc.player.isDead() || !Config.get("emotes")){
+         stop(mc);hold=0;
+         if(mc.currentScreen instanceof Stage)mc.setScreen(null);
+         return tapped;
+      }
+      if(move>=0){
+         if(mc.player.hurtTime>0 || mc.options.attackKey.isPressed() || mc.options.useKey.isPressed() ||
+            mc.player.isSneaking() || mc.player.hasVehicle() || mc.player.isSwimming() || mc.player.isSleeping() ||
+            (mc.currentScreen!=null && !(mc.currentScreen instanceof Stage)))stop(mc);
+         else if(age()>=6){
+            if(queued>=0){play(mc,queued);queued=-1;}
+            else if(Config.get("danceloop"))start=System.nanoTime();else stop(mc);
+         }
+      }
+      if(mc.currentScreen instanceof Stage dial){
+         if(GLFW.glfwGetKey(mc.getWindow().getHandle(),dial.key)!=GLFW.GLFW_PRESS){
+            mc.setScreen(null);play(mc,dial.hovered);
+         }
+         return false;
+      }
+      if(mc.currentScreen!=null || key<32 || key>GLFW.GLFW_KEY_LAST){hold=0;return tapped;}
+      boolean down=GLFW.glfwGetKey(mc.getWindow().getHandle(),key)==GLFW.GLFW_PRESS;
+      if(down && (tapped || hold>0)){
+         if(++hold>=4){hold=0;mc.setScreen(new Stage(key));}
+         return false;
+      }
+      boolean shortTap=hold>0 || tapped;hold=0;
+      if(shortTap && move>=0){stop(mc);return false;}
+      return shortTap;
+   }
+   static int sector(double x,double y,double radius){
+      if(hypot(x,y)<radius*.42)return -1;
+      return floorMod((int)round(atan2(x,-y)*4/PI),8);
+   }
+   @Override public boolean mouseClicked(net.minecraft.client.gui.Click c,boolean twice){
+      if(c.button()==1 && Config.get("dancequeue"))queued=hovered;
+      return true;
+   }
+   @Override public void close(){queued=-1;super.close();}
+   @Override public void render(DrawContext g,int mx,int my,float delta){
+      int x=width/2,y=height/2;
+      double r=min(133,min(width,height)*.335);
+      float p=appear.to(1,20);
+      int pick=sector(mx-x,my-y,r);
+      if(pick!=hovered){hovered=pick;if(pick>=0)MenuAudio.play("tap");}
+      g.fill(0,0,width,height,0x76070a18);
+      for(int i=0;i<8;i++){
+         boolean hot=hovered==i;
+         double a=i*PI/4;
+         int cx=x+(int)(sin(a)*r*(.84+.16*p)),cy=y-(int)(cos(a)*r*(.84+.16*p));
+         int w=(int)(r*.65),h=(int)(r*.48);
+         if(hot)Ui.themeBand(g,cx-w/2,cy-h/2,w,h,10,Config.theme(),.95F);
+         else Ui.rrect(g,cx-w/2,cy-h/2,w,h,10,0xef1c2137);
+         Ui.ring(g,cx-w/2,cy-h/2,w,h,10,queued==i?0xffffd781:hot?-1:0x469694cf);
+         int icon=h/3;
+         Ui.symbol(g,new int[]{22,21,7,19,2,28,8,30}[i],cx-icon/2,cy-h/3,icon,hot?-1:0xffbda3ff);
+         float scale=min(1F,(w-5)/max(1F,Ui.width(textRenderer,names[i],true)));
+         Ui.text(g,textRenderer,names[i],cx-round(Ui.width(textRenderer,names[i],true)*scale/2),cy+3,-1,scale,true,false);
+      }
+      int d=(int)(r*.79);
+      Ui.rrect(g,x-d/2,y-d/2,d,d,d/2,0xee101427);
+      Ui.tex(g,"quarry_mark",x-10,y-17,20,20,128,-1);
+      String title=pick<0?"Стоп":names[pick];
+      Ui.draw(g,textRenderer,title,x-Ui.w(textRenderer,title)/2,y+8,-1,false);
+      String hint=queued>=0?"Далее   /   "+names[queued]:"Отпусти клавишу для выбора"+(Config.get("dancequeue")?"    ·    ПКМ в очередь":"");
+      Ui.draw(g,textRenderer,hint,x-Ui.w(textRenderer,hint)/2,height-16,0xffe0dcff,false);
+   }
+   public static void pose(PlayerEntityModel m,PlayerEntityRenderState state){
+      var p=MinecraftClient.getInstance().player;
+      if(move<0 || p==null || state.id!=p.getId() || state.spectator)return;
+      double t=age(),phase=t*PI*2;
+      float k=(float)clamp(min(t*6,(6-t)*5),0,1);
+      float swing=(float)sin(phase),step=(float)cos(phase),beat=abs(swing);
+      float wave=0,left=0,right=0,spread=0,lean=0,leg=0,roll=0,hop=0;
+      switch(move){
+         case 0->{left=-.7F+.6F*swing;right=-2.5F+.5F*step;spread=.44F;roll=.22F*swing;leg=.32F*step;}
+         case 1->{right=-2.78F;spread=.32F;roll=.09F*step;wave=k*.49F*(float)sin(phase*2);}
+         case 2->{left=-.64F+.65F*swing;right=-.64F-.65F*swing;leg=.9F*swing;hop=.95F*beat;roll=.18F*step;}
+         case 3->{lean=.98F*(1-step)*.5F;left=right=-.35F;spread=.28F;}
+         case 4->{float snap=(float)tanh(swing*5);left=-1.4F+snap;right=-1.4F-snap;leg=.35F*snap;roll=.18F*snap;}
+         case 5->{left=-1.95F;right=-1.4F;roll=.34F;lean=.23F;m.leftArm.yaw+=k*1.12F;m.rightArm.yaw+=k*1.15F;}
+         case 6->{hop=3.6F*beat;leg=.41F*step;left=right=-2.68F*beat;spread=.9F*beat;}
+         case 7->{left=right=-1.64F+.14F*step;m.leftArm.yaw-=k*.42F;m.rightArm.yaw+=k*.42F;lean=.11F;}
+      }
+      if(Config.get("dancemirror")){m.leftArm.roll-=wave;float swap=left;left=right;right=swap;roll=-roll;leg=-leg;
+         float yaw=m.leftArm.yaw;m.leftArm.yaw=-m.rightArm.yaw;m.rightArm.yaw=-yaw;}else m.rightArm.roll+=wave;
+      m.leftArm.pitch+=(left-m.leftArm.pitch)*k;m.rightArm.pitch+=(right-m.rightArm.pitch)*k;
+      m.leftArm.roll-=spread*k;m.rightArm.roll+=spread*k;
+      m.body.roll+=roll*k;m.body.pitch+=lean*k;
+      m.head.roll+=roll*k*.72F;m.head.pitch+=(lean+.1F*swing)*k;
+      m.leftLeg.pitch+=leg*k;m.rightLeg.pitch-=leg*k;
+      m.head.originY-=hop*k;m.body.originY-=hop*k;
+      m.leftArm.originY+=(roll*5-hop)*k;m.rightArm.originY-=k*(hop+roll*5);
+      m.leftLeg.originY-=hop*k;m.rightLeg.originY-=hop*k;
+   }
+   static void hud(DrawContext g,MinecraftClient mc,int w,int h){
+      if(move<0 || !Config.get("dancetimer"))return;
+      double elapsed=age();
+      String s=names[move]+"   ·   "+(int)max(0,ceil(6-elapsed))+" с"+(queued>=0?"   →   "+names[queued]:"");
+      int width=Ui.w(mc.textRenderer,s)+22,x=(w-width)/2,y=h-76;
+      Ui.rrect(g,x,y,width,22,7,0xce151a31);
+      Ui.draw(g,mc.textRenderer,s,x+11,y+6,-1,false);
+      Ui.themeBand(g,x+5,y+18,(int)((width-10)*clamp(1-elapsed/6,0,1)),2,1,Config.theme(),1);
+   }
+   static void effects(double x,double y,double z){
+      if(move<0)return;
+      double t=age(),p=t%1,a=t*PI*2;
+      float fade=(float)clamp(min(t*5,(6-t)*4),0,1);
+      int primary=Config.uiAccent(),secondary=Config.uiAccent2();
+      y+=.036;
+      if(Config.get("beatrings")){
+         ring(x,y,z,.36+p*1.65,.055,primary,(1-(float)p)*fade);
+         ring(x,y,z,.91+.05*cos(a*2),.032,secondary,.9F*fade);
+      }
+      if(Config.get("dancefloor"))for(int i=-3;i<=3;i++)for(int j=-3;j<=3;j++){
+         if(i*i+j*j>12)continue;
+         double u=x+i*.49,w=z+j*.49;
+         int col=Ui.lerp(primary,secondary,(float)(.5+.5*sin(a+i+j)));
+         float f=(float)(.28+.18*cos(i-j+a))*fade;
+         quad(u-.23,y,w-.23,col,f,u-.23,y,w+.23,col,f,u+.23,y,w+.23,col,f,u+.23,y,w-.23,col,f);
+      }
+      for(int i=0;i<8;i++){
+         double b=i*PI/4+t;
+         int col=i%2==0?primary:secondary;
+         if(Config.get("laserfan")){
+            double k=2+sin(a+i)*1.2;
+            line(x+cos(b),y,z+sin(b),x+cos(b)*k,y+3.4,z+sin(b)*k,.033,.12,col,.7F*fade,0);
+         }
+         if(Config.get("musicorbit")){
+            double u=x+cos(b)*1.2,v=y+1.4+.45*sin(a+i),w=z+sin(b)*1.2;
+            glow(u,v,w,.115,col,fade);
+            line(u,v,w,u,v+.22,w,.028,.025,col,fade,fade);
+            line(u,v+.22,w,u+.11,v+.17,w,.034,.022,col,fade,fade);
+         }
+         if(Config.get("starcrown")){
+            double u=x+.48*cos(b),v=y+2.45+.08*sin(i+a),w=z+.48*sin(b);
+            glow(u,v,w,.15,0xffcf64,fade);
+            line(u,v-.12,w,u,v+.12,w,.018,.018,0xfff2a5,fade,fade);
+         }
+      }
+      for(int i=0;i<Config.budget(60);i++){
+         double b=i*2.4+t,life=(t*.66+rnd(i,1))%1;
+         if(Config.get("danceconfetti")){
+            double r=.45+1.55*rnd(i,4),u=x+r*cos(b),w=z+r*sin(b),v=y+life*9*(1-life);
+            line(u,v,w,u+.09*cos(b*9),v+.08,w+.08*sin(b*9),.038,.027,Fx.hsv((float)rnd(i,8),.7F,1),fade,fade);
+         }
+         if(Config.get("spiraldance")){
+            double ang=life*PI*4-a+i%2*PI;
+            glow(x+.88*cos(ang),y+life*2.5,z+.88*sin(ang),.09,i%2==0?primary:secondary,fade*(float)sin(life*PI));
+         }
+         if(Config.get("heartburst")){
+            double h=2*PI*i/Config.budget(60),r=.041+.004*sin(a);
+            double u=16*pow(sin(h),3)*r,v=(13*cos(h)-5*cos(2*h)-2*cos(3*h)-cos(4*h))*r;
+            glow(x+u*rx,y+3.06+v,z+u*rz,.092,0xff539b,fade);
+         }
+      }
+   }
+}

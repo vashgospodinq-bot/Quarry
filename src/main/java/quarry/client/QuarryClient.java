@@ -154,6 +154,7 @@ public class QuarryClient implements ClientModInitializer {
          cinePressed = true;
       }
 
+      cinePressed=Stage.tick(mc,KeyBindingHelper.getBoundKeyOf(cinematicKey).getCode(),cinePressed);
       CamFx.tick(mc, freelookKey.isPressed(), cinePressed, wantZoom);
       zoomPrev = zoomK;
       zoomK += ((wantZoom ? 1.0F : 0.0F) - zoomK) * 0.35F;

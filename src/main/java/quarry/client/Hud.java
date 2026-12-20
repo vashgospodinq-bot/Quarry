@@ -728,7 +728,7 @@ public class Hud {
          alerts(mc, ctx, sh);
          if (!island()) notice(ctx, sh);
          keystrokes(mc, sh);
-         Report.draw(ctx,mc,sw,sh);
+         Report.draw(ctx,mc,sw,sh);Stage.hud(ctx,mc,sw,sh);
          AuroraHud.render(ctx,mc,sw,sh);
          Widgets.render(ctx, mc, sw, sh);
          if (!island()) toasts();
