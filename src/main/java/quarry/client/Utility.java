@@ -24,6 +24,7 @@ public final class Utility {
    static final Map<String,String> servers=new HashMap<>();
    private static final Set<Integer> locks=new HashSet<>();
    static final List<String> messages=new ArrayList<>();
+   static final Map<String,Integer> unread=new HashMap<>();
    static final Map<String,List<String>> conversations=new HashMap<>();
    private static final Pattern whisper=Pattern.compile("^\\[?([a-zA-Z0-9_]{1,16}) (?:whispers to you:|шепчет вам:|(?:->|→) (?:you|me|я|мне)\\]?:?) (.+)$",Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE);
    private static Slot hovered;
@@ -58,8 +59,8 @@ public final class Utility {
       var p=mc.player;
       Object now=p==null?null:mc.getNetworkHandler();
       if(now!=session){
-         Report.reset();Beyond.reset();Roster.reset();Assist.clear();
-         session=now;messages.clear();conversations.clear();active=System.nanoTime();full=false;lastTool="";
+         Report.reset();Combat.reset();Pvp.reset();FightStats.reset();Beyond.reset();Roster.reset();Assist.clear();
+         session=now;messages.clear();conversations.clear();unread.clear();active=System.nanoTime();full=false;lastTool="";
          String profile=servers.get(server(mc));
          if(now!=null && profile!=null && Config.get("smartprofiles")){
             try{BetaSystem.loadProfile(profile);Hud.notice("Profile  /  "+profile);}
@@ -184,6 +185,7 @@ public final class Utility {
    }
    static void line(String name,String value){
       var log=conversations.computeIfAbsent(name.toLowerCase(Locale.ROOT),k->new ArrayList<>());
+      if(!value.startsWith("Я  ·  "))unread.compute(name.toLowerCase(Locale.ROOT),(k,v)->v==null?1:Math.min(99,v+1));
       log.add(0,value);if(log.size()>64)log.removeLast();
    }
    static void chat(Text msg){

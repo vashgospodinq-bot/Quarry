@@ -69,6 +69,17 @@ final class BetaSystem {
             .map(n->n.substring(0,n.length()-5)).sorted(String.CASE_INSENSITIVE_ORDER).toList();
       }
    }
+   static String saveCopy(JsonObject data)throws IOException{
+      Files.createDirectories(profiles());
+      for(int i=1;i<=10000;i++){
+         String name="Friend-"+i;
+         try{
+            Files.writeString(file(name),data.toString(),java.nio.file.StandardOpenOption.CREATE_NEW);
+            return name;
+         }catch(java.nio.file.FileAlreadyExistsException occupied){ /* use next free slot */ }
+      }
+      throw new IOException("No free profile slot");
+   }
    static void saveProfile(String name) throws IOException { write(file(name),Config.snapshot().toString()); }
    static JsonObject inspect(String name) throws IOException {return Config.read(file(name));}
    static void loadProfile(String name) throws IOException { replace(Config.read(file(name))); }

@@ -17,6 +17,9 @@ public class Pvp {
    private static int prevHurt = 0;
    private static long lastTaken = 0L;
 
+   static void reset(){
+      swings=prevHurt=0;lastTaken=0;prevAttack=false;HAD.clear();POPS.clear();
+   }
    public static void tick(MinecraftClient mc) {
       if (mc.player != null && mc.world != null) {
          boolean atk = mc.options.attackKey.isPressed();
@@ -44,7 +47,7 @@ public class Pvp {
                   if (was != null && was && !has && p.isAlive() && p.getAbsorptionAmount() > 0.0F) {
                      String n = p.getName().getString();
                      int c = POPS.merge(n, 1, Integer::sum);
-                     Hud.notice(n + " popped a totem  (" + c + ")");
+                     Hud.notice((Config.get("streamer")?"Player":n) + " popped a totem  (" + c + ")");
                   }
                }
             }

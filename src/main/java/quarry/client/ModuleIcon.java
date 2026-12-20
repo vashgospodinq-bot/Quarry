@@ -14,8 +14,8 @@ final class ModuleIcon {
          case "grasstint","foliagetint","chinahat","itemphysics" -> 7;
          case "fullbright","hud_fps","aurora","glitter","fireflies" -> 8;
          case "hud_keys","hud_cps","wheelbind","autoswap","hands" -> 9;
-         case "hud_combo","crit","hitslash","swordslash","weaponglow","bladetrail","attackind" -> 10;
-         case "hud_inventory","hud_items","blockoutline","hitbox","lootbeams","crystalweapons" -> 11;
+         case "pvppace","pvpwindow","pvpbest","pvpburst","hud_combo","crit","hitslash","swordslash","weaponglow","bladetrail","attackind" -> 10;
+         case "pvpsupply","hud_inventory","hud_items","blockoutline","hitbox","lootbeams","crystalweapons" -> 11;
          case "dmgtracker","lowhp","camshake","cambreath","hud_warn","shockwave","dmgnum" -> 12;
          case "zoom","hud_reach" -> 13;
          case "mainmenu","menustyle","hudscale","hud_arraylist","hud_watermark","island" -> 18;
@@ -29,9 +29,9 @@ final class ModuleIcon {
          case "christmas","snowstorm","customweather","customfog" -> 27;
          case "hud_target","crosshair","crosshairhp","target_esp","hitmarker" -> 28;
          case "freelook","camdist","seeinblocks","norender","vignette" -> 29;
-         case "friends","quarryusers","companion","nametags","chatfx" -> 30;
+         case "pvpfriend","friends","quarryusers","companion","nametags","chatfx" -> 30;
          case "hitsound","uisounds","hud_notify","alerts" -> 31;
-         case "hud_armor","shield","pvpsafe","totempops" -> 32;
+         case "pvpguard","pvpshield","hud_armor","shield","pvpsafe","totempops" -> 32;
          case "watertint","liquidglass","bubbles","hud_effects" -> 33;
          case "soultrail","ghostdash","trail","phantom","projtrails","footsteps" -> 34;
          default -> 35;

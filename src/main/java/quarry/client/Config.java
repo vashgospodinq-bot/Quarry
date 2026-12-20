@@ -29,6 +29,14 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = new String[][]{
+      {"Helper","pvppace","PvP Hit Pace","Интервал между попаданиями в серии"},
+      {"Helper","pvpwindow","PvP Combo Timer","Время до сброса локальной серии"},
+      {"Helper","pvpbest","PvP Best Combo","Лучшая серия за текущую жизнь"},
+      {"Helper","pvpburst","PvP Damage In","Потеря здоровья и поглощения за 3 с"},
+      {"Helper","pvpsupply","PvP Supplies","Яблоки, жемчуг и тотемы в инвентаре"},
+      {"Helper","pvpshield","PvP Shield","Сообщение о перезарядке своего щита"},
+      {"Helper","pvpguard","PvP Guard","Предупреждает, когда цель закрывается щитом"},
+      {"Helper","pvpfriend","PvP Friend","Предупреждает, когда прицел на друге"},
       {"Visuals","swordimpact","Sword Impact","Световой разрез при ударе"},
       {"Visuals","perfecthit","Perfect Hit","Вспышка и искры при крите"},
       {"Visuals","volclouds","Volumetric Clouds","Слои облаков с объёмным освещением"},
@@ -1035,7 +1043,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.8.0-beta.1";
+   public static final String VERSION = "1.8.0-beta.2";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1106,7 +1114,7 @@ public class Config {
          return;
       }
       var flags=new HashMap<String,Boolean>();
-      for(String[] f:FEATURES)if(f[1].startsWith("hud_") || Set.of("island","targetmodel","islandstats","streamer").contains(f[1]))flags.put(f[1],saved(f[1]));
+      for(String[] f:FEATURES)if(f[1].startsWith("hud_") || f[1].startsWith("pvp") || Set.of("island","targetmodel","islandstats","streamer").contains(f[1]))flags.put(f[1],saved(f[1]));
       var positions=new HashMap<>(HUD_POS);var scales=new HashMap<>(HUD_SCALE);
       int layout=setting("hud_armor","orientation");
       if(restoreLayout==null)restoreLayout=()->{
@@ -1118,6 +1126,7 @@ public class Config {
       for(String[] f:FEATURES)if(f[1].startsWith("hud_"))ON.put(f[1],false);
       for(String key:List.of("watermark","fps","notify"))ON.put("hud_"+key,true);
       if(pvp||full)for(String key:List.of("armor","keys","target","ping","effects","cps"))ON.put("hud_"+key,true);
+      for(String id:List.of("pvppace","pvpwindow","pvpbest","pvpburst","pvpsupply","pvpshield","pvpguard","pvpfriend"))ON.put(id,pvp);
       if(full || stream){ON.put("hud_clock",true);ON.put("hud_speed",true);}
       if(stream)ON.put("streamer",true);
       ON.put("targetmodel",full);ON.put("islandstats",full||pvp);

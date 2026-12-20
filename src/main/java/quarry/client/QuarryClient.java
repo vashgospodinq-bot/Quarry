@@ -128,6 +128,8 @@ public class QuarryClient implements ClientModInitializer {
       }
 
       Optimizer.tick(mc);
+      Pvp.tick(mc);
+      FightStats.tick(mc);
       Combat.tick(mc);
       Report.tick(mc);
       Fx.killTick(mc);

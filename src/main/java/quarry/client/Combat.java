@@ -28,6 +28,10 @@ public class Combat {
    private static int prevSelfHurt = 0;
    private static final Map<Integer, Integer> PREV = new HashMap<>();
 
+   static void reset(){
+      combo=hits=crits=prevSelfHurt=0;lastHitMs=lastAttackMs=targetSeen=0;
+      prevAttack=false;target=null;reach=0;PREV.clear();
+   }
    public static long hitMs() {
       return lastHitMs;
    }
@@ -82,7 +86,7 @@ public class Combat {
    }
 
    private static void onHit(MinecraftClient mc, ClientPlayerEntity p, LivingEntity e, long now) {
-      combo++;Report.hit(e);
+      combo++;Report.hit(e);FightStats.strike(combo);
       lastHitMs = now;
       Fx.trackHit(e);
       AuroraEffects.hit(e);

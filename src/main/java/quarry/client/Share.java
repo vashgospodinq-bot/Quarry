@@ -13,7 +13,6 @@ import javax.crypto.Cipher;
 import javax.crypto.spec.*;
 
 final class Share {
-   private static final String ALPHABET="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
    private static final SecureRandom rng=new SecureRandom();
    private static final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
    private static final int CHUNK=3600;
@@ -21,20 +20,20 @@ final class Share {
    record Page(String data,long now){}
    interface Transport { Page request(String topic,String body)throws Exception; }
    static String normalize(String input){
-      String s=input.strip().replace("-","").toUpperCase(Locale.ROOT);
-      if(!s.matches("[A-HJ-NP-Z2-9]{6}"))throw new IllegalArgumentException();
+      String s=input.strip().replace(" ","").toUpperCase(Locale.ROOT);
+      if(s.matches("[0-9]{6}"))return s;
+      if(!s.matches("[A-HJ-NP-Z2-9]{3}-?[A-HJ-NP-Z2-9]{3}"))throw new IllegalArgumentException();
+      s=s.replace("-","");
       return s.substring(0,3)+"-"+s.substring(3);
    }
    static String generate(){
-      StringBuilder b=new StringBuilder();
-      for(int i=0;i<6;i++)b.append(ALPHABET.charAt(rng.nextInt(ALPHABET.length())));
-      return normalize(b.toString());
+      return String.format(Locale.ROOT,"%06d",rng.nextInt(1_000_000));
    }
    private static byte[] digest(String s)throws Exception{
       return MessageDigest.getInstance("SHA-256").digest(s.getBytes(StandardCharsets.UTF_8));
    }
    private static String topic(String code)throws Exception{
-      return "qv8-"+HexFormat.of().formatHex(digest("topic/"+code),0,20);
+      return (code.length()==6?"qv9-":"qv8-")+HexFormat.of().formatHex(digest("topic/"+code),0,20);
    }
    private static Cipher cipher(String code,byte[] nonce,int mode)throws Exception{
       Cipher c=Cipher.getInstance("AES/GCM/NoPadding");
@@ -83,7 +82,8 @@ final class Share {
          if(line.isBlank())continue;
          var obj=JsonParser.parseString(line).getAsJsonObject();
          long at=obj.get("time").getAsLong();
-         if(at<=page.now-3600 || at>page.now+10)throw new EOFException();
+         if(at<=page.now-3600)continue;
+         if(at>page.now+10)throw new IOException();
          String[] a=obj.get("message").getAsString().split(" ",4);
          if(a.length!=4 || !a[0].equals("QV8") || a[3].length()>CHUNK)throw new IOException();
          int i=Integer.parseInt(a[1]),n=Integer.parseInt(a[2]);
@@ -92,7 +92,8 @@ final class Share {
          if(parts.length!=n || parts[i]!=null)throw new IOException();
          parts[i]=a[3];
       }
-      if(parts==null || Arrays.asList(parts).contains(null))throw new IOException();
+      if(parts==null)throw new EOFException();
+      if(Arrays.asList(parts).contains(null))throw new IOException();
       String data=String.join("",parts);
       var decoder=Base64.getUrlDecoder();
       byte[] nonce=decoder.decode(data.substring(0,16));

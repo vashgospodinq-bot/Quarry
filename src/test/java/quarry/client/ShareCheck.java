@@ -22,12 +22,29 @@ public final class ShareCheck {
       assert Lrc.current(lines,1099)==-1 && Lrc.current(lines,1100)==0;
       assert Lrc.current(lines,3999)==3 && Lrc.current(lines,3355)==1;
       assert Lrc.current(Lrc.parse("[00:62]bad"),5000)==-1;
+      assert Share.normalize("000007").equals("000007");
+      assert Share.normalize(" 012 345 ").equals("012345");
+      assert Share.normalize("abc-234").equals("ABC-234");
+      assert Share.normalize("234-567").equals("234-567");
+      for(String bad:List.of("","12345","1234567","12-3456","01234X")){
+         try{Share.normalize(bad);throw new AssertionError(bad);}catch(IllegalArgumentException expected){}
+      }
+      Cache occupied=new Cache();
+      int[] attempts={0};
+      Share.Transport busy=(topic,body)->{
+         if(attempts[0]++==0)return new Share.Page("taken",occupied.now);
+         return occupied.request(topic,body);
+      };
+      var saved=Share.send("saved-profile",busy);
+      assert attempts[0]>=4;
+      assert Share.receive(saved.code(),occupied).equals("saved-profile");
+      try{Share.receive("999999",new Cache());throw new AssertionError("missing");}catch(EOFException expected){}
       for(int n:new int[]{100,6200,65532}){
          Cache relay=new Cache();
          String payload="QV7-"+"x".repeat(n);
          var result=Share.send(payload,relay);
          String code=result.code();
-         assert code.matches("[A-Z2-9]{3}-[A-Z2-9]{3}");
+         assert code.matches("[0-9]{6}");
          var rows=relay.cache.values().iterator().next();
          assert rows.stream().noneMatch(s->s.contains(payload)||s.length()>4096);
          Collections.reverse(rows);

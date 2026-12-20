@@ -638,6 +638,13 @@ public class Hud {
          right.pill("combo", on, "Combo", "x" + Combat.combo);
          on = Config.get("hud_reach");
          right.pill("reach", on, "Reach", Combat.reach > 0.0 ? String.format("%.2f", Combat.reach) : "\u2014");
+         if(Config.get("pvppace"))right.pill("pace",edit || FightStats.hitRecent(),"Hit gap",FightStats.pace());
+         if(Config.get("pvpwindow"))right.pill("window",edit || Combat.combo>0,"Combo left",FightStats.window());
+         if(Config.get("pvpbest"))right.pill("bestcombo",edit || Combat.hits>0,"Best",FightStats.best());
+         if(Config.get("pvpburst"))right.pill("burst",edit || FightStats.underFire(),"Taken · 3s",FightStats.loss());
+         if(Config.get("pvpsupply"))right.pill("supply",true,"Kit",FightStats.supply());
+         if(Config.get("pvpguard"))right.pill("guard",edit || mc.targetedEntity instanceof LivingEntity foe && foe.isUsingItem() && foe.getActiveItem().isOf(Items.SHIELD),"Target","Shield up");
+         if(Config.get("pvpfriend"))right.pill("ally",edit || mc.targetedEntity instanceof net.minecraft.entity.player.PlayerEntity ally && Friends.is(ally.getName().getString()),"Friend",Config.get("pvpsafe")?"Protected":"Check aim");
          boolean cdOn = Config.get("hud_cooldowns");
          Item[] its = new Item[]{
             Items.ENDER_PEARL, Items.GOLDEN_APPLE, Items.ENCHANTED_GOLDEN_APPLE, Items.CHORUS_FRUIT, Items.SHIELD, Items.WIND_CHARGE
@@ -1277,7 +1284,7 @@ public class Hud {
             case "biome" -> 7;
             case "light" -> 8;
             case "cps" -> 9;
-            case "combat","dmg","dps","crits","combo" -> 10;
+            case "combat","dmg","dps","crits","combo","pace","window","bestcombo","burst" -> 10;
             case "server" -> 21;
             default -> key.startsWith("it_")?11:12;
          };

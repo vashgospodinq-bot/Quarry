@@ -12,7 +12,7 @@ final class Profiles {
    private static final String[] words={"оптим|слаб|фпс|fps|производ|лаг|потян|бюджет","pvp|пвп|дуэл|(?<![а-я])бой|битв|соревн|комбо|арен","pve|пве|выжив|ферм|моб|шахт|(?<![а-я])строй|приключ","комфор|comfort|спокой|красив|уют|расслаб|чил|атмосфер"};
    private static final String[] options={
       "optimize hud_fps hud_ping hud_armor hud_warn toolsaver",
-      "hud_fps hud_ping hud_armor hud_warn hud_target hud_cooldowns hud_keys hud_effects hud_combo hud_cps hud_reach pvpsafe hitmarker",
+      "hud_fps hud_ping hud_armor hud_warn hud_target hud_cooldowns hud_keys hud_effects hud_combo hud_cps hud_reach pvpsafe hitmarker pvppace pvpwindow pvpbest pvpburst pvpsupply pvpshield pvpguard pvpfriend",
       "hud_armor hud_coords hud_effects hud_items hud_warn toolsaver invfull invsearch itemcounter compassplus waypoints shulkerpeek",
       "hud_clock hud_coords hud_armor liquidui saturation meadowwind silksky glasswater sunpaths morningdew toolsaver invsearch shulkerpeek"
    };
@@ -51,6 +51,7 @@ final class Profiles {
       var now=Config.snapshot();var list=new ArrayList<String>();
       for(String[] f:Config.FEATURES)if(next.has(f[1]) && !Objects.equals(now.get(f[1]),next.get(f[1])))list.add((next.get(f[1]).getAsBoolean()?"+  ":"−  ")+f[2]);
       for(var e:next.entrySet())if(!Objects.equals(now.get(e.getKey()),e.getValue())&&!e.getValue().isJsonObject()&&!e.getValue().getAsJsonPrimitive().isBoolean())list.add(e.getKey()+"   "+e.getValue());
+      for(String k:now.keySet())if(widgetKey(k) && !next.has(k))list.add("−  "+k);
       return list;
    }
    private static boolean local(String id){
@@ -61,6 +62,9 @@ final class Profiles {
       if(k.startsWith("s_") && k.contains("."))return !local(k.substring(2,k.indexOf('.'))) && !k.contains("sync") && !k.contains("relay");
       return !local(k) && !k.startsWith("outfit") && !k.startsWith("fav.");
    }
+   private static boolean widgetKey(String k){
+      return k.matches("(pos[.][a-zA-Z0-9_-]{1,48}[.][xy]|scale[.][a-zA-Z0-9_-]{1,48}|ink[.]((motion|style|shape|alpha)[.])?[a-zA-Z0-9_-]{1,48})");
+   }
    static String exportCode() throws IOException{
       return exportCode(Config.snapshot());
    }
@@ -69,7 +73,8 @@ final class Profiles {
       var known=Config.snapshot();
       data.entrySet().removeIf(e->!allowed(e.getKey()) || !e.getValue().isJsonPrimitive()
          || !(e.getValue().getAsJsonPrimitive().isNumber() || e.getValue().getAsJsonPrimitive().isBoolean())
-         || !(known.has(e.getKey()) || e.getKey().matches("(pos[.][a-zA-Z0-9_-]{1,48}[.][xy]|scale[.][a-zA-Z0-9_-]{1,48})")));
+         || !(known.has(e.getKey()) || widgetKey(e.getKey())));
+      data.addProperty("completeLayout",true);
       var bytes=new ByteArrayOutputStream();
       try(var zip=new GZIPOutputStream(bytes)){zip.write(data.toString().getBytes(StandardCharsets.UTF_8));}
       return "QV7-"+Base64.getUrlEncoder().withoutPadding().encodeToString(bytes.toByteArray());
@@ -82,6 +87,8 @@ final class Profiles {
       var data=JsonParser.parseString(new String(raw,StandardCharsets.UTF_8)).getAsJsonObject();
       if(!data.has("theme") || !data.has("hud_armor"))throw new IOException();
       var next=Config.snapshot();
+      if(data.has("completeLayout") && data.get("completeLayout").getAsBoolean())
+         next.entrySet().removeIf(e->widgetKey(e.getKey()));
       for(var e:data.entrySet()){
          String k=e.getKey();var v=e.getValue();
          if(!allowed(k) || !v.isJsonPrimitive())continue;
@@ -94,7 +101,11 @@ final class Profiles {
                if(option.choices()!=null?(n<0 || n>=option.choices().length):(n<option.min() || n>option.max()))throw new IOException();
             }
          }
-         if(k.matches("(pos[.][a-zA-Z0-9_-]{1,48}[.][xy]|scale[.][a-zA-Z0-9_-]{1,48})")){
+         if(widgetKey(k) && k.startsWith("ink.")){
+            int value=v.getAsBigDecimal().intValueExact();
+            if(value<0 || value>6)throw new IOException();
+            next.addProperty(k,value);
+         }else if(widgetKey(k)){
             double n=v.getAsDouble();
             if(!Double.isFinite(n)||Math.abs(n)>16384 || k.startsWith("scale.") && (n<.25||n>4))throw new IOException();
             next.addProperty(k,n);
