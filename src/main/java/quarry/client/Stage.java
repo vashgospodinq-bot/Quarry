@@ -93,7 +93,7 @@ public final class Stage extends Screen {
          int cx=x+(int)(sin(a)*r*(.84+.16*p)),cy=y-(int)(cos(a)*r*(.84+.16*p));
          int w=(int)(r*.65),h=(int)(r*.48);
          if(hot)Ui.themeBand(g,cx-w/2,cy-h/2,w,h,10,Config.theme(),.95F);
-         else Ui.rrect(g,cx-w/2,cy-h/2,w,h,10,0xef1c2137);
+         else LiquidUI.surface(g,cx-w/2,cy-h/2,w,h,10,0xef1c2137);
          Ui.ring(g,cx-w/2,cy-h/2,w,h,10,queued==i?0xffffd781:hot?-1:0x469694cf);
          int icon=h/3;
          Ui.symbol(g,new int[]{22,21,7,19,2,28,8,30}[i],cx-icon/2,cy-h/3,icon,hot?-1:0xffbda3ff);
@@ -101,7 +101,7 @@ public final class Stage extends Screen {
          Ui.text(g,textRenderer,names[i],cx-round(Ui.width(textRenderer,names[i],true)*scale/2),cy+3,-1,scale,true,false);
       }
       int d=(int)(r*.79);
-      Ui.rrect(g,x-d/2,y-d/2,d,d,d/2,0xee101427);
+      LiquidUI.surface(g,x-d/2,y-d/2,d,d,d/2,0xee101427);
       Ui.tex(g,"quarry_mark",x-10,y-17,20,20,128,-1);
       String title=pick<0?"Стоп":names[pick];
       Ui.draw(g,textRenderer,title,x-Ui.w(textRenderer,title)/2,y+8,-1,false);
@@ -149,7 +149,7 @@ public final class Stage extends Screen {
       double elapsed=age();
       String s=names[move]+"   ·   "+(int)max(0,ceil(6-elapsed))+" с"+(queued>=0?"   →   "+names[queued]:"");
       int width=Ui.w(mc.textRenderer,s)+22,x=(w-width)/2,y=h-76;
-      Ui.rrect(g,x,y,width,22,7,0xce151a31);
+      LiquidUI.surface(g,x,y,width,22,7,0xce151a31);
       Ui.draw(g,mc.textRenderer,s,x+11,y+6,-1,false);
       Ui.themeBand(g,x+5,y+18,(int)((width-10)*clamp(1-elapsed/6,0,1)),2,1,Config.theme(),1);
    }

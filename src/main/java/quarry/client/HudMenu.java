@@ -87,7 +87,7 @@ final class HudMenu {
       int h=height(),accent=Hud.tint(widget,Config.uiAccent());
       float a=Config.setting("menustyle","motion")==3?1:intro.to(1,19);
       LiquidUI.panel(g,x,y,W,h,12,0xfe0d0f1e);
-      Ui.rrect(g,x+5,y+4,W-10,20,8,0x38000000|(accent&0xffffff));
+      LiquidUI.surface(g,x+5,y+4,W-10,20,8,0x38000000|(accent&0xffffff));
       Ui.themeBand(g,x+15,y,W-30,1,0,Config.theme(),.84F);
       Ui.ring(g,x,y,W,h,12,Ui.lerp(0x34ffffff,accent,a*.5F));
       String name=switch(widget){case "wm"->"Watermark";case "media"->"Music HUD";case "armor"->"Armor";case "al"->"ArrayList";case "tgt"->"Target";case "hud_inventory"->"Inventory";case "hud_minimap"->"Minimap";case "hud_graph"->"Performance";default->widget;};
@@ -96,7 +96,7 @@ final class HudMenu {
       for(int i=0;i<colors.length;i++){
          int u=x+13+i*24;
          if(i==0)Ui.themeBand(g,u,y+30,14,14,7,Config.theme(),1);
-         else Ui.rrect(g,u,y+30,14,14,7,colors[i]);
+         else LiquidUI.surface(g,u,y+30,14,14,7,colors[i]);
          if(Config.inks.getOrDefault(widget,0)==i){
             Ui.ring(g,u-3,y+27,20,20,10,-1);
             Ui.symbol(g,14,u+3,y+33,8,0xff131628);
@@ -107,7 +107,7 @@ final class HudMenu {
          if(o==null)continue;
          int top=y+51+i*21;
          boolean hot=mx>=x&&mx<x+W&&my>=top&&my<top+21;
-         Ui.rrect(g,x+7,top,W-14,19,6,hot?0xff333655:0xff1a2036);
+         LiquidUI.surface(g,x+7,top,W-14,19,6,hot?0xff333655:0xff1a2036);
          Ui.draw(g,font,o.title,x+13,top+6,0xffc9cfe5,false);
          String text=o.labels[Math.floorMod(o.read(widget),o.labels.length)];
          Ui.draw(g,font,text,x+W-14-Ui.w(font,text),top+6,Ui.lerp(accent,-1,.63F),false);

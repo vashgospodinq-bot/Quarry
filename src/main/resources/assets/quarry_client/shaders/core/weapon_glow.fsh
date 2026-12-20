@@ -140,7 +140,14 @@ void main() {
     vec2 size = vec2(textureSize(HandDepth,0));
     vec2 uv = gl_FragCoord.xy/size;
     if(material.x<0.){
-        vec3 src=texelFetch(Scene,ivec2(gl_FragCoord.xy),0).rgb;
+        vec2 radial=(uv-.5)*vec2(size.x/size.y,1.);
+        float dist=length(radial);
+        float offset=dist-.53*material.z;
+        float wave=sin(offset*85.)*exp(-abs(offset)*29.)*(1.-material.z);
+        vec2 sampleUV=clamp(uv+radial/max(.001,dist)*wave*.022,.001,.999);
+        vec3 src=texture(Scene,sampleUV).rgb;
+        float pool=1.-smoothstep(.05,.83,length(radial+vec2(0.,.3)));
+        src+=tint.rgb*pool*(.085+.42*src)*(1.-src);
         float lum=dot(src,vec3(.2126,.7152,.0722));
         fragColor=vec4(clamp(mix(vec3(lum),src,material.y),0.,1.),1.);
         return;
@@ -154,8 +161,14 @@ void main() {
             if (material.x < 1.5) base = galaxy(p,material.y);
             else if (material.x < 2.5) base = crystal(p,material.y);
             else if(material.x<3.5) base = glass(uv,p,2.0/size,material.y);
+            else if(material.x>19.5){
+                float swash=sin(p.x*14.+p.y*9.+material.y*3.+sin(p.y*18.-material.y));
+                float crest=pow(.5+.5*swash,5.);
+                base=mix(palette.rgb,vec3(.98,.89,1.),crest);
+                opacity=material.z*(.13+.87*crest);
+            }
             else base = forge(p,uv,1./size,material.y,int(material.x));
-            opacity = material.z;
+            if(material.x<19.5) opacity = material.z;
         }
         fragColor = vec4(base,opacity);
         return;

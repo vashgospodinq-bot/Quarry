@@ -30,15 +30,16 @@ final class Runway {
          }
       }
       if(!liquid)return;
-      if(!player.getEquippedStack(EquipmentSlot.HEAD).isEmpty())
+      time*=Config.setting("liquidarmor","speed")*.01F;
+      if(Config.setting("liquidarmor","head")==1 && !player.getEquippedStack(EquipmentSlot.HEAD).isEmpty())
          film(stack,q,model.head,0,5.07F,5.07F,-9.08F,.5F,time);
-      if(chest){
+      if(chest && Config.setting("liquidarmor","chest")==1){
          film(stack,q,model.body,0,5.08F,3.08F,-.95F,12.86F,time);
          film(stack,q,model.leftArm,1,3.08F,3.08F,-3.05F,4.65F,time);
          film(stack,q,model.rightArm,-1,3.08F,3.08F,-3.05F,4.65F,time);
       }
-      boolean pants=!player.getEquippedStack(EquipmentSlot.LEGS).isEmpty();
-      boolean boots=!player.getEquippedStack(EquipmentSlot.FEET).isEmpty();
+      boolean pants=Config.setting("liquidarmor","legs")==1 && !player.getEquippedStack(EquipmentSlot.LEGS).isEmpty();
+      boolean boots=Config.setting("liquidarmor","feet")==1 && !player.getEquippedStack(EquipmentSlot.FEET).isEmpty();
       for(ModelPart leg:new ModelPart[]{model.leftLeg,model.rightLeg}){
          if(pants)film(stack,q,leg,0,2.58F,2.58F,0,boots?6:10,time);
          if(boots)film(stack,q,leg,0,3.08F,3.08F,6,12.8F,time);
@@ -97,7 +98,10 @@ final class Runway {
       s.push();
       part.applyTransform(s);
       s.translate(offset/16F,0,0);
-      int a=Config.uiAccent(),b=Config.uiAccent2();
+      int a=Gfx.color("liquidarmor",0),b=Config.setting("liquidarmor","color")==0?Config.uiAccent2():Ui.lerp(a,-1,.55F);
+      int mode=Config.setting("liquidarmor","style");
+      float opacity=Config.setting("liquidarmor","alpha")*.01F;
+      float strength=Config.setting("liquidarmor","strength")*.01F;
       q.submitCustom(s,RenderLayers.entityTranslucent(WHITE),(entry,v)->{
          Matrix4f m=entry.getPositionMatrix();
          for(int side=0;side<4;side++){
@@ -105,10 +109,41 @@ final class Runway {
             for(int j=0;j<=14;j++){
                double phase=t*3.1+j*.52+sin(t*2+side*1.57)+offset;
                double ripple=.5+.5*sin(phase);
-               int alpha=26+(int)(154*pow(ripple,5));
+               double shine=switch(mode){
+                  case 1 -> .45+.22*sin(t*2)+.28*pow(abs(j/7.-1),4);
+                  case 2 -> .75+.19*sin(phase*.63);
+                  case 3 -> abs(sin(floor(j/3.)*1.7+side+t));
+                  case 4 -> pow(ripple,4);
+                  case 5 -> pow(1-ripple,7);
+                  case 6 -> j%2==0?.09:.48+.32*sin(phase);
+                  default -> .13+.76*pow(ripple,5);
+               };
+               int alpha=(int)(255*opacity*min(1,shine*strength));
                if(j>0){
                   int col=Ui.lerp(Ui.lerp(a,b,(float)ripple),-1,(float)(.74*pow(ripple,8)));
+                  col=switch(mode){
+                     case 2 -> Ui.lerp(0x130738,Ui.lerp(0x435bfb,0xe658fa,(float)ripple),(float)pow(ripple,2));
+                     case 3 -> Ui.lerp(a,0xd9ffff,(float)shine);
+                     case 4 -> Ui.lerp(0xe52501,0xffee70,(float)shine);
+                     case 5 -> Ui.lerp(0x080416,0xc391ff,(float)shine);
+                     case 6 -> Ui.lerp(a,0x75ffff,(float)shine);
+                     default -> col;
+                  };
+                  if(mode==5)alpha=(int)(opacity*220);
                   strip(m,v,side,w,d,top+(bottom-top)*(j-1)/14,top+(bottom-top)*j/14,col,previous,alpha,BodyCosmetics.FULL,0,16,0);
+               }
+               if(mode==2 && j%3==1){
+                  float px=(float)((Gfx.rnd(j,side)*1.8-.9)*w),py=top+(bottom-top)*(j+.4F)/15;
+                  float pz=(side<2?-1:1)*(d+.03F);
+                  Matrix4f star=new Matrix4f(m).rotateY((float)(side*PI/2));
+                  float radius=.045F+.075F*(float)(.5+.5*sin(phase*2));
+                  float depth=-(side%2==0?d:w)-.025F;
+                  float dx=side%2==0?px:px*d/w;
+                  int lum=(int)(255*opacity);
+                  point(star,v,dx-radius,py,depth,0,0,-1,lum,BodyCosmetics.FULL);
+                  point(star,v,dx,py-radius*1.7F,depth,0,0,-1,lum,BodyCosmetics.FULL);
+                  point(star,v,dx+radius,py,depth,0,0,-1,lum,BodyCosmetics.FULL);
+                  point(star,v,dx,py+radius*1.7F,depth,0,0,-1,lum,BodyCosmetics.FULL);
                }
                previous=alpha;
             }

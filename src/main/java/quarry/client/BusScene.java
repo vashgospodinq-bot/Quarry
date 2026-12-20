@@ -37,7 +37,7 @@ final class BusScene {
    static void spawn(MinecraftClient mc,net.minecraft.entity.LivingEntity target){
       Vec3d pos=new Vec3d(target.getX(),target.getY(),target.getZ());
       int mode=Config.setting("killfx","style");
-      if(mode>=STYLE && mode<=20)active=new BusScene(mc,pos,false,target instanceof AbstractClientPlayerEntity p?p:null,mode);
+      if(mode==13 || mode>=STYLE && mode<=20)active=new BusScene(mc,pos,false,target instanceof AbstractClientPlayerEntity p?p:null,mode);
    }
    static void preview(MinecraftClient mc){preview(mc,STYLE);}
    static void preview(MinecraftClient mc,int mode){
@@ -70,6 +70,10 @@ final class BusScene {
       int tint=Gfx.color("killfx",u),white=0xfff4ed;
       double up=0,turn=0,tilt=0,scale=1,side=0;
       switch(style){
+         case 13 -> {
+            double pull=ease(t,.65,2.42);
+            up=.95*pull;turn=9*pull;tilt=-1.2*pull;scale=1-pull;
+         }
          case 15 -> {
             double dy=3.55+5*(1-ease(t,0,.86))+8*ease(t,2.75,4);
             up=2.72*ease(t,1,2.7);

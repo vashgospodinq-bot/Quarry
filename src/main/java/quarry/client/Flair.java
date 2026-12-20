@@ -298,6 +298,7 @@ final class Flair {
 
             boolean player = e instanceof PlayerEntity;
             boolean hostile = e instanceof HostileEntity;
+            if(show==3 && (!player || !Friends.is(e.getName().getString())))continue;
             if (show == 0 && !player || show == 1 && !player && !hostile) {
                continue;
             }
@@ -326,6 +327,7 @@ final class Flair {
                   }
                }
 
+               if(show==3)Ui.draw(ctx,mc.textRenderer,Math.round(d)+"m",dotX+3,dotY-4,0xffadffdc,true);
                col = friend ? 0xFF5CFF8A : 0xFFFFFFFF;
                s = 2;
             } else if (hostile) {

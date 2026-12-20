@@ -29,6 +29,17 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = new String[][]{
+      {"Visuals","landingfx","Landing Pulse","Световые волны при приземлении"},
+      {"Visuals","glintfx","Enchantment FX","Блики на зачарованном предмете от первого лица"},
+      {"Visuals","impactlens","Impact Distortion","Волна преломления при попадании"},
+      {"Visuals","nebula","Celestial Sky","Туманности, планета и звёзды"},
+      {"Visuals","torchlight","Dynamic Lighting","Свет от факела и фонаря в руке"},
+      {"Interface","invglass","Liquid Inventory","Стеклянные слоты и подсветка курсора"},
+      {"Interface","adaptivehud","Adaptive HUD","Скрывает навигацию в бою и боевые данные вне боя"},
+      {"Interface","smartnotice","Smart Notifications","Объединяет повторы уведомлений"},
+      {"Helper","quickwheel","Quick Commands","Зажми G · настройка через .quick 1 /spawn"},
+      {"Helper","party","Party","Группа друзей · .party add Ник и .party mark"},
+      {"Helper","replay","Quarry Replay","30 секунд в памяти · просмотр через .replay"},
       {"Helper","pvppace","PvP Hit Pace","Интервал между попаданиями в серии"},
       {"Helper","pvpwindow","PvP Combo Timer","Время до сброса локальной серии"},
       {"Helper","pvpbest","PvP Best Combo","Лучшая серия за текущую жизнь"},
@@ -130,7 +141,7 @@ public class Config {
       {"New","leafdrift","Leaf Drift","Падающие с кромки крон золотые листья"},
       {"New","cloudshade","Cloud Shadows","Скользящие тени облаков на открытой земле"},
       {"New","rain","Rain","Шейдерный дождь, мокрые поверхности, лужи и круги от капель"},
-      {"New","liquidarmor","Liquid Armor","Переливы на надетых частях брони"},
+      {"New","liquidarmor","Armor FX","Liquid, Glow, Galaxy и ещё 4 материала"},
       {"New","crystalwings","Crystal Wings","Крылья из вращающихся кристаллов"},
       {"New","celestialdragon","Celestial Dragon","Звёздный дракон облетает игрока в F5"},
       {"New","blacksun","Black Sun","Затмение с огненной короной"},
@@ -711,7 +722,7 @@ public class Config {
          new Config.Setting("corner", "Corner", new String[]{"Top Left", "Top Right", "Bottom Left", "Bottom Right"}, 0, 0, 3),
          new Config.Setting("size", "Size", null, 64, 140, 90),
          new Config.Setting("range", "Range", null, 8, 64, 32),
-         new Config.Setting("show", "Show", new String[]{"Players", "Players + Hostile", "All"}, 0, 0, 1))),
+         new Config.Setting("show", "Show", new String[]{"Players", "Players + Hostile", "All", "Friends"}, 0, 0, 1))),
       Map.entry("meteors", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 4), new Config.Setting("count", "Amount", null, 1, 16, 6))),
       Map.entry("wings", List.of(new Config.Setting("model", "Model", new String[]{"Glow", "Angel", "Demon", "Dragon", "Fire", "Lightning", "Butterfly"}, 0, 0, 0), new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("size", "Size", null, 60, 160, 100))),
       Map.entry("magiccircle", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("size", "Size", null, 8, 30, 15))),
@@ -904,6 +915,16 @@ public class Config {
          new Setting("strength","Strength",null,5,100,85),
          new Setting("speed","Speed",null,0,100,48),
          new Setting("color","Palette",new String[]{"Aurora","Theme","Ice","Rose","Solar"},0,0,0))),
+      Map.entry("glintfx",material(58,50)),
+      Map.entry("liquidarmor",List.of(
+         new Setting("style","Material",new String[]{"Liquid","Glow","Galaxy","Crystal","Lava","Void","Hologram"},0,0,0),
+         new Setting("color","Color",fxColors(),0,0,0),
+         new Setting("alpha","Opacity",null,5,100,80),new Setting("speed","Speed",null,0,200,100),
+         new Setting("strength","Intensity",null,10,150,100),
+         new Setting("head","Helmet",onOff(),0,0,1),new Setting("chest","Chest",onOff(),0,0,1),
+         new Setting("legs","Legs",onOff(),0,0,1),new Setting("feet","Boots",onOff(),0,0,1))),
+      Map.entry("hud_warn",List.of(new Setting("threshold","Below %",null,1,50,10))),
+      Map.entry("footprints",List.of(new Setting("style","Trail",new String[]{"Natural","Ice","Runes","Flame","Sakura"},0,0,0))),
       Map.entry("galaxyhand", material(78, 50)),
       Map.entry("crystalweapons", material(68, 45)),
       Map.entry("liquidglass", material(85, 40)),
@@ -950,8 +971,9 @@ public class Config {
       Map.entry(
          "target_esp",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains"}, 0, 0, 8),
+            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains", "Saturn", "Butterflies", "Dragon", "Shards", "Singularity", "Playing Cards"}, 0, 0, 8),
             new Config.Setting("color", "Color", espColors(), 0, 0, 0),
+            new Setting("cards","Card count",null,4,20,10),
             new Config.Setting("dust", "Floating Dots", onOff(), 0, 0, 1),
             new Config.Setting("size", "Size", null, 5, 20, 10),
             new Config.Setting("speed", "Speed", null, 0, 20, 8),
@@ -1043,7 +1065,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.8.0-beta.3";
+   public static final String VERSION = "1.9.0-beta.1";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

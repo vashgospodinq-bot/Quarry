@@ -79,7 +79,7 @@ final class StudioScreen extends Screen {
       for (int i=0;i<5;i++) {
          int bx=x+60*i;
          if (i==4) Ui.themeBand(ctx,bx,y+18,58,22,7,Config.theme(),.68F);
-         else Ui.rrect(ctx,bx,y+18,58,22,7,i==button(mx,my)?0x634F709F:0x392E537B);
+         else LiquidUI.surface(ctx,bx,y+18,58,22,7,i==button(mx,my)?0x634F709F:0x392E537B);
          Ui.draw(ctx,textRenderer,labels[i],bx+29-Ui.w(textRenderer,labels[i])/2,y+25,-1,false);
       }
    }

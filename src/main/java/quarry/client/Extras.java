@@ -146,7 +146,7 @@ public class Extras {
       MotionEffects.render(p, cam, px, py, pz, pt, third);
       AuroraEffects.draw(cam,px,py,pz,pt,third);
       Singularity.draw(cam,px,py,pz,t,third);
-      OrbitFX.impacts(cam,mc.world);
+      OrbitFX.impacts(cam,mc.world);Atmosphere.draw(cam,t);
       WeatherFX.draw(mc,cam,t,px,py,pz,third);
       Flair.world(cam, mc, pt, t, px, py, pz, p.getHeight(), third);
       if (Config.get("footsteps") || Config.get("footprints")) {
@@ -203,7 +203,11 @@ public class Extras {
          double x = s[0] - cam.x - sn * 0.16 * s[5];
          double z = s[2] - cam.z + c * 0.16 * s[5];
          double y = s[1] - cam.y;
-         if(Config.get("footprints"))WeatherFX.print(x,y,z,c,sn,(int)s[6],a);
+         if(Config.get("footprints")){
+            int mode=Config.setting("footprints","style");
+            if(mode==0)WeatherFX.print(x,y,z,c,sn,(int)s[6],a);
+            else Atmosphere.step(mode,x,y,z,a);
+         }
          if(!Config.get("footsteps"))continue;
          int col = Gfx.color("footsteps", a);
          Gfx.flat(x - c * 0.13, z - sn * 0.13, x + c * 0.13, z + sn * 0.13, y, 0.11, col, a * 0.85F);

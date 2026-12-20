@@ -56,16 +56,16 @@ public class AltScreen extends Screen {
       Ui.glass(g, x, y, w, h, 18);
       Ui.text(g, this.textRenderer, "Accounts", x + 18, y + 14, -1, 1.4F, true, false);
       Ui.draw(g, this.textRenderer, "Playing as  " + mc.getSession().getUsername(), x + 18, y + 36, acc, false);
-      Ui.rrect(g, x + 18, y + 54, w - 36 - 120, 24, 12, 0x30FFFFFF);
+      LiquidUI.surface(g, x + 18, y + 54, w - 36 - 120, 24, 12, 0x30FFFFFF);
       boolean caret = System.currentTimeMillis() / 500L % 2L == 0L;
       Ui.draw(
          g, this.textRenderer, this.input.isEmpty() ? "Nickname" : this.input + (caret ? "|" : ""), x + 30, y + 61, this.input.isEmpty() ? -7505040 : -1, false
       );
       int bx = x + w - 18 - 112;
-      Ui.rrect(g, bx, y + 54, 54, 24, 12, acc & 16777215 | -536870912);
+      LiquidUI.surface(g, bx, y + 54, 54, 24, 12, acc & 16777215 | -536870912);
       Ui.draw(g, this.textRenderer, "Add", bx + 27 - Ui.w(this.textRenderer, "Add") / 2, y + 61, -16051946, false);
       this.hit(bx, y + 54, 54, 24, this::addInput);
-      Ui.rrect(g, bx + 58, y + 54, 54, 24, 12, 0x38FFFFFF);
+      LiquidUI.surface(g, bx + 58, y + 54, 54, 24, 12, 0x38FFFFFF);
       Ui.draw(g, this.textRenderer, "Random", bx + 58 + 27 - Ui.w(this.textRenderer, "Random") / 2, y + 61, -1, false);
       this.hit(bx + 58, y + 54, 54, 24, () -> this.input = Alts.random());
       if (names.isEmpty()) {
@@ -76,13 +76,13 @@ public class AltScreen extends Screen {
          String n = names.get(i);
          int ry = y + 88 + i * 24;
          boolean cur = n.equals(mc.getSession().getUsername());
-         Ui.rrect(g, x + 18, ry, w - 36, 20, 10, cur ? acc & 16777215 | 939524096 : 0x30FFFFFF);
+         LiquidUI.surface(g, x + 18, ry, w - 36, 20, 10, cur ? acc & 16777215 | 939524096 : 0x30FFFFFF);
          Ui.draw(g, this.textRenderer, n, x + 30, ry + 6, -1, false);
          int ux = x + w - 18 - 84;
-         Ui.rrect(g, ux, ry + 2, 44, 16, 8, 0x38FFFFFF);
+         LiquidUI.surface(g, ux, ry + 2, 44, 16, 8, 0x38FFFFFF);
          Ui.draw(g, this.textRenderer, "Use", ux + 22 - Ui.w(this.textRenderer, "Use") / 2, ry + 6, acc, false);
          this.hit(ux, ry + 2, 44, 16, () -> this.msg = Alts.use(mc, n) ? "Now playing as " + n : "Could not switch the account");
-         Ui.rrect(g, ux + 48, ry + 2, 30, 16, 8, 0x38FFFFFF);
+         LiquidUI.surface(g, ux + 48, ry + 2, 30, 16, 8, 0x38FFFFFF);
          Ui.draw(g, this.textRenderer, "\u00d7", ux + 63 - Ui.w(this.textRenderer, "\u00d7") / 2, ry + 6, -30070, false);
          this.hit(ux + 48, ry + 2, 30, 16, () -> Alts.remove(n));
       }

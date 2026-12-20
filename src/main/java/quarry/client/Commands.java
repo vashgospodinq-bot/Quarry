@@ -75,6 +75,9 @@ public class Commands {
 
       try {
          switch (head) {
+            case "party" -> say(Quick.party(mc,args));
+            case "quick" -> say(Quick.configure(args));
+            case "replay" -> say(Replay.play());
             case "cine" -> say(Cinema.command(mc,args));
             case "layout" -> {
                if(args.length==1 && java.util.Set.of("minimal","premium","pvp","streamer","undo").contains(args[0])){
@@ -120,6 +123,7 @@ public class Commands {
 
    private static void help() {
       say("Команды (через точку):\n"
+         + ".replay  ·  .quick 1 /spawn  ·  .party add/remove Ник / mark / clear\n"
          + ".cine free / orbit / mark / play / stop   ·   .layout minimal / premium / pvp / streamer / undo\n"
          + ".show bus / ufo / piano / train / angel / rocket / supercell\n"
          + ".calc (32+16)*2  /  .portal [x z]  /  .lock\n"

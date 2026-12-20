@@ -11,7 +11,7 @@ import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
 
 public final class QTitleScreen extends Screen {
-   private static final String[] NAMES={"Multiplayer game","Singleplayer game","Change account","Options","Exit","Language","1.8 β3"};
+   private static final String[] NAMES={"Multiplayer game","Singleplayer game","Change account","Options","Exit","Language","1.9 β1"};
    private static final String[] ICONS={"people","person","person","gear","power","globe","gear"};
    private final Smooth[] hover=new Smooth[NAMES.length];
    private final Smooth dx=new Smooth(),dy=new Smooth();
@@ -49,7 +49,7 @@ public final class QTitleScreen extends Screen {
       for(int i=0;i<NAMES.length;i++){
          float a=hover[i].to(hit(i,mx,my)||i==focus?1:0,13);
          int x=x(i),y=y(i),w=w(i);
-         Ui.rrect(g,x,y,w,23,7,Ui.lerp(0x9309101b,0xd4394056,a));
+         LiquidUI.surface(g,x,y,w,23,7,Ui.lerp(0x9309101b,0xd4394056,a));
          Ui.ring(g,x,y,w,23,7,Ui.lerp(0x20ffffff,0xaad6cbff,a));
          if(i!=5)center(g,NAMES[i],x+w/2-(i>=3?6:0),y+8,.91F,-1,false);
          Ui.tex(g,"title_"+ICONS[i],x+w-17,y+6,11,11,128,Ui.lerp(0xb0e1e7f1,-1,a));

@@ -33,6 +33,7 @@ public class Crosshair {
                move = (float)Math.min(1.0, Math.sqrt(v.x * v.x + v.z * v.z) * 6.0);
             }
 
+            if(Config.setting("crosshair","dynamic")==1)move=Math.max(move,1-mc.player.getAttackCooldownProgress(0F));
             gap += Math.round(GAP.to(move, 10.0F) * 3.0F * (float)k);
             int c = Config.setting("crosshair", "color");
             int col = c == 1

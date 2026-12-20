@@ -61,6 +61,10 @@ public final class LiquidUI {
       scene=null;ready=false;
    }
 
+   static void surface(DrawContext c,int x,int y,int w,int h,int r,int tint){
+      if(w>=18 && h>=14 && r>=4 && (tint>>>24)>=70 && Config.get("liquidui"))lens(c,x,y,w,h,r,tint);
+      else Ui.rrect(c,x,y,w,h,r,tint);
+   }
    static void panel(DrawContext c,int x,int y,int w,int h,int r,int tint) {
       if (!Config.get("liquidui")){Ui.rrect(c,x,y,w,h,r,tint);return;}
       lens(c,x,y,w,h,r,tint);

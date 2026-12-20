@@ -99,7 +99,7 @@ public class Combat {
          && !p.isSprinting()
          && !p.hasStatusEffect(StatusEffects.BLINDNESS)
          && !p.hasVehicle();
-      OrbitFX.hit(mc.world,e,crit);
+      OrbitFX.hit(mc.world,e,crit);WeaponGlow.impact();
       if (crit) {
          crits++;
          if (Config.get("crit")) {

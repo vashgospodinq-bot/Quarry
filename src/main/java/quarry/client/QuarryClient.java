@@ -75,7 +75,7 @@ public class QuarryClient implements ClientModInitializer {
       cinematicKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.cinematic", Type.KEYSYM, 86, CATEGORY));
       ClientTickEvents.END_CLIENT_TICK.register(QuarryClient::tick);
       ClientLifecycleEvents.CLIENT_STOPPING.register(Media::stop);
-      ClientLifecycleEvents.CLIENT_STOPPING.register(client -> Rain.close());
+      ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {Rain.close();Replay.clear();});
       ClientLifecycleEvents.CLIENT_STOPPING.register(Optimizer::restore);
       ClientLifecycleEvents.CLIENT_STOPPING.register(QuarryClient::restoreFov);
       HudRenderCallback.EVENT.register(Hud::render);
@@ -108,6 +108,7 @@ public class QuarryClient implements ClientModInitializer {
 
    private static void tick(MinecraftClient mc) {
       Utility.tick(mc);
+      Quick.tick(mc);Replay.tick(mc);Atmosphere.tick(mc);
       BetaMonitor.tick(mc);
       AuroraHud.tick(mc);
       if (mc.currentScreen instanceof TitleScreen title) {

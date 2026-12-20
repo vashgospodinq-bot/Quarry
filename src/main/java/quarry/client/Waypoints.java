@@ -162,7 +162,7 @@ public class Waypoints {
    }
 
    private static boolean visible(MinecraftClient mc,Wp p){
-      return p.name().startsWith("Death@") ? mc.world!=null && Config.get("deathmarker") && p.name().equals("Death@"+mc.world.getRegistryKey().toString()) : Config.get("waypoints");
+      return p.name().startsWith("Death@") ? mc.world!=null && Config.get("deathmarker") && p.name().equals("Death@"+mc.world.getRegistryKey().toString()) : Config.get("waypoints") || p.name().startsWith("Party-") && Config.get("party");
    }
    private static record Wp(String world, String name, double x, double y, double z) {
    }

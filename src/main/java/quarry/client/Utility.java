@@ -79,8 +79,9 @@ public final class Utility {
       for(int i=0;i<36;i++){
          var st=inv.getStack(i);
          if(st.isEmpty())packed=false;
-         else if(st.isOf(stack.getItem()))total+=st.getCount();
+
       }
+      if(!stack.isEmpty())total=inv.count(stack.getItem());
       item=stack.isEmpty()?"—":Ui.trim(mc.textRenderer,stack.getName().getString(),76)+" ×"+total;
       if(packed && !full && Config.get("invfull"))Hud.notice("Инвентарь заполнен");
       full=packed;
@@ -147,6 +148,14 @@ public final class Utility {
       }
       return false;
    }
+   public static void back(DrawContext g,Slot s,boolean hot){
+      if(!Config.get("invglass")&&!Config.get("liquidui"))return;
+      LiquidUI.panel(g,s.x-1,s.y-1,18,18,4,0xda101425);
+      if(hot){
+         int alpha=(int)(145+65*Math.sin(System.nanoTime()*5e-9));
+         Ui.ring(g,s.x-1,s.y-1,18,18,4,alpha<<24|(Config.uiAccent()&0xffffff));
+      }
+   }
    public static void slot(DrawContext g,Slot s){
       if(!search.isBlank() && Config.get("invsearch")){
          boolean match=!s.getStack().isEmpty() && s.getStack().getName().getString().toLowerCase(Locale.ROOT).contains(search.toLowerCase(Locale.ROOT));
@@ -194,13 +203,14 @@ public final class Utility {
       if(Config.get("chatcopy")||Config.get("chatsearch")){
          messages.add(0,text);if(messages.size()>256)messages.removeLast();
       }
-      if(!Config.get("friends"))return;
+      if(!Config.get("friends")&&!Config.get("party"))return;
       if(msg.getContent() instanceof TranslatableTextContent t && t.getKey().equals("commands.message.display.incoming") && t.getArgs().length>=2){
          String from=plain(t.getArgs()[0]);
-         if(Friends.is(from))line(from,from+"  ·  "+plain(t.getArgs()[1]));
+         Quick.receive(from,plain(t.getArgs()[1]));
+         if(Config.get("friends")&&Friends.is(from))line(from,from+"  ·  "+plain(t.getArgs()[1]));
       }else{
          var match=whisper.matcher(text);
-         if(match.matches() && Friends.is(match.group(1)))line(match.group(1),text);
+         if(Config.get("friends") && match.matches() && Friends.is(match.group(1)))line(match.group(1),text);
       }
    }
    private static String plain(Object o){return o instanceof Text t?t.getString():String.valueOf(o);}

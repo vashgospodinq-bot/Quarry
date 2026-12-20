@@ -74,26 +74,26 @@ final class PaletteScreen extends Screen {
       Ui.ring(ctx,px-4,py-4,9,9,4,-1);
       for (int i=0;i<3;i++) {
          int by=y+34+i*23;
-         Ui.rrect(ctx,x+156,by,128,21,7,0x66404D70);
+         LiquidUI.surface(ctx,x+156,by,128,21,7,0x66404D70);
          Ui.ring(ctx,x+156,by,128,21,7,selected==i?-1:0x36FFFFFF);
-         Ui.rrect(ctx,x+162,by+3,15,15,6,rgb(i));
+         LiquidUI.surface(ctx,x+162,by+3,15,15,6,rgb(i));
          Ui.draw(ctx,textRenderer,String.format("%s    #%06X",i==0?"A":i==1?"B":middle?"Mid":"Off",rgb(i)&0xFFFFFF),x+186,by+7,-1,false);
       }
       Ui.draw(ctx,textRenderer,"Brightness   "+Math.round(c[2]*100)+"%",x+156,y+107,0xFFE3EAFF,false);
       for (int i=0;i<128;i++) ctx.fill(x+156+i,y+122,x+157+i,y+131,Color.HSBtoRGB(c[0],c[1],i/127F));
       int thumb=x+156+Math.round(127*c[2]);
-      Ui.rrect(ctx,thumb-2,y+119,5,15,2,-1);
+      LiquidUI.surface(ctx,thumb-2,y+119,5,15,2,-1);
       double phase=Config.themePhase();
       for (int i=0;i<128;i++) {
          int col=Config.gradient(rgb(0),middle?rgb(2):0,rgb(1),.5F+.5F*(float)Math.sin(phase+4.6*i/128));
          ctx.fill(x+156+i,y+144,x+157+i,y+161,col);
       }
-      Ui.rrect(ctx,x+161,y+146,54,13,4,0xbe101227);
+      LiquidUI.surface(ctx,x+161,y+146,54,13,4,0xbe101227);
       Ui.draw(ctx,textRenderer,"Quarry",x+166,y+149,-1,false);
-      Ui.rrect(ctx,x+265,y+146,13,13,6,-1);
+      LiquidUI.surface(ctx,x+265,y+146,13,13,6,-1);
       for (int i=0;i<2;i++) {
          int bx=x+14+i*142;
-         Ui.rrect(ctx,bx,y+176,128,26,8,i==0?0x553D5177:0xFF5265B2);
+         LiquidUI.surface(ctx,bx,y+176,128,26,8,i==0?0x553D5177:0xFF5265B2);
          String label=i==0?"Cancel":"Apply gradient";
          Ui.draw(ctx,textRenderer,label,bx+64-Ui.w(textRenderer,label)/2,y+185,-1,false);
       }

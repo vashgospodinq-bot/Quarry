@@ -56,7 +56,7 @@ final class Hub extends Screen {
       boolean hot=mx>=x && mx<x+w && my>=y && my<y+21;
       float glow=motion?hover.computeIfAbsent(x+4096*y,k->new Smooth()).to(hot?1:0,17):hot?1:0;
       if(on)Ui.themeBand(g,x,y,w,21,7,Config.theme(),.83F);
-      else Ui.rrect(g,x,y,w,21,7,Ui.lerp(0xff222b41,0xff435079,glow));
+      else LiquidUI.surface(g,x,y,w,21,7,Ui.lerp(0xff222b41,0xff435079,glow));
       if(glow>0)Ui.ring(g,x,y,w,21,7,((int)(132*glow)<<24)|0xffffff);
       String show=Ui.trim(textRenderer,s,w-7);
       label(show,x+(w-Ui.w(textRenderer,show))/2,y+7,w-4,-1);
@@ -64,7 +64,7 @@ final class Hub extends Screen {
    }
    private void field(String hint,int w){
       int y=tab==0 || tab==2&&!peer.isEmpty()?296:72;
-      Ui.rrect(g,14,y,w,24,8,0xff0b1020);Ui.ring(g,14,y,w,24,8,0x779e8be8);
+      LiquidUI.surface(g,14,y,w,24,8,0xff0b1020);Ui.ring(g,14,y,w,24,8,0x779e8be8);
       String value=input;
       while(!value.isEmpty() && Ui.w(textRenderer,value)>w-20)value=value.substring(value.offsetByCodePoints(0,1));
       label(input.isBlank()?hint:value+(System.currentTimeMillis()%1000<500?"|":""),21,y+8,w-12,input.isBlank()?0xffaab4cb:-1);
@@ -106,14 +106,14 @@ final class Hub extends Screen {
    private int folder;
    private void profile(){
       if(client.player==null)return;
-      Ui.rrect(g,14,45,392,68,12,0xff1a223b);
+      LiquidUI.surface(g,14,45,392,68,12,0xff1a223b);
       if(!Config.get("streamer"))
          net.minecraft.client.gui.PlayerSkinDrawer.draw(g,client.player.getSkin(),25,56,45);
       else Ui.tex(g,"quarry_mark",25,56,45,45,128,-1);
       label(Config.get("streamer")?"Player":client.player.getName().getString(),82,59,178,-1);
       int count=Integer.bitCount(AuroraHud.medals);
       label("Достижения   "+count+" / "+AuroraHud.awards.length,82,78,177,0xffcebfff);
-      Ui.rrect(g,82,95,151,4,2,0xff3c4763);
+      LiquidUI.surface(g,82,95,151,4,2,0xff3c4763);
       if(count>0)Ui.themeBand(g,82,95,151*count/AuroraHud.awards.length,4,2,Config.theme(),1);
       button(270,54,123,medals?"Отчёт":"Достижения",medals,()->medals=!medals);
       button(270,82,123,"Starfall  ✦",true,()->{Beyond.launch();client.setScreen(null);});
@@ -121,7 +121,7 @@ final class Hub extends Screen {
          for(int i=0;i<AuroraHud.awards.length;i++){
             boolean done=(AuroraHud.medals&(1<<i))!=0;
             int x=14+199*(i%2),y=123+40*(i/2)+rise(i/2);
-            Ui.rrect(g,x,y,193,36,8,done?0xff343055:0xff1b2236);
+            LiquidUI.surface(g,x,y,193,36,8,done?0xff343055:0xff1b2236);
             Ui.symbol(g,22,x+9,y+10,15,done?0xffffcf81:0xff627193);
             label(AuroraHud.awards[i],x+32,y+14,152,done?-1:0xffa9b7cc);
          }
@@ -140,7 +140,7 @@ final class Hub extends Screen {
    }
    private void sample(){
       int t=draft.has("theme")?Math.clamp(draft.get("theme").getAsInt(),0,Config.CUSTOM):Config.theme();
-      Ui.rrect(g,224,70,182,181,11,0xff0f1628);
+      LiquidUI.surface(g,224,70,182,181,11,0xff0f1628);
       if(t==Config.CUSTOM && draft.has("customA") && draft.has("customB")){
          for(int i=0;i<160;i++)g.fill(235+i,81,236+i,95,Ui.lerp(draft.get("customA").getAsInt(),draft.get("customB").getAsInt(),i/159F));
       }else Ui.themeBand(g,235,81,160,14,5,t,1);
@@ -153,7 +153,7 @@ final class Hub extends Screen {
          for(int i=0;i<4;i++)Ui.symbol(g,32,vertical?377:238+i*22,vertical?154+20*i:219,15,Config.themeColor(t,i*.7));
       }
       if(flag("hud_target")){
-         Ui.rrect(g,239,178,114,28,7,0xff2b3351);
+         LiquidUI.surface(g,239,178,114,28,7,0xff2b3351);
          label("Target",245,182,90,-1);Ui.themeBand(g,245,195,82,5,2,t,1);
       }
    }
@@ -224,7 +224,7 @@ final class Hub extends Screen {
             else avatar(Roster.get(peer),14,y+2,20);
          }
          if(mine)Ui.themeBand(g,x,y,w,h,9,Config.theme(),.73F);
-         else Ui.rrect(g,x,y,w,h,9,0xff242f47);
+         else LiquidUI.surface(g,x,y,w,h,9,0xff242f47);
          Ui.ring(g,x,y,w,h,9,0x24cfcaff);
          for(int k=0;k<lines.size();k++)label(lines.get(k),x+10,y+7+k*12,w-16,-1);
          if(!bot && !mine && s.matches(".*Quarry [0-9]{6}$")){
@@ -321,7 +321,7 @@ final class Hub extends Screen {
       for(int i=0;i<6;i++){
          int cell=x+23+49*i+(i>=3?6:0);
          boolean next=importing && value.length()==i;
-         Ui.rrect(g,cell,122,42,43,10,0xcf0b0d1d);
+         LiquidUI.surface(g,cell,122,42,43,10,0xcf0b0d1d);
          Ui.ring(g,cell,122,42,43,10,next?Config.uiAccent():0x43c7cdfe);
          String digit=i<value.length()?value.substring(i,i+1):next?"|":"·";
          float size=1.95F;
@@ -330,7 +330,7 @@ final class Hub extends Screen {
    }
    private void sharePanel(){
       int x=(span-340)/2;
-      Ui.rrect(g,x,79,340,195,16,0xfa141728);
+      LiquidUI.surface(g,x,79,340,195,16,0xfa141728);
       Ui.themeBand(g,x+20,79,300,2,1,Config.theme(),.9F);
       Ui.ring(g,x,79,340,195,16,0x505f70be);
       label(importing?"Вписать код друга":"Код профиля   /   "+sharing,x+20,98,300,-1);
@@ -345,7 +345,7 @@ final class Hub extends Screen {
          long seconds=Math.max(0,(ticket.until()-System.nanoTime())/1000000000L);
          if(seconds>0)digits(x,ticket.code());
          else label("Код истёк",x+20,137,300,0xffffb58d);
-         Ui.rrect(g,x+20,190,300,2,1,0x31ffffff);
+         LiquidUI.surface(g,x+20,190,300,2,1,0x31ffffff);
          if(seconds>0)Ui.themeBand(g,x+20,190,Math.max(1,Math.round(300*seconds/3600F)),2,1,Config.theme(),1);
          label(String.format(Locale.ROOT,"%02d:%02d  ·  Доступ у всех, кто знает код",seconds/60,seconds%60),x+20,176,300,0xffcabfff);
          if(seconds>0)button(x+20,201,300,"Скопировать код",true,()->{client.keyboard.setClipboard(ticket.code());status="Код скопирован";});
@@ -363,7 +363,7 @@ final class Hub extends Screen {
       var visible=profiles.stream().filter(n->folder==0 || CollectionsIndex.get(n)==folder)
          .sorted(Comparator.comparing(n->!n.equals(latest))).toList();
       if(side>0){
-         Ui.rrect(g,14,43,171,275,12,0xe1191c33);
+         LiquidUI.surface(g,14,43,171,275,12,0xe1191c33);
          label("Новый профиль",24,55,148,-1);
          field("Имя профиля",171);
          button(23,103,153,"Сохранить",true,this::save);
@@ -387,7 +387,7 @@ final class Hub extends Screen {
       String server=Utility.server(client);
       for(int i=0;i<rows && offset+i<visible.size();i++){
          String name=visible.get(offset+i);int y=top+i*pitch+rise(i);
-         Ui.rrect(g,left,y-6,right-left,33,9,0xff1a2338);
+         LiquidUI.surface(g,left,y-6,right-left,33,9,0xff1a2338);
          if(name.equals(latest))Ui.ring(g,left,y-6,right-left,33,9,Config.uiAccent());
          Ui.themeBand(g,left+6,y+2,4,17,2,Config.theme(),.87F);
          label(name,left+16,y+6,right-left-298,-1);
@@ -442,8 +442,8 @@ final class Hub extends Screen {
          String initial=c.name.substring(0,1).toUpperCase(Locale.ROOT);
          label(initial,x+(size-Ui.w(textRenderer,initial))/2,y+size/2-4,size,-1);
       }
-      Ui.rrect(g,x+size-7,y+size-7,10,10,5,0xff11192a);
-      Ui.rrect(g,x+size-5,y+size-5,6,6,3,c.online()?0xff65efbb:0xff949fb8);
+      LiquidUI.surface(g,x+size-7,y+size-7,10,10,5,0xff11192a);
+      LiquidUI.surface(g,x+size-5,y+size-5,6,6,3,c.online()?0xff65efbb:0xff949fb8);
    }
    private void friends(){
       if(Config.get("streamer")){label("Личные сообщения скрыты в Streamer Mode",15,50,382,-1);return;}
@@ -471,7 +471,7 @@ final class Hub extends Screen {
             int hue=c.online()?0xff78edbd:0xff929aba;
             LiquidUI.panel(g,14,y,392,40,11,over?0xf32a2c4c:0xea181d31);
             Ui.ring(g,14,y,392,40,11,over?Config.uiAccent():0x2cffffff);
-            Ui.rrect(g,16,y+11,2,18,1,hue);
+            LiquidUI.surface(g,16,y+11,2,18,1,hue);
             avatar(c,21,y+6,27);
             Ui.text(g,textRenderer,Ui.trim(textRenderer,c.name,86),56,y+7,-1,.94F,true,false);
             label(c.online()?"Онлайн  ·  "+c.ping():"Офлайн",145,y+7,88,hue);
@@ -526,7 +526,7 @@ final class Hub extends Screen {
       range(rows.size(),n);
       for(int i=0;i<n && offset+i<rows.size();i++){
          String s=rows.get(offset+i);int top=y+i*19;
-         if(my>=top && my<top+18)Ui.rrect(g,14,top,392,18,4,0x354e6999);
+         if(my>=top && my<top+18)LiquidUI.surface(g,14,top,392,18,4,0x354e6999);
          label(s,18,top+5,383,0xffe5ebfc);
          hits.add(new Hit(14,top,392,18,()->{if(Config.get("chatcopy")){client.keyboard.setClipboard(s);status="Скопировано";}}));
       }

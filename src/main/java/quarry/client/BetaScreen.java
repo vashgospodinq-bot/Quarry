@@ -62,13 +62,13 @@ final class BetaScreen extends Screen {
       hits.add(hit);
       boolean over=hit.inside(mx,my);
       if (active) Ui.themeBand(g,x,y,w,22,7,Config.theme(),over?.72F:.53F);
-      else Ui.rrect(g,x,y,w,22,7,over?0xFF36445F:0xFF242D42);
+      else LiquidUI.surface(g,x,y,w,22,7,over?0xFF36445F:0xFF242D42);
       Ui.ring(g,x,y,w,22,7,over?0xAAFFFFFF:0x29FFFFFF);
       int tw=Math.min(w-8,Ui.width(textRenderer,label,true));
       text(g,label,x+(w-tw)/2,y+7,w-8,-1,true);
    }
    private void input(DrawContext g,int x,int y,int w,String value,String hint) {
-      Ui.rrect(g,x,y,w,22,7,0xFF101522);
+      LiquidUI.surface(g,x,y,w,22,7,0xFF101522);
       Ui.ring(g,x,y,w,22,7,typing?Config.uiAccent():0x44FFFFFF);
       String shown=value;
       while (!shown.isEmpty() && Ui.w(textRenderer,shown)>w-24) shown=shown.substring(1);
@@ -172,7 +172,7 @@ final class BetaScreen extends Screen {
       text(g,BetaMonitor.current+" FPS",28,90,82,-1,true);
       text(g,"AVG  "+BetaMonitor.average+"     MIN  "+BetaMonitor.minimum,122,90,148,0xFFBFD6F2,true);
       text(g,BetaMonitor.latency(),288,90,86,-1,false);
-      Ui.rrect(g,28,109,346,68,8,0xFF101625);
+      LiquidUI.surface(g,28,109,346,68,8,0xFF101625);
       int peak=60;
       for (int value:BetaMonitor.fps) peak=Math.max(peak,value);
       for (int i=0;i<BetaMonitor.count;i++) {
@@ -183,7 +183,7 @@ final class BetaScreen extends Screen {
       }
       text(g,"FPS   /   last 60 seconds",29,187,156,0xFFBECAE2,false);
       text(g,"Heap   "+BetaMonitor.heap(),195,187,178,-1,false);
-      Ui.rrect(g,28,205,346,5,2,0xFF39425A);
+      LiquidUI.surface(g,28,205,346,5,2,0xFF39425A);
       Ui.themeBand(g,28,205,(int)(346*BetaMonitor.used/Math.max(1,BetaMonitor.maximum)),5,2,Config.theme(),1);
    }
    private void report(DrawContext g) {
@@ -202,7 +202,7 @@ final class BetaScreen extends Screen {
          "Animated accessories, pets and cosmetic tints"};
       for (int i=0;i<lines.length;i++) {
          int y=89+i*22;
-         Ui.rrect(g,28,y+2,5,5,2,Config.themeColor(Config.theme(),i*.75));
+         LiquidUI.surface(g,28,y+2,5,5,2,Config.themeColor(Config.theme(),i*.75));
          text(g,"0"+(6-i),42,y,23,0xFFBDD3FF,true);
          text(g,lines[i],72,y,300,-1,false);
       }

@@ -14,6 +14,7 @@ final class Report {
    static int time,hits,kills,pops,combo,free,items,estimate,rounds;
    static float lost,roundLoss;
    static String lastFight="Пока нет завершённых боёв";
+   private static int start,swingsAtStart;
    private static int last,count,best,death,peakPing;
    private static float hp,pearl,dealt,previous;
    private static LivingEntity observed;
@@ -30,6 +31,7 @@ final class Report {
    }
    static void hit(LivingEntity e){
       if(e==observed)dealt+=Math.max(0,previous-e.getHealth());
+      if(count==0){start=time;swingsAtStart=Pvp.swings-1;}
       hits++;count++;last=time;
       combo=Math.max(combo,Combat.combo);best=Math.max(best,Combat.combo);
    }
@@ -50,7 +52,7 @@ final class Report {
       }
       hp=now;
       if(count>0 && (time-last>=160 || now==0)){
-         lastFight=String.format(Locale.ROOT,"%d ударов  ·  ×%d  ·  Урон ≈%.1f  ·  −%.1f HP",count,best,dealt,roundLoss);
+         lastFight=String.format(Locale.ROOT,"%.1fs · %d hits · ×%d · ~%d%% · +%.1f / −%.1f HP",(last-start)/20F,count,best,Math.round(100F*count/Math.max(count,Pvp.swings-swingsAtStart)),dealt,roundLoss);
          if(Config.get("fightsummary"))Hud.notice(lastFight);
          count=best=0;dealt=roundLoss=0;rounds++;
       }

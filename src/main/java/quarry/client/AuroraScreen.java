@@ -70,7 +70,7 @@ final class AuroraScreen extends Screen {
          Action row=rows.get(i);
          int top=y+35+(i-first)*23;
          boolean hover=mx>=x+9&&mx<x+277&&my>=top&&my<top+22;
-         Ui.rrect(g,x+9,top,268,21,7,i==selected?0x55000000|(a&0xffffff):hover?0x30ffffff:0x11000000);
+         LiquidUI.surface(g,x+9,top,268,21,7,i==selected?0x55000000|(a&0xffffff):hover?0x30ffffff:0x11000000);
          Ui.symbol(g,row.icon,x+17,top+5,11,a);
          Ui.draw(g,textRenderer,row.name,x+36,top+7,-1,false);
          if(row.id==null)Ui.symbol(g,17,x+254,top+5,10,-1);

@@ -69,6 +69,8 @@ public class Hud {
    private static float tgtHp = 0.0F;
    private static float tgtMax = 1.0F;
    private static String lastAlert = "";
+   private static String lastNotice="";
+   private static int duplicates;
    private static String noticeText = "";
    private static long noticeAt = 0L;
    private static double tgtX;
@@ -463,7 +465,10 @@ public class Hud {
    }
 
    public static void notice(String text) {
-      noticeText = text;
+      long now=System.currentTimeMillis();
+      duplicates=Config.get("smartnotice") && text.equals(lastNotice) && now-noticeAt<1900 ? duplicates+1 : 1;
+      lastNotice=text;
+      noticeText=duplicates>1?text+"  ×"+duplicates:text;
       noticeAt = System.currentTimeMillis();
    }
 
@@ -557,7 +562,9 @@ public class Hud {
          Waypoints.compass(ctx,mc,sw,29+4+Math.round(shift));
          left.pill("itemcounter",Config.get("itemcounter"),"Items",Utility.counter(mc));
          left.pill("afktimer",Config.get("afktimer"),"AFK",Utility.idle());
-         boolean on = !privacy && Config.get("hud_coords");
+         boolean adaptive=Config.get("adaptivehud")&&!edit;
+         boolean fighting=Pvp.combatLeft()>0;
+         boolean on = !privacy && Config.get("hud_coords") && (!adaptive||!fighting);
          left.pill(
             "coords",
             on,
@@ -632,11 +639,11 @@ public class Hud {
          left.pill("acc", Config.get("accuracy") && (edit || Pvp.swings > 0), "Accuracy", Math.min(100, Combat.hits * 100 / Math.max(1, Pvp.swings)) + "%");
          left.pill("streak", Config.get("streak"), "Streak", String.valueOf(Fx.streak));
          Hud.Stack right = new Hud.Stack(stackTop, true);
-         on = Config.get("hud_cps");
+         on = Config.get("hud_cps") && (!adaptive||fighting);
          right.pill("cps", on, "CPS", String.valueOf(QuarryClient.cps()));
-         on = Config.get("hud_combo");
+         on = Config.get("hud_combo") && (!adaptive||fighting);
          right.pill("combo", on, "Combo", "x" + Combat.combo);
-         on = Config.get("hud_reach");
+         on = Config.get("hud_reach") && (!adaptive||fighting);
          right.pill("reach", on, "Reach", Combat.reach > 0.0 ? String.format("%.2f", Combat.reach) : "\u2014");
          if(Config.get("pvppace"))right.pill("pace",edit || FightStats.hitRecent(),"Hit gap",FightStats.pace());
          if(Config.get("pvpwindow"))right.pill("window",edit || Combat.combo>0,"Combo left",FightStats.window());
@@ -771,7 +778,7 @@ public class Hud {
          int minPct = armor(mc);
          Box armorBox=!hits.isEmpty() && hits.getLast().id().equals("armor")?hits.getLast():null;
          arrayList(right.y+4F,armorBox);
-         float pw = sm("warn").to(Config.get("hud_warn") && (edit || minPct < 10) ? 1.0F : 0.0F, 12.0F);
+         float pw = sm("warn").to(Config.get("hud_warn") && (edit || minPct < Config.setting("hud_warn","threshold")) ? 1.0F : 0.0F, 12.0F);
          if (pw > 0.01F) {
             String s = edit?"Armor warning":"Armor is breaking!";
             int wx = Ui.w(tr, s) + 18;
@@ -1332,8 +1339,15 @@ public class Hud {
                Hud.card(px, py, w, 19, 9);
                if (icons) {
                   Ui.rrect(G,px+3,py+2,15,15,6,0x46000000|(ACC&0xffffff));
-                  Ui.ring(G,px+3,py+2,15,15,6,0x40000000|(ACC2&0xffffff));
-                  Ui.symbol(G,icon(id),px+6,py+5,9,Ui.lerp(ACC,-1,.4F));
+                  Ui.fill(G,px+7,py+2,px+14,py+3,0x50000000|(ACC2&0xffffff));
+                  if(id.startsWith("cd_") && value.endsWith("%")){
+                     int pct=Integer.parseInt(value.substring(0,value.length()-1));
+                     for(int j=0;j<32;j++){
+                        double angle=j*Math.PI/16;
+                        int dx=px+10+(int)Math.round(5*Math.sin(angle)),dy=py+9-(int)Math.round(5*Math.cos(angle));
+                        Ui.rrect(G,dx,dy,2,2,1,j*100<pct*32?Ui.lerp(ACC,ACC2,j/32F):0x44ffffff);
+                     }
+                  }else Ui.symbol(G,icon(id),px+6,py+5,9,Ui.lerp(ACC,-1,.4F));
                }
                Ui.draw(G,TR,t[0],px+(icons?21:8),py+6,Ui.lerp(ACC,-1,.62F),false);
                if (!t[1].isEmpty()) {
