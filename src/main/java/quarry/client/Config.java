@@ -710,6 +710,7 @@ public class Config {
          new Setting("wheel","Item wheel",onOff(),0,0,1))),
       Map.entry("musicaura",List.of(new Setting("bpm","BPM",null,60,200,120))),
       Map.entry("cinema",List.of(new Setting("radius","Distance",null,2,12,5),new Setting("duration","Seconds",null,3,30,10),new Setting("bars","Letterbox",onOff(),0,0,1),new Setting("focus","Soft edges",onOff(),0,0,1))),
+      Map.entry("emotes",List.of(new Setting("bells","Jingle Bells %",null,0,100,45))),
       Map.entry("emotestudio",List.of(new Setting("beat","Tempo",null,40,200,100),new Setting("arms","Arm swing",null,0,160,88),new Setting("legs","Footwork",null,0,100,55),new Setting("lean","Body roll",null,0,70,24),new Setting("jump","Bounce",null,0,60,16))),
       Map.entry("glasswater",List.of(new Setting("strength","Strength %",null,10,100,80))),
       Map.entry("sunpaths",List.of(new Setting("strength","Strength %",null,10,100,80))),
@@ -885,13 +886,14 @@ public class Config {
             new Config.Setting("hat", "Hat", Solstice.HATS, 0, 0, 0),
             new Config.Setting("mask", "Mask", Solstice.MASKS, 0, 0, 0),
             new Config.Setting("cape", "Cape", onOff(), 0, 0, 0),
-            new Config.Setting("capestyle", "Cape Style", new String[]{"Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose", "Beta Tester"}, 0, 0, 0),
+            new Config.Setting("capestyle", "Cape Style", java.util.Arrays.copyOfRange(Yule.CAPES,1,Yule.CAPES.length), 0, 0, 0),
             new Config.Setting("pet", "Pet", Solstice.PETS, 0, 0, 0),
-            new Setting("wear","Clothing",new String[]{"None","Silk Scarf","Tech Vest","Royal Mantle","Street Hoodie","Koi Kimono","Varsity","Star Robe","Arctic Parka","Samurai","Racer","Sun Poncho","Raven Coat","Sakura Knit","Prism Tech"},0,0,0),
+            new Setting("wear","Clothing",Yule.CLOTHES,0,0,0),
             new Setting("sword","Back",new String[]{"None","Floating Sword","Katana","Demon Tail"},0,0,0),
             CosmeticStyle.tint(0, "Cape Tint"), CosmeticStyle.tint(1, "Hat Tint"),
             CosmeticStyle.tint(2, "Face Tint"), CosmeticStyle.tint(3, "Wing Tint"),
             new Setting("mascot","Model",Mascots.names,0,0,0),CosmeticStyle.tint(6,"Model Tint"),
+            new Setting("wrist","Wrist",Yule.WRISTS,0,0,0),CosmeticStyle.tint(7,"Wrist Tint"),
             CosmeticStyle.tint(4, "Pet Tint"), CosmeticStyle.tint(5, "Clothing Tint"),
             new Setting("haloColor","Halo Color",fxColors(),0,0,4)
          )
@@ -1135,7 +1137,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.10.0-beta.8";
+   public static final String VERSION = "1.10.0-beta.9";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

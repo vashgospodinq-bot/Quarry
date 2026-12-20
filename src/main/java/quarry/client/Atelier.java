@@ -65,6 +65,7 @@ final class Atelier {
    }
    static void mask(Matrix4f m,VertexConsumer vc,int light,float t,Outfit look){
       int kind=look.mask();
+      if(kind>=13){Yule.mask(m,vc,t,look);return;}
       if(kind>=9){Solstice.mask(m,vc,t,look);return;}
       String[] rows=MaskDesign.ROWS[kind];
       int accent=look.color(2,MaskDesign.ACCENT[kind]);

@@ -19,7 +19,8 @@ final class Runway {
 
    static void draw(MatrixStack stack,OrderedRenderCommandQueue q,PlayerEntityModel model,PlayerEntity player,
                     Outfit look,int light,float time,boolean chest,boolean liquid){
-      if(look.wear()>=5){
+      if(look.wear()>=15)Yule.suit(stack,q,model,look,time,chest);
+      else if(look.wear()>=5){
          int k=look.wear()-5;
          int tint=Ui.lerp(0xffffff,look.color(5,0xffffff),.51F);
          float width=chest?5.18F:4.39F,depth=chest?3.18F:2.42F;

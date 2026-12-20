@@ -46,6 +46,8 @@ tasks.register('verifyGuiApi') {
         }
         if (!game) throw new GradleException("Mapped client not found")
         def code = new ProcessBuilder('javap','-private','-c','-classpath',game.absolutePath,'net.minecraft.client.gui.hud.InGameHud').start().inputStream.text
+        def renderer = new ProcessBuilder('javap','-private','-c','-classpath',game.absolutePath,'net.minecraft.client.render.GameRenderer').start().inputStream.text
+        renderer.readLines().findAll { it.contains('clearDepthTexture') || it.contains('renderHand:') || it.contains('WorldRenderer.render:') || it.contains('FloatingItem') }.each {println it}
         def hotbar = code.split('private void renderHotbar')[1].split('\n  (public|private|protected) ')[0]
         def draws = hotbar.readLines().findAll { it.contains('drawGuiTexture:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/util/Identifier;IIII)V') || it.contains('HOTBAR_') }
         if (draws.size()<4 || !draws[2].contains('HOTBAR_SELECTION_TEXTURE') || !draws[3].contains('drawGuiTexture'))

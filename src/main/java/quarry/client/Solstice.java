@@ -9,10 +9,10 @@ import static quarry.client.BodyCosmetics.*;
 /** Additive wardrobe collection. Legacy indices remain stable in local and shared outfits. */
 final class Solstice {
    static final int[] FIRST={0,13,9,8,7};
-   static final String[] HATS={"None","Crown","Top Hat","Halo","Horns","Cat Ears","Bunny Ears","Headphones","Star Halo","Crystal Crown","Orbit Halo","Night Cap","Astral Witch","Saturn","Blossom","Luna","Phoenix"};
-   static final String[] MASKS={"None","Visor","Ninja","Oni","Kitsune","Spectre","Sakura","Reactor","Frost","Owl","Pilot","Lynx","Luna Moth"};
-   static final String[] WINGS={"None","Glow Wings","Angel","Demon","Dragon Wings","Fire Wings","Lightning","Butterfly","Aurora Plumes","Sun Rays","Ocean Fins","Star Atlas"};
-   static final String[] PETS={"None","Dragon","Ghost","Cat","Fox","Sky Dragon","Spellbook","Axolotl","Drone","Jelly","Honey Bee"};
+   static final String[] HATS={"None","Crown","Top Hat","Halo","Horns","Cat Ears","Bunny Ears","Headphones","Star Halo","Crystal Crown","Orbit Halo","Night Cap","Astral Witch","Saturn","Blossom","Luna","Phoenix","Snow Antlers","Elf Cap","Ice Tiara","Bear Ears","Lantern Hat","Orbit Keys","Coral Crown","Moon Bunny","Star Beret","Cyber Cat","Frost Horns","Citrus Cap","Cloud Nine","Night Lily","Royal Bells"};
+   static final String[] MASKS={"None","Visor","Ninja","Oni","Kitsune","Spectre","Sakura","Reactor","Frost","Owl","Pilot","Lynx","Luna Moth","Frost Fox","Solar Visor","Tengu","Manta","Polar Bear","Coral Veil","Cyber Wolf","Lace","Cobra","Neon Ski","Crane","Raccoon","Ruby Oni","Arctic Owl","Porcelain"};
+   static final String[] WINGS={"None","Glow Wings","Angel","Demon","Dragon Wings","Fire Wings","Lightning","Butterfly","Aurora Plumes","Sun Rays","Ocean Fins","Star Atlas","Ice Swan","Solar Array","Fairy Veil","Raven Quill","Magma Rib","Rose Moth","Sky Blade","Glacier","Leaf Fan","Moon Sail","Void Talon","Honeycomb","Sea Angel","Thunder","Seraph"};
+   static final String[] PETS={"None","Dragon","Ghost","Cat","Fox","Sky Dragon","Spellbook","Axolotl","Drone","Jelly","Honey Bee","Snow Owl","Seal","Penguin","Red Panda","Space Pup","Mini Ray","Moth","Narwhal","Slime King","Snowman"};
    static final String[] MODELS=java.util.Arrays.copyOfRange(WINGS,1,WINGS.length);
    private static final int[] colors={0xc393ff,0xff91bb,0xffd77d,0xff754c,0xffbc67,0x64e6ff,0xe796ff,0x7ceac0,
          0x9e88ff,0xffb64a,0x54dcff,0xcdbaff,0xff9bad,0x49ebff,0xb48bff,0xffc347};
@@ -34,7 +34,7 @@ final class Solstice {
       float[] p=sphere[j][i];
       HatLayer.vert(m,v,p[0]/16,p[1]/16,p[2]/16,color,FULL);
    }
-   private static void gem(Matrix4f m,VertexConsumer v,int c,float x,float y,float z,float w,float h,float d){
+   static void gem(Matrix4f m,VertexConsumer v,int c,float x,float y,float z,float w,float h,float d){
       Matrix4f p=joint(m,x,y,z).scale(w,h,d);
       for(int j=0;j<6;j++){
          int ink=Ui.lerp(c,j<2?0xffffff:0x0d0623,j<2?.12F*(2-j):.11F*(j-2));

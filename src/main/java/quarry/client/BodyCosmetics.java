@@ -70,6 +70,7 @@ final class BodyCosmetics {
          Matrix4f root = joint(body, side * 2.5F, 3, 3.9F).scale(side * size, size, size)
             .rotateY(-fold).rotateZ(-.16F + .12F * beat);
          int accent = look.color(3, model == 2 ? 0xF84B77 : look.wing(.4));
+         if(model>=11){Yule.wing(root,v,model-11,t,look);continue;}
          if(model>=7){Solstice.wing(root,v,model-7,t,look);continue;}
          if(model==5){
             for(int row=0;row<4;row++){
@@ -213,6 +214,7 @@ final class BodyCosmetics {
    }
 
    static void pet(Matrix4f body, VertexConsumer v, int kind, int light, float t,Outfit look) {
+      if(kind>=11){Yule.pet(body,v,kind-11,t,look);return;}
       if(kind>=7){Solstice.pet(body,v,kind-7,t,look);return;}
       boolean blink = sin(t*1.93) > .994F;
       if(kind==6){

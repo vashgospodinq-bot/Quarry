@@ -22,7 +22,7 @@ final class MenuMemory {
             if(o.has("home"))home=o.get("home").getAsBoolean();
             tab=Math.clamp(o.get("tab").getAsInt(),0,4);
             if(o.has("shelf"))shelf=Math.clamp(o.get("shelf").getAsInt(),0,ShaderShelf.LABELS.length-1);
-            category=Math.clamp(o.get("category").getAsInt(),0,6);
+            category=Math.clamp(o.get("category").getAsInt(),0,7);
             themes=o.get("themes").getAsBoolean();
             stars=o.get("stars").getAsBoolean();
             active=o.get("active").getAsBoolean();

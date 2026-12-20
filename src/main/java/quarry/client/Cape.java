@@ -81,7 +81,7 @@ final class Cape {
          }
       }
 
-      int style = Math.clamp(look.cape()-1, 0, TEXS.length - 1);
+      int style = Math.clamp(look.cape()-1, 0, 16);
       int tint = look.color(0, 0xFFFFFF);
       // Compute the moving highlight once per mesh vertex, shared by adjacent faces.
       float[] uvRows = new float[R + 1];
@@ -109,10 +109,11 @@ final class Cape {
                float star=(float)Math.pow(.5+.5*Math.sin(row*71+col*19+s.t*3),12);
                shaded=Ui.lerp(0x7262cd,0xffffff,Math.min(1,.43F*shine+star));
             }
+            if(style>=7)shaded=Yule.fabric(style-7,u,fraction,s.t);
             colors[row*(C+1)+col] = Ui.lerp(shaded, tint, tint == 0xFFFFFF ? 0F : .55F);
          }
       }
-      queue.submitCustom(ps, RenderLayers.entityCutoutNoCull(TEXS[style]), (entry, vc) -> {
+      queue.submitCustom(ps, RenderLayers.entityCutoutNoCull(style<7?TEXS[style]:Yule.WHITE), (entry, vc) -> {
          Matrix4f m = entry.getPositionMatrix();
          final float T = 0.028F;
          for (int layer = 0; layer < 2; layer++) {

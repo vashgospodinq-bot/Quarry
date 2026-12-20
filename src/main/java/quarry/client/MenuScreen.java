@@ -478,7 +478,7 @@ public class MenuScreen extends Screen {
       LiquidUI.surface(ctx,x+9,py+12,35,35,11,0x44000000|(acc&0xffffff));
       Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.10 β8";
+      String ver=BetaSystem.safe?"SAFE":"1.10 β9";
       int badge=x+49;
       Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
       Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);
@@ -612,14 +612,14 @@ public class MenuScreen extends Screen {
       Ui.text(ctx,textRenderer,name,x+28+Math.round(f),y+8,ink,1F,selected,false);
    }
 
-   private static final String[] COS_TABS = {"Capes", "Hats", "Masks", "Wings", "Pets", "Wear", "Models"};
-   private static final String[] COS_CAPES = {"None", "Quarry", "Galaxy", "Flame", "Ocean", "Aurora", "Rose", "Beta Tester"};
+   private static final String[] COS_TABS = {"Capes", "Hats", "Masks", "Wings", "Pets", "Wear", "Models", "Hands"};
+   private static final String[] COS_CAPES = Yule.CAPES;
    private static final String[] COS_HATS = Solstice.HATS;
    private static final String[] COS_FACES = Solstice.MASKS;
    private static final String[] COS_WINGS = Solstice.WINGS;
    private static final String[] COS_PETS = Solstice.PETS;
 
-   private static final String[] CLOTHES={"None","Silk Scarf","Tech Vest","Royal Mantle","Street Hoodie","Koi Kimono","Varsity","Star Robe","Arctic Parka","Samurai","Racer","Sun Poncho","Raven Coat","Sakura Knit","Prism Tech"};
+   private static final String[] CLOTHES=Yule.CLOTHES;
 
    private void relayDialog(DrawContext g){
       hits.clear();
@@ -785,6 +785,7 @@ public class MenuScreen extends Screen {
          case 3 -> COS_WINGS;
          case 5 -> CLOTHES;
          case 6 -> Mascots.names;
+         case 7 -> Yule.WRISTS;
          default -> COS_PETS;
       };
       int cols=Math.clamp((rw+gap)/(62+gap),3,5);
@@ -831,7 +832,8 @@ public class MenuScreen extends Screen {
             LiquidUI.surface(ctx,mid-halo/2,y+(ch-13-halo)/2,halo,halo,halo/2,((selected?46:hover?32:13)<<24)|tint);
             if(selected || hover)iy+=(int)Math.round(Math.sin(phase*3+i)*Math.min(2,size*.05));
          }
-         if(cosCat>=1 && cosCat<=4 && i>=Solstice.FIRST[cosCat]){
+         if(Yule.fresh(cosCat,i))Yule.icon(ctx,cosCat,i,mid,iy,size);
+         else if(cosCat>=1 && cosCat<=4 && i>=Solstice.FIRST[cosCat]){
             Solstice.icon(ctx,cosCat,i,mid,iy,size);
          }else if(cosCat==6 && i>0)Mascots.icon(ctx,i,mid,iy,size);
          else if (cosCat == 0 && i > 0) {
@@ -849,6 +851,7 @@ public class MenuScreen extends Screen {
             LiquidUI.surface(ctx,x+cw-16,y+4,12,12,6,0xFF131929);
             Ui.symbol(ctx,14,x+cw-15,y+5,10,Ui.lerp(acc,-1,.4F));
          }
+         if(i>0)Ui.rrect(ctx,x+5,y+5,4,4,2,Yule.rarity(cosCat,i));
          String label = cosCat==1 && i==3?"Halo FX":names[i];
          float scale = Math.min(1F, (cw - 6F) / Ui.w(textRenderer, label));
          Ui.text(ctx, textRenderer, label, mid - Math.round(Ui.w(textRenderer, label) * scale / 2),
@@ -875,6 +878,7 @@ public class MenuScreen extends Screen {
             return Config.setting("cosmetics", "mask") == i;
          case 3:
             return Config.get("wings") ? i == Config.setting("wings", "model") + 1 : i == 0;
+         case 7: return Config.setting("cosmetics","wrist")==i;
          case 6: return Config.setting("cosmetics","mascot")==i;
          case 5: return Config.setting("cosmetics","wear")==i;
          default:
@@ -901,6 +905,7 @@ public class MenuScreen extends Screen {
          case 2:
             Config.setSetting("cosmetics", "mask", i);
             break;
+         case 7: Config.setSetting("cosmetics","wrist",i);return;
          case 4:
             if(Config.get("flightpet"))Config.toggle("flightpet");
             Config.setSetting("cosmetics","pet",i);return;

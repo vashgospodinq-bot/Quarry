@@ -12,13 +12,29 @@ import static java.lang.Math.*;
 import static quarry.client.Gfx.*;
 
 public final class Stage extends Screen {
-   static final String[] names={"Диско","Привет","Шаффл","Поклон","Робот","Даб","Джамп","Сердце"};
+   static final String[] names={"Диско","Привет","Шаффл","Поклон","Робот","Даб","Джамп","Сердце","Лезгинка","Волна","Балет","Бокс","Скип","Самба","Шаг луны","Крылья","Салют","Твист","Jingle Bells"};
    private static int move=-1,queued=-1,hold;
    private static long start;
    private static Perspective restore;
    private static Object owner;
    private final int key;
-   private int hovered=-1;
+   private int hovered=-1,page;
+   private static final int[] NOTES={4,4,4,-1,4,4,4,-1,4,7,0,2,4,-1,-1,-1,5,5,5,5,5,4,4,4,4,2,2,4,2,-1,7,-1};
+   private static int played=-1;
+   static boolean festive(){return move==18;}
+   private static void chime(MinecraftClient mc){
+      int i=(int)(age()*NOTES.length/6);
+      if(i==played||i>=NOTES.length)return;
+      played=i;
+      float vol=Config.setting("emotes","bells")*.01F;
+      if(vol<=0||NOTES[i]<0)return;
+      var sound=net.minecraft.sound.SoundEvent.of(net.minecraft.util.Identifier.ofVanilla("block.note_block.bell"));
+      float pitch=(float)pow(2,(NOTES[i]-6)/12.);
+      mc.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.ui(sound,pitch,vol));
+   }
+   @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
+      page=floorMod(page-(int)signum(dy),3);hovered=-1;return true;
+   }
    private final Smooth appear=new Smooth();
    Stage(int key){super(Text.literal("Quarry • Emotes"));this.key=key;}
    @Override public boolean shouldPause(){return false;}
@@ -33,7 +49,7 @@ public final class Stage extends Screen {
       if(Config.get("dancecam") && mc.options.getPerspective().isFirstPerson()){
          restore=mc.options.getPerspective();mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
       }
-      move=id;start=System.nanoTime();
+      move=id;played=-1;start=System.nanoTime();
    }
    static void win(){
       var mc=MinecraftClient.getInstance();
@@ -55,6 +71,7 @@ public final class Stage extends Screen {
             else if(Config.get("danceloop"))start=System.nanoTime();else stop(mc);
          }
       }
+      if(festive())chime(mc);
       if(mc.currentScreen instanceof Stage dial){
          if(GLFW.glfwGetKey(mc.getWindow().getHandle(),dial.key)!=GLFW.GLFW_PRESS){
             mc.setScreen(null);play(mc,dial.hovered);
@@ -85,26 +102,31 @@ public final class Stage extends Screen {
       double r=min(133,min(width,height)*.335);
       float p=appear.to(1,20);
       int pick=sector(mx-x,my-y,r);
+      if(pick>=0)pick+=page*8;
+      if(pick>=names.length)pick=-1;
       if(pick!=hovered){hovered=pick;if(pick>=0)MenuAudio.play("tap");}
       g.fill(0,0,width,height,0x76070a18);
       for(int i=0;i<8;i++){
-         boolean hot=hovered==i;
+         int id=i+page*8;if(id>=names.length)break;
+         boolean hot=hovered==id;
          double a=i*PI/4;
          int cx=x+(int)(sin(a)*r*(.84+.16*p)),cy=y-(int)(cos(a)*r*(.84+.16*p));
          int w=(int)(r*.65),h=(int)(r*.48);
          if(hot)Ui.themeBand(g,cx-w/2,cy-h/2,w,h,10,Config.theme(),.95F);
          else LiquidUI.surface(g,cx-w/2,cy-h/2,w,h,10,0xef1c2137);
-         Ui.ring(g,cx-w/2,cy-h/2,w,h,10,queued==i?0xffffd781:hot?-1:0x469694cf);
+         Ui.ring(g,cx-w/2,cy-h/2,w,h,10,queued==id?0xffffd781:hot?-1:0x469694cf);
          int icon=h/3;
          Ui.symbol(g,new int[]{22,21,7,19,2,28,8,30}[i],cx-icon/2,cy-h/3,icon,hot?-1:0xffbda3ff);
-         float scale=min(1F,(w-5)/max(1F,Ui.width(textRenderer,names[i],true)));
-         Ui.text(g,textRenderer,names[i],cx-round(Ui.width(textRenderer,names[i],true)*scale/2),cy+3,-1,scale,true,false);
+         float scale=min(1F,(w-5)/max(1F,Ui.width(textRenderer,names[id],true)));
+         Ui.text(g,textRenderer,names[id],cx-round(Ui.width(textRenderer,names[id],true)*scale/2),cy+3,-1,scale,true,false);
       }
       int d=(int)(r*.79);
       LiquidUI.surface(g,x-d/2,y-d/2,d,d,d/2,0xee101427);
       Ui.tex(g,"quarry_mark",x-10,y-17,20,20,128,-1);
       String title=pick<0?"Стоп":names[pick];
       Ui.draw(g,textRenderer,title,x-Ui.w(textRenderer,title)/2,y+8,-1,false);
+      String nav="Колесо мыши   ·   "+(page+1)+" / 3";
+      Ui.draw(g,textRenderer,nav,x-Ui.w(textRenderer,nav)/2,7,-1,false);
       String hint=queued>=0?"Далее   /   "+names[queued]:"Отпусти клавишу для выбора"+(Config.get("dancequeue")?"    ·    ПКМ в очередь":"");
       Ui.draw(g,textRenderer,hint,x-Ui.w(textRenderer,hint)/2,height-16,0xffe0dcff,false);
    }
@@ -123,6 +145,17 @@ public final class Stage extends Screen {
          case 4->{float snap=(float)tanh(swing*5);left=-1.4F+snap;right=-1.4F-snap;leg=.35F*snap;roll=.18F*snap;}
          case 5->{left=-1.95F;right=-1.4F;roll=.34F;lean=.23F;m.leftArm.yaw+=k*1.12F;m.rightArm.yaw+=k*1.15F;}
          case 6->{hop=3.6F*beat;leg=.41F*step;left=right=-2.68F*beat;spread=.9F*beat;}
+         case 8->{left=-1.48F;right=-.45F;spread=1.4F;leg=.84F*step;hop=2*beat;roll=.24F*swing;}
+         case 9->{left=-1.4F+swing;right=-1.4F+step;lean=.24F*beat;roll=.32F*swing;wave=.74F*(float)sin(phase*2);}
+         case 10->{left=right=-2.89F;spread=.46F;leg=.48F;hop=3*beat;roll=.12F*step;m.body.yaw+=k*.66F*swing;}
+         case 11->{left=-1.1F-.62F*max(0,swing);right=-1.1F-.62F*max(0,-swing);lean=.27F;roll=.16F*step;m.body.yaw+=.56F*swing*k;}
+         case 12->{leg=1.06F*step;left=-.57F+swing;right=-.57F-swing;hop=2.7F*beat;}
+         case 13->{spread=.75F;left=-.95F+step;right=-1.12F+swing;roll=.34F*step;leg=.45F*swing;hop=.55F*beat;}
+         case 14->{leg=.6F*swing;left=.26F*step;right=-.26F*step;lean=-.23F;m.leftLeg.originZ+=k*2*step;m.rightLeg.originZ-=k*2*step;}
+         case 15->{spread=1.25F+.67F*swing;lean=.36F;hop=1.83F*(1-step);leg=.24F*step;}
+         case 16->{right=-2.57F;wave=.52F;left=-.14F;lean=.06F;m.rightArm.yaw+=k*.48F;}
+         case 17->{left=right=-.95F;spread=.4F;leg=step*.5F;roll=.16F*step;m.body.yaw+=k*.84F*swing;m.leftLeg.roll+=.25F*swing*k;m.rightLeg.roll+=.25F*swing*k;}
+         case 18->{float b=(float)sin(phase*4/3);left=-1.44F+.96F*b;right=-1.44F-.96F*b;leg=.56F*b;hop=1.44F*abs(b);spread=.51F;roll=.21F*b;wave=.23F*step;}
          case 7->{left=right=-1.64F+.14F*step;m.leftArm.yaw-=k*.42F;m.rightArm.yaw+=k*.42F;lean=.11F;}
       }
       if(move==0 && Config.get("emotestudio")){
