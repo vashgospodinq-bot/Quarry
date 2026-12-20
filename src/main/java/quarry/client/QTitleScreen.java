@@ -11,7 +11,7 @@ import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
 
 public final class QTitleScreen extends Screen {
-   private static final String[] NAMES={"Multiplayer game","Singleplayer game","Change account","Options","Exit","Language","Beta 8"};
+   private static final String[] NAMES={"Multiplayer game","Singleplayer game","Change account","Options","Exit","Language","1.7 β1"};
    private static final String[] ICONS={"people","person","person","gear","power","globe","gear"};
    private final Smooth[] hover=new Smooth[NAMES.length];
    private final Smooth dx=new Smooth(),dy=new Smooth();
@@ -55,6 +55,7 @@ public final class QTitleScreen extends Screen {
          Ui.tex(g,"title_"+ICONS[i],x+w-17,y+6,11,11,128,Ui.lerp(0xb0e1e7f1,-1,a));
       }
       Ui.GA=1;
+      if(Config.setting("mainmenu","intro")==1 && time<1.6 && Config.setting("menustyle","motion")!=3)Beyond.intro(g,width,height,time);
    }
    private void open(int i){
       MenuAudio.play("tap");

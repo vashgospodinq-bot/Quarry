@@ -58,7 +58,7 @@ public final class Utility {
       var p=mc.player;
       Object now=p==null?null:mc.getNetworkHandler();
       if(now!=session){
-         Roster.reset();Assist.clear();
+         Report.reset();Beyond.reset();Roster.reset();Assist.clear();
          session=now;messages.clear();conversations.clear();active=System.nanoTime();full=false;lastTool="";
          String profile=servers.get(server(mc));
          if(now!=null && profile!=null && Config.get("smartprofiles")){

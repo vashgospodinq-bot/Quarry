@@ -16,7 +16,7 @@ final class Profiles {
       "hud_armor hud_coords hud_effects hud_items hud_warn toolsaver invfull invsearch itemcounter compassplus waypoints shulkerpeek",
       "hud_clock hud_coords hud_armor liquidui saturation meadowwind silksky glasswater sunpaths morningdew toolsaver invsearch shulkerpeek"
    };
-   static final Set<String> heavy=Set.of("rain","prismforge","crystalweapons","galaxyhand","liquidglass","saturation","skyfx","silksky","glasswater","polarveil","dustlane","cloudshade","hud_minimap","waterlace","meadowwind","canopywind","wildflowers","leafdrift","leaflight","morningdew","moonplankton","sunpaths","horizonfire","weaponglow");
+   static final Set<String> heavy=Set.of("snowphysics","softshadows","mistbanks","blackholesky","shootingstars","oceandepth","sunflare","rain","prismforge","crystalweapons","galaxyhand","liquidglass","saturation","skyfx","silksky","glasswater","polarveil","dustlane","cloudshade","hud_minimap","waterlace","meadowwind","canopywind","wildflowers","leafdrift","leaflight","morningdew","moonplankton","sunpaths","horizonfire","weaponglow");
    static JsonObject plan(String request){
       String q=request.toLowerCase(Locale.ROOT).replace("ё","е").replace("пвп","pvp").replace("пве","pve");
       var chosen=new HashSet<String>();

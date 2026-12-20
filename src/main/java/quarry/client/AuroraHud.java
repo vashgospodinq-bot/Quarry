@@ -10,11 +10,15 @@ import org.lwjgl.glfw.GLFW;
 import quarry.client.mixin.BossBarAccessor;
 
 public final class AuroraHud {
+   public static void pop(net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket packet){
+      var mc=MinecraftClient.getInstance();
+      if(packet.getStatus()==35 && mc.world!=null && mc.player!=null && packet.getEntity(mc.world)==mc.player)Report.pops++;
+   }
    private static final Set<String> floating=Set.of("statistics","doll","pickup","damagehistory","mousehud","visualizer","comboanim");
    static boolean autoArrange(String id){return floating.contains(id);}
    private record Event(String text,long ends){}
    private static final Deque<Event> gains=new ArrayDeque<>(), losses=new ArrayDeque<>();
-   static final String[] awards={"First kill","5 hit combo","Walk 1 km","Wear a pet","Studio photo","30 minutes"};
+   static final String[] awards={"First kill","5 hit combo","Walk 1 km","Wear a pet","Studio photo","30 minutes","Full backpack","10 hit combo","10 kills","Second chance"};
    static int medals,ticks;
    static double distance;
    private static Object player,world;
@@ -38,7 +42,7 @@ public final class AuroraHud {
       held=key;
       if(!loaded){
          loaded=true;
-         try{medals=Integer.parseInt(Files.readString(Config.file().resolveSibling("quarry-awards.txt")).trim())&63;}
+         try{medals=Integer.parseInt(Files.readString(Config.file().resolveSibling("quarry-awards.txt")).trim())&1023;}
          catch(java.io.IOException|NumberFormatException ignored){}
       }
       boolean changed=world!=mc.world || player!=p;
@@ -71,7 +75,7 @@ public final class AuroraHud {
       if(queue.size()>=3)queue.removeLast();
       queue.addFirst(new Event(text,System.currentTimeMillis()+5000));
    }
-   private static void list(DrawContext g,String id,int x,int y,String title,int icon,int accent,String...rows){
+   static void list(DrawContext g,String id,int x,int y,String title,int icon,int accent,String...rows){
       int h=22+13*rows.length;
       var font=MinecraftClient.getInstance().textRenderer;
       int color=Hud.tint(id,accent);

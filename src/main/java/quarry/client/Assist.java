@@ -38,7 +38,16 @@ final class Assist {
       line(true,text);
       String q=text.toLowerCase(Locale.ROOT).replace('ё','е');
       String who=nickname.isEmpty()?"":", "+nickname;
-      if(q.startsWith("меня зовут ") || q.startsWith("зови меня ")){
+      if(hit(q,"анализ|проверь конфиг|оцени кфг|оцени конфиг|что грузит|просадк")){
+         var active=Config.FEATURES;
+         var list=new ArrayList<String>();
+         for(var f:active)if(Profiles.heavy.contains(f[1]) && Config.get(f[1]))list.add(f[2]);
+         reply(list.isEmpty()?"Тяжёлые эффекты из моего списка отключены. При просадках попробуй уменьшить дальность прорисовки.":
+            "Включено эффектов с высокой нагрузкой: "+list.size()+". Начни с "+String.join(", ",list.subList(0,Math.min(3,list.size())))+". Сравни FPS в одной точке. Могу собрать профиль «Оптимизация».");
+      }else if(hit(q,"повернуть брон|развернуть брон|вертикальн|горизонтальн"))reply("Открой чат, наведи мышь на Armor и нажми ПКМ. Shift + ПКМ сбрасывает размер и позицию.");
+      else if(hit(q,"мой отчет|моя статистика|как я играю"))reply(String.join(" / ",Report.rows()));
+      else if(hit(q,"сюрприз|starfall"))reply("Выйди под открытое небо, открой Profile и нажми Starfall. Посмотри чуть выше горизонта!");
+      else if(q.startsWith("меня зовут ") || q.startsWith("зови меня ")){
          String n=text.substring(q.startsWith("зови")?10:11).strip().split(" ")[0];
          if(n.matches("[А-Яа-яЁёA-Za-z0-9_-]{1,18}")){nickname=n;reply("Буду звать тебя "+nickname+"! Какой у тебя любимый режим?");}
          else reply("Как тебя звать? Напиши «зови меня» и имя.");

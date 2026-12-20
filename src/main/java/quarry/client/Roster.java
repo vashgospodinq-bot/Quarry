@@ -47,10 +47,20 @@ final class Roster {
          String name=e.getProfile().name(),key=name.toLowerCase(Locale.ROOT);
          if(!names.contains(key))continue;
          Contact c=get(key);
-         if(!c.online())c.since=now;
+         if(!c.online()){
+            if(c.since!=0 && Config.get("friendalerts") && !Config.get("streamer"))Hud.notice(name+"  ·  Онлайн");
+            c.since=now;
+         }
          c.name=name;c.entry=e;c.lastSeen=now;
          if(mc.currentScreen instanceof Hub)c.face=e.getSkinTextures();
       }
-      for(var c:entries.values())if(c.lastSeen!=now)c.entry=null;
+      for(String key:names){
+         Contact c=get(key);
+         if(c.lastSeen!=now){
+            if(c.online() && Config.get("friendalerts") && !Config.get("streamer"))Hud.notice(c.name+"  ·  Офлайн");
+            if(c.since==0)c.since=now;
+            c.entry=null;
+         }
+      }
    }
 }

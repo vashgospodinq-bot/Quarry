@@ -87,6 +87,9 @@ final class PaletteScreen extends Screen {
          int col=Ui.lerp(rgb(0),rgb(1),.5F+.5F*(float)Math.sin(phase+4.6*i/128));
          ctx.fill(x+156+i,y+144,x+157+i,y+161,col);
       }
+      Ui.rrect(ctx,x+161,y+146,54,13,4,0xbe101227);
+      Ui.draw(ctx,textRenderer,"Quarry",x+166,y+149,-1,false);
+      Ui.rrect(ctx,x+265,y+146,13,13,6,-1);
       for (int i=0;i<2;i++) {
          int bx=x+14+i*142;
          Ui.rrect(ctx,bx,y+176,128,26,8,i==0?0x553D5177:0xFF5265B2);

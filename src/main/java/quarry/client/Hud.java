@@ -349,7 +349,13 @@ public class Hud {
             Config.setSettingQuiet("hands",handsPre+"y",Math.round(hy));
          }
 
-         if (rdown && !wasRight && over != null) {
+         if(rdown && !wasRight && over!=null && over.id().equals("armor") && !down &&
+               GLFW.glfwGetKey(win,340)!=1 && GLFW.glfwGetKey(win,344)!=1){
+            int layout=1-Config.setting("hud_armor","orientation");
+            Config.setSettingQuiet("hud_armor","orientation",layout);
+            if(!inEditor())Config.save();
+            notice(layout==1?"Armor  /  Вертикально":"Armor  /  Горизонтально");
+         }else if (rdown && !wasRight && over != null && !down) {
             boolean r1 = Config.HUD_POS.remove(over.id()) != null;
             boolean r2 = Config.HUD_SCALE.remove(over.id()) != null;
             if (r1 || r2) {
@@ -722,6 +728,7 @@ public class Hud {
          alerts(mc, ctx, sh);
          if (!island()) notice(ctx, sh);
          keystrokes(mc, sh);
+         Report.draw(ctx,mc,sw,sh);
          AuroraHud.render(ctx,mc,sw,sh);
          Widgets.render(ctx, mc, sw, sh);
          if (!island()) toasts();

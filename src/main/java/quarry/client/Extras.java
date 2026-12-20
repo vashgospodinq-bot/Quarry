@@ -306,6 +306,9 @@ public class Extras {
 
    /** Светлячки привязаны к клеткам мира: идёшь вперёд, и они остаются позади. */
    private static void fireflies(Vec3d cam, double px, double py, double pz, double t) {
+      var level=MinecraftClient.getInstance().world;
+      float night=(float)Math.clamp(-Math.sin((level.getTimeOfDay()%24000L)*Math.PI/12000)*4,0,1);
+      if(night==0)return;
       int per = Math.max(1, Config.budget(Config.setting("fireflies", "count")) / 28);
       More.cells(cam, px, pz, 4.0, 12.0, per, 11, (wx, wz, h, fade) -> {
          double[] r = More.random(h);
@@ -316,6 +319,11 @@ public class Extras {
          float a = (float)(fade * Math.min(1.0, Math.sin(Math.PI * u) * 2.5));
          float blink = (float)(0.55 + 0.45 * Math.sin(t * (1.5 + r[4] * 2.0) + r[0] * 9.0)) * a;
          int col = Gfx.color("fireflies", r[5]);
+         blink*=night;
+         for(int j=1;j<=3;j++){
+            double prev=t-j*.1;
+            Gfx.glow(wx+Math.sin(prev*.5+r[0]*6)*.9-cam.x,wy-cam.y-.02*j,wz+Math.cos(prev*.4+r[1]*6)*.9-cam.z,.045,col,blink*(4-j)*.12F);
+         }
          Gfx.glow(x, wy - cam.y, z, 0.16, col, 0.45F * blink);
          Gfx.glow(x, wy - cam.y, z, 0.035, 0xFFFFFFFF, blink);
       });

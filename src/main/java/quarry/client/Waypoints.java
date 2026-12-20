@@ -85,7 +85,7 @@ public class Waypoints {
       String w = world(mc);
 
       for (Waypoints.Wp p : LIST) {
-         if (p.world().equals(w)) {
+         if (p.world().equals(w) && visible(mc,p)) {
             r.add(p.name() + "  " + Math.round(p.x()) + " " + Math.round(p.y()) + " " + Math.round(p.z()));
          }
       }
@@ -96,8 +96,8 @@ public class Waypoints {
    public static void tick(MinecraftClient mc) {
       if (mc.player != null && mc.world != null) {
          boolean dead = mc.player.isDead();
-         if (dead && !wasDead && Config.get("waypoints")) {
-            add(mc, "Death", lx, ly, lz);
+         if (dead && !wasDead && Config.get("deathmarker")) {
+            add(mc, "Death@"+mc.world.getRegistryKey().toString(), lx, ly, lz);
          }
 
          if (!dead) {
@@ -111,7 +111,7 @@ public class Waypoints {
    }
 
    public static void render(DrawContext ctx, MinecraftClient mc, TextRenderer font) {
-      if (!Config.get("streamer") && Config.get("waypoints") && mc.player != null && mc.world != null) {
+      if (!Config.get("streamer") && (Config.get("waypoints") || Config.get("deathmarker")) && mc.player != null && mc.world != null) {
          load();
          String w = world(mc);
          float size = (float)Config.setting("waypoints", "size") / 100.0F;
@@ -119,11 +119,12 @@ public class Waypoints {
          int acc = Config.accent();
 
          for (Waypoints.Wp p : LIST) {
-            if (p.world().equals(w)) {
+            if (p.world().equals(w) && visible(mc,p)) {
                float[] s = Nametags.project(p.x() + 0.5, p.y() + 1.4, p.z() + 0.5, ctx.getScaledWindowWidth(), ctx.getScaledWindowHeight());
                if (s != null) {
                   double d = Math.sqrt(mc.player.squaredDistanceTo(p.x(), p.y(), p.z()));
-                  String label = dist ? p.name() + "  " + Math.round(d) + "m" : p.name();
+                  String name=p.name().startsWith("Death@")?"Death":p.name();
+                  String label = dist ? name + "  " + Math.round(d) + "m" : name;
                   int tw = Ui.w(font, label);
                   ctx.getMatrices().pushMatrix();
                   ctx.getMatrices().translate(s[0], s[1]);
@@ -152,7 +153,7 @@ public class Waypoints {
          if(a%90==0)Ui.draw(g,mc.textRenderer,"SWNE".substring(a/90,a/90+1),x-3,top+4,-1,false);
          else g.fill(x,top+6,x+1,top+10,0x91ffffff);
       }
-      if(!Config.get("streamer"))for(Wp p:LIST)if(p.world().equals(world(mc))){
+      if(!Config.get("streamer"))for(Wp p:LIST)if(p.world().equals(world(mc)) && visible(mc,p)){
          double angle=Math.toDegrees(Math.atan2(mc.player.getZ()-p.z(),mc.player.getX()-p.x()))+90;
          double d=net.minecraft.util.math.MathHelper.wrapDegrees(angle-yaw);
          if(Math.abs(d)<90)Ui.symbol(g,22,cx+(int)(d*(half-8)/90)-4,top+12,8,Config.uiAccent());
@@ -160,6 +161,9 @@ public class Waypoints {
       g.fill(cx-1,top,cx+1,top+4,Config.uiAccent());
    }
 
+   private static boolean visible(MinecraftClient mc,Wp p){
+      return p.name().startsWith("Death@") ? mc.world!=null && Config.get("deathmarker") && p.name().equals("Death@"+mc.world.getRegistryKey().toString()) : Config.get("waypoints");
+   }
    private static record Wp(String world, String name, double x, double y, double z) {
    }
 }

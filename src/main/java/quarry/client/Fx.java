@@ -148,6 +148,8 @@ public class Fx {
 
    private static void kill(MinecraftClient mc) {
       kills++;
+      Report.kills++;
+      if(Config.get("beyond"))Beyond.launch();
       streak++;
       if(!Config.get("killfx"))return;
       Singularity.spawn(tracked);

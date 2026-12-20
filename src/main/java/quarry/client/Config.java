@@ -28,6 +28,25 @@ public class Config {
    static final int CUSTOM = THEME_NAMES.length;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = new String[][]{
+      {"New","blackholesky","Black Hole Sky","Чёрная дыра с вращающимся диском"},
+      {"New","shootingstars","Shooting Stars","Ночной метеорный поток"},
+      {"New","oceandepth","Ocean Depth","Подводные лучи и глубина"},
+      {"New","mistbanks","Valley Fog","Слои движущегося тумана у земли"},
+      {"New","snowphysics","Snow Physics","Метель с оседанием на земле"},
+      {"New","sunflare","Sun Flare","Блики в направлении солнца"},
+      {"New","crystalhit","Crystal Damage","Осколки кристаллов при ударе"},
+      {"New","softshadows","Dynamic Shadows","Мягкие контактные тени игроков"},
+      {"New","beyond","Beyond • Starfall","Звёздное шоу после убийства или из профиля"},
+      {"Helper","fightsummary","Fight Summary","Итоги через 8 секунд после боя"},
+      {"Helper","armorest","Armor Predictor","Оценка оставшихся ударов по износу"},
+      {"Helper","selftotems","Totem Counter","Срабатывания ваших тотемов за сессию"},
+      {"Helper","potionalert","Potion Reminder","Напоминание за 10 секунд"},
+      {"Helper","deathmarker","Death Marker","Последняя смерть в вашем измерении"},
+      {"Helper","pearltimer","Pearl Timer","Восстановление жемчуга Края"},
+      {"Helper","invstats","Inventory Statistics","Места и предметы в инвентаре"},
+      {"Helper","servergraph","Server Monitor","Задержка сервера и её разброс"},
+      {"Helper","friendalerts","Friends Notifications","Вход и выход друзей из списка игроков"},
+      {"Interface","dynamicmenu","Dynamic Menu","Созвездия за меню и параллакс"},
       {"Interface","island","Dynamic Island","Уведомления и смена трека в верхней панели"},
       {"Interface","uifont","UI Font","Шрифт интерфейса и HUD"},
       {"Interface","uisounds","Menu Sounds","Звуки нажатий и открытия меню"},
@@ -717,7 +736,7 @@ public class Config {
       Map.entry(
          "killfx",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst"}, 0, 0, 0),
+            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death"}, 0, 0, 0),
             new Config.Setting("color", "Color", fxColors(), 0, 0, 0),
             new Setting("radius","Hole radius %",null,60,180,110),
             new Setting("realitybreak","+ Reality Break",onOff(),0,0,0),
@@ -927,6 +946,7 @@ public class Config {
       )
    );
    private static final Set<String> DEFAULT_ON = Set.of(
+      "deathmarker","dynamicmenu","friendalerts","fightsummary","beyond",
       "invsearch","shulkerpeek","toolsaver","invfull","slotlock","calculator","chatcopy","chatsearch","portalcalc","quickbind","smartprofiles","gallery","spotlight",
       "hotbarplus", "liquidui", "island", "uisounds", "uifont", "menustyle",
       "zoom",
@@ -967,7 +987,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.6.0-beta.8";
+   public static final String VERSION = "1.7.0-beta.1";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

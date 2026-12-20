@@ -21,6 +21,7 @@ final class Spectacle {
          case "timefracture" -> 10;
          case "soulstealer" -> 11;
          case "origami" -> 12;
+         case "portalend" -> 13;
          default -> -1;
       };
       if(style<0)return Config.get(id);
@@ -36,9 +37,11 @@ final class Spectacle {
       emit("realitybreak",x,y,z,tick,26,0);
       emit("timefracture",x,y,z,tick,34,0);
       emit("soulstealer",x,y,z,tick,26,0);
+      emit("portalend",x,y,z,tick,48,0);
       emit("origami",x,y,z,tick,42,0);
    }
    static void hit(LivingEntity e,int tick){
+      emit("crystalhit",e.getX(),e.getY()+e.getHeight()*.6,e.getZ(),tick,17,0);
       emit("icebloom",e.getX(),e.getY(),e.getZ(),tick,16,0);
       emit("stormcage",e.getX(),e.getY(),e.getZ(),tick,12,0);
    }
@@ -71,6 +74,7 @@ final class Spectacle {
    }
    static void draw(Vec3d cam,double x,double y,double z,double time,boolean third){
       double t=time*.05;
+      Beyond.draw(cam,t);
       if(third && Config.get("celestialdragon"))dragon(x,y,z,t);
       if(third && Config.get("astralkoi"))koi(x,y,z,t);
       if(third && Config.get("runebelt"))runes(x,y,z,t);
@@ -86,6 +90,8 @@ final class Spectacle {
          double u=e.x-cam.x,v=e.y-cam.y,w=e.z-cam.z;
          float f=(float)sin(PI*a);
          switch(e.id){
+            case "portalend" -> Beyond.portal(u,v,w,a,f);
+            case "crystalhit" -> Beyond.crystal(u,v,w,a,f);
             case "realitybreak" -> cracks(u,v,w,a,f);
             case "timefracture" -> clock(u,v,w,a,f);
             case "soulstealer" -> soul(u,v,w,a,x,y+1,z);

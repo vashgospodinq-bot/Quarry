@@ -192,6 +192,7 @@ public class MenuScreen extends Screen {
       ctx.getMatrices().translate((float)(-this.width) / 2.0F, (float)(-this.height) / 2.0F);
       int px = (this.width - W) / 2;
       int py = (this.height - H) / 2;
+      if(Config.get("dynamicmenu") && motion!=3)Beyond.dust(ctx,width,height,mx,my);
       frost(ctx, px, py, W, H, 20);
       Ui.themeBand(ctx,px+35,py,W-70,1,0,Config.theme(),.65F);
       this.sidebar(ctx, px, py, acc);

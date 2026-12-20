@@ -82,7 +82,7 @@ public class Combat {
    }
 
    private static void onHit(MinecraftClient mc, ClientPlayerEntity p, LivingEntity e, long now) {
-      combo++;
+      combo++;Report.hit(e);
       lastHitMs = now;
       Fx.trackHit(e);
       AuroraEffects.hit(e);
