@@ -462,7 +462,7 @@ public class Config {
             "Visuals",
             "nametags",
             "NameTags",
-            "\u041a\u0440\u0430\u0441\u0438\u0432\u044b\u0435 \u043d\u0438\u043a\u0438 \u043d\u0430\u0434 \u0438\u0433\u0440\u043e\u043a\u0430\u043c\u0438: \u0442\u0451\u043c\u043d\u0430\u044f \u043f\u043b\u0430\u0448\u043a\u0430, \u0437\u0434\u043e\u0440\u043e\u0432\u044c\u0435, \u043f\u0440\u0435\u0434\u043c\u0435\u0442\u044b"
+            "Компактный ник, здоровье и экипировка над игроком"
       },
       {
             "Visuals",
@@ -855,7 +855,7 @@ public class Config {
       Map.entry(
          "nametags",
          List.of(
-            new Config.Setting("health", "Health Bar", onOff(), 0, 0, 1),
+            new Config.Setting("health", "Health", onOff(), 0, 0, 1),
             new Config.Setting("items", "Armor & Items", onOff(), 0, 0, 1),
             new Config.Setting("scaling", "Distance Scale", onOff(), 0, 0, 1),
             new Config.Setting("self", "Show Own (F5)", onOff(), 0, 0, 0),
@@ -1043,7 +1043,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.8.0-beta.2";
+   public static final String VERSION = "1.8.0-beta.3";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

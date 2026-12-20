@@ -30,7 +30,6 @@ public class Nametags {
    private static Vec3d cam = Vec3d.ZERO;
    private static float partial = 0.0F;
    private static boolean ok = false;
-   private static final Map<Integer, Smooth> HP = new HashMap<>();
    private static final Map<Integer, Float> LAST_HP = new HashMap<>();
    private static final List<Nametags.Floater> FLOATERS = new ArrayList<>();
    private static final EquipmentSlot[] SLOTS = new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
@@ -155,7 +154,6 @@ public class Nametags {
             }
 
             LAST_HP.keySet().retainAll(seen);
-            HP.keySet().retainAll(seen);
          }
       } else {
          FLOATERS.clear();
@@ -215,61 +213,75 @@ public class Nametags {
          size *= Math.max(0.55F, Math.min(1.1F, 1.2F - (float)t.dist() * 0.011F));
       }
 
-      boolean bar = Config.setting("nametags", "health") == 1;
+      boolean showHealth = Config.setting("nametags", "health") == 1;
       boolean items = Config.setting("nametags", "items") == 1;
-      String nick=p.getName().getString();
-      boolean friend=Friends.is(nick),quarry=Config.get("quarryusers") && Presence.isUser(nick);
-      int accent=friend?0xff70efcb:Config.uiAccent();
-      String name=Config.get("streamer")?"Player":Ui.trim(font,nick,112);
-      float hp=Math.max(0,p.getHealth()),ratio=Math.min(1,hp/Math.max(1,p.getMaxHealth()));
-      float shown=HP.computeIfAbsent(p.getId(),k->new Smooth(ratio)).to(ratio,12);
-      String health=bar?Integer.toString((int)Math.ceil(hp)):"";
-      int hc=Ui.lerp(0xffff738e,0xff84f3cd,ratio);
-      boolean right=p.getMainArm()==net.minecraft.util.Arm.RIGHT;
-      ItemStack left=right?p.getOffHandStack():p.getMainHandStack();
-      ItemStack main=right?p.getMainHandStack():p.getOffHandStack();
-      int armor=0;
-      if(items)for(EquipmentSlot slot:SLOTS)if(!p.getEquippedStack(slot).isEmpty())armor++;
-      boolean gear=items && (armor>0 || !left.isEmpty() || !main.isEmpty());
-      int icon=quarry?12:friend?7:0;
-      int textW=Ui.width(font,name,true)+icon+(bar?Ui.w(font,health)+9:0);
-      int w=Math.max(textW+14,gear?82:38),h=(gear?31:16)+(bar?3:0);
-      size*=.82F;
-      var m=ctx.getMatrices();float old=Ui.GA;
+      String nick = p.getName().getString();
+      String name = Config.get("streamer") ? "Player" : Ui.trim(font, nick, 112);
+      int ink = 0xfff6f6fc;
+      if (Friends.is(nick)) ink = 0xff83e9ca;
+      else if (Config.get("quarryusers") && Presence.isUser(nick)) ink = Ui.lerp(ink, Config.uiAccent(), .35F);
+
+      float hp = Math.max(0, p.getHealth());
+      String health = showHealth ? Integer.toString((int)Math.ceil(hp)) : "";
+      int nameWidth = Ui.w(font, name);
+      int width = 10 + nameWidth + (showHealth ? 5 + Ui.w(font, health) : 0);
+      size *= .80F;
+      var m = ctx.getMatrices();
+      float old = Ui.GA;
       m.pushMatrix();
-      try{
-         Ui.GA=old*(p.isSneaky()?.68F:1F);
-         m.translate((float)t.sx(),(float)t.sy()-2);m.scale(size,size);m.translate(-w*.5F,-h);
-         LiquidUI.lens(ctx,0,0,w,h,8,0xe80b0d19,true);
-         Ui.ring(ctx,0,0,w,h,8,0x48000000|(accent&0xffffff));
-         int x=(w-textW)/2;
-         if(quarry)Ui.tex(ctx,"quarry_mark",x,3,10,10,128,-1);
-         else if(friend)Ui.rrect(ctx,x,6,4,4,2,accent);
-         Ui.text(ctx,font,name,x+icon,4,friend?accent:-1,1F,true,false);
-         if(bar){
-            Ui.draw(ctx,font,health,x+textW-Ui.w(font,health),4,hc,false);
-            Ui.rrect(ctx,7,14,w-14,2,1,0x36ffffff);
-            int fill=Math.round((w-14)*shown);
-            if(fill>0)Ui.rrect(ctx,7,14,fill,2,1,hc);
+      try {
+         Ui.GA = old * (p.isSneaky() ? .68F : 1F);
+         m.translate((float)t.sx(), (float)t.sy() - 2);
+         m.scale(size, size);
+         m.translate(-width * .5F, -14);
+         LiquidUI.lens(ctx, 0, 0, width, 14, 7, 0xbf090b14, true);
+         Ui.draw(ctx, font, name, 5, 3, ink, false);
+         if (showHealth) {
+            float ratio = Math.min(1, hp / Math.max(1, p.getMaxHealth()));
+            Ui.draw(ctx, font, health, nameWidth + 10, 3, Ui.lerp(0xffff738e, 0xff84f3cd, ratio), false);
          }
-         if(gear){
-            int y=h-14;
-            gearIcon(ctx,left,4,y,true,accent);
-            int cx=(w-armor*11)/2;
-            for(EquipmentSlot slot:SLOTS){
-               ItemStack piece=p.getEquippedStack(slot);
-               if(!piece.isEmpty()){gearIcon(ctx,piece,cx,y,false,accent);cx+=11;}
-            }
-            gearIcon(ctx,main,w-16,y,true,accent);
-         }
-      }finally{m.popMatrix();Ui.GA=old;}
+         if (items) equipment(ctx, p, width);
+      } finally {
+         m.popMatrix();
+         Ui.GA = old;
+      }
    }
-   private static void gearIcon(DrawContext g,ItemStack stack,int x,int y,boolean hand,int accent){
-      if(hand)Ui.rrect(g,x,y,12,12,4,0x35000000|(accent&0xffffff));
-      if(stack.isEmpty())return;
-      var mat=g.getMatrices();mat.pushMatrix();
-      try{mat.translate(x+1,y+1);mat.scale(.625F,.625F);g.drawItem(stack,0,0);}
-      finally{mat.popMatrix();}
+
+   private static void equipment(DrawContext ctx, PlayerEntity p, int width) {
+      boolean right = p.getMainArm() == net.minecraft.util.Arm.RIGHT;
+      ItemStack leftHand = right ? p.getOffHandStack() : p.getMainHandStack();
+      ItemStack rightHand = right ? p.getMainHandStack() : p.getOffHandStack();
+      int count = (leftHand.isEmpty() ? 0 : 1) + (rightHand.isEmpty() ? 0 : 1);
+      for (EquipmentSlot slot : SLOTS) {
+         if (!p.getEquippedStack(slot).isEmpty()) count++;
+      }
+      if (count == 0) return;
+      // Center the occupied slots independently of the nickname.
+      int x = Math.floorDiv(width - (count * 10 - 1), 2);
+      if (!leftHand.isEmpty()) {
+         gearIcon(ctx, leftHand, x);
+         x += 10;
+      }
+      for (EquipmentSlot slot : SLOTS) {
+         ItemStack piece = p.getEquippedStack(slot);
+         if (!piece.isEmpty()) {
+            gearIcon(ctx, piece, x);
+            x += 10;
+         }
+      }
+      if (!rightHand.isEmpty()) gearIcon(ctx, rightHand, x);
+   }
+
+   private static void gearIcon(DrawContext ctx, ItemStack stack, int x) {
+      var m = ctx.getMatrices();
+      m.pushMatrix();
+      try {
+         m.translate(x, -11);
+         m.scale(9F / 16, 9F / 16);
+         ctx.drawItem(stack, 0, 0);
+      } finally {
+         m.popMatrix();
+      }
    }
 
    private static void floaters(DrawContext ctx, TextRenderer font, int sw, int sh) {
