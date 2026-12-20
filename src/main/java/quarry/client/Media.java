@@ -16,9 +16,35 @@ import net.minecraft.util.Identifier;
 public final class Media {
    private static final Identifier COVER = Identifier.of("quarry_client","runtime/cover");
    private static final boolean WINDOWS = System.getProperty("os.name","").startsWith("Windows");
-   private record Track(String title,String artist,boolean playing,int position,int duration,long stamp) {}
+   record Track(String title,String artist,boolean playing,int position,int duration,long stamp) {}
    private static final Track EMPTY = new Track("","",false,0,0,0);
    private static Track track = EMPTY;
+   static Track track(){return track;}
+   static boolean integrated(){return Config.get("hud_watermark") && Config.setting("hud_watermark","music")==1;}
+   static boolean showInMark(){return integrated() && !Config.get("streamer") && (Hud.editing() || playing() && !track.title.isEmpty());}
+   static long elapsed(){
+      long ms=track.position+(track.playing?Math.max(0,System.currentTimeMillis()-track.stamp):0);
+      return Math.max(0,track.duration>0?Math.min(track.duration,ms):ms);
+   }
+   static void row(DrawContext g,TextRenderer font,int x,int y,int w,int accent){
+      boolean live=playing() && !track.title.isBlank();
+      if(cover && live)g.drawTexture(RenderPipelines.GUI_TEXTURED,COVER,x+6,y+3,0F,0F,22,22,22,22,-1);
+      else{
+         Ui.rrect(g,x+6,y+3,22,22,6,0x45000000|(accent&0xffffff));
+         for(int i=0;i<4;i++){
+            int bar=4+(int)(10*Math.abs(Math.sin(System.nanoTime()*5e-9+i)));
+            Ui.rrect(g,x+10+4*i,y+14-bar/2,2,bar,1,-1);
+         }
+      }
+      Ui.draw(g,font,Ui.trim(font,live?track.title:"Music HUD",w-43),x+34,y+4,-1,false);
+      String artist=live?track.artist:"Ожидание музыки";
+      Ui.text(g,font,Ui.trim(font,artist,(int)((w-45)/.82F)),x+34,y+15,Ui.lerp(accent,-1,.66F),.82F,false,false);
+      if(Config.setting("hud_media","bar")==1 && live && track.duration>0){
+         int n=(int)((w-16)*elapsed()/track.duration);
+         Ui.rrect(g,x+8,y+27,w-16,2,1,0x32ffffff);
+         if(n>0)Ui.rrect(g,x+8,y+27,n,2,1,accent);
+      }
+   }
    static boolean playing(){return track.playing && System.currentTimeMillis()-track.stamp<8000;}
    private static boolean cover;
    private static volatile Thread worker;
@@ -29,7 +55,7 @@ public final class Media {
    public static void tick(MinecraftClient mc) {
       if (!WINDOWS) return;
       int source=Config.setting("hud_media","source");
-      boolean enabled=Config.get("hud_media") || Config.get("visualizer");
+      boolean enabled=Config.get("hud_media") || integrated() || Config.get("visualizer") || WorldLyrics.enabled();
       long now=System.currentTimeMillis();
       if (!enabled || mode!=source || (worker!=null && (!worker.isAlive() || now-heartbeat>20000))) {
          if (worker!=null) {
@@ -107,12 +133,13 @@ public final class Media {
          }
       }
       if (next.playing && (!track.playing || !next.title.equals(track.title) || !next.artist.equals(track.artist))
-            && !next.title.isEmpty() && Config.get("island")) Hud.notice(next.title);
+            && !next.title.isEmpty() && !Config.get("streamer") && !integrated() && Config.get("island")) Hud.notice(next.title);
       track=next;
    }
 
    public static int[] render(DrawContext ctx,TextRenderer font,int sw,int sh,int acc,int acc2,Smooth fade) {
       long now=System.currentTimeMillis();
+      if(integrated() || Config.get("streamer"))return null;
       boolean live=!track.title.isEmpty() && now-track.stamp<8000;
       boolean editing=Hud.editing();
       float p=fade.to(Config.get("hud_media") && (live || editing)?1:0,12);
@@ -128,7 +155,7 @@ public final class Media {
       ctx.getMatrices().scale(sc,sc);
       try {
          Ui.GA=p;
-         Hud.card(0,0,w,h,10);
+         Hud.mediaCard(w,h);
          acc=Hud.tint("media",acc);
          Ui.rrect(ctx,3,10,2,20,1,acc);
          if (live && cover) {
@@ -140,13 +167,13 @@ public final class Media {
                Ui.rrect(ctx,11+4*i,20-bar/2,2,bar,1,-1);
             }
          }
-         String title=live ? track.title : "Spotify HUD";
+         String title=live ? track.title : "Music HUD";
          String artist=live ? track.artist : "Waiting for playback";
          Ui.draw(ctx,font,Ui.trim(font,title,146),42,6,-1,false);
          Ui.draw(ctx,font,Ui.trim(font,artist,146),42,18,0xFFB9C2DA,false);
          Ui.rrect(ctx,192,8,5,5,2,live && track.playing?0xFF58E3A7:0xFF84899A);
          if (Config.setting("hud_media","bar")==1 && live && track.duration>0) {
-            float elapsed=track.position+(track.playing?(now-track.stamp)/1000F:0);
+            float elapsed=elapsed();
             float fraction=Math.clamp(elapsed/track.duration,0F,1F);
             Ui.rrect(ctx,42,32,154,2,1,0x40FFFFFF);
             Ui.rrect(ctx,42,32,Math.round(154*fraction),2,1,Ui.lerp(acc,acc2,fraction));

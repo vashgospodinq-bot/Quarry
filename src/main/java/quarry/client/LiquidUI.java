@@ -31,13 +31,17 @@ public final class LiquidUI {
 
    public static void capture() {
       ready=false;
-      if (!Config.get("liquidui")) { close();failed=false;return; }
+      if (!Config.get("liquidui") && !(WorldLyrics.enabled() && Media.playing()) && !HudMenu.needsLens()) { close();failed=false;return; }
       if (failed) return;
       MinecraftClient mc=MinecraftClient.getInstance();
       if (mc.options.hudHidden && mc.currentScreen==null) return;
       var source=mc.getFramebuffer().getColorAttachment();
       if (source==null) return;
       int w=source.getWidth(0),h=source.getHeight(0);
+      if (!Config.get("liquidui")){Ui.rrect(c,x,y,w,h,r,tint);return;}
+      lens(c,x,y,w,h,r,tint);
+   }
+   static void lens(DrawContext c,int x,int y,int w,int h,int r,int tint) {
       if (w<1 || h<1) return;
       try {
          if (scene==null || w!=width || h!=height) {
@@ -62,9 +66,13 @@ public final class LiquidUI {
    }
 
    static void panel(DrawContext c,int x,int y,int w,int h,int r,int tint) {
+      if (!Config.get("liquidui")){Ui.rrect(c,x,y,w,h,r,tint);return;}
+      lens(c,x,y,w,h,r,tint);
+   }
+   static void lens(DrawContext c,int x,int y,int w,int h,int r,int tint) {
       if (w<1 || h<1) return;
       boolean title=MinecraftClient.getInstance().world==null;
-      if (!Config.get("liquidui") || (!title && !ready) || w<6 || h<6) {
+      if ((!title && !ready) || w<6 || h<6) {
          Ui.rrect(c,x,y,w,h,r,tint);
          return;
       }

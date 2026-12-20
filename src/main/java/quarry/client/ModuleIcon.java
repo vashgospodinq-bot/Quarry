@@ -19,7 +19,7 @@ final class ModuleIcon {
          case "dmgtracker","lowhp","camshake","cambreath","hud_warn","shockwave","dmgnum" -> 12;
          case "zoom","hud_reach" -> 13;
          case "mainmenu","menustyle","hudscale","hud_arraylist","hud_watermark","island" -> 18;
-         case "hud_media","cinematic","swinganim","cinebars" -> 19;
+         case "worldlyrics","hud_media","cinematic","swinganim","cinebars" -> 19;
          case "configs","uifont","liquidui" -> 20;
          case "hud_server","alts" -> 21;
          case "killfx","hitsparks","jumpgalaxy","meteors","galaxyhand","streak" -> 23;

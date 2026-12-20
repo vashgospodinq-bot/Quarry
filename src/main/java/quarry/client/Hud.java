@@ -92,6 +92,25 @@ public class Hud {
 
    private static boolean middle;
    private static int base,secondary;
+   private static String currentWidget="";
+   static void mediaCard(int width,int height){
+      currentWidget="media";
+      ACC=tint("media",base);ACC2=ACC==base?secondary:Ui.lerp(ACC,-1,.45F);
+      animate("media");
+      card(0,0,width,height,10);
+      currentWidget="";ACC=base;ACC2=secondary;
+   }
+   private static void animate(String id){
+      if(Config.setting("menustyle","motion")==3)return;
+      double phase=System.nanoTime()*2.5e-9+id.hashCode()%17;
+      int mode=HudMenu.value(id,"motion");
+      if(mode==1)G.getMatrices().translate(0F,(float)(1.7*Math.sin(phase)));
+      if(mode==2){
+         float t=(float)(.31+.29*Math.sin(phase*1.9));
+         ACC=Ui.lerp(ACC,-1,t);ACC2=Ui.lerp(ACC2,ACC,t);
+         G.getMatrices().scale(1+t*.025F,1+t*.025F);
+      }
+   }
    private static final int[] inks={0,0xff87aeff,0xff68f2db,0xffff95bc,0xffffbd66,0xffbc93ff,0xff94ee75};
    static int tint(String id,int fallback){
       int n=Config.inks.getOrDefault(id,0);
@@ -99,15 +118,17 @@ public class Hud {
    }
    private static void begin(int x,int y,float sc){begin(x,y,sc,hits.getLast().id());}
    private static void begin(int x,int y,float sc,String id){
-      ACC=tint(id,base);
+      currentWidget=id;ACC=tint(id,base);
       ACC2=ACC==base?secondary:Ui.lerp(ACC,-1,.45F);
       G.getMatrices().pushMatrix();
       G.getMatrices().translate((float)x, (float)y);
       G.getMatrices().scale(sc, sc);
+      animate(id);
       G.getMatrices().translate((float)(-x), (float)(-y));
    }
 
    private static void end() {
+      currentWidget="";
       G.getMatrices().popMatrix();
       ACC=base;ACC2=secondary;
    }
@@ -131,15 +152,23 @@ public class Hud {
    }
 
    static void card(int x, int y, int w, int h, int r) {
-      int radius = Math.min(r, corner);
-      int bg=(plate&0xff000000)|(Ui.lerp(0xff090a15,ACC,.074F)&0xffffff);
-      LiquidUI.panel(G,x,y,w,h,radius,bg);
-      Ui.ring(G,x,y,w,h,radius,(edge&0xff000000)|(Ui.lerp(ACC,-1,.58F)&0xffffff));
-      if(w>30 && h>=18 && (plate>>>24)>0) {
-         int alpha=plate>>>24;
+      int style=HudMenu.value(currentWidget,"style");
+      int radius=switch(HudMenu.value(currentWidget,"shape")){
+         case 1->1;case 2->6;case 3->Math.min(18,h/2);default->Math.min(r,corner);
+      };
+      radius=Math.min(radius,Math.min(w,h)/2);
+      int opacity=HudMenu.value(currentWidget,"alpha");
+      int alpha=opacity>0?Math.min(255,opacity*64):plate>>>24;
+      int bg=alpha<<24|(Ui.lerp(0xff090a15,ACC,.074F)&0xffffff);
+      if(style==1)LiquidUI.lens(G,x,y,w,h,radius,bg);
+      else if(style==2)Ui.rrect(G,x,y,w,h,radius,bg);
+      else if(style==3)Ui.rrect(G,x,y,w,h,radius,(alpha/5<<24)|0x090b12);
+      else LiquidUI.panel(G,x,y,w,h,radius,bg);
+      Ui.ring(G,x,y,w,h,radius,((style==3?alpha:alpha/4)<<24)|(Ui.lerp(ACC,-1,.58F)&0xffffff));
+      if(w>30 && h>=18 && alpha>0) {
          int len=w-radius*2;
          Ui.rrect(G,x+1,y+1,w-2,h-2,Math.max(0,radius-1),(alpha/24<<24)|0xffffff);
-         double phase=Config.themePhase()+x*.013+y*.02;
+         double phase=HudMenu.value(currentWidget,"motion")==3?0:Config.themePhase()+x*.013+y*.02;
          for(int i=0;i<12;i++){
             double t=(i+.5)/12;
             float glow=(float)(Math.sin(t*Math.PI)*(.56+.44*Math.cos(phase-5*t)));
@@ -150,6 +179,7 @@ public class Hud {
    }
 
    public static boolean scaleAt(double mx, double my, int dir) {
+      if(HudMenu.open())return true;
       for (int i = prevHits.size() - 1; i >= 0; i--) {
          Hud.Box b = prevHits.get(i);
          if (mx >= (double)b.x() && mx < (double)(b.x() + b.w()) && my >= (double)b.y() && my < (double)(b.y() + b.h())) {
@@ -272,6 +302,7 @@ public class Hud {
          }
       }
       if (!edit) {
+         HudMenu.close();
          if (dragId != null) {
             dragId = null;
             if (!inEditor()) Config.save();
@@ -301,6 +332,11 @@ public class Hud {
          }
 
          if (mc.currentScreen instanceof StudioScreen studio && studio.toolbar(mx,my)) over=null;
+         if(HudMenu.input(mc.currentScreen,over==null?null:over.id(),mx,my,down&&!wasDown,
+               rdown&&!wasRight&&!down&&dragId==null&&handsMode==0,SW,SH,inEditor())){
+            hoveredHand=null;lastMx=mx;lastMy=my;wasDown=down;wasRight=rdown;
+            return;
+         }
          boolean pressed=GLFW.glfwGetMouseButton(win,2)==1;
          if(pressed && !middle && over!=null) {
             Config.inks.compute(over.id(),(k,n)->n==null?1:(n+1)%inks.length);
@@ -354,20 +390,6 @@ public class Hud {
             hy=Math.clamp(hy-(float)(my-lastMy)*sensitivity,-50F,50F);
             Config.setSettingQuiet("hands",handsPre+"x",Math.round(hx));
             Config.setSettingQuiet("hands",handsPre+"y",Math.round(hy));
-         }
-
-         if(rdown && !wasRight && over!=null && over.id().equals("armor") && !down &&
-               GLFW.glfwGetKey(win,340)!=1 && GLFW.glfwGetKey(win,344)!=1){
-            int layout=1-Config.setting("hud_armor","orientation");
-            Config.setSettingQuiet("hud_armor","orientation",layout);
-            if(!inEditor())Config.save();
-            notice(layout==1?"Armor  /  Вертикально":"Armor  /  Горизонтально");
-         }else if (rdown && !wasRight && over != null && !down) {
-            boolean r1 = Config.HUD_POS.remove(over.id()) != null;
-            boolean r2 = Config.HUD_SCALE.remove(over.id()) != null;
-            if (r1 || r2) {
-               if (!inEditor()) Config.save();
-            }
          }
 
          lastMx = mx;
@@ -473,6 +495,7 @@ public class Hud {
             return;
          }
 
+         WorldLyrics.draw(ctx,mc,sw,sh);
          if (Config.get("edge_glow")) {
             int al = Math.min(255, Config.setting("edge_glow", "power") * 2) << 24;
             ctx.fillGradient(0, 0, sw, 30, accDim | al, accDim);
@@ -516,7 +539,7 @@ public class Hud {
          float stackTop=sw<500 && !Config.HUD_POS.containsKey("wm") && (Config.get("hud_watermark")||Config.get("hud_fps")) ? 30+shift : 6;
          Hud.Stack left = new Hud.Stack(stackTop, false);
          boolean privacy=Config.get("streamer");
-         Waypoints.compass(ctx,mc,sw,(int)islandY+29);
+         Waypoints.compass(ctx,mc,sw,29+4+Math.round(shift));
          left.pill("itemcounter",Config.get("itemcounter"),"Items",Utility.counter(mc));
          left.pill("afktimer",Config.get("afktimer"),"AFK",Utility.idle());
          boolean on = !privacy && Config.get("hud_coords");
@@ -740,6 +763,7 @@ public class Hud {
          Widgets.render(ctx, mc, sw, sh);
          if (!island()) toasts();
          editOverlay();
+         if(edit)HudMenu.draw(ctx,tr,inks);
       }
    }
 
@@ -779,7 +803,11 @@ public class Hud {
       if (sample && expanded) sm("island_expand").snap(1);
       float progress=sm("island_expand").to(expanded?1:0,14);
       int baseWidth=width;
-      int extra=Math.round(17*progress);
+      boolean music=Media.showInMark();
+      float song=sm("wm_song").to(music?1:0,15);
+      int songHeight=music?Math.round(34*song):0;
+      int extra=Math.round(17*progress)+songHeight;
+      if(music)width=Math.max(width,Math.round(204*song));
       width+=Math.round(Math.max(0,Ui.w(TR,islandLine)+32-width)*progress);
       float sc = Math.min(scaleOf("wm"), (SW - 4F) / width);
       int w = Math.round(width * sc), h = Math.round((22+extra) * sc);
@@ -790,7 +818,7 @@ public class Hud {
       begin(x, top, sc);
       card(x, top, width, 22+extra, 10);
 
-      if(progress>.1F) Ui.rrect(G,x+10,top+21,width-20,1,0,0x33000000|(ACC&0xffffff));
+      if(progress>.1F || music) Ui.rrect(G,x+10,top+21,width-20,1,0,0x33000000|(ACC&0xffffff));
       if (saved==null) shift+=h-22;
       if (progress>.85F) {
          Ui.GA=Math.min(1,(progress-.85F)/.15F);
@@ -798,6 +826,9 @@ public class Hud {
          float size=Math.min(1F,(width-28F)/Math.max(1,Ui.w(TR,islandLine)));
          Ui.text(G,TR,islandLine,x+18,top+25,-1,size,false,false);
          Ui.GA=1;
+      }
+      if(music && song>.91F){
+         Media.row(G,TR,x,top+22+Math.round(17*progress),width,ACC);
       }
       x+=(width-baseWidth)/2;
       Ui.rrect(G,x+2,top+2,18,18,7,0x42000000|(ACC&0xffffff));
@@ -809,7 +840,7 @@ public class Hud {
          int offset = 0;
          for (int i=0; i<brandText.length(); i++) {
             String letter = brandText.substring(i,i+1);
-            int ink = Ui.lerp(Config.themeColor(Config.theme(),phase+i*.75),-1,.29F);
+            int ink = Ui.lerp(tint("wm",Config.themeColor(Config.theme(),phase+i*.75)),-1,.29F);
             Ui.text(G,TR,letter,cursor+offset,top+7,ink,1F,true,false);
             offset += Ui.width(TR,letter,true);
          }

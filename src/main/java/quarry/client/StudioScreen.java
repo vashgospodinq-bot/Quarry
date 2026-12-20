@@ -16,7 +16,7 @@ final class StudioScreen extends Screen {
    private final Screen parent;
    private final Map<String,double[]> positions = new HashMap<>();
    private final Map<String,Float> scales = new HashMap<>();
-   private final int orientation=Config.setting("hud_armor","orientation");
+   private final Map<String,Integer> originalOptions=HudMenu.snapshot();
    private boolean committed, enabled = true;
    private int effect;
 
@@ -41,9 +41,9 @@ final class StudioScreen extends Screen {
    @Override public void renderBackground(DrawContext ctx,int mx,int my,float delta) {}
    @Override public void close() { client.setScreen(parent); }
    @Override public void removed() {
-      preview = null;
+      preview = null;HudMenu.close();
       if (editor && !committed) {
-         Config.setSettingQuiet("hud_armor","orientation",orientation);
+         HudMenu.restore(originalOptions);
          Config.HUD_POS.clear();
          Config.HUD_POS.putAll(positions);
          Config.HUD_SCALE.clear();
@@ -71,7 +71,7 @@ final class StudioScreen extends Screen {
       }
       int x=left(), y=height-45;
       LiquidUI.panel(ctx,x-4,y,308,44,10,0xED101525);
-      String hint=editor ? "Drag   /   Wheel scale   /   MMB color   /   Armor RMB rotate · Shift+RMB reset   /   Grid "+grid : "Live Preview    /    "+NAMES[effect];
+      String hint=editor ? "Drag   /   Wheel scale   /   MMB color   /   RMB settings   /   Grid "+grid : "Live Preview    /    "+NAMES[effect];
       float size=Math.min(.95F,290F/Ui.width(textRenderer,hint,true));
       Ui.text(ctx,textRenderer,hint,width/2-Math.round(Ui.width(textRenderer,hint,true)*size/2),y+5,-1,size,true,false);
       String[] labels=editor ? new String[]{"Cancel","Reset","Grid -","Grid +","Save"} :

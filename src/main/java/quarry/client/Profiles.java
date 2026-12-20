@@ -54,9 +54,10 @@ final class Profiles {
       return list;
    }
    private static boolean local(String id){
-      return Set.of("streamer","smartprofiles","quickbind","alts","friends","quarryusers","hud_media","configs","chatcopy","chatsearch","gallery","autoswap").contains(id);
+      return Set.of("streamer","smartprofiles","quickbind","alts","friends","quarryusers","worldlyrics","hud_media","configs","chatcopy","chatsearch","gallery","autoswap").contains(id);
    }
    private static boolean allowed(String k){
+      if(k.equals("s_hud_watermark.music"))return false;
       if(k.startsWith("s_") && k.contains("."))return !local(k.substring(2,k.indexOf('.'))) && !k.contains("sync") && !k.contains("relay");
       return !local(k) && !k.startsWith("outfit") && !k.startsWith("fav.");
    }

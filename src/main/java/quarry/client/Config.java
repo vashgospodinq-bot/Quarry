@@ -28,6 +28,7 @@ public class Config {
    static final int CUSTOM = THEME_NAMES.length;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = new String[][]{
+      {"Visuals","worldlyrics","World Lyrics","Текст в мире · поиск по треку в LRCLIB или локальные LRC"},
       {"New","emotes","Emote Wheel","Удерживай V и отпусти над эмоцией"},
       {"New","dancecam","Dance Camera","Вид спереди на время эмоции"},
       {"New","dancequeue","Dance Queue","ПКМ по следующей эмоции перед выбором первой"},
@@ -267,7 +268,7 @@ public class Config {
       {
             "Interface",
             "hud_media",
-            "Spotify HUD",
+            "Music HUD",
             "\u0427\u0442\u043e \u0441\u0435\u0439\u0447\u0430\u0441 \u0438\u0433\u0440\u0430\u0435\u0442 \u043d\u0430 \u043a\u043e\u043c\u043f\u044c\u044e\u0442\u0435\u0440\u0435: Spotify, Chrome, \u043f\u043b\u0435\u0435\u0440 (\u0442\u043e\u043b\u044c\u043a\u043e Windows)"
       },
       {
@@ -743,6 +744,13 @@ public class Config {
       ),
       Map.entry("uifont", List.of(new Setting("face", "Typeface", new String[]{"Inter", "Inter Bold", "Minecraft"},0,0,0))),
       Map.entry("uisounds", List.of(new Setting("volume","Volume",null,0,100,35))),
+      Map.entry("worldlyrics",List.of(
+         new Setting("online","Lyrics source",new String[]{"Local LRC","LRC + LRCLIB"},0,0,1),
+         new Setting("mode","Motion",new String[]{"World","Follow"},0,0,0),
+         new Setting("style","Style",new String[]{"Liquid","Matte"},0,0,0),
+         new Setting("distance","Distance",null,3,14,6),
+         new Setting("size","Size %",null,60,160,100),
+         new Setting("offset","Offset ms",null,-3000,3000,0))),
       Map.entry("hud_media", List.of(new Setting("source","Source",new String[]{"Auto","Spotify","System"},0,0,0), new Config.Setting("bar", "Progress Bar", onOff(), 0, 0, 1))),
       Map.entry("mainmenu", List.of(new Setting("wall","Wallpaper",new String[]{"Meadow","Meteor Shower","Stars"},0,0,0),new Setting("intro","Intro",onOff(),0,0,1),new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
       Map.entry(
@@ -939,7 +947,7 @@ public class Config {
          )
       ),
       Map.entry("hud_keys", List.of(new Config.Setting("extra", "Mouse & Space", onOff(), 0, 0, 1))),
-      Map.entry("hud_watermark", List.of(new Config.Setting("name", "Show Nickname", onOff(), 0, 0, 1))),
+      Map.entry("hud_watermark", List.of(new Setting("music","Music HUD",onOff(),0,0,0), new Config.Setting("name", "Show Nickname", onOff(), 0, 0, 1))),
       Map.entry(
          "hud_arraylist", List.of(new Config.Setting("gradient", "Gradient", onOff(), 0, 0, 1), new Config.Setting("bg", "Background", onOff(), 0, 0, 1))
       ),
@@ -1004,7 +1012,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.7.0-beta.4";
+   public static final String VERSION = "1.7.0-beta.5";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

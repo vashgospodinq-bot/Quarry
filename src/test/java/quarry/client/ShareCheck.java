@@ -17,6 +17,11 @@ public final class ShareCheck {
       }
    }
    public static void main(String[] args)throws Exception{
+      var lines=Lrc.parse("[offset:100]\n[00:03.456]Third\n[00:01.20][00:02.3]First\n[00:04.00]\n[bad]");
+      assert lines.equals(List.of(new Lrc.Line(1100,"First"),new Lrc.Line(2200,"First"),new Lrc.Line(3356,"Third"),new Lrc.Line(3900,"")));
+      assert Lrc.current(lines,1099)==-1 && Lrc.current(lines,1100)==0;
+      assert Lrc.current(lines,3999)==3 && Lrc.current(lines,3355)==1;
+      assert Lrc.current(Lrc.parse("[00:62]bad"),5000)==-1;
       for(int n:new int[]{100,6200,65532}){
          Cache relay=new Cache();
          String payload="QV7-"+"x".repeat(n);

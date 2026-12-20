@@ -42,14 +42,15 @@ while ($true) {
     $art = '-'
     if ($key -cne $last) { $art = Cover $p }
     $last = $key
-    $position = $t.Position.TotalSeconds
+    $position = $t.Position.TotalMilliseconds
     if ($i.PlaybackStatus -eq 'Playing') {
-      $position += [Math]::Max(0.0,([DateTimeOffset]::Now - $t.LastUpdatedTime).TotalSeconds)
+      $delta = ([DateTimeOffset]::Now - $t.LastUpdatedTime).TotalMilliseconds
+      if ($delta -gt 0 -and $delta -lt 86400000) { $position += $delta }
     }
-    [Console]::WriteLine($key + '|' + $i.PlaybackStatus + '|' + [int]$position + '|' + [int]$t.EndTime.TotalSeconds + '|' + $art)
+    [Console]::WriteLine($key + '|' + $i.PlaybackStatus + '|' + [int]$position + '|' + [int]$t.EndTime.TotalMilliseconds + '|' + $art)
   } catch {
     $last = ''
     [Console]::WriteLine('||None|0|0|')
   }
-  Start-Sleep -Milliseconds 1500
+  Start-Sleep -Milliseconds 900
 }
