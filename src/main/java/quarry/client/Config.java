@@ -64,6 +64,7 @@ public class Config {
       {"Visuals","emotestudio","Emote Studio","Своя хореография вместо Диско в колесе V"},
       {"Interface","targetmodel","Target HUD 3D","Модель цели в Target HUD"},
       {"Interface","islandstats","Island Stats","Статистика в Dynamic Island во время боя"},
+      {"Interface","hotbarplus","Custom Hotbar","Стиль слотов и колесо предметов на B"},
       {"Interface","glassdock","Glass Dock","Панель быстрых действий в меню"},
       {"Interface","menupreview","Menu Preview","Живые миниатюры эффектов при наведении"},
       {"Interface","cursorfx","Animated Cursor","Плавный цветной след в меню"},
@@ -173,7 +174,7 @@ public class Config {
       {"New","doll","Armor Doll","Модель в текущей броне"},
       {"New","mousehud","Mouse HUD","Движение камеры и кнопки мыши"},
       {"New","comboanim","Combo Animation","Счётчик серии с импульсом"},
-      {"New","hotbarplus","Dynamic Hotbar","Плавное перемещение рамки"},
+
       {"New","pickup","Item Pickup","Новые предметы в инвентаре"},
       {"New","damagehistory","Damage History","Последние потери здоровья"},
       {"New","bossplus","BossBar Plus","Здоровье босса в процентах"},
@@ -651,6 +652,12 @@ public class Config {
       }
    });
    public static final Map<String, List<Config.Setting>> SETTINGS = Nova.settings(Map.ofEntries(
+      Map.entry("hotbarplus",List.of(
+         new Setting("style","Style",PrismBar.STYLES,0,0,0),
+         new Setting("opacity","Opacity %",null,20,100,86),
+         new Setting("motion","Motion",new String[]{"Off","Smooth","Quick"},0,0,1),
+         new Setting("keys","Slot numbers",onOff(),0,0,0),
+         new Setting("wheel","Item wheel",onOff(),0,0,1))),
       Map.entry("musicaura",List.of(new Setting("bpm","BPM",null,60,200,120))),
       Map.entry("cinema",List.of(new Setting("radius","Distance",null,2,12,5),new Setting("duration","Seconds",null,3,30,10),new Setting("bars","Letterbox",onOff(),0,0,1),new Setting("focus","Soft edges",onOff(),0,0,1))),
       Map.entry("emotestudio",List.of(new Setting("beat","Tempo",null,40,200,100),new Setting("arms","Arm swing",null,0,160,88),new Setting("legs","Footwork",null,0,100,55),new Setting("lean","Body roll",null,0,70,24),new Setting("jump","Bounce",null,0,60,16))),
@@ -1067,7 +1074,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.9.0-beta.3";
+   public static final String VERSION = "1.10.0-beta.1";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1115,6 +1122,11 @@ public class Config {
 
    static boolean saved(String id) {
       return ON.getOrDefault(id, DEFAULT_ON.contains(id));
+   }
+
+   static void scene(Map<String,Boolean> changes){
+      for(var e:changes.entrySet())if(e.getKey().startsWith("nova"))ON.put(e.getKey(),e.getValue());
+      save();
    }
 
    public static void toggle(String id) {

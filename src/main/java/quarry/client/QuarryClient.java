@@ -27,7 +27,7 @@ public class QuarryClient implements ClientModInitializer {
    public static float worldFov = 70.0F;
    private static final KeyBinding.Category CATEGORY = KeyBinding.Category.create(net.minecraft.util.Identifier.of("quarry_client", "main"));
    private static final ArrayDeque<Long> CLICKS = new ArrayDeque<>();
-   private static KeyBinding menuKey;
+   private static KeyBinding barKey,menuKey;
    private static KeyBinding zoomKey;
    private static KeyBinding freelookKey;
    private static KeyBinding cinematicKey;
@@ -69,6 +69,7 @@ public class QuarryClient implements ClientModInitializer {
 
    public void onInitializeClient() {
       Config.load();
+      barKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("Quarry · Hotbar",Type.KEYSYM,66,CATEGORY));
       menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.menu", Type.KEYSYM, 344, CATEGORY));
       zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.zoom", Type.KEYSYM, 67, CATEGORY));
       freelookKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.freelook", Type.KEYSYM, 342, CATEGORY));
@@ -107,6 +108,7 @@ public class QuarryClient implements ClientModInitializer {
    }
 
    private static void tick(MinecraftClient mc) {
+      PrismBar.tick(mc,barKey);
       Utility.tick(mc);
       Quick.tick(mc);Replay.tick(mc);Atmosphere.tick(mc);
       BetaMonitor.tick(mc);

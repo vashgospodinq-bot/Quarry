@@ -185,7 +185,7 @@ public class MenuScreen extends Screen {
          Snow.render(ctx, this.width, this.height, Config.budget(Config.setting("christmas", "density")));
       }
 
-      this.fit = Math.min(1.0F, Math.min((this.width - 8.0F) / W, (this.height - 8.0F) / H));
+      this.fit = Math.min(1.22F, Math.min((this.width - 8.0F) / W, (this.height - 8.0F) / H));
       int motion=Config.setting("menustyle","motion");
       this.fit *= 1-(1-prog)*(motion==2?.22F:motion==0?.04F:0);
       lift=(1-prog)*(motion==1?52:motion==0?9:0);
@@ -206,8 +206,10 @@ public class MenuScreen extends Screen {
       for(String[] feature:Config.FEATURES)if(Config.get(feature[1])){
          for(int n=0;n<CATS.length;n++)if(CATS[n].equals(feature[0])){enabledCounts[n]++;break;}
       }
+      if(!query.isEmpty())home=false;
       this.sidebar(ctx, px, py, acc);
-      if (themes && this.query.isEmpty()) {
+      if (home && query.isEmpty()) dashboard(ctx,px+SIDE_W+12,py+12,acc);
+      else if (themes && this.query.isEmpty()) {
          this.themeGrid(ctx, px + SIDE_W + 12, py + 14);
       } else {
          this.featureList(ctx, px + SIDE_W + 12, py + 12, H - 24, mx, my, delta, acc);
@@ -311,6 +313,140 @@ public class MenuScreen extends Screen {
          }
       }
    }
+   private static boolean home=true;
+   private final Smooth orbitX=new Smooth(),orbitY=new Smooth();
+   private static final String[] scenes={"Cosmos","Kinetic","Phantom"};
+   private static final String[] descriptions={"Небо и орбиты","Рывки и прыжки","Магия боя"};
+   private static final int[] sceneInk={0xffa48cff,0xff55e7cf,0xffff779f};
+   private static final int[][] bundles={{0,7,11,16,24},{10,29,48,56,58},{15,17,32,39,47}};
+   private static Map<String,Boolean> backup;
+   private static int chosen=-1;
+   private void scene(int index){
+      if(index<0&&backup==null)return;
+      if(backup==null){
+         backup=new HashMap<>();
+         for(int[] group:bundles)for(int i:group){
+            String id="nova"+(100+i);
+            backup.put(id,Config.saved(id));
+         }
+      }
+      Map<String,Boolean> values=new HashMap<>(backup);
+      if(index>=0){
+         values.replaceAll((id,value)->false);
+         for(int i:bundles[index])values.put("nova"+(100+i),true);
+      }
+      Config.scene(values);chosen=index;
+      if(index<0)backup=null;
+      toast(index<0?"Эффекты восстановлены":scenes[index]+"   ·   5 эффектов");
+   }
+   private void homeButton(DrawContext g,int x,int y,int w,String label,boolean active,Runnable action){
+      boolean over=hoverX>=x&&hoverX<x+w&&hoverY>=y&&hoverY<y+21;
+      if(active)Ui.themeBand(g,x,y,w,21,7,Config.theme(),.76F);
+      else Ui.rrect(g,x,y,w,21,7,over?0x47ffffff:0x1bffffff);
+      Ui.ring(g,x,y,w,21,7,over?0x80ffffff:0x20ffffff);
+      float f=Math.min(.93F,(w-6F)/Math.max(1,Ui.w(textRenderer,label)));
+      Ui.text(g,textRenderer,label,x+(w-Math.round(f*Ui.w(textRenderer,label)))/2,y+7,-1,f,false,false);
+      hits.add(new Hit(x,y,w,21,action,null));
+   }
+   private void planet(DrawContext g,int x,int y,double t,int ink){
+      boolean moving=Config.setting("menustyle","motion")!=3;
+      int cx=x+247+(moving?Math.round(orbitX.to(Math.clamp((hoverX-x-180)*.045F,-7,7),6)):0);
+      int cy=y+53+(moving?Math.round(orbitY.to(Math.clamp((hoverY-y-60)*.04F,-4,4),6)):0);
+      for(int i=0;i<67;i++){
+         int u=x+10+i*181%320,v=y+5+(i*73%95);
+         int alpha=(int)(70+55*Math.cos(t*2+i));
+         Ui.fill(g,u,v,u+1,v+1,alpha<<24|0xffffff);
+      }
+      for(int i=5;i>0;i--){
+         int r=32+i*3;
+         Ui.rrect(g,cx-r,cy-r,r*2,r*2,r,0x10000000|(ink&0xffffff));
+      }
+      for(int side=0;side<2;side++){
+         if(side==1){
+            for(int j=-32;j<=32;j++){
+               int w=(int)Math.sqrt(32*32-j*j);
+               float v=(j+32)/64F;
+               int rgb=Ui.lerp(Ui.lerp(ink,-1,.53F),0xff0b0921,(float)Math.pow(v,.72));
+               float band=(float)(.5+.5*Math.cos(j*.59+t+Math.sin(j*.31+t)));
+               Ui.fill(g,cx-w,cy+j,cx+w+1,cy+j+1,Ui.lerp(rgb,ink,band*.25F));
+            }
+         }
+         for(int i=0;i<108;i++){
+            double q=(i/108.0+side-1)*Math.PI;
+            int dx=(int)(69*Math.cos(q)),dy=(int)(13*Math.sin(q)-dx*.32);
+            int rgb=Ui.lerp(ink,-1,(float)(.5+.45*Math.cos(q*3-t)));
+            Ui.fill(g,cx+dx,cy+dy,cx+dx+3,cy+dy+2,rgb);
+            if(i%3==0)Ui.fill(g,cx+dx,cy+dy+4,cx+dx+1,cy+dy+5,0xadffffff);
+         }
+      }
+      int moon=cx+Math.round(52*(float)Math.sin(t*.45));
+      Ui.rrect(g,moon-4,cy-39,8,8,4,0xfff5eaff);
+   }
+   private void dashboard(DrawContext g,int x,int y,int acc){
+      maxScroll=0;page="";
+      double t=Config.setting("menustyle","motion")==3?0:System.nanoTime()*1e-9;
+      int active=0;
+      for(int n:enabledCounts)active+=n;
+      int ink=chosen<0?acc:sceneInk[chosen];
+      Ui.rrect(g,x,y,342,108,15,0xf3090a1c);
+      Ui.ring(g,x,y,342,108,15,0x67000000|(ink&0xffffff));
+      planet(g,x,y,t,ink);
+      Ui.text(g,textRenderer,"QUARRY    /    1.10",x+14,y+13,Ui.lerp(ink,-1,.56F),.84F,true,false);
+      Ui.text(g,textRenderer,"Orbit",x+13,y+27,-1,2.55F,true,false);
+      Ui.draw(g,textRenderer,client.getCurrentFps()+" FPS   ·   "+active+" включено",x+14,y+57,0xffcdd0e6,false);
+      homeButton(g,x+13,y+74,79,"Модули",true,()->{home=false;tab=1;onlyActive=false;stars=false;});
+      homeButton(g,x+98,y+74,70,"Избранное",false,()->{home=false;stars=true;onlyActive=false;});
+      int hy=y+116;
+      LiquidUI.panel(g,x,hy,342,111,13,0xee101427);
+      Ui.text(g,textRenderer,"Custom Hotbar",x+12,hy+12,-1,1.12F,true,false);
+      boolean on=PrismBar.enabled();
+      homeButton(g,x+207,hy+6,73,"Настроить",false,()->{settingsFor="hotbarplus";setScroll=0;dropKey=null;});
+      homeButton(g,x+285,hy+6,46,on?"Вкл":"Выкл",on,()->Config.toggle("hotbarplus"));
+      int selected=Config.setting("hotbarplus","style"),preview=selected;
+      for(int i=0;i<5;i++){
+         int ix=x+10+65*i,k=i;
+         if(hoverX>=ix&&hoverX<ix+62&&hoverY>=hy+80&&hoverY<hy+101)preview=i;
+         homeButton(g,ix,hy+80,62,PrismBar.STYLES[i],i==selected&&on,()->{
+            Config.setSettingQuiet("hotbarplus","style",k);
+            if(!Config.saved("hotbarplus"))Config.toggle("hotbarplus");else Config.save();
+         });
+      }
+      Ui.rrect(g,x+10,hy+32,322,41,9,0x97060915);
+      int slot=client.player==null?0:client.player.getInventory().getSelectedSlot();
+      if(hoverX>=x+81&&hoverX<x+261&&hoverY>=hy+40&&hoverY<hy+64)slot=(hoverX-x-81)/20;
+      PrismBar.paint(g,x+80,hy+41,preview,slot,slot);
+      if(client.player!=null)for(int i=0;i<9;i++){
+         var item=client.player.getInventory().getStack(i);
+         if(!item.isEmpty()){
+            g.drawItem(item,x+83+20*i,hy+44);
+            g.drawStackOverlay(textRenderer,item,x+83+20*i,hy+44);
+         }
+      }
+      int by=y+239;
+      Ui.text(g,textRenderer,"Наборы эффектов",x+2,by+5,-1,1.1F,true,false);
+      if(backup!=null)homeButton(g,x+252,by-2,88,"Отменить",false,()->scene(-1));
+      for(int i=0;i<3;i++){
+         int j=i,bx=x+i*116,top=by+25;
+         boolean hot=hoverX>=bx&&hoverX<bx+110&&hoverY>=top&&hoverY<top+74;
+         int color=sceneInk[i];
+         int dy=top-Math.round(3*ease("scene"+i,hot,15));
+         LiquidUI.panel(g,bx,dy,110,74,10,Ui.lerp(0xf20d1120,color,chosen==i?.46F:.16F));
+         Ui.ring(g,bx,dy,110,74,10,chosen==i?color:hot?0x80ffffff:0x30ffffff);
+         for(int p=0;p<43;p++){
+            double f=p/42.,k=f*Math.PI*2;
+            int u=bx+9+(int)(88*f),v=dy+20;
+            if(i==0){u=bx+54+(int)(36*Math.cos(k));v+=(int)(9*Math.sin(k)-.12*(u-bx-54));}
+            if(i==1)v+=(int)(8*Math.sin(k*2+t*3));
+            if(i==2){u=bx+54+(int)(29*Math.cos(k)*Math.sin(k*3+t));v+=(int)(14*Math.sin(k)*Math.sin(k*3+t));}
+            Ui.fill(g,u,v,u+2,v+2,Ui.lerp(color,-1,(float)(.5+.5*Math.sin(t*3+k))));
+         }
+         Ui.text(g,textRenderer,scenes[i],bx+9,dy+40,-1,1.07F,true,false);
+         Ui.text(g,textRenderer,descriptions[i],bx+9,dy+56,Ui.lerp(color,-1,.6F),.87F,false,false);
+         hits.add(new Hit(bx,top,110,74,()->scene(j),null));
+      }
+      Ui.text(g,textRenderer,"Набор меняет 15 эффектов Nova. Остальные сохраняются.",x+3,y+352,0xffbfc6dd,.85F,false,false);
+   }
+
    private void sidebar(DrawContext ctx, int px, int py, int acc) {
       int x = px + 7;
       int w = SIDE_W - 6;
@@ -328,12 +464,13 @@ public class MenuScreen extends Screen {
       LiquidUI.surface(ctx,x+9,py+12,35,35,11,0x44000000|(acc&0xffffff));
       Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.9 β3";
+      String ver=BetaSystem.safe?"SAFE":"1.10 β1";
       int badge=x+49;
       Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
       Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);
       Ui.symbol(ctx,17,badge+34,py+34,8,-1);
-      hits.add(new Hit(x+10,py+11,w-20,36,()->client.setScreen(new BetaScreen(this)),null));
+      hits.add(new Hit(x+7,py+10,w-14,39,()->{home=true;themes=stars=onlyActive=false;query="";settingsFor=null;},()->client.setScreen(new BetaScreen(this))));
+      Ui.symbol(ctx,17,x+w-21,py+22,10,home?acc:0xffa2abc4);
       LiquidUI.surface(ctx,x+8,py+53,w-16,23,7,0xC40A0B13);
       Ui.ring(ctx,x+8,py+53,w-16,23,7,searching?acc:0x28FFFFFF);
       Ui.symbol(ctx,13,x+15,py+59,11,0xFFC0CADE);
@@ -346,7 +483,7 @@ public class MenuScreen extends Screen {
       Ui.draw(ctx, this.textRenderer, Ui.trim(this.textRenderer, shown, w - 60), x + 30, py + 61, this.query.isEmpty() ? 0x90FFFFFF : -1, false);
       this.hits.add(new MenuScreen.Hit(x + 8, py + 52, w - 16, 22, () -> {searching=true;settingsFor=null;}, null));
       int y = py + 84;
-      int selected = stars || !this.query.isEmpty() ? -1 : (cosmeticsTab ? CATS.length + 1 : (themes ? CATS.length : tab));
+      int selected = home || stars || !this.query.isEmpty() ? -1 : (cosmeticsTab ? CATS.length + 1 : (themes ? CATS.length : tab));
       if (selected >= 0) {
          float target = py + 84 + selected * 28 + (selected >= CATS.length ? 5 : 0);
          if (this.navAnim.v < 0.0F) {
@@ -361,7 +498,7 @@ public class MenuScreen extends Screen {
       }
 
       for (int i = 0; i < CATS.length; i++) {
-         this.navItem(ctx, x + 7, y, w - 14, CAT_NAMES[i], CAT_ICONS[i], !themes && !cosmeticsTab && !stars && this.query.isEmpty() && tab == i, acc);
+         this.navItem(ctx, x + 7, y, w - 14, CAT_NAMES[i], CAT_ICONS[i], !home && !themes && !cosmeticsTab && !stars && this.query.isEmpty() && tab == i, acc);
          String number=Integer.toString(enabledCounts[i]);
          int activeInk=selected==i?-1:0xffa7acc4;
          LiquidUI.surface(ctx,x+w-33,y+5,21,14,6,selected==i?0x24ffffff:0x0effffff);
@@ -369,7 +506,7 @@ public class MenuScreen extends Screen {
          int idx = i;
          this.hits.add(new MenuScreen.Hit(x + 7, y, w - 14, 24, () -> {
             stars=false;
-            tab = idx;
+            home=false;tab = idx;
             themes = false;
             cosmeticsTab = false;
             this.query = "";
@@ -384,7 +521,7 @@ public class MenuScreen extends Screen {
       this.navItem(ctx, x + 7, y, w - 14, "Themes", "themes", themes && this.query.isEmpty(), acc);
       this.hits.add(new MenuScreen.Hit(x + 7, y, w - 14, 24, () -> {
          stars=false;
-         themes = true;
+         home=false;themes = true;
          cosmeticsTab = false;
          this.query = "";
          this.settingsFor = null;
@@ -996,10 +1133,12 @@ public class MenuScreen extends Screen {
       float a=ease("t_"+f[1],on,17);
       float hv=ease("h_"+f[1],hov,14);
       int tint=Ui.lerp(acc,Config.uiAccent2(),(float)(.5+.5*Math.cos(Config.themePhase()+by*.018+bx*.01)));
-      int bg=Ui.lerp(0xFF13141e,Ui.lerp(0xFF121320,tint,.13F),a);
+      int bg=Ui.lerp(0xFF0b0e1b,Ui.lerp(0xFF121320,tint,.32F),a);
       int opacity=Config.get("menustyle")?Config.setting("menustyle","opacity"):100;
       int plate=(Ui.lerp(bg,0xFF73778F,hv*.24F)&0xFFFFFF) | ((80+175*opacity/100)<<24);
       LiquidUI.panel(ctx,bx,by,cw,37,9,plate);
+      Ui.rrect(ctx,bx+1,by+1,cw-2,35,8,0x49050915);
+      if(on)Ui.rrect(ctx,bx+6,by+32,19,2,1,tint);
       Ui.ring(ctx,bx,by,cw,37,9,Ui.lerp(Config.get("liquidui")?0x00ffffff:0x18FFFFFF,Ui.lerp(tint,-1,.22F),.31F*a+.36F*hv));
       if(a>.01F){
          int edge=Ui.lerp(tint,-1,.36F);
