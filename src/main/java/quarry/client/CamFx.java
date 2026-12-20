@@ -61,6 +61,8 @@ public final class CamFx {
 
    /** Цвет травы или листвы по выбранному пресету; 0 = стандартный. */
    public static int tint(String feature) {
+      int seasonal=Habitat.tint(feature);
+      if(seasonal!=0 && !Config.get(feature))return seasonal;
       if (!Config.get(feature)) {
          return 0;
       }

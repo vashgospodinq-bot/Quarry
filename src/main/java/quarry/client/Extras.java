@@ -40,6 +40,7 @@ public class Extras {
    private static int seed = 1;
 
    public static void init() {
+      Habitat.init();
       WorldRenderEvents.AFTER_ENTITIES.register(Extras::render);
    }
 
@@ -55,6 +56,7 @@ public class Extras {
    public static void tick(MinecraftClient mc) {
       ClientPlayerEntity p = mc.player;
       Nova.tick(mc);More.tick(mc);
+      Habitat.tick(mc);
       MotionEffects.tick(mc);
       AuroraEffects.tick(mc);
       Singularity.tick(mc);
@@ -149,6 +151,7 @@ public class Extras {
       OrbitFX.impacts(cam,mc.world);Atmosphere.draw(cam,t);
       Nova.draw(cam,px,py,pz,third,t);
       WeatherFX.draw(mc,cam,t,px,py,pz,third);
+      Habitat.draw(mc,cam,pt);
       Flair.world(cam, mc, pt, t, px, py, pz, p.getHeight(), third);
       if (Config.get("footsteps") || Config.get("footprints")) {
          footsteps(cam, now);

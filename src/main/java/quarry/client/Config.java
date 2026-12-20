@@ -29,6 +29,21 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = Nova.modules(new String[][]{
+      {"Visuals","waterwake","Interactive Water","Волны от шагов и входа в воду"},
+      {"Visuals","fallmist","Waterfall Mist","Водяная пыль у подножия потоков"},
+      {"Visuals","breakphysics","Block Break Physics","Осколки блока с отскоком"},
+      {"Visuals","placefx","Block Placement","Световой контур нового блока"},
+      {"Visuals","chestfx","Chest Animation","Золотые искры при открытии сундука"},
+      {"Visuals","firetongues","Realistic Fire","Языки пламени и угли над огнём"},
+      {"Visuals","smokeplume","Dynamic Smoke","Дым от костров и огня"},
+      {"Visuals","groundveil","Ground Fog","Стелющийся туман у поверхности"},
+      {"Visuals","woodlights","Firefly Forest","Светлячки у деревьев ночью"},
+      {"Visuals","gusts","Wind Physics","Порывы ветра сносят листья, дым и искры"},
+      {"Visuals","snowprints","Snow Trails","Следы и снежная пыль при ходьбе"},
+      {"Visuals","lensrain","Raindrops Camera","Капли на экране под открытым небом"},
+      {"Visuals","sandgale","Dust Storm","Песчаная буря над песком"},
+      {"Visuals","reef","Ocean Life","Стаи рыб под поверхностью воды"},
+      {"Visuals","yearcycle","Dynamic Seasons","Сезоны по игровым дням или вручную"},
       {"Visuals","landingfx","Landing Pulse","Световые волны при приземлении"},
       {"Visuals","glintfx","Enchantment FX","Блики на зачарованном предмете от первого лица"},
       {"Visuals","impactlens","Impact Distortion","Волна преломления при попадании"},
@@ -675,6 +690,11 @@ public class Config {
       Map.entry("canopywind",List.of(new Setting("strength","Strength %",null,10,100,80))),
       Map.entry("leaflight",List.of(new Setting("strength","Strength %",null,10,100,80))),
       Map.entry("leafdrift",List.of(new Setting("strength","Strength %",null,10,100,80))),
+      Map.entry("yearcycle",List.of(new Setting("season","Season",new String[]{"Auto","Spring","Summer","Autumn","Winter"},0,0,0),new Setting("days","Days per season",null,1,30,7))),
+      Map.entry("gusts",List.of(new Setting("force","Wind %",null,10,180,85))),
+      Map.entry("lensrain",List.of(new Setting("amount","Drops",null,6,48,24))),
+      Map.entry("groundveil",List.of(new Setting("density","Density %",null,10,100,55))),
+      Map.entry("waterwake",List.of(new Setting("radius","Radius %",null,40,180,100))),
       Map.entry("cloudshade",List.of(new Setting("strength","Strength %",null,10,100,80))),
       Map.entry("rain",List.of(new Setting("distance","Distance (blocks)",null,16,64,48),new Setting("density","Rain density",null,10,100,78),new Setting("wet","Wet ground",null,0,100,85),new Setting("ripples","Ripples",null,0,100,85))),
       Map.entry("liquidui",List.of(new Setting("bend","Refraction",null,0,100,68),new Setting("shade","Shade %",null,15,95,56))),
@@ -1075,7 +1095,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.10.0-beta.5";
+   public static final String VERSION = "1.10.0-beta.6";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

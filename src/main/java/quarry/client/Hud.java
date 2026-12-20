@@ -537,6 +537,7 @@ public class Hud {
          }
 
          Cinema.draw(ctx,sw,sh);
+         Habitat.lens(ctx,mc,sw,sh);
          WorldLyrics.draw(ctx,mc,sw,sh);
          if (Config.get("edge_glow")) {
             int al = Math.min(255, Config.setting("edge_glow", "power") * 2) << 24;

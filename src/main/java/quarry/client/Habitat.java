@@ -1,0 +1,322 @@
+package quarry.client;
+
+import java.util.*;
+import net.fabricmc.fabric.api.event.player.AttackBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.block.*;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.ingame.HandledScreen;
+import net.minecraft.item.BlockItem;
+import net.minecraft.registry.tag.BlockTags;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.math.*;
+import net.minecraft.world.World;
+import static java.lang.Math.*;
+import static quarry.client.Gfx.*;
+
+/** Client-only: observe actions, animate confirmed local transitions, never edit blocks. */
+final class Habitat {
+    private static final String[] EVENTS={"breakphysics","placefx","chestfx","waterwake","snowprints"};
+    private static final int[] GRASS={0,0x98d975,0x67b43d,0xbda24f,0xb4cfd0};
+    private static final int[] LEAVES={0,0x97df87,0x48954b,0xdb7437,0xb0cfdf};
+    private static volatile int season;
+    static int tint(String id){return (id.equals("grasstint")?GRASS:LEAVES)[season];}
+    private record Watch(BlockPos pos,BlockState before,int kind,long until){}
+    private record Pulse(int kind,double x,double y,double z,long born,int ink,double angle){}
+    private static final List<Watch> watches=new ArrayList<>();
+    private static final Deque<Pulse> pulses=new ArrayDeque<>();
+    private static World level;
+    private static long tick;
+    private static boolean wet;
+    private static double lastX,lastZ;
+    private static int foot;
+    private static float drops;
+
+    static void init(){
+        AttackBlockCallback.EVENT.register((player,world,hand,pos,side)->{
+            if(player==MinecraftClient.getInstance().player && Config.get(EVENTS[0]))watch(world,pos,0);
+            return ActionResult.PASS;
+        });
+        UseBlockCallback.EVENT.register((player,world,hand,hit)->{
+            if(player==MinecraftClient.getInstance().player){
+                BlockPos pos=hit.getBlockPos();
+                BlockState state=world.getBlockState(pos);
+                if(Config.get(EVENTS[2]) && (state.isOf(Blocks.CHEST)||state.isOf(Blocks.TRAPPED_CHEST)||state.isOf(Blocks.ENDER_CHEST)))
+                    watch(world,pos,2);
+                if(Config.get(EVENTS[1]) && player.getStackInHand(hand).getItem() instanceof BlockItem){
+                    watch(world,pos,1);
+                    watch(world,pos.offset(hit.getSide()),1);
+                }
+            }
+            return ActionResult.PASS;
+        });
+    }
+    private static void watch(World world,BlockPos pos,int kind){
+        if(world!=level)return;
+        watches.removeIf(w->w.kind==kind && w.pos.equals(pos));
+        if(watches.size()>=16)watches.remove(0);
+        watches.add(new Watch(pos.toImmutable(),world.getBlockState(pos),kind,tick+(kind==0?80:12)));
+    }
+    private static void pulse(int kind,double x,double y,double z,int color,double angle){
+        if(pulses.size()>=32)pulses.removeFirst();
+        pulses.addLast(new Pulse(kind,x,y,z,tick,color,angle));
+    }
+    private static boolean sand(BlockState s){return s.isOf(Blocks.SAND)||s.isOf(Blocks.RED_SAND);}
+    private static int material(BlockState s){
+        if(sand(s))return 0xe3bd77;
+        if(s.isIn(BlockTags.LOGS)||s.isIn(BlockTags.PLANKS))return 0xa67549;
+        if(s.isIn(BlockTags.LEAVES)||s.isOf(Blocks.GRASS_BLOCK))return 0x81b44c;
+        if(s.isOf(Blocks.DIRT))return 0x8e6144;
+        if(s.isOf(Blocks.SNOW_BLOCK))return 0xd7f2ff;
+        return 0x9697a2;
+    }
+    private static void actions(MinecraftClient mc){
+        for(var it=watches.iterator();it.hasNext();){
+            Watch w=it.next();BlockPos b=w.pos;
+            if(tick>w.until||!Config.get(EVENTS[w.kind])||!level.isChunkLoaded(b.getX()>>4,b.getZ()>>4)){it.remove();continue;}
+            BlockState now=level.getBlockState(b);
+            if(w.kind==2){
+                if(!(mc.currentScreen instanceof HandledScreen<?>))continue;
+            }else{
+                if(now.getBlock()==w.before.getBlock())continue;
+                if(w.kind==0?(!now.isAir()&&now.getFluidState().isEmpty()):now.isAir()){it.remove();continue;}
+            }
+            pulse(w.kind,b.getX()+.5,b.getY()+.5,b.getZ()+.5,material(w.before),0);
+            it.remove();
+        }
+        var p=mc.player;
+        if(Config.get(EVENTS[0])&&mc.options.attackKey.isPressed()&&mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult b
+                && b.getType()==net.minecraft.util.hit.HitResult.Type.BLOCK)watch(level,b.getBlockPos(),0);
+        double x=p.getX(),z=p.getZ(),dx=x-lastX,dz=z-lastZ;
+        boolean water=p.isTouchingWater();
+        if(water&&!p.isSubmergedInWater()&&Config.get(EVENTS[3])&&(!wet||dx*dx+dz*dz>.22)){
+            BlockPos b=p.getBlockPos();
+            if(!level.getBlockState(b).isOf(Blocks.WATER))b=b.down();
+            if(level.getBlockState(b.up()).isOf(Blocks.WATER))b=b.up();
+            if(level.getBlockState(b).isOf(Blocks.WATER)&&!level.getBlockState(b.up()).isOf(Blocks.WATER))
+                pulse(3,x,b.getY()+level.getFluidState(b).getHeight(level,b)+.015,z,0xb4f5ff,0);
+            lastX=x;lastZ=z;
+        }else if(!water && dx*dx+dz*dz>.27){
+            BlockPos b=p.getBlockPos();
+            if(Config.get(EVENTS[4])&&p.isOnGround()&&(level.getBlockState(b).isOf(Blocks.SNOW)||level.getBlockState(b.down()).isOf(Blocks.SNOW_BLOCK)||level.getBlockState(b.down()).isOf(Blocks.SNOW))){
+                double a=atan2(dz,dx),s=(foot++%2==0?1:-1)*.12;
+                pulse(4,x-sin(a)*s,p.getY()+.019,z+cos(a)*s,0x6382a6,a);
+            }
+            lastX=x;lastZ=z;
+        }
+        wet=water;
+    }
+
+    // Probe one horizontal layer per tick. Cache only useful, loaded cells.
+    private static final int FIRE=1,FALL=2,TREE=4,FLOOR=8,SEA=16,DUNE=32;
+    private record Source(BlockPos pos,int type,long expires){}
+    private static final LinkedHashMap<BlockPos,Source> sites=new LinkedHashMap<>();
+    private static int enabled;
+    private static void scan(MinecraftClient mc){
+        int mask=0;
+        if(Config.get("firetongues")||Config.get("smokeplume"))mask|=FIRE;
+        if(Config.get("fallmist"))mask|=FALL;
+        if(Config.get("woodlights")||Config.get("gusts"))mask|=TREE;
+        if(Config.get("groundveil"))mask|=FLOOR;
+        if(Config.get("reef"))mask|=SEA;
+        if(Config.get("sandgale"))mask|=DUNE;
+        enabled=mask;
+        if(mask==0){sites.clear();return;}
+        BlockPos center=mc.player.getBlockPos();
+        sites.values().removeIf(s->tick>=s.expires || (s.type&enabled)==0 || !s.pos.isWithinDistance(center,15));
+        var pos=new BlockPos.Mutable();
+        int y=center.getY()+(int)(tick%13)-6;
+        for(int i=-9;i<=9;i++)for(int j=-9;j<=9;j++){
+            int x=center.getX()+i,z=center.getZ()+j;
+            if(i*i+j*j>89 || !level.isChunkLoaded(x>>4,z>>4))continue;
+            pos.set(x,y,z);
+            BlockState s=level.getBlockState(pos);
+            if(s.isAir())continue;
+            int type=0,seed=x*73471^z*91283^y*1217;
+            if((mask&FIRE)!=0 && burning(s))type|=FIRE;
+            if((mask&TREE)!=0 && (seed&3)==0 && s.isIn(BlockTags.LEAVES)&&level.getBlockState(pos.down()).isAir())type|=TREE;
+            if(s.isOf(Blocks.WATER)){
+                if((mask&FALL)!=0 && level.getBlockState(pos.up()).isOf(Blocks.WATER)
+                   && !level.getFluidState(pos.up()).isStill() && (s.getFluidState().isStill()||level.getFluidState(pos.down()).isEmpty()))type|=FALL;
+                if((mask&SEA)!=0&&(seed&15)==0&&s.getFluidState().isStill()&&level.getBlockState(pos.up()).isOf(Blocks.WATER)
+                   &&level.getBlockState(pos.down()).isOf(Blocks.WATER))type|=SEA;
+            }
+            if((mask&(FLOOR|DUNE))!=0&&(seed&3)==0&&s.isSideSolidFullSquare(level,pos,Direction.UP)&&level.getBlockState(pos.up()).isAir()){
+                if(sand(s)&&level.isSkyVisible(pos.up()))type|=DUNE;
+                if((seed&7)==0)type|=FLOOR;
+            }
+            type&=mask;
+            if(type!=0){
+                BlockPos b=pos.toImmutable();
+                sites.put(b,new Source(b,type,tick+15));
+                if(sites.size()>240)sites.remove(sites.keySet().iterator().next());
+            }else sites.remove(pos);
+        }
+    }
+    private static boolean burning(BlockState s){
+        return s.isOf(Blocks.FIRE)||s.isOf(Blocks.SOUL_FIRE)||
+            ((s.isOf(Blocks.CAMPFIRE)||s.isOf(Blocks.SOUL_CAMPFIRE))&&s.get(CampfireBlock.LIT));
+    }
+    static void tick(MinecraftClient mc){
+        if(level!=mc.world || mc.player==null){
+            watches.clear();pulses.clear();sites.clear();level=mc.world;
+            tick=0;drops=0;wet=false;season=0;
+            if(mc.player==null||level==null)return;
+            lastX=mc.player.getX();lastZ=mc.player.getZ();
+        }
+        if(level==null||mc.isPaused())return;
+        tick++;
+        int next=0;
+        if(Config.get("yearcycle")&&level.getDimension().hasSkyLight()){
+            next=Config.setting("yearcycle","season");
+            if(next==0)next=1+floorMod(level.getTimeOfDay()/(24000L*max(1,Config.setting("yearcycle","days"))),4);
+        }
+        if(season!=next){season=next;mc.worldRenderer.reload();}
+        pulses.removeIf(p->tick-p.born>(p.kind==4?105:35)||!Config.get(EVENTS[p.kind]));
+        actions(mc);scan(mc);
+        boolean exposed=Config.get("lensrain")&&!mc.player.isSubmergedInWater()&&
+            (Config.get("rain")||level.isRaining())&&level.isSkyVisible(mc.player.getBlockPos().up());
+        drops=clamp(drops+(exposed?.08F:-.034F),0F,1F);
+    }
+
+    private static void event(Pulse p,Vec3d cam,double time){
+        double x=p.x-cam.x,y=p.y-cam.y,z=p.z-cam.z,u=(time-p.born)/(p.kind==4?105.:p.kind==3?26.:20.);
+        if(u<0||u>=1)return;
+        float fade=(float)(1-u);
+        switch(p.kind){
+            case 0 -> {
+                for(int i=0;i<Config.budget(16);i++){
+                    double a=i*2.4,r=(.11+u*(.28+rnd(i,9)*.49)),xx=x+r*cos(a),zz=z+r*sin(a);
+                    double b=u<.58?u/.58:(u-.58)/.42;
+                    double yy=y-.46+(u<.58?.46*(1-b):0)+4*b*(1-b)*(u<.58?.24+.44*rnd(i,5):.14);
+                    double w=.045+.055*rnd(i,4),q=a+u*11,dx=w*cos(q),dy=w*sin(q);
+                    int c=Ui.lerp(p.ink,0x35271e,(float)rnd(i,7)*.52F);
+                    quad(xx-dx,yy-dy,zz,c,fade,xx-dy,yy+dx,zz,p.ink,fade,xx+dx,yy+dy,zz,c,fade,xx+dy,yy-dx,zz+.08,p.ink,fade);
+                }
+            }
+            case 1 -> {
+                double r=.505+.068*sin(PI*u),h=y-.501+u;
+                int c=Config.accent();
+                for(int s=-1;s<=1;s+=2){
+                    line(x-r,h,z+r*s,x+r,h,z+r*s,.035,.035,c,fade,fade);
+                    line(x+r*s,h,z-r,x+r*s,h,z+r,.035,.035,c,fade,fade);
+                    for(int j=-1;j<=1;j+=2)glow(x+r*s,h,z+r*j,.088,0xffffff,fade);
+                }
+            }
+            case 2 -> {
+                for(int i=0;i<Config.budget(18);i++){
+                    double a=i*2.4+u*1.4,b=.28+u*.43,xx=x+cos(a)*b,zz=z+sin(a)*b,yy=y+.31+u*(.56+rnd(i,9));
+                    glow(xx,yy,zz,.12,0xffbe31,fade);
+                    line(xx,yy-.067,zz,xx,yy+.067,zz,.012,.012,0xfff8c6,fade,fade);
+                    line(xx-.045,yy,zz,xx+.045,yy,zz,.01,.01,0xffffff,fade,fade);
+                }
+            }
+            case 3 -> {
+                for(int j=0;j<2;j++){
+                    double v=u-j*.21;
+                    if(v>0)ring(x,y,z,(.09+sqrt(v))*Config.setting("waterwake","radius")*.01,.023*fade,p.ink,fade*.78F);
+                }
+            }
+            case 4 -> {
+                WeatherFX.print(x,y,z,cos(p.angle),sin(p.angle),p.ink,fade);
+                if(u<.1)for(int i=0;i<6;i++)
+                    glow(x+sin(i)*u*2,y+u*(.1-u)*68,z+cos(i)*u*2,.062,0xffffff,(float)(1-u*10));
+            }
+        }
+    }
+    private static double cycle(double a){return a-floor(a);}
+    private static void plume(double x,double y,double z,double time,double wind,boolean blue,boolean flame,boolean smoke){
+        int hot=blue?0x38caff:0xff5414,light=blue?0xc2feff:0xffd56c;
+        for(int i=0;i<6;i++){
+            double a=i*2.4,px=x+.23*cos(a),pz=z+.23*sin(a),v=cycle(time*.67+i*.167);
+            if(flame){
+                double h=.57+.29*sin(time*6+i)+.13*cos(time*9-i);
+                double tip=px+wind*.21+.09*sin(time*5+i);
+                line(px,y,pz,tip,y+h,pz,.24,.007,hot,.86F,.16F);
+                line(px,y,pz,tip,y+h*.75,pz,.105,.009,light,1,.39F);
+                glow(px+wind*v*v,y+v*1.9,pz,.052,light,(float)(1-v));
+            }
+            if(smoke){
+                double p=cycle(time*.31+i/6.);
+                glow(px+wind*p*p*1.6+.17*sin(a+time),y+.52+p*2.7,pz+.19*cos(time+a),.35+.73*p,0x888591,(float)(.42*sin(p*PI)));
+            }
+        }
+    }
+    private static void school(Vec3d eye,double x,double y,double z,double t,int seed){
+        for(int i=0;i<3;i++){
+            double a=t*.84+i*.41+seed,u=x+.92*cos(a),v=y+.19*sin(2*a)+i*.18,w=z+.72*sin(a);
+            if(!level.isChunkLoaded((int)floor(u)>>4,(int)floor(w)>>4)||!level.getBlockState(BlockPos.ofFloored(u,v,w)).isOf(Blocks.WATER))continue;
+            double dx=-sin(a)*.19,dz=cos(a)*.19;
+            u-=eye.x;v-=eye.y;w-=eye.z;
+            int c=i==0?0xff9f52:0x58e1d7;
+            line(u-dx,v,w-dz,u,v,w,.024,.115,c,.94F,1);
+            line(u,v,w,u+dx,v,w+dz,.115,.016,c,1,.92F);
+            double sw=.68*sin(t*10+i);
+            line(u-dx,v,w-dz,u-1.5*dx+dz*sw,v,w-1.5*dz-dx*sw,.015,.089,c,.84F,.82F);
+            glow(u+.72*dx,v+.03,w+.72*dz,.037,0x17273f,1);
+        }
+    }
+    static void draw(MinecraftClient mc,Vec3d cam,float partial){
+        if(mc.world!=level||level==null)return;
+        double time=tick+partial,t=time*.05;
+        for(Pulse p:pulses)event(p,cam,time);
+        if(enabled==0)return;
+        boolean gust=Config.get("gusts"),night=!mc.world.isDay(),flame=Config.get("firetongues"),smoke=Config.get("smokeplume");
+        double wind=gust?Config.setting("gusts","force")*.01*(.68+.53*sin(t*.79)+.3*sin(t*1.7)):0;
+        int budget=Config.budget(110),schools=0;
+        for(Source s:sites.values()){
+            BlockPos b=s.pos;
+            if(!level.isChunkLoaded(b.getX()>>4,b.getZ()>>4))continue;
+            double x=b.getX()+.5-cam.x,y=b.getY()-cam.y,z=b.getZ()+.5-cam.z;
+            int seed=b.hashCode()&65535,mask=s.type&enabled;
+            if((mask&FIRE)!=0){
+                BlockState block=level.getBlockState(b);
+                if(burning(block))plume(x,y+(block.getBlock() instanceof CampfireBlock?.43:.03),z,t+seed,wind,block.isOf(Blocks.SOUL_FIRE)||block.isOf(Blocks.SOUL_CAMPFIRE),flame,smoke);
+            }
+            if((mask&FALL)!=0)for(int j=0;j<5;j++){
+                double u=cycle(t*.61+seed*.31+j*.2),a=j*2.4+seed;
+                glow(x+cos(a)*u,y+.73+u*.69,z+sin(a)*u,.36+u*.42,0xddfaff,(float)(.45*sin(PI*u)));
+            }
+            if((mask&TREE)!=0){
+                if(night&&Config.get("woodlights")){
+                    double u=x+sin(t*.73+seed),v=y-1.1+.68*sin(t+seed),w=z+cos(t*.56+seed);
+                    float a=(float)(.54+.44*sin(t*2+seed));
+                    glow(u,v,w,.29,0xd1ff4c,a*.48F);glow(u,v,w,.061,0xfffcc3,a);
+                }
+                if(gust){
+                    double f=cycle(t*.29+seed*.13),u=x+wind*f*2.4,v=y-2.7*f,w=z+.48*sin(f*7+seed);
+                    float a=(float)sin(f*PI);
+                    line(u,v,w,u+.13*cos(t*4+seed),v+.08,w+.1,.06,.01,season==3?0xffab42:0xa9dc68,a,a);
+                }
+            }
+            if((mask&FLOOR)!=0){
+                float a=Config.setting("groundveil","density")*.0027F;
+                double u=x+.59*sin(t*.49+seed),v=y+1.14+.09*sin(t*.81+seed);
+                line(u-1.6,v,z,u+1.6,v+.08,z,.36,.61,0xc1d4e6,a,a*.23F);
+                glow(u,v,z,.86,0xdbe9fb,a*.56F);
+            }
+            if((mask&DUNE)!=0)for(int j=0;j<4;j++){
+                double f=cycle(t*.83+seed*.27+j*.25),u=x+(f-.5)*6,v=y+1.14+rnd(seed,j)*1.52;
+                float a=(float)sin(f*PI);
+                glow(u,v,z,.89,0xdb9c48,a*.18F);
+                line(u,v,z,u+.36,v+.045,z,.021,.006,0xffd790,a*.65F,0);
+            }
+            if((mask&SEA)!=0 && schools++<8)school(cam,x+cam.x,y+.31+cam.y,z+cam.z,t,seed);
+            if(--budget<=0)break;
+        }
+    }
+    static void lens(DrawContext g,MinecraftClient mc,int w,int h){
+        if(drops<=0||!Config.get("lensrain")||mc.world!=level)return;
+        double t=(tick+mc.getRenderTickCounter().getTickProgress(false))*.05;
+        for(int i=0;i<Config.setting("lensrain","amount");i++){
+            double f=cycle(t*(.079+.13*rnd(i,7))+rnd(i,2));
+            int x=(int)(rnd(i,5)*w+3*sin(i+t)),y=(int)((.12*f+.88*f*f)*(h+24))-12;
+            int d=3+(int)(rnd(i,3)*6),a=(int)(drops*104*sin(f*PI));
+            if(abs(x-w/2)<24 && abs(y-h/2)<24)continue;
+            Ui.rrect(g,x,y-d,d,d*2,d/2,(a/4<<24)|0xcdeaff);
+            Ui.ring(g,x,y,d,d,d/2,(a<<24)|0xd5efff);
+            g.fill(x+1,y+1,x+3,y+2,(a*2<<24)|0xffffff);
+        }
+    }
+}
