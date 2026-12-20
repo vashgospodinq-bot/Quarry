@@ -85,8 +85,8 @@ public class Commands {
                }else say(".layout minimal / premium / pvp / streamer / undo");
             }
             case "show" -> {
-               int index=java.util.List.of("bus","ufo","piano","train","angel","rocket","supercell").indexOf(args.length==0?"supercell":args[0].toLowerCase(Locale.ROOT));
-               if(index<0)say(".show bus / ufo / piano / train / angel / rocket / supercell");
+               int index=java.util.List.of("bus","ufo","piano","train","angel","rocket","supercell","sword","glass","chess","slots","nuke","express","butterfly","sand","coffin","quarry").indexOf(args.length==0?"supercell":args[0].toLowerCase(Locale.ROOT));
+               if(index<0)say(".show bus / ufo / piano / train / angel / rocket / supercell / sword / glass / chess / slots / nuke / express / butterfly / sand / coffin / quarry");
                else BusScene.preview(mc,14+index);
             }
             case "bus" -> BusScene.preview(mc);
@@ -125,7 +125,7 @@ public class Commands {
       say("Команды (через точку):\n"
          + ".replay  ·  .quick 1 /spawn  ·  .party add/remove Ник / mark / clear\n"
          + ".cine free / orbit / mark / play / stop   ·   .layout minimal / premium / pvp / streamer / undo\n"
-         + ".show bus / ufo / piano / train / angel / rocket / supercell\n"
+         + ".show bus / ufo / piano / train / angel / rocket / supercell / sword / glass / chess / slots / nuke / express / butterfly / sand / coffin / quarry\n"
          + ".calc (32+16)*2  /  .portal [x z]  /  .lock\n"
          + ".<функция> [on|off]  включить/выключить, например .sky или .zoom\n"
          + ".<функция> <настройка> <значение>  например .sky style sunset\n"

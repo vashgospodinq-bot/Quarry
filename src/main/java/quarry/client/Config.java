@@ -809,7 +809,7 @@ public class Config {
       Map.entry(
          "killfx",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death", "Бусик ТЦК", "UFO", "Piano", "Train", "Angel", "Rocket", "Supercell"}, 0, 0, 0),
+            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death", "Бусик ТЦК", "UFO", "Piano", "Train", "Angel", "Rocket", "Supercell", "Execution Sword", "Glass Break", "Chess Checkmate", "Slot Machine", "Nuclear Blast", "Train Express", "Soul Butterfly", "Sand Collapse", "Coffin Dance", "Quarry Finisher"}, 0, 0, 0),
             new Config.Setting("color", "Color", fxColors(), 0, 0, 0),
             new Setting("radius","Hole radius %",null,60,180,110),
             new Setting("realitybreak","+ Reality Break",onOff(),0,0,0),
@@ -1075,7 +1075,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.10.0-beta.4";
+   public static final String VERSION = "1.10.0-beta.5";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

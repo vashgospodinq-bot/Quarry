@@ -6,11 +6,11 @@ import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.*;
 import net.minecraft.util.Identifier;
 import org.joml.Matrix4f;
-import org.joml.Matrix4fStack;
+
 import static java.lang.Math.*;
 
 /** One bounded, camera-facing miniature set. No entity references or world writes. */
-final class BusScene {
+final class BusScene extends Finishers {
    private static final int STYLE=14;
    private static final double LENGTH=5.6;
    private static BusScene active;
@@ -20,8 +20,8 @@ final class BusScene {
    private final boolean preview;
    private final int style;
    private final long born=System.nanoTime();
-   private final Matrix4fStack pose=new Matrix4fStack(8);
-   private float alpha;
+
+
    private final Identifier texture;
    private VertexConsumer skin;
    private boolean slim;
@@ -37,7 +37,7 @@ final class BusScene {
    static void spawn(MinecraftClient mc,net.minecraft.entity.LivingEntity target){
       Vec3d pos=new Vec3d(target.getX(),target.getY(),target.getZ());
       int mode=Config.setting("killfx","style");
-      if(mode==13 || mode>=STYLE && mode<=20)active=new BusScene(mc,pos,false,target instanceof AbstractClientPlayerEntity p?p:null,mode);
+      if(mode==13 || mode>=STYLE && mode<=30)active=new BusScene(mc,pos,false,target instanceof AbstractClientPlayerEntity p?p:null,mode);
    }
    static void preview(MinecraftClient mc){preview(mc,STYLE);}
    static void preview(MinecraftClient mc,int mode){
@@ -58,18 +58,22 @@ final class BusScene {
       Matrix4f previous=Gfx.swapMatrix(s.pose);
       try{if(s.style==STYLE)s.frame(s.age(),buffers);else s.finale(s.age(),buffers);}finally{s.skin=null;Gfx.swapMatrix(previous);}
    }
-   private static double ease(double t,double a,double b){
-      double k=clamp((t-a)/(b-a),0,1);
-      return k*k*(3-2*k);
-   }
-   private void at(double x,double y,double z){pose.pushMatrix();pose.translate((float)x,(float)y,(float)z);}
-   private void back(){pose.popMatrix();}
    private void finale(double t,VertexConsumerProvider buffers){
       double u=t/4;
       alpha=(float)(ease(t,0,.3)*(1-ease(t,3.33,4)));
       int tint=Gfx.color("killfx",u),white=0xfff4ed;
       double up=0,turn=0,tilt=0,scale=1,side=0;
       switch(style){
+         case 21 -> scale=sword(t,tint);
+         case 22 -> scale=glass(t,tint);
+         case 23 -> {scale=chess(t,tint);tilt=-1.55*ease(t,1.6,2.13);}
+         case 24 -> {scale=slots(t,tint);up=1.37*(1-scale);}
+         case 25 -> scale=blast(t,tint);
+         case 26 -> {scale=express(t,tint);side=1.3*(1-scale);}
+         case 27 -> {scale=butterflies(t,tint);up=1.21*(1-scale);turn=t*2;}
+         case 28 -> {scale=sand(t,tint);up=-.38*(1-scale);}
+         case 29 -> {scale=coffin(t,tint);up=1.5*(1-scale);tilt=1.57*(1-scale);}
+         case 30 -> {scale=quarry(t,tint);turn=8*(1-scale);up=1-scale;}
          case 13 -> {
             double pull=ease(t,.65,2.42);
             up=.95*pull;turn=9*pull;tilt=-1.2*pull;scale=1-pull;
@@ -388,16 +392,5 @@ final class BusScene {
          at(.39,1.11+i*.07,.065);pose.rotateZ(i*.63F);box(0,0,0,.23,.055,.03,trim);back();
       }
       back();
-   }
-   private void box(double x,double y,double z,double w,double h,double d,int color){
-      double l=x-w/2,r=x+w/2,b=y-h/2,u=y+h/2,n=z-d/2,f=z+d/2;
-      int side=Ui.lerp(color,0xff101623,.26F),top=Ui.lerp(color,-1,.15F);
-      float a=alpha;
-      Gfx.quad(l,b,f,color,a,r,b,f,color,a,r,u,f,color,a,l,u,f,color,a);
-      Gfx.quad(l,b,n,side,a,r,b,n,side,a,r,u,n,side,a,l,u,n,side,a);
-      Gfx.quad(l,b,n,side,a,l,b,f,side,a,l,u,f,side,a,l,u,n,side,a);
-      Gfx.quad(r,b,n,side,a,r,b,f,side,a,r,u,f,side,a,r,u,n,side,a);
-      Gfx.quad(l,u,n,top,a,r,u,n,top,a,r,u,f,top,a,l,u,f,top,a);
-      Gfx.quad(l,b,n,side,a,r,b,n,side,a,r,b,f,side,a,l,b,f,side,a);
    }
 }
