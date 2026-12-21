@@ -47,8 +47,10 @@ public final class QTitleScreen extends Screen {
       center(g,"Make the world your own.",width/2,height/2-58,.84F,0xffd1dce8,false);
       if(Config.setting("mainmenu","clock")==1)center(g,java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),width/2,height-20,.9F,0xb9ffffff,false);
       for(int i=0;i<NAMES.length;i++){
-         float a=hover[i].to(hit(i,mx,my)||i==focus?1:0,13);
+         boolean slide=Config.get("smoothbuttons") && Config.setting("menustyle","motion")!=3;
+         float a=hover[i].to(hit(i,mx,my)||i==focus?1:0,slide?Config.setting("smoothbuttons","speed"):13);
          int x=x(i),y=y(i),w=w(i);
+         if(slide && i<5){int expansion=Math.round(a*Config.setting("smoothbuttons","slide"));x-=expansion;w+=expansion*2;}
          LiquidUI.surface(g,x,y,w,23,7,Ui.lerp(0x9309101b,0xd4394056,a));
          Ui.ring(g,x,y,w,23,7,Ui.lerp(0x20ffffff,0xaad6cbff,a));
          if(i!=5)center(g,NAMES[i],x+w/2-(i>=3?6:0),y+8,.91F,-1,false);

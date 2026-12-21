@@ -12,6 +12,18 @@ import quarry.client.ChatFx;
 @Environment(EnvType.CLIENT)
 @Mixin({ChatHud.class})
 public abstract class ChatHudMixin {
+   @org.spongepowered.asm.mixin.Unique private String quarry$previous="";
+   @org.spongepowered.asm.mixin.Unique private long quarry$stamp;
+   @org.spongepowered.asm.mixin.injection.Inject(
+      method="addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V",
+      at=@At("HEAD"),cancellable=true,require=0)
+   private void quarry$merge(Text msg,net.minecraft.network.message.MessageSignatureData sig,net.minecraft.client.gui.hud.MessageIndicator indicator,org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci){
+      if(msg==null || !quarry.client.Config.get("chathelper")){quarry$previous="";return;}
+      long now=System.nanoTime();
+      String line=msg.getString();
+      if(!line.isBlank() && line.equals(quarry$previous) && now-quarry$stamp<3500000000L)ci.cancel();
+      else{quarry$stamp=now;quarry$previous=line;}
+   }
    @ModifyVariable(
       method = {"addMessage(Lnet/minecraft/text/Text;Lnet/minecraft/network/message/MessageSignatureData;Lnet/minecraft/client/gui/hud/MessageIndicator;)V"},
       at = @At("HEAD"), argsOnly = true, require = 0)

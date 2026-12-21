@@ -114,6 +114,7 @@ public class QuarryClient implements ClientModInitializer {
       PrismBar.tick(mc,barKey);
       Utility.tick(mc);
       Near.tick(mc);
+      FieldVisuals.tick(mc);
       LocalActions.tick(mc);
       FieldKit.tick(mc);
       LabScreen.tick(mc);

@@ -58,7 +58,7 @@ public final class Stage extends Screen {
       }
       clip=Gestures.load(id);
       if(Gestures.available && id!=18 && clip==null){stop(mc);return;}
-      duration=clip==null?6:clip.loop?Math.ceil(5/clip.seconds())*clip.seconds():clip.seconds();
+      duration=clip==null?6:clip.loop()?Math.ceil(5/clip.seconds())*clip.seconds():clip.seconds();
       Gestures.audio(mc,id);
       move=id;played=-1;start=System.nanoTime();
    }

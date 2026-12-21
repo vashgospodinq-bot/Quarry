@@ -55,7 +55,7 @@ final class Profiles {
       return list;
    }
    private static boolean local(String id){
-      if(Set.of("autoheal","autofix","autocommand","keycommand","corddropper","commandmarkers").contains(id))return true;
+      if(Set.of("playerutils","autoheal","autofix","autocommand","keycommand","corddropper","commandmarkers").contains(id))return true;
       return Set.of("replay","party","quickwheel","streamer","smartprofiles","quickbind","alts","friends","quarryusers","worldlyrics","hud_media","configs","chatcopy","chatsearch","rejoin","translate","chestsort","invsort","invprofiles","photoedit","wordfilter","gallery","autoswap").contains(id);
    }
    private static boolean allowed(String k){

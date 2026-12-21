@@ -16,6 +16,8 @@ final class Legacy {
         }catch(StackOverflowError|RuntimeException bad){throw new IOException("Invalid JSON",bad);}
     }
     static final String pairs="""
+        Prediction:prediction Blink:blinkfx CartFinderRW:cartfinder RGHelperRW:rghelper
+        PlayerUtils:playerutils ChatHelper:chathelper FullTabList:fulltab SmoothButtons:smoothbuttons Interface:liquidui
         Ambience:skyfx KeyCommand:keycommand AutoCommand:autocommand AutoHeal:autoheal AutoFix:autofix
         CordDropper:corddropper CommandMarkers:commandmarkers ViewModel:viewmodel Hands3D:hands3d
         ItemColor:itemcolor SmoothContainers:smoothcontainers SmoothTabList:smoothtab
@@ -84,6 +86,10 @@ final class Legacy {
                     out.addProperty("s_chatfx."+(key.equals("chattime")?"time":"mention"),on?1:0);count++;continue;
                 }
                 if(id==null || !out.has(id)){skipped.add(name);continue;}
+                if(id.equals("playerutils") && row.has("settings") && row.get("settings").isJsonObject()){
+                    var respawn=row.getAsJsonObject("settings").get("Auto Respawn");
+                    on=on && respawn!=null && respawn.isJsonPrimitive() && respawn.getAsBoolean();
+                }
                 out.addProperty(id,on);count++;
                 if(hud && anchors.containsKey(id))for(String axis:List.of("x","y")){
                     if(!row.has(axis))continue;

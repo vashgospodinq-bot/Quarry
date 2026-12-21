@@ -17,8 +17,9 @@ import quarry.client.Presence;
 @Mixin({PlayerListHud.class})
 public abstract class TabMixin {
    @org.spongepowered.asm.mixin.Unique private long quarry$start,quarry$last;
-   @Inject(method="render",at=@At("HEAD"),require=0)
+   @Inject(method="render",at=@At("HEAD"),cancellable=true,require=0)
    private void quarry$begin(net.minecraft.client.gui.DrawContext g,int w,net.minecraft.scoreboard.Scoreboard scoreboard,net.minecraft.scoreboard.ScoreboardObjective objective,org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci){
+      if(quarry.client.PlayerBoard.draw(g,w)){ci.cancel();return;}
       g.getMatrices().pushMatrix();
       long now=System.nanoTime();
       if(now-quarry$last>170000000L)quarry$start=now;
