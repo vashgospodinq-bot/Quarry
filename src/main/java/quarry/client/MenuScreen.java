@@ -851,7 +851,14 @@ public class MenuScreen extends Screen {
             LiquidUI.surface(ctx,x+cw-16,y+4,12,12,6,0xFF131929);
             Ui.symbol(ctx,14,x+cw-15,y+5,10,Ui.lerp(acc,-1,.4F));
          }
-         if(i>0)Ui.rrect(ctx,x+5,y+5,4,4,2,Yule.rarity(cosCat,i));
+         if(i>0){
+            int tier=Yule.rarity(cosCat,i);
+            Ui.rrect(ctx,x+5,y+5,4,4,2,tier);
+            if(hover){
+               String rank=switch(tier){case 0xffffc254->"Legendary";case 0xffcf87ff->"Epic";case 0xff60cbff->"Rare";default->"Common";};
+               Ui.text(ctx,textRenderer,rank,x+11,y+4,tier,.67F,false,false);
+            }
+         }
          String label = cosCat==1 && i==3?"Halo FX":names[i];
          float scale = Math.min(1F, (cw - 6F) / Ui.w(textRenderer, label));
          Ui.text(ctx, textRenderer, label, mid - Math.round(Ui.w(textRenderer, label) * scale / 2),

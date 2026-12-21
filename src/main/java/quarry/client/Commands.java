@@ -79,6 +79,7 @@ public class Commands {
          switch (head) {
             case "aim","react","buildhud","studio" -> LabScreen.request(head);
             case "fights" -> say(PulseHud.history());
+            case "jingle" -> {if(Config.get("emotes"))Stage.jingle=true;else say("Включи Emote Wheel · .emotes on");}
             case "shader" -> PostFX.request=true;
             case "photos" -> FieldKit.openGallery=true;
             case "party" -> say(Quick.party(mc,args));
@@ -129,7 +130,7 @@ public class Commands {
 
    private static void help() {
       say("Команды (через точку):\n"
-         + ".react · .aim · .fights · .buildhud · .studio\n"
+         + ".jingle · .shader · .react · .aim · .fights · .buildhud · .studio\n"
          + ".kit · новые команды Helper\n"
          + ".replay  ·  .quick 1 /spawn  ·  .party add/remove Ник / mark / clear\n"
          + ".cine free / orbit / mark / play / stop   ·   .layout minimal / premium / pvp / streamer / undo\n"

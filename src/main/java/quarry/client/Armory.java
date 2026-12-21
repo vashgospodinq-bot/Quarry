@@ -63,6 +63,7 @@ public final class Armory {
         }
         m.translate(-.56F*side,.52F,.72F);
     }
+    static boolean dissolving(){return Config.get("dissolve")&&age(swap)<.73;}
     static int flags(boolean visible){
         var mc=MinecraftClient.getInstance();
         if(mc.player==null)return 0;
@@ -74,7 +75,7 @@ public final class Armory {
         }
         if(stack.isEmpty()&&Config.get("glovepulse"))bits|=2;
         if(visible&&Config.get("mercury"))bits|=8;
-        if(visible&&Config.get("dissolve")&&age(swap)<.73)bits|=16;
+        if(visible&&dissolving())bits|=16;
         if(Config.get("handjewels")&&Outfit.local().wrist()>0)bits|=32;
         return bits;
     }

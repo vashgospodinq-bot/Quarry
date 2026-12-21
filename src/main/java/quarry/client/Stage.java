@@ -21,6 +21,8 @@ public final class Stage extends Screen {
    private int hovered=-1,page;
    private static final int[] NOTES={4,4,4,-1,4,4,4,-1,4,7,0,2,4,-1,-1,-1,5,5,5,5,5,4,4,4,4,2,2,4,2,-1,7,-1};
    private static int played=-1;
+   static boolean jingle;
+
    static boolean festive(){return move==18;}
    private static void chime(MinecraftClient mc){
       int i=(int)(age()*NOTES.length/6);
@@ -58,9 +60,13 @@ public final class Stage extends Screen {
    static boolean tick(MinecraftClient mc,int key,boolean tapped){
       if(mc.player!=owner){stop(mc);hold=0;owner=mc.player;}
       if(mc.player==null || !mc.isWindowFocused() || mc.player.isDead() || !Config.get("emotes")){
-         stop(mc);hold=0;
+         stop(mc);hold=0;jingle=false;
          if(mc.currentScreen instanceof Stage)mc.setScreen(null);
          return tapped;
+      }
+      if(jingle && mc.currentScreen==null){
+         jingle=false;
+         if(festive())stop(mc);else play(mc,18);
       }
       if(move>=0){
          if(mc.player.hurtTime>0 || mc.options.attackKey.isPressed() || mc.options.useKey.isPressed() ||
@@ -192,6 +198,24 @@ public final class Stage extends Screen {
       float fade=(float)clamp(min(t*5,(6-t)*4),0,1);
       int primary=Config.uiAccent(),secondary=Config.uiAccent2();
       y+=.036;
+      if(festive()){
+         primary=0xff304c;secondary=0x5dfbb8;
+         for(int i=0;i<Config.budget(54);i++){
+            double q=i*2.4+t*.64,r=.83+rnd(i,32)*.81;
+            double px=x+r*cos(q),pz=z+r*sin(q),h=3.3*(1-(rnd(i,11)+t*.39)%1);
+            double size=.024+.038*rnd(i,6);
+            int col=i%6==0?0xffd958:0xf4fbff;
+            glow(px,y+h,pz,size*2,col,fade*.65F);
+            for(int j=0;j<3;j++){
+               double b=j*PI/3+t,dx=size*(rx*cos(b)+ux*sin(b)),dy=size*uy*sin(b),dz=size*(rz*cos(b)+uz*sin(b));
+               line(px-dx,y+h-dy,pz-dz,px+dx,y+h+dy,pz+dz,.008,.008,col,fade,fade);
+            }
+         }
+         for(int i=0;i<36;i++){
+            double b=TAU*i/36+t*.45;
+            glow(x+1.18*cos(b),y+.08+.055*sin(3*b+a),z+1.18*sin(b),.106,i%3==0?0xffdc83:i%3==1?primary:secondary,fade);
+         }
+      }
       if(Config.get("beatrings")){
          ring(x,y,z,.36+p*1.65,.055,primary,(1-(float)p)*fade);
          ring(x,y,z,.91+.05*cos(a*2),.032,secondary,.9F*fade);

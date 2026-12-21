@@ -259,7 +259,7 @@ void main() {
     float clock=extra.y;
     if (coverage(uv)>.5) {
         vec3 base = tint.rgb;
-        float opacity = tint.a;
+        float opacity = (effect.w<.5 && material.x<.5)?0.:tint.a;
         if (material.x > .5) {
             if (material.x < 1.5) base = galaxy(p,material.y);
             else if (material.x < 2.5) base = crystal(p,material.y);

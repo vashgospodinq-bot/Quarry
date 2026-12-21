@@ -68,7 +68,7 @@ public final class WeaponGlow {
    public static void captureBackground(){capture(false);}
    private static void capture(boolean post) {
       boolean grade=grade();
-      if (failed || (!post && !grade && !Config.get("liquidglass")&&!Config.get("dissolve"))) return;
+      if (failed || (!post && !grade && !Config.get("liquidglass")&&!Armory.dissolving())) return;
       MinecraftClient mc = MinecraftClient.getInstance();
       if (!post && !grade && (mc.options.hudHidden || !mc.options.getPerspective().isFirstPerson())) return;
       var source = mc.getFramebuffer().getColorAttachment();
