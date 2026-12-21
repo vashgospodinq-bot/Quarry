@@ -16,6 +16,22 @@ import quarry.client.Presence;
 @Environment(EnvType.CLIENT)
 @Mixin({PlayerListHud.class})
 public abstract class TabMixin {
+   @org.spongepowered.asm.mixin.Unique private long quarry$start,quarry$last;
+   @Inject(method="render",at=@At("HEAD"),require=0)
+   private void quarry$begin(net.minecraft.client.gui.DrawContext g,int w,net.minecraft.scoreboard.Scoreboard scoreboard,net.minecraft.scoreboard.ScoreboardObjective objective,org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci){
+      g.getMatrices().pushMatrix();
+      long now=System.nanoTime();
+      if(now-quarry$last>170000000L)quarry$start=now;
+      quarry$last=now;
+      if(Config.get("smoothtab")){
+         float k=Math.max(0,1-(now-quarry$start)/145000000f);
+         g.getMatrices().translate(0,-10*k*k);
+      }
+   }
+   @Inject(method="render",at=@At("RETURN"),require=0)
+   private void quarry$end(net.minecraft.client.gui.DrawContext g,int w,net.minecraft.scoreboard.Scoreboard scoreboard,net.minecraft.scoreboard.ScoreboardObjective objective,org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci){
+      g.getMatrices().popMatrix();
+   }
    @Inject(
       method = {"getPlayerName"},
       at = {@At("RETURN")},

@@ -16,6 +16,9 @@ final class Legacy {
         }catch(StackOverflowError|RuntimeException bad){throw new IOException("Invalid JSON",bad);}
     }
     static final String pairs="""
+        Ambience:skyfx KeyCommand:keycommand AutoCommand:autocommand AutoHeal:autoheal AutoFix:autofix
+        CordDropper:corddropper CommandMarkers:commandmarkers ViewModel:viewmodel Hands3D:hands3d
+        ItemColor:itemcolor SmoothContainers:smoothcontainers SmoothTabList:smoothtab
         AutoSprint:sprint BlockOverlay:blockoutline ChinaHat:chinahat Config:configs
         CustomCrosshair:crosshair CustomFog:customfog CustomHand:hands CustomHitbox:hitbox
         DamageNumbers:dmgnum DeathCords:deathmarker Emotes:emotes FPSBoost:optimize
@@ -59,15 +62,22 @@ final class Legacy {
                 var row=item.getAsJsonObject();
                 String name=row.get("name").getAsString();
                 String key=norm(name),id=modules.get(key);
+                if(key.equals("hudtargethud"))id="hud_target";
+                if(key.equals("hudbetternear"))id="betternear";
+                if(key.equals("hudgpsarrow"))id="waypoints";
                 if(hud && modules.containsKey("hud"+key))id=modules.get("hud"+key);
                 var flag=row.get(hud?"showing":"enabled");
                 if(flag==null || !flag.isJsonPrimitive() || !flag.getAsJsonPrimitive().isBoolean())continue;
                 boolean on=flag.getAsBoolean();
-                if(key.equals("nimb") || key.equals("chinahat") && on){
-                    if(key.equals("nimb")){
+                if(key.equals("cosmetics")){
+                    out.addProperty("collectionfx",on);count++;continue;
+                }
+                if(name.equalsIgnoreCase("Плащ")){
+                    out.addProperty("s_cosmetics.cape",on?1:0);count++;continue;
+                }
+                if(key.equals("nimb")){
                         if(on || out.get("s_cosmetics.hat").getAsInt()==3)out.addProperty("s_cosmetics.hat",on?3:0);
                         count++;continue;
-                    }
                 }
                 if(key.equals("chattime") || key.equals("namementionalert")){
                     if(on)out.addProperty("chatfx",true);
@@ -103,11 +113,15 @@ final class Legacy {
                 if(!name.equals(norm(s.key())) && !name.equals(norm(s.label())))continue;
                 String dest="s_"+id+"."+s.key();
                 if(s.choices()==null && p.isNumber() && Double.isFinite(p.getAsDouble()))
-                    out.addProperty(dest,Math.clamp(Math.round(p.getAsDouble()),s.min(),s.max()));
+                    out.addProperty(dest,Math.clamp(Math.round(p.getAsDouble()*(id.equals("viewmodel") && name.contains("translate")?100:1)),s.min(),s.max()));
                 else if(s.choices()!=null){
                     if(p.isBoolean() && s.choices().length==2)out.addProperty(dest,p.getAsBoolean()?1:0);
-                    if(p.isString())for(int i=0;i<s.choices().length;i++)
-                        if(s.choices()[i].equalsIgnoreCase(p.getAsString()))out.addProperty(dest,i);
+                    if(p.isString()){
+                        String choice=p.getAsString();
+                        String slug=norm(choice.substring(choice.lastIndexOf('.')+1));
+                        for(int i=0;i<s.choices().length;i++)
+                            if(!slug.isEmpty() && norm(s.choices()[i]).equals(slug))out.addProperty(dest,i);
+                    }
                 }
             }
         }

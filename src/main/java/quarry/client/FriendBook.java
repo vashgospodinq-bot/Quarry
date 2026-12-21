@@ -13,7 +13,7 @@ final class FriendBook {
             return java.time.Instant.ofEpochMilli(addedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString();
         }
     }
-    private static final Path path=Config.file().resolveSibling("quarry_contacts.json");
+    private static Path path(){return Config.file().resolveSibling("quarry_contacts.json");}
     private static final Map<String,Detail> data=new TreeMap<>();
     static Detail get(String name){return data.getOrDefault(name.toLowerCase(Locale.ROOT),new Detail("",0));}
     static String clean(String s){
@@ -41,8 +41,8 @@ final class FriendBook {
         return result;
     }
     static void load(){
-        if(Files.exists(path))try{
-            parse(Legacy.read(path)).forEach((n,d)->{if(Friends.all().contains(n))data.put(n,d);});
+        if(Files.exists(path()))try{
+            parse(Legacy.read(path())).forEach((n,d)->{if(Friends.all().contains(n))data.put(n,d);});
         }catch(Exception ex){Hud.notice("Не удалось прочитать метки друзей");}
     }
     static void update(String key,Detail detail)throws IOException{
@@ -51,7 +51,7 @@ final class FriendBook {
         write(next);
     }
     private static void write(Map<String,Detail> next)throws IOException{
-        BetaSystem.write(path,new Gson().toJson(Map.of("friendDetails",next)));
+        BetaSystem.write(path(),new Gson().toJson(Map.of("friendDetails",next)));
         data.clear();data.putAll(next);
     }
     static void merge(Map<String,Detail> batch)throws IOException{

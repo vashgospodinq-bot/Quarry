@@ -24,6 +24,9 @@ def pack(source,jar,target):
             assert png.startswith(b'\x89PNG\r\n\x1a\n') and max(struct.unpack('>II',png[16:24]))<=8192
             out.writestr(dest+'collection/'+key+'.json',json.dumps(data,separators=(',',':'),allow_nan=False))
             out.writestr(dest+'textures/collection/'+key+'.png',png)
+            icon=z.read(base+'textures/cosmetics/icons/'+key+'.png')
+            assert icon.startswith(b'\x89PNG')
+            out.writestr(dest+'textures/collection/icons/'+key+'.png',icon)
         out.writestr(dest+'collection/list.txt','\n'.join(sorted(names)))
         out.writestr(dest+'collection/credits.txt','HappyVisual 2.1.1 / Mr.Cat778. All rights reserved. Private local import.')
         print(len(names),'models')

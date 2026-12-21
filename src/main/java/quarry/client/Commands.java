@@ -74,6 +74,7 @@ public class Commands {
       System.arraycopy(parts, 1, args, 0, args.length);
 
       try {
+         if(head.equals("localcmd")){say(LocalActions.configure(mc,args));return true;}
          String answer=FieldKit.command(mc,head,args);
          if(answer!=null){say(answer);return true;}
          switch (head) {

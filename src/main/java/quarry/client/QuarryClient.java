@@ -69,6 +69,7 @@ public class QuarryClient implements ClientModInitializer {
 
    public void onInitializeClient() {
       Config.load();
+      LocalActions.load();
       barKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("Quarry · Hotbar",Type.KEYSYM,66,CATEGORY));
       menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.menu", Type.KEYSYM, 344, CATEGORY));
       zoomKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.zoom", Type.KEYSYM, 67, CATEGORY));
@@ -113,6 +114,7 @@ public class QuarryClient implements ClientModInitializer {
       PrismBar.tick(mc,barKey);
       Utility.tick(mc);
       Near.tick(mc);
+      LocalActions.tick(mc);
       FieldKit.tick(mc);
       LabScreen.tick(mc);
       PostFX.tick(mc);

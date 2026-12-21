@@ -9,13 +9,14 @@ import quarry.client.Utility;
 
 @Mixin(HandledScreen.class)
 abstract class InventoryMixin {
+   @org.spongepowered.asm.mixin.Unique private final long quarry$opened=System.nanoTime();
    @Shadow protected Slot focusedSlot;
    @Inject(method="drawSlot",at=@At("HEAD"))
    private void quarry$back(DrawContext g,Slot slot,int mx,int my,CallbackInfo ci){Utility.back(g,slot,slot==focusedSlot);}
    @Inject(method="drawSlot",at=@At("TAIL"))
    private void quarry$slot(DrawContext g,Slot slot,int mx,int my,CallbackInfo ci){Utility.slot(g,slot);}
    @Inject(method="renderMain",at=@At("RETURN"))
-   private void quarry$focus(DrawContext g,int mx,int my,float pt,CallbackInfo ci){Utility.focus(focusedSlot);}
+   private void quarry$focus(DrawContext g,int mx,int my,float pt,CallbackInfo ci){Utility.focus(focusedSlot);g.getMatrices().popMatrix();}
 
    @Shadow protected int x;
    @Shadow protected int y;
@@ -23,6 +24,11 @@ abstract class InventoryMixin {
    @Shadow protected int backgroundHeight;
    @Inject(method="renderMain",at=@At("HEAD"))
    private void quarry$frame(DrawContext g,int mx,int my,float pt,CallbackInfo ci){
+      g.getMatrices().pushMatrix();
+      if(quarry.client.Config.get("smoothcontainers")){
+         float k=Math.max(0f,1-(System.nanoTime()-quarry$opened)/180000000f);
+         g.getMatrices().translate(0,8*k*k*k);
+      }
       quarry.client.PulseHud.inventory(g,x,y,backgroundWidth,backgroundHeight);
    }
 }

@@ -55,6 +55,7 @@ final class Profiles {
       return list;
    }
    private static boolean local(String id){
+      if(Set.of("autoheal","autofix","autocommand","keycommand","corddropper","commandmarkers").contains(id))return true;
       return Set.of("replay","party","quickwheel","streamer","smartprofiles","quickbind","alts","friends","quarryusers","worldlyrics","hud_media","configs","chatcopy","chatsearch","rejoin","translate","chestsort","invsort","invprofiles","photoedit","wordfilter","gallery","autoswap").contains(id);
    }
    private static boolean allowed(String k){
@@ -93,6 +94,7 @@ final class Profiles {
          String k=e.getKey();var v=e.getValue();
          if(!allowed(k) || !v.isJsonPrimitive())continue;
          if(k.equals("theme") && (v.getAsInt()<0 || v.getAsInt()>Config.CUSTOM))throw new IOException();
+         if(k.startsWith("s_collectionfx.") && CollectionFX.ids[0].length==1)continue;
          if(k.startsWith("s_") && next.has(k)){
             int dot=k.indexOf('.');
             var settings=Config.SETTINGS.get(k.substring(2,dot));

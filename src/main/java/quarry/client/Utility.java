@@ -144,6 +144,7 @@ public final class Utility {
       if(first && mc.currentScreen instanceof ChatScreen && ctrl && key==70 && (Config.get("chatsearch")||Config.get("chatcopy")||Config.get("chattabs"))){
          mc.setScreen(new Hub(mc.currentScreen,3));return true;
       }
+      if(first && mc.player!=null && mc.currentScreen==null && k.modifiers()==0 && LocalActions.key(mc,key))return true;
       if(first && mc.player!=null && mc.currentScreen==null && k.modifiers()==0 && Config.get("quickbind") && binds.containsKey(key)){
          Config.toggle(binds.get(key));return true;
       }
@@ -151,6 +152,12 @@ public final class Utility {
    }
    private static final java.util.WeakHashMap<Slot,Long> highlights=new java.util.WeakHashMap<>();
    public static void back(DrawContext g,Slot s,boolean hot){
+      if(Config.get("itemcolor") && !s.getStack().isEmpty()){
+         int rgb=switch(s.getStack().getRarity().ordinal()){case 1->0xfbd260;case 2->0x60cdff;case 3->0xe17eff;default->0x99a5bb;};
+         int a=Config.setting("itemcolor","glowalpha")*255/100;
+         Ui.rrect(g,s.x,s.y,16,16,4,(a/3<<24)|rgb);
+         Ui.ring(g,s.x-1,s.y-1,18,18,4,(a<<24)|rgb);
+      }
       if(Config.get("packstyle")){
          boolean bar=own(s)&&s.getIndex()<9;
          Ui.rrect(g,s.x-1,s.y-1,18,18,3,hot?Config.uiAccent():bar?0xee383052:0xe5161b2d);

@@ -683,6 +683,8 @@ public class MenuScreen extends Screen {
       },null));
    }
 
+   private boolean libraryMode;
+   private static final String[] LIBRARY_TABS={"Hats","Pets","Wear","Wings","Blades"};
    private void cosmeticsPanel(DrawContext ctx, int mx, int my, int acc) {
       int gap = Math.clamp(Math.min(width, height) / 34, 5, 16);
       int pad = gap * 2;
@@ -694,8 +696,13 @@ public class MenuScreen extends Screen {
       int tint = acc & 0xFFFFFF;
       if(Config.get("liquidui"))Ui.gradV(ctx,0,0,width,height,0xb913142a,0xe3090b18);
       else Ui.gradV(ctx, 0, 0, width, height, 0xFA18192B, 0xFE0B0D18);
-      Ui.tex(ctx,"cat_cosmetics",pad,pad+1,16,16,64,Ui.lerp(acc,-1,.45F));
-      if(width>=398)Ui.text(ctx,textRenderer,"Cosmetics",pad+21,pad+4,-1,1.2F,true,false);
+      if(CollectionFX.ids[0].length==1)Ui.tex(ctx,"cat_cosmetics",pad,pad+1,16,16,64,Ui.lerp(acc,-1,.45F));
+      if(CollectionFX.ids[0].length>1){
+         int w=Math.min(92,width-2*pad-251);
+         homeButton(ctx,pad,pad,Math.max(27,w),libraryMode?(w<60?"Q":"‹ Quarry"):(w<60?"HV":"Happy · 209"),libraryMode,()->{
+            libraryMode=!libraryMode;cosCat=libraryMode?0:1;pageCategory=-1;portrait=false;desiredYaw=12;zoomTarget=1.06F;
+         });
+      }else if(width>=398)Ui.text(ctx,textRenderer,"Cosmetics",pad+21,pad+4,-1,1.2F,true,false);
       int closeX = width - pad - 20;
       boolean overClose = mx >= closeX && mx < closeX + 20 && my >= pad && my < pad + 20;
       LiquidUI.surface(ctx, closeX, pad, 20, 20, 7, overClose ? 0xFFB44867 : 0xFF31344A);
@@ -712,6 +719,9 @@ public class MenuScreen extends Screen {
       Ui.themeBand(ctx,buttonX-60,pad,54,20,7,Config.theme(),.52F);
       centered(ctx,"Outfits",buttonX-33,pad+6,-1);
       hits.add(new Hit(buttonX-60,pad,54,20,()->{wardrobe=true;overwrite=-1;},null));
+      if(libraryMode){
+         homeButton(ctx,buttonX,pad,88,Config.get("collectionfx")?"HV  ·  Вкл":"HV  ·  Выкл",Config.get("collectionfx"),()->Config.toggle("collectionfx"));
+      }else{
       LiquidUI.surface(ctx, buttonX, pad, 88, 20, 8, 0xFF31344A);
       LiquidUI.surface(ctx, buttonX + 7, pad + 6, 8, 8, 4, CosmeticStyle.color(cosCat, acc) | 0xFF000000);
       centered(ctx, CosmeticStyle.COLORS[shade], buttonX + 51, pad + 6, -1);
@@ -719,6 +729,7 @@ public class MenuScreen extends Screen {
          () -> Config.setSetting("cosmetics", key, (Config.setting("cosmetics", key) + 1) % CosmeticStyle.COLORS.length),
          () -> Config.setSetting("cosmetics", key, Math.floorMod(Config.setting("cosmetics", key) - 1, CosmeticStyle.COLORS.length))));
 
+      }
       pvX = pad;
       pvY = top;
       pvW = pw;
@@ -733,7 +744,7 @@ public class MenuScreen extends Screen {
          int a=(int)(74+51*Math.sin(phase*2+i));
          LiquidUI.surface(ctx,sx,sy,2,2,1,(a<<24)|tint);
       }
-      if(cosCat==2){
+      if(!libraryMode && cosCat==2){
          LiquidUI.surface(ctx,cx-38,top+5,76,14,6,0x90080e1a);
          Ui.text(ctx,textRenderer,portrait?"RMB  /  Full":"RMB  /  Face",cx-28,top+8,-1,.84F,false,false);
       }
@@ -744,11 +755,11 @@ public class MenuScreen extends Screen {
       }
       Ui.tex(ctx, "cosmetic/star", pad + pw * .13F, top + h * .21F, 10, 10, 64, -1);
       Ui.tex(ctx, "cosmetic/star", pad + pw * .81F, top + h * .62F, 7, 7, 64, -1);
-      CosmeticsPreview.draw(ctx, pad + 3, top + (cosCat==2?20:3), pad + pw - 3, top + h - 18, rotation.to(desiredYaw,dragPreview?30:11), tilt.to(desiredPitch,dragPreview?30:11),faceFocus.to(cosCat==2 && portrait?1:0,11),tryOnZoom.to(zoomTarget,14));
+      CosmeticsPreview.draw(ctx, pad + 3, top + (cosCat==2?20:3), pad + pw - 3, top + h - 18, rotation.to(desiredYaw,dragPreview?30:11), tilt.to(desiredPitch,dragPreview?30:11),faceFocus.to(!libraryMode && cosCat==2 && portrait?1:0,11),tryOnZoom.to(zoomTarget,14));
       centered(ctx,pw>184?"ЛКМ · Вращать   /   Колесо · Зум":"Zoom  "+Math.round(zoomTarget*100)+"%",cx,top+h-15,0xFFC7C9E1);
       hits.add(new Hit(pad,top,pw,h,()->{},()->{
          zoomTarget=1.06F;
-         if(cosCat==2)portrait=!portrait;
+         if(!libraryMode && cosCat==2)portrait=!portrait;
          desiredYaw=cosCat==0 || cosCat==3 ? 160 : 12;
          desiredYaw+=360*Math.round((rotation.v-desiredYaw)/360);
          desiredPitch=0;
@@ -756,29 +767,30 @@ public class MenuScreen extends Screen {
 
       int tabH = Math.clamp(h / 9, 18, 30);
       int tabGap = Math.min(gap, 4);
-      int tabW = (rw - (COS_TABS.length - 1) * tabGap) / COS_TABS.length;
-      for (int i = 0; i < COS_TABS.length; i++) {
+      String[] tabs=libraryMode?LIBRARY_TABS:COS_TABS;
+      int tabW = (rw - (tabs.length - 1) * tabGap) / tabs.length;
+      for (int i = 0; i < tabs.length; i++) {
          int x = rx + i * (tabW + tabGap);
          boolean active = cosCat == i;
          boolean hover = mx >= x && mx < x + tabW && my >= top && my < top + tabH;
          if (active) Ui.themeBand(ctx,x,top,tabW,tabH,tabH/2,Config.theme(),.78F);
          else LiquidUI.surface(ctx,x,top,tabW,tabH,tabH/2,hover ? 0xFF383951 : 0xFF24263B);
-         int labelW = Ui.w(textRenderer, COS_TABS[i]);
+         int labelW = Ui.w(textRenderer, tabs[i]);
          float factor = Math.min(1F, (tabW - 3F) / labelW);
-         Ui.text(ctx, textRenderer, COS_TABS[i], x + (tabW - Math.round(labelW * factor)) / 2,
+         Ui.text(ctx, textRenderer, tabs[i], x + (tabW - Math.round(labelW * factor)) / 2,
             top + tabH / 2 - 4, active ? -1 : 0xFFD3D5EA, factor, false, false);
          int idx = i;
          hits.add(new Hit(x, top, tabW, tabH, () -> {
             if (cosCat != idx) {
                cosCat = idx;zoomTarget=1.06F;
-               float target=idx==0 || idx==3 ? 160 : idx==2?0:12;
+               float target=libraryMode?(idx>=3?160:12):(idx==0 || idx==3 ? 160 : idx==2?0:12);
                desiredYaw=target+360*Math.round((rotation.v-target)/360);
                desiredPitch=0;
             }
          }, null));
       }
 
-      String[] names = switch (cosCat) {
+      String[] names = libraryMode?CollectionFX.settings.get(cosCat).choices():switch (cosCat) {
          case 0 -> COS_CAPES;
          case 1 -> COS_HATS;
          case 2 -> COS_FACES;
@@ -832,7 +844,11 @@ public class MenuScreen extends Screen {
             LiquidUI.surface(ctx,mid-halo/2,y+(ch-13-halo)/2,halo,halo,halo/2,((selected?46:hover?32:13)<<24)|tint);
             if(selected || hover)iy+=(int)Math.round(Math.sin(phase*3+i)*Math.min(2,size*.05));
          }
-         if(Yule.fresh(cosCat,i))Yule.icon(ctx,cosCat,i,mid,iy,size);
+         if(libraryMode){
+            if(i==0)Ui.tex(ctx,"cosmetic/none",mid-size/2F,iy,size,size,64,-1);
+            else ctx.drawTexture(RenderPipelines.GUI_TEXTURED,Identifier.of("quarry_client","textures/collection/icons/"+CollectionFX.ids[cosCat][i]+".png"),
+                mid-size/2,iy,0F,0F,size,size,128,128,128,128);
+         }else if(Yule.fresh(cosCat,i))Yule.icon(ctx,cosCat,i,mid,iy,size);
          else if(cosCat>=1 && cosCat<=4 && i>=Solstice.FIRST[cosCat]){
             Solstice.icon(ctx,cosCat,i,mid,iy,size);
          }else if(cosCat==6 && i>0)Mascots.icon(ctx,i,mid,iy,size);
@@ -851,7 +867,7 @@ public class MenuScreen extends Screen {
             LiquidUI.surface(ctx,x+cw-16,y+4,12,12,6,0xFF131929);
             Ui.symbol(ctx,14,x+cw-15,y+5,10,Ui.lerp(acc,-1,.4F));
          }
-         if(i>0){
+         if(!libraryMode && i>0){
             int tier=Yule.rarity(cosCat,i);
             Ui.rrect(ctx,x+5,y+5,4,4,2,tier);
             if(hover){
@@ -859,7 +875,7 @@ public class MenuScreen extends Screen {
                Ui.text(ctx,textRenderer,rank,x+11,y+4,tier,.67F,false,false);
             }
          }
-         String label = cosCat==1 && i==3?"Halo FX":names[i];
+         String label = !libraryMode && cosCat==1 && i==3?"Halo FX":names[i];
          float scale = Math.min(1F, (cw - 6F) / Ui.w(textRenderer, label));
          Ui.text(ctx, textRenderer, label, mid - Math.round(Ui.w(textRenderer, label) * scale / 2),
             y + ch - 12, -1, scale, false, false);
@@ -871,11 +887,13 @@ public class MenuScreen extends Screen {
    private int wardrobePage,lastPage,pageCategory=-1,pageCapacity;
    private static final int[] MODEL_ORDER={0,6,7,8,9,1,2,3,4,5};
    private int displayIndex(int n){
+      if(libraryMode)return n;
       if(cosCat==6)return MODEL_ORDER[n];
       return cosCat==1&&n>=1&&n<=3?(n==1?3:n-1):n;
    }
 
    private boolean cosSelected(int i) {
+      if(libraryMode)return Config.setting("collectionfx",CollectionFX.keys[cosCat])==i;
       switch (cosCat) {
          case 0:
             return i == 0 ? Config.setting("cosmetics", "cape") == 0 : Config.setting("cosmetics", "cape") == 1 && Config.setting("cosmetics", "capestyle") == i - 1;
@@ -894,6 +912,20 @@ public class MenuScreen extends Screen {
    }
 
    private void cosPick(int i) {
+      if(libraryMode){
+         if(i>0){
+            Config.setSettingQuiet("cosmetics","mascot",0);
+            if(cosCat==3 && Config.get("wings"))Config.toggle("wings");
+            if(cosCat==1 && Config.get("flightpet"))Config.toggle("flightpet");
+            if(cosCat!=3)Config.setSettingQuiet("cosmetics",new String[]{"hat","pet","wear","","sword"}[cosCat],0);
+            if(!Config.get("collectionfx"))Config.toggle("collectionfx");
+         }
+         Config.setSetting("collectionfx",CollectionFX.keys[cosCat],i);return;
+      }
+      if(i>0){
+         int slot=switch(cosCat){case 1->0;case 4->1;case 5->2;case 3->3;default->-1;};
+         if(slot>=0)Config.setSettingQuiet("collectionfx",CollectionFX.keys[slot],0);
+      }
       if(cosCat==6){Config.setSetting("cosmetics","mascot",i);return;}
       if(Config.setting("cosmetics","mascot")!=0)Config.setSetting("cosmetics","mascot",0);
 

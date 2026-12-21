@@ -29,6 +29,17 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = Nova.modules(new String[][]{
+      {"Helper","keycommand","Key Command","Для сервера · .localcmd H /home"},
+      {"Helper","autocommand","Auto Command","При входе · .localcmd join /spawn"},
+      {"Helper","autoheal","Auto Heal","При низком HP · .localcmd heal /heal"},
+      {"Helper","autofix","Auto Fix","Починка в руке · .localcmd fix /fix"},
+      {"Helper","commandmarkers","Command Markers","M · поставить метку на блоке"},
+      {"Helper","corddropper","Cord Dropper","K · скопировать XYZ без отправки"},
+      {"Visuals","viewmodel","View Model","Сдвиги и повороты обеих рук"},
+      {"Visuals","hands3d","Hands 3D","Наклон руки в движении и при плавании"},
+      {"Visuals","itemcolor","Item Color","Подсветка редкости предметов в слотах"},
+      {"Interface","smoothcontainers","Smooth Containers","Плавное появление инвентаря"},
+      {"Interface","smoothtab","Smooth Tab List","Плавное раскрытие списка игроков"},
       {"Visuals","collectionfx","Happy Collection","3D · шапки, питомцы, одежда, крылья и мечи"},
       {"Visuals","fixedfov","Custom FOV","Свой угол обзора с поддержкой Zoom"},
       {"Visuals","selfname","See Own Name","Свой ник от третьего лица"},
@@ -751,6 +762,11 @@ public class Config {
          new Setting("wheel","Item wheel",onOff(),0,0,1))),
       Map.entry("musicaura",List.of(new Setting("bpm","BPM",null,60,200,120))),
       Map.entry("cinema",List.of(new Setting("radius","Distance",null,2,12,5),new Setting("duration","Seconds",null,3,30,10),new Setting("bars","Letterbox",onOff(),0,0,1),new Setting("focus","Soft edges",onOff(),0,0,1))),
+      Map.entry("autoheal",List.of(new Setting("hp","HP",null,1,19,7),new Setting("delay","Cooldown, s",null,10,600,30))),
+      Map.entry("autofix",List.of(new Setting("percent","Durability %",null,1,90,15),new Setting("delay","Cooldown, s",null,10,600,60))),
+      Map.entry("viewmodel",viewSettings()),
+      Map.entry("hands3d",List.of(new Setting("power","Power %",null,10,150,75))),
+      Map.entry("itemcolor",List.of(new Setting("glowalpha","Glow %",null,5,100,45))),
       Map.entry("collectionfx",CollectionFX.settings),
       Map.entry("fixedfov",List.of(new Setting("fov","FOV",null,30,110,80))),
       Map.entry("itemradius",List.of(new Setting("radius","Radius",null,2,48,12))),
@@ -1195,7 +1211,7 @@ public class Config {
    static final int[] gradients={0xff7462ff,0xff51eeee,0xffff5588,0xffffc05c,0xff43dfab,0xff2582ff};
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
-   private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
+   private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
    public static final String VERSION = "1.10.0-beta.10";
 
    private static List<Setting> material(int strength, int speed) {
@@ -1208,6 +1224,14 @@ public class Config {
       return new String[]{"Theme", "Rainbow", "White", "Red", "Gold", "Cyan", "Black"};
    }
 
+   private static List<Setting> viewSettings(){
+      var result=new java.util.ArrayList<Setting>();
+      for(String side:List.of("main","off"))for(String op:List.of("translate","rotate"))for(String axis:List.of("x","y","z")){
+         int max=op.equals("translate")?200:180;
+         result.add(new Setting(side+op+axis,side+" "+op+" "+axis,null,-max,max,0));
+      }
+      return List.copyOf(result);
+   }
    private static String[] onOff() {
       return new String[]{"Off", "On"};
    }
@@ -1315,9 +1339,9 @@ public class Config {
    static void outfit(int slot,boolean store) {
       JsonObject set=store?new JsonObject():outfits[slot];
       if (set==null) return;
-      for (String id:List.of("cosmetics","wings")) {
-         if (id.equals("wings") && store) set.addProperty(id,saved(id));
-         else if (id.equals("wings") && set.has(id)) ON.put(id,set.get(id).getAsBoolean());
+      for (String id:List.of("cosmetics","wings","collectionfx")) {
+         if (!id.equals("cosmetics") && store) set.addProperty(id,saved(id));
+         else if (!id.equals("cosmetics") && set.has(id)) ON.put(id,set.get(id).getAsBoolean());
          for (Setting option:SETTINGS.get(id)) {
             String key=id+"."+option.key();
             if (store) set.addProperty(key,setting(id,option.key()));
@@ -1397,16 +1421,16 @@ public class Config {
    }
 
    public static Path file() {
-      return FILE;
+      return Storage.FILE;
    }
 
    public static void load() {
       try {
-         if (!Files.exists(FILE)) {
+         if (!Files.exists(file())) {
             return;
          }
 
-         apply(read(FILE));
+         apply(read(file()));
       } catch (Exception invalid) {
          BetaSystem.recover();
       }
@@ -1552,7 +1576,7 @@ public class Config {
 
    public static void save() {
       try {
-         BetaSystem.write(FILE,snapshot().toString());
+         BetaSystem.write(file(),snapshot().toString());
       } catch (java.io.IOException error) {
          Hud.notice("Cannot save Quarry settings");
       }

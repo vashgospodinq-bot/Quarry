@@ -40,6 +40,21 @@ public abstract class HandsMixin {
       poseStack.push();
       quarry.client.WeaponGlow.track(stack);
       quarry.client.Armory.motion(player,hand,poseStack,stack,partial,swing);
+      if(Config.get("hands3d")){
+         float power=Config.setting("hands3d","power")*.01f;
+         float lean=(float)Math.clamp(player.getVelocity().y,-.6,.6);
+         float run=(float)Math.min(1,player.getVelocity().horizontalLength()*3.5);
+         float phase=(player.age+partial)*.55f+(hand==Hand.MAIN_HAND?0:3.14f);
+         poseStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(power*(lean*8+run*(float)Math.sin(phase)*2)));
+         poseStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(power*(player.isSwimming()?10:3)*run*(float)Math.cos(phase)));
+      }
+      if(Config.get("viewmodel")){
+         String side=hand==Hand.MAIN_HAND?"main":"off";
+         poseStack.translate(Config.setting("viewmodel",side+"translatex")*.01f,Config.setting("viewmodel",side+"translatey")*.01f,Config.setting("viewmodel",side+"translatez")*.01f);
+         poseStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(Config.setting("viewmodel",side+"rotatex")));
+         poseStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(Config.setting("viewmodel",side+"rotatey")));
+         poseStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(Config.setting("viewmodel",side+"rotatez")));
+      }
       if (Config.get("hands")) {
          boolean off = hand == Hand.OFF_HAND;
          String p = off ? "o" : "";
