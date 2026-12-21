@@ -152,19 +152,20 @@ public final class Utility {
    }
    private static final java.util.WeakHashMap<Slot,Long> highlights=new java.util.WeakHashMap<>();
    public static void back(DrawContext g,Slot s,boolean hot){
+      boolean styled=Config.get("packstyle") && MinecraftClient.getInstance().currentScreen instanceof net.minecraft.client.gui.screen.ingame.InventoryScreen;
+      if(styled){
+         boolean bar=own(s)&&s.getIndex()<9;
+         int tint=Config.uiAccent()&0xffffff;
+         Ui.rrect(g,s.x,s.y,16,16,3,hot?0x99000000|tint:bar?0x50000000|tint:s.hasStack()?0x23ffffff:0x10ffffff);
+         if(hot)Ui.ring(g,s.x-1,s.y-1,18,18,4,0xff000000|tint);
+      }
       if(Config.get("itemcolor") && !s.getStack().isEmpty()){
          int rgb=switch(s.getStack().getRarity().ordinal()){case 1->0xfbd260;case 2->0x60cdff;case 3->0xe17eff;default->0x99a5bb;};
          int a=Config.setting("itemcolor","glowalpha")*255/100;
          Ui.rrect(g,s.x,s.y,16,16,4,(a/3<<24)|rgb);
          Ui.ring(g,s.x-1,s.y-1,18,18,4,(a<<24)|rgb);
       }
-      if(Config.get("packstyle")){
-         boolean bar=own(s)&&s.getIndex()<9;
-         Ui.rrect(g,s.x-1,s.y-1,18,18,3,hot?Config.uiAccent():bar?0xee383052:0xe5161b2d);
-         Ui.rrect(g,s.x,s.y,16,16,3,hot?0xcc252237:0xee15172c);
-         if(bar)Ui.themeBand(g,s.x+2,s.y+15,12,1,0,Config.theme(),.85F);
-         return;
-      }
+      if(styled)return;
       if(!Config.get("invglass")&&!Config.get("liquidui"))return;
       LiquidUI.lens(g,s.x-1,s.y-1,18,18,4,0xda101425,true);
       if(!Config.get("invglass"))return;

@@ -58,8 +58,9 @@ final class Vfx {
             double y = p.getY() + rnd.nextDouble() * 9;
             double z = p.getZ() + (rnd.nextDouble() - .5) * 32;
             if (world.isSkyVisible(BlockPos.ofFloored(x, y, z))) {
-               emit("christmas", Shape.FLAKE, x,y,z, .009,-.055-rnd.nextDouble()*.04,0,
-                  72, 0xE2F4FF, .025F + rnd.nextFloat() * .033F);
+               boolean spark=rnd.nextInt(12)==0;
+               emit("christmas", spark?Shape.STAR:Shape.FLAKE, x,y,z, .009,-.055-rnd.nextDouble()*.04,0,
+                  72, spark?Snow.light(rnd.nextInt(4)):0xE2F4FF, .025F + rnd.nextFloat() * .033F);
             }
          }
       }
@@ -162,6 +163,10 @@ final class Vfx {
          } else if (m.shape == Shape.DUST || m.shape == Shape.FLAKE) {
             x += .085 * Math.sin(age * .14 + m.origin.z);
          }
+         if(m.feature.equals("christmas")){
+            x+=.34*Math.sin(age*.06+m.origin.z);
+            z+=.2*Math.cos(age*.08+m.origin.x);
+         }
          double depth = Gfx.fx*x + Gfx.fy*y + Gfx.fz*z;
          if (depth < .2 || depth > 32) continue;
          float alpha = (float)Math.min(1, (1-phase)*2);
@@ -170,6 +175,10 @@ final class Vfx {
                m.radius, .001, m.color, alpha, 0F);
          } else {
             alpha *= (float)Math.min(1, age*.35);
+            if(m.shape==Shape.STAR && m.feature.equals("christmas")){
+               alpha*=.72F+.28F*(float)Math.sin(age*.24);
+               Gfx.glow(x,y,z,m.radius*3,m.color,alpha*.45F);
+            }
             glyph(m.shape,x,y,z,m.radius*(1-.38*phase),m.color,alpha);
          }
       }

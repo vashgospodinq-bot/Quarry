@@ -102,9 +102,6 @@ public class QuarryClient implements ClientModInitializer {
          if (screen instanceof HandledScreen) {
             ScreenEvents.afterRender(screen).register((AfterRender)(s, ctx, mx, my, delta) -> {
                Utility.inventory(ctx,mx,my);
-               if (Config.get("christmas") && Config.setting("christmas", "inv_snow") == 1) {
-                  Snow.render(ctx, s.width, s.height, Config.setting("christmas", "density"));
-               }
             });
          }
       });

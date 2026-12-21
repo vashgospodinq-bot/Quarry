@@ -41,10 +41,13 @@ public final class QTitleScreen extends Screen {
       m.scale(zoom,zoom);m.translate(-width*.5F,-height*.5F);
       Wallpaper.draw(g,width,height);m.popMatrix();
       g.fillGradient(0,0,width,height,0x72060b13,0x88060b11);
+      boolean festive=Config.get("christmas");
+      if(festive && Config.setting("christmas","menu_snow")==1)
+         Snow.render(g,width,height,Config.budget(Config.setting("christmas","density")));
       float alpha=Config.setting("mainmenu","intro")==1?Math.min(1,time*2.6F):1;
       Ui.GA=alpha;
       center(g,"Welcome you to Quarry Visual!",width/2,height/2-76,1.41F,-1,true);
-      center(g,"Make the world your own.",width/2,height/2-58,.84F,0xffd1dce8,false);
+      center(g,festive?"С Новым годом!":"Make the world your own.",width/2,height/2-58,.84F,0xffd1dce8,false);
       if(Config.setting("mainmenu","clock")==1)center(g,java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm")),width/2,height-20,.9F,0xb9ffffff,false);
       for(int i=0;i<NAMES.length;i++){
          boolean slide=Config.get("smoothbuttons") && Config.setting("menustyle","motion")!=3;

@@ -13,7 +13,14 @@ public final class PlayerBoard {
         if(mc.currentScreen!=null || !Config.get("fulltab") || !mc.options.playerListKey.isPressed() || total<2 || System.nanoTime()-stamp>350000000L)return false;
         page=Math.floorMod(page-(int)Math.signum(amount),total);return true;
     }
+    private static DrawContext tabFrame;
+    static boolean covers(DrawContext g){
+        boolean visible=tabFrame==g;
+        tabFrame=null;
+        return visible;
+    }
     public static boolean draw(DrawContext g,int width){
+        tabFrame=g;
         var mc=MinecraftClient.getInstance();
         if(!Config.get("fulltab") || mc.getNetworkHandler()==null || Config.get("streamer"))return false;
         long now=System.nanoTime();if(now-stamp>350000000L)page=0;stamp=now;

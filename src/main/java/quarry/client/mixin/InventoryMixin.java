@@ -18,17 +18,14 @@ abstract class InventoryMixin {
    @Inject(method="renderMain",at=@At("RETURN"))
    private void quarry$focus(DrawContext g,int mx,int my,float pt,CallbackInfo ci){Utility.focus(focusedSlot);g.getMatrices().popMatrix();}
 
-   @Shadow protected int x;
-   @Shadow protected int y;
-   @Shadow protected int backgroundWidth;
-   @Shadow protected int backgroundHeight;
    @Inject(method="renderMain",at=@At("HEAD"))
    private void quarry$frame(DrawContext g,int mx,int my,float pt,CallbackInfo ci){
+      if(quarry.client.Config.get("christmas") && quarry.client.Config.setting("christmas","inv_snow")==1)
+         quarry.client.Snow.render(g,g.getScaledWindowWidth(),g.getScaledWindowHeight(),quarry.client.Config.budget(quarry.client.Config.setting("christmas","density")));
       g.getMatrices().pushMatrix();
       if(quarry.client.Config.get("smoothcontainers")){
          float k=Math.max(0f,1-(System.nanoTime()-quarry$opened)/180000000f);
          g.getMatrices().translate(0,8*k*k*k);
       }
-      quarry.client.PulseHud.inventory(g,x,y,backgroundWidth,backgroundHeight);
    }
 }

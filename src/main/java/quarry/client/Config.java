@@ -896,6 +896,7 @@ public class Config {
             new Config.Setting("world_snow", "World Snow", onOff(), 0, 0, 1),
             new Config.Setting("hat_self", "Santa Hat (Me)", onOff(), 0, 0, 1),
             new Config.Setting("hat_others", "Santa Hat (Others)", onOff(), 0, 0, 1),
+            new Setting("lights","Lights",new String[]{"Classic","Ice","Candy"},0,0,0),
             new Config.Setting("garland", "Garland", onOff(), 0, 0, 1),
             new Config.Setting("density", "Snow Amount", null, 20, 200, 90)
          )
@@ -1159,7 +1160,9 @@ public class Config {
          )
       ),
       Map.entry("hud_keys", List.of(new Config.Setting("extra", "Mouse & Space", onOff(), 0, 0, 1))),
-      Map.entry("hud_watermark", List.of(new Setting("music","Music HUD",onOff(),0,0,0),new Setting("portrait","Avatar",onOff(),0,0,1), new Config.Setting("name", "Show Nickname", onOff(), 0, 0, 1))),
+      Map.entry("scorestyle",List.of(new Setting("mode","Style",new String[]{"Glass","Compact","Stripe"},0,0,0),
+         new Setting("scores","Scores",onOff(),0,0,1),new Setting("width","Width",null,120,260,180))),
+      Map.entry("hud_watermark", List.of(new Setting("ping","Show Ping",onOff(),0,0,0),new Setting("music","Music HUD",onOff(),0,0,0),new Setting("portrait","Avatar",onOff(),0,0,1), new Config.Setting("name", "Show Nickname", onOff(), 0, 0, 1))),
       Map.entry(
          "hud_arraylist", List.of(new Config.Setting("gradient", "Gradient", onOff(), 0, 0, 1), new Config.Setting("bg", "Background", onOff(), 0, 0, 1))
       ),
@@ -1333,7 +1336,7 @@ public class Config {
       HUD_POS.clear();HUD_SCALE.clear();
       save();
    }
-   static int budget(int full) {
+   public static int budget(int full) {
       full=FieldKit.budget(full);
       if (!get("optimize")) return full;
       return Math.min(full,Math.max(8,full*setting("optimize","budget")/100));

@@ -514,6 +514,7 @@ public class Hud {
    }
 
    public static void render(DrawContext ctx, RenderTickCounter tick) {
+      if(PlayerBoard.covers(ctx))return;
       MinecraftClient mc = MinecraftClient.getInstance();
       if (mc.player != null && !mc.options.hudHidden) {
          TextRenderer tr = mc.textRenderer;
@@ -886,7 +887,11 @@ public class Hud {
       int brandWidth = brand ? Ui.width(TR, "Quarry", true) + nameWidth : 0;
       int digits = stable("fps", number, "000");
       int fpsWidth = fps ? digits + Ui.w(TR, "FPS") + (modern?24:4) : 0;
-      int width = 32 + brandWidth + fpsWidth + (brand && fps ? 15 : 0);
+      boolean ping=brand && Config.setting("hud_watermark","ping")==1;
+      int latency=ping?Info.ping(mc):0;
+      String ms=latency+" ms";
+      int pingWidth=ping?stable("wmLatency",ms,"000 ms")+21:0;
+      int width = pingWidth + 32 + brandWidth + fpsWidth + (brand && fps ? 15 : 0);
       long now=System.currentTimeMillis();
       TOASTS.removeIf(t -> now-t.at()>2300L);
       Toast toast=TOASTS.isEmpty()?null:TOASTS.getLast();
@@ -937,6 +942,13 @@ public class Hud {
          Media.row(G,TR,x,top+22+Math.round(17*progress),width,ACC);
       }
       x+=(width-baseWidth)/2;
+      if(ping){
+         int left=x+baseWidth-pingWidth-2;
+         int ink=latency<80?0xff78eac4:latency<160?0xffffd080:0xffff879a;
+         Ui.fill(G,left,top+6,left+1,top+16,0x38ffffff);
+         for(int i=0;i<3;i++)Ui.fill(G,left+6+i*3,top+12-i*2,left+8+i*3,top+15,ink);
+         Ui.draw(G,TR,ms,left+18,top+7,-1,false);
+      }
       if(modern){
          Modern.icon(G,"hud/island",x+5,top+5,12,Ui.lerp(ACC,-1,.4F),22);
          Ui.fill(G,x+20,top+5,x+21,top+17,0x38ffffff);

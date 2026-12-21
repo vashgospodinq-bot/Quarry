@@ -244,7 +244,19 @@ final class Hub extends Screen {
       if(!Assist.request.isEmpty())button(212,43,102,"Изменения",true,()->draft(Profiles.plan(Assist.request)));
       button(319,43,87,"Новый чат",false,()->{Assist.clear();Assist.hello();offset=0;input=status="";});
       bubbles(List.of(),true,70,248);
-      for(int i=0;i<4;i++){int j=i;button(14+i*99,259+rise(i),95,Profiles.prompts[i],false,()->{input=Profiles.prompts[j];plan();});}
+      int count=Assist.results.size();
+      for(int i=0;i<count;i++){
+         var f=Assist.results.get(i);
+         int step=396/count;
+         button(14+i*step,259+rise(i),step-4,Ui.trim(client.textRenderer,f[2],step-16),true,()->{
+            Assist.results=List.of();
+            if(!Config.saved(f[1])){Assist.reply("Уже выключено: "+f[2]);return;}
+            var snapshot=Config.snapshot();
+            snapshot.addProperty(f[1],false);
+            draft(snapshot);
+         });
+      }
+      if(count==0)for(int i=0;i<4;i++){int j=i;button(14+i*99,259+rise(i),95,Profiles.prompts[i],false,()->{input=Profiles.prompts[j];plan();});}
       field("Напиши сообщение или попроси собрать конфиг…",292);
       button(312,297,94,"Отправить",true,this::plan);
    }

@@ -7,14 +7,15 @@ import com.google.gson.JsonObject;
 final class Assist {
    record Line(boolean mine,String text,long born){}
    static final List<Line> history=new ArrayList<>();
+   static List<String[]> results=List.of();
    static String request="";
    private static String nickname="";
    private static int joke;
    static void clear(){
-      history.clear();request="";nickname="";
+      history.clear();results=List.of();request="";nickname="";
    }
    static void hello(){
-      if(history.isEmpty())reply("Привет! Я Quarry. Как настроение? Можем поболтать или собрать конфиг вместе. Во что играешь сегодня?");
+      if(history.isEmpty())reply("Привет! Я Quarry. Можешь описать, что отключить, например «убери круги при прыжке». Можем поболтать или собрать конфиг вместе. Во что играешь сегодня?");
    }
    private static void line(boolean mine,String text){
       if(history.size()>=64)history.removeFirst();
@@ -37,6 +38,14 @@ final class Assist {
       if(text.isEmpty())return;
       line(true,text);
       String q=text.toLowerCase(Locale.ROOT).replace('ё','е');
+      results=List.of();
+      if(hit(q,"отключ|выкл|убер|убрать|найди|найти|не помню|что за функ|мешает|скрой|как называется|отруб|выруб|спряч")){
+         request="";
+         results=FeatureFinder.find(q,id->Config.saved(id)&&Config.get(id));
+         if(results.isEmpty())reply("Среди включённых совпадений нет. Опиши, где и когда появляется эффект.");
+         else reply("Нашёл среди включённых: "+String.join(", ",results.stream().map(f->f[2]).toList())+". Выбери ниже, что отключить, и подтверди изменение.");
+         return;
+      }
       String who=nickname.isEmpty()?"":", "+nickname;
       if(hit(q,"анализ|проверь конфиг|оцени кфг|оцени конфиг|что грузит|просадк")){
          var active=Config.FEATURES;

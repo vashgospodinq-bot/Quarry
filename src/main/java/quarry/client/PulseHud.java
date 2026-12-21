@@ -67,11 +67,24 @@ public final class PulseHud {
         }
         LiquidUI.lens(g,2,h-17,g.getScaledWindowWidth()-4,16,6,0xdf131828);
     }
-    public static void inventory(DrawContext g,int x,int y,int w,int h){
-        if(!Config.get("packstyle"))return;
-        LiquidUI.lens(g,x-4,y-4,w+8,h+8,10,0xcc14172e);
-        Ui.ring(g,x-4,y-4,w+8,h+8,10,0x98000000|(Config.uiAccent()&0xffffff));
-        Ui.themeBand(g,x+6,y-3,w-12,2,1,Config.theme(),.85F);
+    public static void inventory(DrawContext g,int x,int y,int w,int h,int mx,int my){
+        int tint=Config.uiAccent()&0xffffff;
+        Ui.rrect(g,x,y,w,h,10,0xf8111422);
+        LiquidUI.lens(g,x,y,w,h,10,0xd716192b);
+        Ui.ring(g,x,y,w,h,10,0x98000000|tint);
+        Ui.rrect(g,x+26,y+7,50,70,7,0x60000000|tint);
+        Ui.ring(g,x+26,y+7,50,70,7,0x33ffffff);
+        Ui.themeBand(g,x+34,y+74,34,1,0,Config.theme(),.8F);
+        CosmeticsPreview.draw(g,x+26,y+7,x+76,y+76,
+            (float)atan((x+51-mx)/65.0)*25,(float)atan((my-y-34)/70.0)*12);
+        var font=MinecraftClient.getInstance().textRenderer;
+        String label=Text.translatable("container.crafting").getString();
+        Ui.draw(g,font,Ui.trim(font,label,66),x+98,y+7,0xffe5e6fc,false);
+        Ui.rrect(g,x+96,y+16,40,40,5,0x32000000|tint);
+        for(int i=0;i<4;i++)Ui.fill(g,x+139+i,y+32+i,x+140+i,y+40-i,0xff000000|tint);
+        Ui.ring(g,x+151,y+25,22,22,5,0xb0000000|tint);
+        Ui.themeBand(g,x+9,y+80,w-18,1,0,Config.theme(),.65F);
+        Ui.rrect(g,x+5,y+139,w-10,23,6,0x44000000|tint);
     }
     private static void compass(DrawContext g,MinecraftClient mc,int w,int h){
         if(!Config.get("hitbearing")||hitTime==0)return;
@@ -165,9 +178,13 @@ public final class PulseHud {
         var rows=scoreboard.getScoreboardEntries(o).stream().filter(e->!e.hidden())
             .sorted(Comparator.comparingInt(ScoreboardEntry::value).reversed().thenComparing(ScoreboardEntry::owner,String.CASE_INSENSITIVE_ORDER))
             .limit(15).toList();
-        int width=min(180,w/2),height=24+rows.size()*11,x=w-width-5,y=(h-height)/2;
+        int mode=Config.setting("scorestyle","mode"),step=mode==1?10:12;
+        boolean scores=Config.setting("scorestyle","scores")==1;
+        int width=min(Config.setting("scorestyle","width"),w/2),height=24+rows.size()*step,x=w-width-5,y=(h-height)/2;
         Hud.widget("scoreboard",x,y,width,height,()->{
-            Hud.card(x,y,width,height,9);
+            if(mode==0)LiquidUI.lens(g,x,y,width,height,9,0xcb131729);
+            else Hud.card(x,y,width,height,mode==1?5:9);
+            if(mode==2)Ui.themeBand(g,x+2,y+6,2,height-12,1,Config.theme(),.9F);
             Ui.themeBand(g,x+6,y+17,width-12,1,0,Config.theme(),.9F);
             var font=mc.textRenderer;
             var title=net.minecraft.util.Language.getInstance().reorder(font.trimToWidth(o.getDisplayName(),width-12));
@@ -176,11 +193,12 @@ public final class PulseHud {
             for(var row:rows){
                 var team=scoreboard.getScoreHolderTeam(row.owner());
                 var name=Team.decorateName(team,row.name());
-                String score=Integer.toString(row.value());
+                if(mode==2 && ((v-y-21)/step)%2==0)Ui.rrect(g,x+5,v-1,width-10,10,3,0x12ffffff);
+                String score=scores?Integer.toString(row.value()):"";
                 int right=x+width-6-font.getWidth(score);
                 g.drawTextWithShadow(font,net.minecraft.util.Language.getInstance().reorder(font.trimToWidth(name,max(1,right-x-10))),x+6,v,-1);
                 Ui.draw(g,font,score,right,v,Config.uiAccent(),false);
-                v+=11;
+                v+=step;
             }
         });
     }
