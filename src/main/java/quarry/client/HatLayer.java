@@ -43,13 +43,13 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
          float speed=motion.speed,lift=motion.lift;
          boolean sneak = pl.isInSneakingPose();
          Outfit look=self?Outfit.local():Presence.outfit(pl.getName().getString());
-         boolean santa = look.hat()==0 && Config.get("christmas") && Config.setting("christmas", self ? "hat_self" : "hat_others") == 1;
-         boolean china = !santa && look.hat()==0 && Config.get("chinahat") && Config.setting("chinahat", self ? "self" : "others") == 1;
+         boolean santa = look.hat()==0 && look.piece(0)==0 && Config.get("christmas") && Config.setting("christmas", self ? "hat_self" : "hat_others") == 1;
+         boolean china = !santa && look.hat()==0 && look.piece(0)==0 && Config.get("chinahat") && Config.setting("chinahat", self ? "self" : "others") == 1;
          int hat=look.hat(),mask=look.mask();
          boolean cape=look.cape()>0;
          boolean helm = !pl.getEquippedStack(EquipmentSlot.HEAD).isEmpty();
          boolean chest = !pl.getEquippedStack(EquipmentSlot.CHEST).isEmpty();
-         if(self && !BetaSystem.safe && look.mascot()==0)CollectionFX.draw(ps,queue,getContextModel(),time,light,speed>.1F,sneak);
+         if(!BetaSystem.safe && look.mascot()==0 && look.collection()!=0)CollectionFX.draw(ps,queue,getContextModel(),time,light,speed>.1F,sneak,look);
          if(look.mascot()>0){
             Mascots.draw(ps,queue,this.getContextModel(),look,time,light,chest,helm);
             return;

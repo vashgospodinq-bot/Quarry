@@ -57,9 +57,9 @@ tasks.register('verifyGuiApi') {
             def api = new ProcessBuilder('javap','-private','-classpath',game.absolutePath,name).redirectErrorStream(true).start().inputStream.text
             api.readLines().findAll { it =~ /render|drawHeart|Damage|damage|source|entityId|error:/ }.each { println it }
         }
-        ['net.minecraft.client.render.item.ItemRenderState','net.minecraft.client.item.ItemModelManager','net.minecraft.client.render.item.ItemModelManager','net.minecraft.client.render.item.HeldItemRenderer','net.minecraft.client.render.item.ItemRenderState$LayerRenderState'].each { name ->
+        ['net.minecraft.client.gui.screen.ingame.InventoryScreen','net.minecraft.client.gui.screen.ingame.HandledScreen','net.minecraft.client.render.item.ItemRenderState','net.minecraft.client.item.ItemModelManager','net.minecraft.client.render.item.ItemModelManager','net.minecraft.client.render.item.HeldItemRenderer','net.minecraft.client.render.item.ItemRenderState$LayerRenderState'].each { name ->
             def api=new ProcessBuilder('javap','-private','-classpath',game.absolutePath,name).redirectErrorStream(true).start().inputStream.text
-            api.readLines().findAll { it =~ /render\(|update|clear\(|displayContext|ModelTransformation|ItemDisplayContext|load\(|getModelKey|addModelKey|modelKey/ }.each { println "BladeAPI "+it }
+            api.readLines().findAll { it =~ /drawBackground|drawForeground|renderMain|render\(|update|clear\(|displayContext|ModelTransformation|ItemDisplayContext|load\(|getModelKey|addModelKey|modelKey/ }.each { println "BladeAPI "+name+" "+it }
         }
         def symbols = ['net.minecraft.client.network.ClientPlayNetworkHandler':['onItemPickupAnimation'],'net.minecraft.client.render.entity.model.PlayerEntityModel':['setAngles'],'net.minecraft.client.gui.hud.InGameHud':['renderHotbar'],
                        'net.minecraft.client.gui.hud.BossBarHud':['render'],

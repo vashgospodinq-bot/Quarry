@@ -679,12 +679,12 @@ public class MenuScreen extends Screen {
       centered(ctx,"Back   /   "+new String[]{"None","Floating Sword","Katana","Demon Tail"}[back],x+131,y+137,-1);
       hits.add(new Hit(x+14,y+130,233,23,()->{
 
-         Config.setSettingQuiet("collectionfx","sword",0);
          Config.setSetting("cosmetics","sword",(back+1)%4);
       },null));
    }
 
-   private boolean libraryMode;
+   private boolean libraryMode,diamondBlade;
+   private String bladeKey(){return diamondBlade?"diamond":"sword";}
    private static final String[] LIBRARY_TABS={"Hats","Pets","Wear","Wings","Blades"};
    private void cosmeticsPanel(DrawContext ctx, int mx, int my, int acc) {
       int gap = Math.clamp(Math.min(width, height) / 34, 5, 16);
@@ -723,7 +723,11 @@ public class MenuScreen extends Screen {
       Ui.themeBand(ctx,buttonX-60,pad,54,20,7,Config.theme(),.52F);
       centered(ctx,"Outfits",buttonX-33,pad+6,-1);
       hits.add(new Hit(buttonX-60,pad,54,20,()->{wardrobe=true;overwrite=-1;},null));
-      if(libraryMode || cosCat==8){
+      if(extraSlot()==4){
+         homeButton(ctx,buttonX,pad,88,diamondBlade?"◆ Алмазный ↔":"◆ Незерит ↔",true,()->{
+            diamondBlade=!diamondBlade;pageCategory=-1;
+         });
+      }else if(libraryMode){
          centered(ctx,CollectionFX.ids[extraSlot()].length-1+"  ·  NEW",buttonX+44,pad+6,0xffffc4f4);
       }else{
       LiquidUI.surface(ctx, buttonX, pad, 88, 20, 8, 0xFF31344A);
@@ -878,6 +882,11 @@ public class MenuScreen extends Screen {
             LiquidUI.surface(ctx,x+cw-16,y+4,12,12,6,0xFF131929);
             Ui.symbol(ctx,14,x+cw-15,y+5,10,Ui.lerp(acc,-1,.4F));
          }
+         if(extraSlot()==4 && i>0){
+            int idx=extraIndex(i);
+            if(Config.setting("collectionfx","sword")==idx)Ui.rrect(ctx,x+5,y+5,5,5,2,0xffbc9dcc);
+            if(Config.setting("collectionfx","diamond")==idx)Ui.rrect(ctx,x+12,y+5,5,5,2,0xff67eade);
+         }
          if(!libraryMode && i>0 && i<originalCount){
             int tier=Yule.rarity(cosCat,i);
             Ui.rrect(ctx,x+5,y+5,4,4,2,tier);
@@ -912,7 +921,7 @@ public class MenuScreen extends Screen {
    private boolean cosSelected(int i) {
       int slot=extraSlot();
       if(slot>=0){
-         int worn=Config.setting("collectionfx",CollectionFX.keys[slot]);
+         int worn=Config.setting("collectionfx",slot==4?bladeKey():CollectionFX.keys[slot]);
          if(libraryMode || i>=originalCount || cosCat==8)return worn==extraIndex(i);
          if(worn>0)return false;
       }
@@ -936,11 +945,14 @@ public class MenuScreen extends Screen {
    private void cosPick(int i) {
       int slot=extraSlot();
       if(slot>=0 && (libraryMode || i>=originalCount || cosCat==8)){
+         if(slot==4){
+            Config.setSetting("collectionfx",bladeKey(),extraIndex(i));return;
+         }
          if(i>0){
             Config.setSettingQuiet("cosmetics","mascot",0);
             if(slot==3 && Config.get("wings"))Config.toggle("wings");
             if(slot==1 && Config.get("flightpet"))Config.toggle("flightpet");
-            if(slot!=3)Config.setSettingQuiet("cosmetics",new String[]{"hat","pet","wear","","sword"}[slot],0);
+            if(slot!=3)Config.setSettingQuiet("cosmetics",new String[]{"hat","pet","wear"}[slot],0);
          }
          Config.setSetting("collectionfx",CollectionFX.keys[slot],extraIndex(i));return;
       }
