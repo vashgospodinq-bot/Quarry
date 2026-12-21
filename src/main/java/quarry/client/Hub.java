@@ -36,7 +36,7 @@ final class Hub extends Screen {
    private void select(int i){
       if(tab==4 && i!=4)photos.release();
       entered=System.nanoTime();hover.clear();
-      tab=i;input=status=peer=overwrite="";offset=0;draft=null;
+      pending=null;editingLabel=false;tab=i;input=status=peer=overwrite="";offset=0;draft=null;
       try{if(i==1)profiles=BetaSystem.names();if(i==4 && (Config.get("gallery")||Config.get("photoedit")))photos.scan();}
       catch(IOException e){status="Не удалось открыть папку";}
    }
@@ -353,6 +353,43 @@ final class Hub extends Screen {
       }
       button(x+20,236,300,"Назад",false,this::dismiss);
    }
+   private Map<String,FriendBook.Detail> pending;
+   private boolean editingLabel;
+   private String savedDraft="";
+   @Override public void onFilesDropped(List<java.nio.file.Path> paths){
+      if(paths.size()!=1 || draft!=null || importing || !sharing.isEmpty() || waiting || tab!=1 && tab!=2)return;
+      if(tab==2 && (Config.get("streamer") || !peer.isEmpty()))return;
+      try{
+         var src=Legacy.read(paths.getFirst());
+         if(tab==2){
+            var batch=FriendBook.parse(src);
+            if(batch.isEmpty())throw new IOException();
+            pending=batch;offset=0;status="Существующие метки сохранятся";
+         }else{
+            var r=Legacy.convert(src);
+            draft(r.plan());imported=true;
+            status="HappyVisual  ·  распознано "+r.matched()+"  ·  пропущено "+r.skipped().size();
+            changes=new ArrayList<>(changes);
+            for(String n:r.skipped())changes.add("Пропуск  /  "+n);
+         }
+      }catch(Exception ex){status="Проверь раздел и формат файла HappyVisual";}
+   }
+   private void confirmFriends(){
+      var names=new ArrayList<>(pending.keySet());
+      range(names.size(),9);
+      label("HappyVisual  /  "+names.size()+" контактов",16,52,380,-1);
+      for(int i=0;i<9 && offset+i<names.size();i++){
+         String n=names.get(i+offset);
+         var d=pending.get(n);
+         label(n,18,80+i*23,108,-1);
+         label(d.label(),130,80+i*23,164,0xffcab6ff);
+         label(d.date(),300,80+i*23,104,0xffafc0d5);
+      }
+      button(14,298,188,"Объединить",true,()->{
+         FriendBook.merge(pending);pending=null;offset=0;input="";Roster.update(client);status="Список обновлён";
+      });
+      button(210,298,194,"Отмена",false,()->{pending=null;offset=0;status="";});
+   }
    private void configs(){
       if(importing || !sharing.isEmpty()){sharePanel();return;}
       int extra=span-W,side=extra>=184?184:0,left=14+side,right=span-14;
@@ -362,7 +399,7 @@ final class Hub extends Screen {
          int j=i;button(left+i*(fw+4),43,fw,CollectionsIndex.folders[i],folder==i,()->{folder=j;offset=0;entered=System.nanoTime();});
       }
       var visible=profiles.stream().filter(n->folder==0 || CollectionsIndex.get(n)==folder)
-         .sorted(Comparator.comparing(n->!n.equals(latest))).toList();
+         .sorted(Comparator.comparing((String n)->CollectionsIndex.get("*"+n)==0).thenComparing(n->!n.equals(latest))).toList();
       if(side>0){
          LiquidUI.surface(g,14,43,171,275,12,0xe1191c33);
          label("Новый профиль",24,55,148,-1);
@@ -373,15 +410,15 @@ final class Hub extends Screen {
          button(23,184,153,"Откат",false,this::undo);
          label("Обмен через ntfy.sh",24,227,149,0xffcbb7ff);
          label("Код действует 1 час",24,245,149,0xffaebbd9);
-         label("ПКМ по «Получить код»",24,273,149,0xffaebbd9);
-         label("Длинный код без сети",24,290,149,0xffaebbd9);
+         label("Перетащи конфиг",24,273,149,0xffaebbd9);
+         label("HappyVisual сюда",24,290,149,0xffaebbd9);
       }else{
          field("Имя профиля",194);
          button(214,73,92,"Сохранить",true,this::save);
          button(312,73,94,"Откат",false,this::undo);
          button(14,102,130,"Вписать код",false,()->{dismiss();importing=true;});
          button(150,102,110,"Управление",false,()->client.setScreen(new BetaScreen(this,1)));
-         label("ntfy.sh  ·  1 час",270,109,137,0xffcbb7ff);
+         label("Перетащи файл HV",270,109,137,0xffcbb7ff);
       }
       range(visible.size(),rows);
       if(visible.isEmpty())label("Сохрани профиль или открой код друга",left,top+10,right-left,0xffbdc7de);
@@ -390,8 +427,15 @@ final class Hub extends Screen {
          String name=visible.get(offset+i);int y=top+i*pitch+rise(i);
          LiquidUI.surface(g,left,y-6,right-left,33,9,0xff1a2338);
          if(name.equals(latest))Ui.ring(g,left,y-6,right-left,33,9,Config.uiAccent());
-         Ui.themeBand(g,left+6,y+2,4,17,2,Config.theme(),.87F);
-         label(name,left+16,y+6,right-left-298,-1);
+         boolean star=CollectionsIndex.get("*"+name)>0;
+         int color=CollectionsIndex.get("#"+name);
+         int theme=color==0?Config.theme():new int[]{0,6,4,7,8}[color];
+         Ui.themeBand(g,left+4,y+1,4,19,2,theme,.95F);
+         button(left+11,y,20,star?"★":"☆",star,()->{CollectionsIndex.set("*"+name,star?0:1);offset=0;});
+         label(name,left+34,y+6,right-left-316,-1);
+         secondary.add(new Hit(left,y,right-left-280,22,()->CollectionsIndex.set("#"+name,(color+1)%5)));
+         if(mx>=left && mx<right-280 && my>=y && my<y+22)
+            label("ПКМ  ·  цвет профиля",right-126,top-16,126,0xffead6ff);
          int group=CollectionsIndex.get(name);
          button(right-278,y,49,group==0?"Папка":CollectionsIndex.folders[group],false,()->{
             CollectionsIndex.set(name,(group+1)%CollectionsIndex.folders.length);
@@ -424,6 +468,10 @@ final class Hub extends Screen {
       if(!Friends.all().contains(n.toLowerCase(Locale.ROOT)))Friends.add(n);
       Roster.update(client);peer=n.toLowerCase(Locale.ROOT);input="";offset=0;status=Config.get("friends")?"В списке друзей":"Включи Friends для записи входящих ЛС";
    }
+   private void saveLabel()throws IOException{
+      FriendBook.update(peer,new FriendBook.Detail(FriendBook.clean(input),FriendBook.get(peer).addedAt()));
+      editingLabel=false;input=savedDraft;status="Метка сохранена локально";
+   }
    private void send(){
       String text=input.strip();
       if(text.isEmpty() || !peer.matches("[a-zA-Z0-9_]{1,16}") || !Friends.all().contains(peer))return;
@@ -448,6 +496,7 @@ final class Hub extends Screen {
    }
    private void friends(){
       if(Config.get("streamer")){label("Личные сообщения скрыты в Streamer Mode",15,50,382,-1);return;}
+      if(pending!=null){confirmFriends();return;}
       if(peer.isEmpty()){
          var all=Friends.all();
          long count=all.stream().filter(n->Roster.get(n).online()).count();
@@ -459,10 +508,11 @@ final class Hub extends Screen {
          }
          field("Поиск или ник нового друга",288);button(309,73,97,"Добавить",true,this::add);
          String query=input.strip().toLowerCase(Locale.ROOT);
-         var people=all.stream().filter(n->n.contains(query)).filter(n->switch(friendFilter){
+         var people=all.stream().filter(n->n.contains(query) || FriendBook.get(n).label().toLowerCase(Locale.ROOT).contains(query)).filter(n->switch(friendFilter){
             case 1->Roster.get(n).online();case 2->CollectionsIndex.pinned(n);case 3->Utility.unread.containsKey(n);default->true;
          }).sorted(Comparator.comparing((String n)->!CollectionsIndex.pinned(n)).thenComparing(n->!Utility.unread.containsKey(n)).thenComparing(n->!Roster.get(n).online()).thenComparing(n->n)).toList();
          range(people.size(),5);
+         label("Перетащи файл данных HappyVisual для импорта",17,325,385,0xff9cadd0);
          if(people.isEmpty())label(all.isEmpty()?"Введи полный ник и нажми «Добавить»":"Нет совпадений. Попробуй другой фильтр",18,122,375,0xffbcccea);
          for(int i=0;i<5 && offset+i<people.size();i++){
             String n=people.get(offset+i);int y=105+i*44+rise(i);
@@ -477,7 +527,8 @@ final class Hub extends Screen {
             Ui.text(g,textRenderer,Ui.trim(textRenderer,c.name,86),56,y+7,-1,.94F,true,false);
             label(c.online()?"Онлайн  ·  "+c.ping():"Офлайн",145,y+7,88,hue);
             var log=Utility.conversations.getOrDefault(n,List.of());
-            label(log.isEmpty()?(c.online()?c.mode()+"   ·   ":"")+c.activity():log.getFirst(),56,y+23,174,unread>0?0xffe5dcff:0xffa8b1ce);
+            String tag=FriendBook.get(n).label();
+            label(!tag.isBlank()?"◆  "+tag:log.isEmpty()?(c.online()?c.mode()+"   ·   ":"")+c.activity():log.getFirst(),56,y+23,174,unread>0?0xffe5dcff:0xffa8b1ce);
             Action open=()->{peer=n;offset=0;input=status="";entered=System.nanoTime();};
             hits.add(new Hit(14,y,220,40,open));
             boolean pin=CollectionsIndex.pinned(n);
@@ -500,7 +551,7 @@ final class Hub extends Screen {
          label(c.name,75,54,125,-1);
          label(c.online()?"Онлайн  ·  "+c.ping():"Офлайн",202,54,104,c.online()?0xff80efbe:0xffaab9cf);
          label(c.mode()+"   ·   Команда  "+c.team(),75,71,227,0xffcbbcff);
-         label(c.activity()+"   ·   ЛС  "+rows.size(),75,88,315,0xffb7c9e7);
+         label(FriendBook.get(peer).date()+"  ·  "+FriendBook.get(peer).label(),75,88,226,0xffb7c9e7);
          if(Config.get("party")){
             boolean member=Quick.member(peer);
             button(22,99,164,member?"Party  ·  Убрать из группы":"+  Добавить в Party",member,
@@ -515,7 +566,16 @@ final class Hub extends Screen {
             });
          }
          button(310,51,89,"К друзьям",false,()->select(2));
-         bubbles(rows,false,128,266);
+         button(310,128,89,"Метка",editingLabel,()->{
+            if(editingLabel){input=savedDraft;editingLabel=false;}
+            else{savedDraft=input;input=FriendBook.get(peer).label();editingLabel=true;}
+         });
+         bubbles(rows,false,152,266);
+         if(editingLabel){
+            label("Личная метка  ·  до 32 символов  ·  пустая удалит метку",14,276,396,0xffcdbbff);
+            field("Название или заметка",292);
+            button(312,297,94,"Сохранить",true,this::saveLabel);return;
+         }
          label("ЛС через /msg. Администрация сервера может их читать.",14,276,396,0xffffd499);
          field("Сообщение для "+c.name,292);
          button(312,297,94,c.online()?"Отправить":"Офлайн",c.online(),this::send);
@@ -576,7 +636,7 @@ final class Hub extends Screen {
       return true;
    }
    private void append(String text){
-      if(waiting || ticket!=null)return;
+      if(waiting || ticket!=null || pending!=null)return;
       if(importing){
          String s=(shortInput+text.strip());
          if(s.startsWith("QV7-") && s.length()<=65536)shortInput=s;
@@ -591,13 +651,15 @@ final class Hub extends Screen {
          return;
       }
       if(draft!=null || tab>=4 || tab==3 && !Config.get("chatsearch"))return;
-      int max=tab==1?48:tab==2 && peer.isEmpty()?16:220;
+      int max=editingLabel?32:tab==1?48:tab==2 && peer.isEmpty()?16:220;
       text.codePoints().filter(c->!Character.isISOControl(c)).limit(max).forEach(c->{if(input.length()+Character.charCount(c)<=max)input+=Character.toString(c);});
       offset=0;overwrite="";
    }
    @Override public boolean charTyped(CharInput c){append(Character.toString(c.codepoint()));return true;}
    @Override public boolean keyPressed(KeyInput k){
       int code=k.key();
+      if(code==256 && editingLabel){editingLabel=false;input=savedDraft;return true;}
+      if(pending!=null){if(code==256)select(2);return true;}
       if(code==256){if(importing || !sharing.isEmpty()){dismiss();return true;}if(draft!=null){draft=null;offset=0;status="";}else if(!peer.isEmpty())select(2);else close();return true;}
       if(draft!=null || waiting || ticket!=null)return true;
       if(importing){
@@ -610,7 +672,7 @@ final class Hub extends Screen {
       if(code==259 && !input.isEmpty()){input=input.substring(0,input.offsetByCodePoints(input.length(),-1));offset=0;}
       if((k.modifiers()&2)!=0 && code==86)append(client.keyboard.getClipboard());
       if((k.modifiers()&2)!=0 && code==65)input="";
-      if(code==257 || code==335)run(()->{if(tab==0)plan();if(tab==1)save();if(tab==2 && !Config.get("streamer")){if(peer.isEmpty())add();else send();}});
+      if(code==257 || code==335)run(()->{if(tab==0)plan();if(tab==1)save();if(tab==2 && !Config.get("streamer")){if(peer.isEmpty())add();else if(editingLabel)saveLabel();else send();}});
       return true;
    }
 }

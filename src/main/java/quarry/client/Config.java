@@ -29,6 +29,17 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = Nova.modules(new String[][]{
+      {"Visuals","collectionfx","Happy Collection","3D · шапки, питомцы, одежда, крылья и мечи"},
+      {"Visuals","fixedfov","Custom FOV","Свой угол обзора с поддержкой Zoom"},
+      {"Visuals","selfname","See Own Name","Свой ник от третьего лица"},
+      {"Visuals","friendmarkers","Friend Markers","Метки друзей с дистанцией"},
+      {"Interface","hud_friends","Friends HUD","Кто на сервере · избранные первыми"},
+      {"Interface","hud_binds","Key Binds","Клавиши активных модулей"},
+      {"Interface","hud_totems","Totems HUD","Запас тотемов в инвентаре"},
+      {"Helper","tnttimer","TNT Timer","До ближайшего взрыва в 32 блоках"},
+      {"Helper","itemradius","Item Radius","Предметы на земле в заданном радиусе"},
+      {"Helper","objectinfo","Object Info","Объект под прицелом и координаты блока"},
+      {"Helper","betternear","Better Near","Видимые игроки рядом · до 64 блоков"},
       {"Visuals","bloomfx","Bloom FX","Мягкий ореол ярких деталей"},
       {"Visuals","motionblur","Motion Blur","Размытие при повороте камеры"},
       {"Visuals","rgbshift","Chromatic Aberration","Расщепление цвета у края кадра"},
@@ -740,6 +751,9 @@ public class Config {
          new Setting("wheel","Item wheel",onOff(),0,0,1))),
       Map.entry("musicaura",List.of(new Setting("bpm","BPM",null,60,200,120))),
       Map.entry("cinema",List.of(new Setting("radius","Distance",null,2,12,5),new Setting("duration","Seconds",null,3,30,10),new Setting("bars","Letterbox",onOff(),0,0,1),new Setting("focus","Soft edges",onOff(),0,0,1))),
+      Map.entry("collectionfx",CollectionFX.settings),
+      Map.entry("fixedfov",List.of(new Setting("fov","FOV",null,30,110,80))),
+      Map.entry("itemradius",List.of(new Setting("radius","Radius",null,2,48,12))),
       Map.entry("bloomfx",List.of(new Setting("power","Power %",null,0,100,46))),
       Map.entry("motionblur",List.of(new Setting("power","Power %",null,0,100,38))),
       Map.entry("rgbshift",List.of(new Setting("power","Power %",null,0,100,28))),
@@ -1182,7 +1196,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json");
-   public static final String VERSION = "1.10.0-beta.9";
+   public static final String VERSION = "1.10.0-beta.10";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

@@ -11,7 +11,7 @@ import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
 
 public final class QTitleScreen extends Screen {
-   private static final String[] NAMES={"Multiplayer game","Singleplayer game","Change account","Options","Exit","Language","1.10 β9"};
+   private static final String[] NAMES={"Multiplayer game","Singleplayer game","Change account","Options","Exit","Language","1.10 β10"};
    private static final String[] ICONS={"people","person","person","gear","power","globe","gear"};
    private final Smooth[] hover=new Smooth[NAMES.length];
    private final Smooth dx=new Smooth(),dy=new Smooth();

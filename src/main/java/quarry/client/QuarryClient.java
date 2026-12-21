@@ -112,6 +112,7 @@ public class QuarryClient implements ClientModInitializer {
    private static void tick(MinecraftClient mc) {
       PrismBar.tick(mc,barKey);
       Utility.tick(mc);
+      Near.tick(mc);
       FieldKit.tick(mc);
       LabScreen.tick(mc);
       PostFX.tick(mc);

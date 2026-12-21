@@ -31,6 +31,7 @@ public class Friends {
       } catch (Exception var2) {
       }
 
+      FriendBook.load();
       AttackEntityCallback.EVENT.register((AttackEntityCallback)(player, world, hand, entity, hit) -> {
          if (world.isClient() && Config.get("pvpsafe") && entity instanceof PlayerEntity p && is(p.getName().getString())) {
             return ActionResult.FAIL;
@@ -45,27 +46,32 @@ public class Friends {
    }
 
    public static boolean add(String name) {
-      spelling.put(name.toLowerCase(Locale.ROOT),name);
-      boolean r = SET.add(name.toLowerCase(Locale.ROOT));
-      save();
-      return r;
+      if(name==null || !name.matches("[A-Za-z0-9_]{1,16}"))return false;
+      String key=name.toLowerCase(Locale.ROOT);
+      if(SET.contains(key))return false;
+      try{
+         merge(java.util.Map.of(key,name));
+         FriendBook.update(key,new FriendBook.Detail("",System.currentTimeMillis()));
+      }catch(java.io.IOException ex){Hud.notice("Ошибка записи друзей");}
+      return SET.contains(key);
    }
 
+   static void merge(java.util.Map<String,String> additions)throws java.io.IOException{
+      var next=new java.util.TreeMap<>(spelling);
+      additions.forEach(next::putIfAbsent);
+      if(next.size()>4096)throw new java.io.IOException();
+      BetaSystem.write(FILE,String.join("\n",next.values()));
+      spelling.putAll(next);SET.addAll(next.keySet());
+   }
    public static boolean remove(String name) {
-      spelling.remove(name.toLowerCase(Locale.ROOT));
-      boolean r = SET.remove(name.toLowerCase(Locale.ROOT));
-      save();
-      return r;
+      String key=name.toLowerCase(Locale.ROOT);
+      if(!SET.contains(key))return false;
+      try{
+         BetaSystem.write(FILE,String.join("\n",SET.stream().filter(n->!n.equals(key)).map(Friends::display).toList()));
+         SET.remove(key);spelling.remove(key);
+         FriendBook.update(key,null);
+      }catch(java.io.IOException ex){Hud.notice("Ошибка записи друзей");}
+      return !SET.contains(key);
    }
-
-   public static Set<String> all() {
-      return SET;
-   }
-
-   private static void save() {
-      try {
-         Files.write(FILE, SET.stream().map(Friends::display).toList());
-      } catch (Exception var1) {
-      }
-   }
+   public static Set<String> all(){return java.util.Collections.unmodifiableSet(SET);}
 }

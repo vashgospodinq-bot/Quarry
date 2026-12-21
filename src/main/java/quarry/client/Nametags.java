@@ -166,7 +166,7 @@ public class Nametags {
          TextRenderer font = mc.textRenderer;
          int sw = ctx.getScaledWindowWidth();
          int sh = ctx.getScaledWindowHeight();
-         if (Config.get("nametags")) {
+         if (Config.get("nametags") || Config.get("selfname") || Config.get("friendmarkers")) {
             tags(ctx, mc, font, sw, sh);
          }
 
@@ -178,16 +178,26 @@ public class Nametags {
 
    private static void tags(DrawContext ctx, MinecraftClient mc, TextRenderer font, int sw, int sh) {
       double range = (double)Config.setting("nametags", "range");
-      boolean own = Config.setting("nametags", "self") == 1 && !mc.options.getPerspective().isFirstPerson();
+      boolean own = (Config.get("selfname") || Config.get("nametags") && Config.setting("nametags","self")==1) && !mc.options.getPerspective().isFirstPerson();
       List<Nametags.Tag> list = new ArrayList<>();
 
       for (PlayerEntity p : mc.world.getPlayers()) {
+         boolean mark=Config.get("friendmarkers") && Friends.is(p.getName().getString()) && !Config.get("streamer");
+         if(!Config.get("nametags") && !mark && p!=mc.player)continue;
          if ((p != mc.player || own) && !p.isSpectator() && !p.isInvisibleTo(mc.player)) {
             double d = Math.sqrt(p.squaredDistanceTo(mc.player));
             if (!(d > range)) {
                double[] q = pos(p);
                float[] s = project(q[0], q[1] + (double)p.getHeight() + 0.42, q[2], sw, sh);
                if (s != null) {
+                  if(mark){
+                     String note=FriendBook.get(p.getName().getString()).label();
+                     String txt="◆ "+(note.isEmpty()?p.getName().getString():note)+" · "+Math.round(d)+" м";
+                     int w=Ui.w(font,txt)+12,x=(int)s[0]-w/2,y=(int)s[1]-(Config.get("nametags")?46:14);
+                     LiquidUI.surface(ctx,x,y,w,15,6,0xdd10242c);
+                     Ui.draw(ctx,font,txt,x+6,y+4,0xff88ffcb,false);
+                     if(!Config.get("nametags"))continue;
+                  }
                   list.add(new Nametags.Tag(p, (double)s[0], (double)s[1], d));
                }
             }

@@ -597,6 +597,13 @@ public class Hud {
          float stackTop=sw<500 && !Config.HUD_POS.containsKey("wm") && (Config.get("hud_watermark")||Config.get("hud_fps")) ? 30+shift : 6;
          Hud.Stack left = new Hud.Stack(stackTop, false);
          boolean privacy=Config.get("streamer");
+         left.pill("contacts",!privacy && Config.get("hud_friends"),"Friends",Near.contact);
+         left.pill("activebinds",Config.get("hud_binds") && (edit || !Near.binds.isEmpty()),"Keys",Near.binds.isEmpty()?"Z Zoom":Near.binds);
+         left.pill("totemstock",Config.get("hud_totems"),"Totems",String.valueOf(Near.stock));
+         left.pill("tnttimer",Config.get("tnttimer") && (edit || !Near.tnt.isEmpty()),"TNT",Near.tnt.isEmpty()?"3.50 с":Near.tnt);
+         left.pill("objectinfo",!privacy && Config.get("objectinfo") && (edit || !Near.object.isEmpty()),"Focus",Near.object.isEmpty()?"Stone":Near.object);
+         left.pill("itemradius",Config.get("itemradius"),"Loot",Near.loot);
+         left.pill("betternear",!privacy && Config.get("betternear") && (edit || !Near.near.isEmpty()),"Near",Near.near.isEmpty()?"24 м":Near.near);
          Waypoints.compass(ctx,mc,sw,29+4+Math.round(shift));
          left.pill("itemcounter",Config.get("itemcounter"),"Items",Utility.counter(mc));
          left.pill("afktimer",Config.get("afktimer"),"AFK",Utility.idle());
