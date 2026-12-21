@@ -34,6 +34,7 @@ final class Hub extends Screen {
       select(tab);
    }
    private void select(int i){
+      renaming="";
       if(tab==4 && i!=4)photos.release();
       entered=System.nanoTime();hover.clear();
       pending=null;editingLabel=false;tab=i;input=status=peer=overwrite="";offset=0;draft=null;
@@ -75,9 +76,9 @@ final class Hub extends Screen {
    }
    @Override public void render(DrawContext ctx,int mouseX,int mouseY,float delta){
       motion=Config.setting("menustyle","motion")!=3;g=ctx;hits.clear();limit=0;
-      secondary.clear();
+      secondary.clear();tip="";
       fit=Math.min(width/(float)W,height/(float)H);
-      span=tab==1 && draft==null?Math.max(W,(int)(width/fit)):W;
+      span=(tab==1 && draft==null || tab==2 && pending==null && peer.isEmpty())?Math.clamp((int)(width/fit),W,812):W;
       mx=point(mouseX,width,span);my=point(mouseY,height,H);
       if(Config.get("liquidui"))Ui.gradV(ctx,0,0,width,height,0xc00c1024,0xe6070915);
       else Ui.gradV(ctx,0,0,width,height,0xff15172b,0xff090c18);
@@ -97,7 +98,7 @@ final class Hub extends Screen {
          case 4->gallery();
          case 5->profile();
       }
-      label(status.isEmpty()?"Esc  /  Назад     ·     Колесо  /  Прокрутка":status,15,337,307,status.isEmpty()?0xff8592af:0xffcbbeff);
+      label(!tip.isEmpty()?tip:status.isEmpty()?"Esc  /  Назад     ·     Колесо  /  Прокрутка":status,15,337,307,status.isEmpty()?0xff8592af:0xffcbbeff);
       m.popMatrix();g=null;
    }
    private void draft(JsonObject plan){
@@ -250,8 +251,13 @@ final class Hub extends Screen {
    private void save() throws IOException{
       String name=input.strip();
       if(!name.matches("[A-Za-z0-9_-]{1,48}")){status="Имя профиля — латиница, цифры, _ и -";return;}
+      if(!renaming.isEmpty()){
+         if(profiles.stream().anyMatch(name::equalsIgnoreCase)){status="Имя уже занято";return;}
+         BetaSystem.rename(renaming,name);
+         latest=name;input=renaming="";offset=0;profiles=BetaSystem.names();summary.clear();status="Профиль переименован";return;
+      }
       if(profiles.stream().anyMatch(name::equalsIgnoreCase) && !overwrite.equals(name)){overwrite=name;status="Нажми ещё раз для перезаписи";return;}
-      BetaSystem.saveProfile(name);latest=name;if(folder!=0)CollectionsIndex.set(name,folder);entered=System.nanoTime();offset=0;profiles=BetaSystem.names();overwrite="";input="";status="Сохранено  ·  Нажми «Получить код» рядом с "+name;
+      BetaSystem.saveProfile(name);summary.remove(name);starred=false;latest=name;if(folder!=0)CollectionsIndex.set(name,folder);entered=System.nanoTime();offset=0;profiles=BetaSystem.names();overwrite="";input="";status="Сохранено  ·  Нажми «Получить код» рядом с "+name;
    }
    private int span=W;
    private boolean waiting,importing;
@@ -266,7 +272,7 @@ final class Hub extends Screen {
    }
    private void keepCopy()throws IOException{
       String name=BetaSystem.saveCopy(draft);
-      draft=null;imported=false;offset=folder=0;latest=name;
+      draft=null;imported=false;offset=folder=0;latest=name;input=renaming="";starred=false;
       profiles=BetaSystem.names();status="Сохранено без применения  ·  "+name;
    }
    private int job;
@@ -390,68 +396,101 @@ final class Hub extends Screen {
       });
       button(210,298,194,"Отмена",false,()->{pending=null;offset=0;status="";});
    }
+   private String renaming="",tip="";
+   private boolean starred;
+   private final Map<String,String> summary=new HashMap<>();
+   private static final int[] swatches={0xff9470ee,0xffed78ac,0xff4f95ed,0xff36c7ad,0xffe79a5c};
+   private void banner(int x,int y,int w,int h,int color,boolean active){
+      boolean over=mx>=x&&mx<x+w&&my>=y&&my<y+h;
+      float k=motion?hover.computeIfAbsent(900000+x+4096*y,z->new Smooth()).to(over?1:0,18):over?1:0;
+      LiquidUI.panel(g,x,y,w,h,9,Ui.lerp(0xf016161e,0xfa282837,k));
+      int bh=h-24;
+      Ui.rrect(g,x+1,y+1,w-2,bh,8,Ui.lerp(0xff24232c,color,.42f+k*.16f));
+      for(int j=0;j<16;j++){
+         int start=x+6+(w-12)*j/16,end=x+6+(w-12)*(j+1)/16;
+         g.fill(start,y+1,end,y+bh,((16-j)*6<<24)|(color&0xffffff));
+      }
+      Ui.ring(g,x,y,w,h,9,active?color:Ui.lerp(0x24ffffff,0x92ffffff,k));
+   }
+   private void tool(int x,int y,String icon,String hint,boolean on,Action fn){
+      boolean hot=mx>=x&&mx<x+18&&my>=y&&my<y+18;
+      if(hot)tip=hint;
+      if(hot || on)Ui.rrect(g,x,y,18,18,5,on?0x60bf94ff:0x32ffffff);
+      Modern.icon(g,"configs/"+icon,x+4,y+4,10,on?0xffffe197:hot?-1:0xffdbdfed,switch(icon){
+         case "star","star_filled"->22;case "trash"->15;case "check","load"->14;case "pencil"->7;
+         case "share"->16;case "globe"->28;case "palette"->21;case "folder"->19;default->2;});
+      hits.add(new Hit(x,y,18,18,fn));
+   }
+   private String describe(String name){
+      try{
+         var data=BetaSystem.inspect(name);
+         int count=0;
+         for(var f:Config.FEATURES)if(data.has(f[1]) && data.get(f[1]).getAsBoolean())count++;
+         var date=java.nio.file.Files.getLastModifiedTime(BetaSystem.file(name)).toInstant().atZone(java.time.ZoneId.systemDefault());
+         return count+" вкл.  ·  "+date.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yy  HH:mm"));
+      }catch(Exception e){return "Проверь файл профиля";}
+   }
    private void configs(){
       if(importing || !sharing.isEmpty()){sharePanel();return;}
-      int extra=span-W,side=extra>=184?184:0,left=14+side,right=span-14;
-      int top=side>0?86:140,rows=side>0?6:5,pitch=side>0?40:38;
-      int fw=(right-left-16)/5;
+      tip="";
+      int right=span-14;
+      int fw=(span-28-5*4)/6;
       for(int i=0;i<CollectionsIndex.folders.length;i++){
-         int j=i;button(left+i*(fw+4),43,fw,CollectionsIndex.folders[i],folder==i,()->{folder=j;offset=0;entered=System.nanoTime();});
+         int j=i;button(14+i*(fw+4),43,fw,CollectionsIndex.folders[i],folder==i,()->{folder=j;offset=0;entered=System.nanoTime();});
       }
+      button(14+5*(fw+4),43,fw,"★",starred,()->{starred=!starred;offset=0;});
+      field(renaming.isEmpty()?"Поиск или имя профиля":"Новое имя",span-251);
+      button(right-218,73,93,renaming.isEmpty()?"+ Сохранить":"Переименовать",true,this::save);
+      button(right-120,73,67,renaming.isEmpty()?"По коду":"Отмена",false,()->{
+         if(!renaming.isEmpty()){renaming=input="";return;}dismiss();importing=true;
+      });
+      button(right-48,73,48,"Откат",false,this::undo);
+      String query=renaming.isEmpty()?input.strip().toLowerCase(Locale.ROOT):"";
       var visible=profiles.stream().filter(n->folder==0 || CollectionsIndex.get(n)==folder)
+         .filter(n->!starred || CollectionsIndex.get("*"+n)>0)
+         .filter(n->n.toLowerCase(Locale.ROOT).contains(query))
          .sorted(Comparator.comparing((String n)->CollectionsIndex.get("*"+n)==0).thenComparing(n->!n.equals(latest))).toList();
-      if(side>0){
-         LiquidUI.surface(g,14,43,171,275,12,0xe1191c33);
-         label("Новый профиль",24,55,148,-1);
-         field("Имя профиля",171);
-         button(23,103,153,"Сохранить",true,this::save);
-         button(23,130,153,"Вписать код",false,()->{dismiss();importing=true;});
-         button(23,157,153,"Управление",false,()->client.setScreen(new BetaScreen(this,1)));
-         button(23,184,153,"Откат",false,this::undo);
-         label("Обмен через ntfy.sh",24,227,149,0xffcbb7ff);
-         label("Код действует 1 час",24,245,149,0xffaebbd9);
-         label("Перетащи конфиг",24,273,149,0xffaebbd9);
-         label("HappyVisual сюда",24,290,149,0xffaebbd9);
-      }else{
-         field("Имя профиля",194);
-         button(214,73,92,"Сохранить",true,this::save);
-         button(312,73,94,"Откат",false,this::undo);
-         button(14,102,130,"Вписать код",false,()->{dismiss();importing=true;});
-         button(150,102,110,"Управление",false,()->client.setScreen(new BetaScreen(this,1)));
-         label("Перетащи файл HV",270,109,137,0xffcbb7ff);
-      }
-      range(visible.size(),rows);
-      if(visible.isEmpty())label("Сохрани профиль или открой код друга",left,top+10,right-left,0xffbdc7de);
+      int cols=Math.clamp((span-21)/184,2,4),w=(span-28-7*(cols-1))/cols;
+      range((visible.size()+cols-1)/cols,3);
+      if(visible.isEmpty())label("Нет профилей. Сохрани настройки или перетащи файл HappyVisual",18,127,span-36,0xffbdc7de);
       String server=Utility.server(client);
-      for(int i=0;i<rows && offset+i<visible.size();i++){
-         String name=visible.get(offset+i);int y=top+i*pitch+rise(i);
-         LiquidUI.surface(g,left,y-6,right-left,33,9,0xff1a2338);
-         if(name.equals(latest))Ui.ring(g,left,y-6,right-left,33,9,Config.uiAccent());
-         boolean star=CollectionsIndex.get("*"+name)>0;
-         int color=CollectionsIndex.get("#"+name);
-         int theme=color==0?Config.theme():new int[]{0,6,4,7,8}[color];
-         Ui.themeBand(g,left+4,y+1,4,19,2,theme,.95F);
-         button(left+11,y,20,star?"★":"☆",star,()->{CollectionsIndex.set("*"+name,star?0:1);offset=0;});
-         label(name,left+34,y+6,right-left-316,-1);
-         secondary.add(new Hit(left,y,right-left-280,22,()->CollectionsIndex.set("#"+name,(color+1)%5)));
-         if(mx>=left && mx<right-280 && my>=y && my<y+22)
-            label("ПКМ  ·  цвет профиля",right-126,top-16,126,0xffead6ff);
-         int group=CollectionsIndex.get(name);
-         button(right-278,y,49,group==0?"Папка":CollectionsIndex.folders[group],false,()->{
-            CollectionsIndex.set(name,(group+1)%CollectionsIndex.folders.length);
-            status="Папка   /   "+CollectionsIndex.folders[CollectionsIndex.get(name)];
+      for(int i=0;i<cols*3 && offset*cols+i<visible.size();i++){
+         String name=visible.get(offset*cols+i);
+         int x=14+i%cols*(w+7),y=103+i/cols*76+rise(i/cols);
+         int color=CollectionsIndex.get("#"+name),group=CollectionsIndex.get(name);
+         boolean star=CollectionsIndex.get("*"+name)>0,linked=name.equals(Utility.servers.get(server));
+         banner(x,y,w,69,color==0?Config.uiAccent():swatches[color],name.equals(latest));
+         Modern.icon(g,"configs/file",x+9,y+11,19,-1,19);
+         Ui.text(g,textRenderer,Ui.trim(textRenderer,name,w-67),x+34,y+9,-1,1,true,false);
+         label(summary.computeIfAbsent(name,this::describe),x+34,y+25,w-40,0xffe0dcf6);
+         tool(x+w-24,y+5,star?"star_filled":"star","Закрепить профиль",star,()->{CollectionsIndex.set("*"+name,star?0:1);offset=0;});
+         Action view=()->draft(BetaSystem.inspect(name));
+         hits.add(new Hit(x,y,w,44,view));
+         int gap=(w-28)/8,bx=x+5,by=y+48;
+         tool(bx,by,"load","Просмотреть и применить",false,view);
+         tool(bx+gap,by,"save","Обновить текущими настройками",false,()->{
+            if(!renaming.isEmpty())return;
+            if(!overwrite.equals(name)){overwrite=name;status="Ещё раз для перезаписи "+name;return;}
+            BetaSystem.saveProfile(name);summary.remove(name);overwrite="";latest=name;status="Обновлено";
          });
-         button(right-225,y,67,"Просмотр",false,()->draft(BetaSystem.inspect(name)));
-         boolean linked=name.equals(Utility.servers.get(server));
-         button(right-154,y,61,linked?"Отвязать":"Сервер",linked,()->{
+         tool(bx+gap*2,by,"pencil","Переименовать",renaming.equals(name),()->{renaming=name;input="";status="Введи новое имя для "+name;});
+         tool(bx+gap*3,by,"copy","Создать копию",false,()->{
+            latest=BetaSystem.saveCopy(BetaSystem.inspect(name));profiles=BetaSystem.names();input=renaming="";folder=offset=0;starred=false;status="Сохранено  ·  "+latest;
+         });
+         tool(bx+gap*4,by,"palette","Сменить цвет  ·  ПКМ сброс",false,()->CollectionsIndex.set("#"+name,(color+1)%5));
+         secondary.add(new Hit(bx+gap*4,by,18,18,()->CollectionsIndex.set("#"+name,0)));
+         tool(bx+gap*5,by,"folder","Папка  /  "+CollectionsIndex.folders[group],group!=0,()->CollectionsIndex.set(name,(group+1)%5));
+         tool(bx+gap*6,by,"globe",linked?"Отвязать от сервера":"Привязать к серверу",linked,()->{
             if(server.isBlank()){status="Сначала подключись к серверу";return;}
-            if(linked)Utility.servers.remove(server);else Utility.servers.put(server,name);
-            Utility.save();status=linked?"Привязка снята":"Smart Profiles  ·  При следующем входе";
+            if(linked)Utility.servers.remove(server);else Utility.servers.put(server,name);Utility.save();
          });
-         button(right-89,y,84,"Получить код",true,()->transfer(name,null));
-         secondary.add(new Hit(right-89,y,84,21,()->{
-            client.keyboard.setClipboard(Profiles.exportCode(BetaSystem.inspect(name)));status="Длинный код профиля скопирован";
-         }));
+         tool(bx+gap*7,by,"share","Получить код на час · ntfy.sh  /  ПКМ длинный код",false,()->transfer(name,null));
+         secondary.add(new Hit(bx+gap*7,by,18,18,()->{client.keyboard.setClipboard(Profiles.exportCode(BetaSystem.inspect(name)));status="Код скопирован";}));
+         boolean confirm=name.equals(removeName) && System.nanoTime()<removeUntil;
+         tool(bx+gap*8,by,"trash",confirm?"Подтвердить перенос в архив":"В архив",confirm,()->{
+            if(!confirm){removeName=name;removeUntil=System.nanoTime()+3000000000L;status="Повторный клик переместит профиль в архив";return;}
+            BetaSystem.rename(name,null);summary.remove(name);profiles=BetaSystem.names();renaming=input=removeName="";status="Файл в quarry_profiles/archive";
+         });
       }
    }
    private final List<Hit> secondary=new ArrayList<>();
@@ -499,47 +538,67 @@ final class Hub extends Screen {
       if(pending!=null){confirmFriends();return;}
       if(peer.isEmpty()){
          var all=Friends.all();
-         long count=all.stream().filter(n->Roster.get(n).online()).count();
-         label(count+" / "+all.size()+" на сервере",15,51,132,0xff99ebcb);
-         String[] filters={"Все","Онлайн","Избранные","Новые ЛС"};
-         for(int i=0;i<4;i++){
+         int bw=(span-44)/5;
+         String[] filters={"Друзья","Онлайн","★ Избранные","Новые ЛС","Сервер"};
+         for(int i=0;i<filters.length;i++){
             int id=i;
-            button(146+66*i,44,62,filters[i],friendFilter==i,()->{friendFilter=id;offset=0;entered=System.nanoTime();});
+            button(14+(bw+4)*i,44,bw,filters[i],friendFilter==i,()->{friendFilter=id;offset=0;entered=System.nanoTime();});
          }
-         field("Поиск или ник нового друга",288);button(309,73,97,"Добавить",true,this::add);
+         field("Поиск по нику или метке",span-140);
+         button(span-120,73,106,"+ Добавить",true,this::add);
          String query=input.strip().toLowerCase(Locale.ROOT);
-         var people=all.stream().filter(n->n.contains(query) || FriendBook.get(n).label().toLowerCase(Locale.ROOT).contains(query)).filter(n->switch(friendFilter){
-            case 1->Roster.get(n).online();case 2->CollectionsIndex.pinned(n);case 3->Utility.unread.containsKey(n);default->true;
-         }).sorted(Comparator.comparing((String n)->!CollectionsIndex.pinned(n)).thenComparing(n->!Utility.unread.containsKey(n)).thenComparing(n->!Roster.get(n).online()).thenComparing(n->n)).toList();
-         range(people.size(),5);
-         label("Перетащи файл данных HappyVisual для импорта",17,325,385,0xff9cadd0);
-         if(people.isEmpty())label(all.isEmpty()?"Введи полный ник и нажми «Добавить»":"Нет совпадений. Попробуй другой фильтр",18,122,375,0xffbcccea);
-         for(int i=0;i<5 && offset+i<people.size();i++){
-            String n=people.get(offset+i);int y=105+i*44+rise(i);
-            var c=Roster.get(n);
-            boolean over=mx>=14 && mx<406 && my>=y && my<y+40;
-            int unread=Utility.unread.getOrDefault(n,0);
-            int hue=c.online()?0xff78edbd:0xff929aba;
-            LiquidUI.panel(g,14,y,392,40,11,over?0xf32a2c4c:0xea181d31);
-            Ui.ring(g,14,y,392,40,11,over?Config.uiAccent():0x2cffffff);
-            LiquidUI.surface(g,16,y+11,2,18,1,hue);
-            avatar(c,21,y+6,27);
-            Ui.text(g,textRenderer,Ui.trim(textRenderer,c.name,86),56,y+7,-1,.94F,true,false);
-            label(c.online()?"Онлайн  ·  "+c.ping():"Офлайн",145,y+7,88,hue);
-            var log=Utility.conversations.getOrDefault(n,List.of());
-            String tag=FriendBook.get(n).label();
-            label(!tag.isBlank()?"◆  "+tag:log.isEmpty()?(c.online()?c.mode()+"   ·   ":"")+c.activity():log.getFirst(),56,y+23,174,unread>0?0xffe5dcff:0xffa8b1ce);
-            Action open=()->{peer=n;offset=0;input=status="";entered=System.nanoTime();};
-            hits.add(new Hit(14,y,220,40,open));
+         Map<String,net.minecraft.client.network.PlayerListEntry> server=new TreeMap<>();
+         if(friendFilter==4 && client.getNetworkHandler()!=null)for(var e:client.getNetworkHandler().getPlayerList()){
+            String name=e.getProfile().name();
+            if(!name.equalsIgnoreCase(client.getSession().getUsername()) && name.matches("[a-zA-Z0-9_]{1,16}"))
+               server.put(name.toLowerCase(Locale.ROOT),e);
+         }
+         var people=(friendFilter==4?server.keySet():all).stream()
+            .filter(n->n.contains(query) || FriendBook.get(n).label().toLowerCase(Locale.ROOT).contains(query))
+            .filter(n->switch(friendFilter){
+               case 1->Roster.get(n).online();case 2->CollectionsIndex.pinned(n);case 3->Utility.unread.containsKey(n);default->true;
+            }).sorted(Comparator.comparing((String n)->!CollectionsIndex.pinned(n)).thenComparing(n->!server.containsKey(n) && !Roster.get(n).online()).thenComparing(n->n)).toList();
+         int cols=Math.clamp((span-21)/184,2,4),w=(span-28-7*(cols-1))/cols;
+         range((people.size()+cols-1)/cols,3);
+         if(people.isEmpty())label(friendFilter==4?"На сервере нет других игроков":"Введите ник или перетащите файл данных HappyVisual",18,127,span-36,0xffbdc7de);
+         for(int i=0;i<cols*3 && offset*cols+i<people.size();i++){
+            String n=people.get(offset*cols+i);
+            boolean known=all.contains(n);
+            var c=known?Roster.get(n):new Roster.Contact(n);
+            if(!known){
+               c.entry=server.get(n);c.name=c.entry.getProfile().name();c.face=c.entry.getSkinTextures();
+            }
             boolean pin=CollectionsIndex.pinned(n);
-            button(236,y+9,24,pin?"★":"☆",pin,()->CollectionsIndex.set("@"+n,pin?0:1));
-            button(264,y+9,72,unread==0?"Открыть":"ЛС  +"+unread,unread>0,open);
+            int unread=Utility.unread.getOrDefault(n,0);
+            int x=14+i%cols*(w+7),y=104+i/cols*70+rise(i/cols);
+            banner(x,y,w,63,known?swatches[Math.floorMod(n.hashCode(),5)]:0xff536071,pin);
+            avatar(c,x+7,y+6,26);
+            Ui.text(g,textRenderer,Ui.trim(textRenderer,c.name,w-72),x+41,y+8,-1,1,true,false);
+            String note=FriendBook.get(n).label();
+            label(!known?"Игрок на сервере":note.isBlank()?"Добавить метку":note,x+41,y+23,w-49,0xffe1daed);
+            int by=y+42;
+            label(c.online()?"●  "+c.ping():"Офлайн",x+8,by+5,w-116,c.online()?0xff79e8ba:0xffb1abbe);
+            if(!known){
+               button(x+w-83,by-2,78,"+ В друзья",true,()->{
+                  if(!Friends.add(c.name)){status="Не удалось добавить";return;}
+                  Roster.update(client);status=c.name+" теперь в друзьях";
+               });continue;
+            }
+            Action open=()->{peer=n;offset=0;input=status="";entered=System.nanoTime();};
+            Action edit=()->{open.run();savedDraft="";input=FriendBook.get(n).label();editingLabel=true;};
+            tool(x+w-23,y+3,pin?"star_filled":"star","В избранное",pin,()->CollectionsIndex.set("@"+n,pin?0:1));
+            hits.add(new Hit(x+37,y+20,w-38,18,edit));
+            hits.add(new Hit(x,y,w,39,open));
+            tool(x+w-109,by,"copy","Копировать ник",false,()->{client.keyboard.setClipboard(c.name);status="Ник скопирован";});
+            tool(x+w-88,by,"pencil","Изменить метку",false,edit);
+            button(x+w-67,by-2,39,unread>0?"+"+unread:"ЛС",unread>0,open);
             boolean confirm=removeName.equals(n) && System.nanoTime()<removeUntil;
-            button(341,y+9,60,confirm?"Точно?":"Убрать",confirm,()->{
-               if(!confirm){removeName=n;removeUntil=System.nanoTime()+3_000_000_000L;return;}
-               Friends.remove(n);Utility.unread.remove(n);CollectionsIndex.set("@"+n,0);removeName="";
+            tool(x+w-23,by,"trash",confirm?"Нажми ещё раз для удаления":"Удалить из друзей",confirm,()->{
+               if(!confirm){removeName=n;removeUntil=System.nanoTime()+3000000000L;status="Нажми ещё раз для удаления "+c.name;return;}
+               Friends.remove(n);Utility.unread.remove(n);CollectionsIndex.set("@"+n,0);removeName=status="";
             });
          }
+         label(all.stream().filter(n->Roster.get(n).online()).count()+" / "+all.size()+" онлайн     ·     Импорт HappyVisual перетаскиванием",16,316,span-32,0xffa6abc4);
       }else{
          if(offset==0)Utility.unread.remove(peer);
          var c=Roster.get(peer);
@@ -658,6 +717,7 @@ final class Hub extends Screen {
    @Override public boolean charTyped(CharInput c){append(Character.toString(c.codepoint()));return true;}
    @Override public boolean keyPressed(KeyInput k){
       int code=k.key();
+      if(code==256 && !renaming.isEmpty()){input=renaming=status="";return true;}
       if(code==256 && editingLabel){editingLabel=false;input=savedDraft;return true;}
       if(pending!=null){if(code==256)select(2);return true;}
       if(code==256){if(importing || !sharing.isEmpty()){dismiss();return true;}if(draft!=null){draft=null;offset=0;status="";}else if(!peer.isEmpty())select(2);else close();return true;}

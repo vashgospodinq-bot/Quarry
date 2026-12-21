@@ -47,7 +47,7 @@ public class Hud {
    private static double lastMx;
    private static double lastMy;
    private static int SH;
-   private static boolean nova;
+   private static boolean nova,modern;
    private static float shift = 0.0F;
    private static int handsMode = 0;
    private static float hx;
@@ -164,6 +164,7 @@ public class Hud {
       int opacity=HudMenu.value(currentWidget,"alpha");
       int alpha=opacity>0?Math.min(255,opacity*64):plate>>>24;
       int bg=alpha<<24|(Ui.lerp(0xff080914,ACC,.073F)&0xffffff);
+      if(modern && style==0){Modern.panel(G,x,y,w,h,ACC,alpha);return;}
       if(style==0 && Config.get("liquidui"))style=1;
       if(style==4){
          Ui.rrect(G,x,y,w,h,radius,alpha<<24|0x080910);
@@ -530,7 +531,8 @@ public class Hud {
          base=ACC = acc;
          secondary=ACC2 = Config.uiAccent2();
          int opacity=Config.setting("hudscale","opacity");
-         nova=Config.setting("hudscale","layout")==0;
+         modern=Config.setting("hudscale","edition")==1;
+         nova=!modern && Config.setting("hudscale","layout")==0;
          corner=Config.setting("hudscale","radius");
          icons=Config.setting("hudscale","icons")==1;
          plate=(Ui.lerp(0xFF0B1120,ACC,.055F)&0xFFFFFF) | (opacity*255/100)<<24;
@@ -794,6 +796,17 @@ public class Hud {
                Ui.symbol(ctx,28,tx+12,ty+12,18,ACC);
             }
 
+            if(modern){
+               Ui.text(ctx,tr,Ui.trim(tr,tgtName,wx-80),tx+43,ty+7,-1,.98F,true,false);
+               Modern.icon(ctx,"hud/heart",tx+43,ty+19,9,0xffff7595,28);
+               Ui.text(ctx,tr,Ui.trim(tr,hs,wx-69),tx+56,ty+20,0xfff9d6e3,.87F,true,false);
+               Ui.draw(ctx,tr,ds,tx+wx-8-Ui.w(tr,ds),ty+7,0xffdddbeb,false);
+               int bar=wx-51;
+               Ui.rrect(ctx,tx+43,ty+32,bar,4,2,0x48ffffff);
+               int filled=Math.round(bar*Math.clamp(frac,0F,1F));
+               if(filled>0)rail(tx+43,ty+32,filled,4,ACC,ACC2);
+               if(absorption>0)Ui.rrect(ctx,tx+43,ty+37,Math.max(1,Math.round(bar*Math.min(1,absorption/tgtMax))),2,1,0xffffd873);
+            }else{
             Ui.text(ctx, tr, Ui.trim(tr, tgtName, wx - 92), tx + 41, ty + 8, -1, 1.0F, true, false);
             Ui.rrect(ctx,tx+wx-13-Ui.w(tr,ds),ty+5,Ui.w(tr,ds)+8,14,6,0x6023273b);
             Ui.draw(ctx, tr, ds, tx + wx - 9 - Ui.w(tr, ds), ty + 8, 0xffe4e6f3, false);
@@ -812,6 +825,7 @@ public class Hud {
                Ui.fill(ctx,notch,ty+32,notch+1,ty+37,0x63070812);
             }
             if(absorption>0)Ui.rrect(ctx,tx+41,ty+38,Math.max(1,Math.round((wx-50)*Math.min(1,absorption/tgtMax))),2,1,0xffffd873);
+            }
             Ui.GA = 1.0F;
             end();
          }
@@ -941,9 +955,14 @@ public class Hud {
          Media.row(G,TR,x,top+22+deck+Math.round(17*progress),width,ACC);
       }
       x+=(width-baseWidth)/2;
+      if(modern){
+         Modern.icon(G,"hud/island",x+5,top+5,12,Ui.lerp(ACC,-1,.4F),22);
+         Ui.fill(G,x+20,top+5,x+21,top+17,0x38ffffff);
+      }else{
       Ui.themeBand(G,x+2,top+2,18,18,7,Config.theme(),.6F);
       Ui.ring(G,x+2,top+2,18,18,7,0x55ffffff);
       Ui.tex(G, "quarry_mark", x+4, top+4, 14, 14, 128, -1);
+      }
       int cursor = x + 23;
       if (brand) {
          double phase = Config.themePhase();
@@ -1130,7 +1149,7 @@ public class Hud {
          begin(x, y, psc);
          Ui.GA = p;
          card(x, y, w, h, 10);
-         Ui.symbol(G,33,x+7,y+5,11,ACC);
+         if(modern)Modern.icon(G,"hud/potion",x+7,y+5,11,ACC,33);else Ui.symbol(G,33,x+7,y+5,11,ACC);
          Ui.text(G,TR,"Potions",x+22,y+6,-1,1F,true,false);
          Ui.rrect(G,x+w-23,y+4,17,12,5,0x42000000|(ACC&0xffffff));
          String count=Integer.toString(potRows.size());
@@ -1419,7 +1438,17 @@ public class Hud {
                Box box=place(id,px,py,ws,hs);px=box.x;py=box.y;
                Hud.begin(px, py, sc);
                Ui.GA = p;
-               if(tile){
+               if(modern){
+                  Hud.card(px,py,w,19,6);
+                  int color=Ui.lerp(ACC,-1,.35F);
+                  if(icons && !Modern.glyph(G,id,px+5,py+4,color))Ui.symbol(G,icon(id),px+5,py+4,10,color);
+                  Ui.text(G,TR,t[0],px+(icons?19:7),py+6,-1,.9F,true,false);
+                  if(!t[1].isEmpty()){
+                     int width=Ui.width(TR,t[1],true)+8;
+                     Ui.rrect(G,px+w-width-3,py+3,width,13,4,0x31000000|(ACC&0xffffff));
+                     Ui.text(G,TR,t[1],px+w-width+1,py+6,color,.92F,true,false);
+                  }
+               }else if(tile){
                   Hud.card(px,py,w,26,9);
                   int start=px+(icons?26:8);
                   if(icons){

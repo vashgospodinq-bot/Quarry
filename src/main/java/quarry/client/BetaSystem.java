@@ -57,9 +57,27 @@ final class BetaSystem {
    }
 
    static Path profiles() { return Config.file().getParent().resolve("quarry_profiles"); }
-   private static Path file(String name) {
+   static Path file(String name) {
       if (!name.matches("[A-Za-z0-9_-]{1,96}")) throw new IllegalArgumentException("Invalid name");
       return profiles().resolve(name+".json");
+   }
+   static void rename(String old,String next)throws IOException{
+      Path src=file(old);
+      if(!Files.isRegularFile(src,java.nio.file.LinkOption.NOFOLLOW_LINKS))throw new IOException();
+      Path dest;
+      if(next==null){
+         Path archive=Files.createDirectories(profiles().resolve("archive"));
+         dest=archive.resolve(old+"-"+System.currentTimeMillis()+".json");
+      }else dest=file(next);
+      Files.move(src,dest);
+      if(next==null)Utility.servers.values().removeIf(old::equals);
+      else Utility.servers.replaceAll((server,name)->old.equals(name)?next:name);
+      Utility.save();
+      for(String prefix:List.of("","*","#")){
+         int value=CollectionsIndex.get(prefix+old);
+         if(next!=null)CollectionsIndex.set(prefix+next,value);
+         CollectionsIndex.set(prefix+old,0);
+      }
    }
    static List<String> names() throws IOException {
       if (!Files.exists(profiles())) return List.of();

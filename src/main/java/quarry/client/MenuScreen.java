@@ -98,7 +98,7 @@ public class MenuScreen extends Screen {
    @Override public void removed(){
       MenuMemory.home=home;MenuMemory.tab=tab;MenuMemory.shelf=shelf;
       MenuMemory.themes=themes;
-      MenuMemory.category=cosCat;
+      MenuMemory.category=libraryMode?new int[]{1,4,5,3,8}[cosCat]:cosCat;
       MenuMemory.query=query;
       MenuMemory.active=onlyActive;
       MenuMemory.stars=stars;
@@ -478,7 +478,7 @@ public class MenuScreen extends Screen {
       LiquidUI.surface(ctx,x+9,py+12,35,35,11,0x44000000|(acc&0xffffff));
       Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.10 β10";
+      String ver=BetaSystem.safe?"SAFE":"1.10 β11";
       int badge=x+49;
       Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
       Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);
@@ -612,7 +612,7 @@ public class MenuScreen extends Screen {
       Ui.text(ctx,textRenderer,name,x+28+Math.round(f),y+8,ink,1F,selected,false);
    }
 
-   private static final String[] COS_TABS = {"Capes", "Hats", "Masks", "Wings", "Pets", "Wear", "Models", "Hands"};
+   private static final String[] COS_TABS = {"Capes", "Hats", "Masks", "Wings", "Pets", "Wear", "Models", "Hands", "Blades"};
    private static final String[] COS_CAPES = Yule.CAPES;
    private static final String[] COS_HATS = Solstice.HATS;
    private static final String[] COS_FACES = Solstice.MASKS;
@@ -679,6 +679,7 @@ public class MenuScreen extends Screen {
       centered(ctx,"Back   /   "+new String[]{"None","Floating Sword","Katana","Demon Tail"}[back],x+131,y+137,-1);
       hits.add(new Hit(x+14,y+130,233,23,()->{
 
+         Config.setSettingQuiet("collectionfx","sword",0);
          Config.setSetting("cosmetics","sword",(back+1)%4);
       },null));
    }
@@ -698,9 +699,12 @@ public class MenuScreen extends Screen {
       else Ui.gradV(ctx, 0, 0, width, height, 0xFA18192B, 0xFE0B0D18);
       if(CollectionFX.ids[0].length==1)Ui.tex(ctx,"cat_cosmetics",pad,pad+1,16,16,64,Ui.lerp(acc,-1,.45F));
       if(CollectionFX.ids[0].length>1){
-         int w=Math.min(92,width-2*pad-251);
-         homeButton(ctx,pad,pad,Math.max(27,w),libraryMode?(w<60?"Q":"‹ Quarry"):(w<60?"HV":"Happy · 209"),libraryMode,()->{
-            libraryMode=!libraryMode;cosCat=libraryMode?0:1;pageCategory=-1;portrait=false;desiredYaw=12;zoomTarget=1.06F;
+         int w=Math.max(36,Math.min(90,width-2*pad-251));
+         float pulse=.65f+.18f*(float)Math.sin(System.nanoTime()*3e-9);
+         Ui.themeBand(ctx,pad-1,pad-1,w+2,23,8,Config.theme(),pulse);
+         homeButton(ctx,pad,pad,Math.max(27,w),libraryMode?(w<60?"ALL":"‹ ALL"):(w<60?"NEW":"✦  NEW"),libraryMode,()->{
+            cosCat=libraryMode?new int[]{1,4,5,3,8}[cosCat]:Math.max(0,extraSlot());
+            libraryMode=!libraryMode;pageCategory=-1;portrait=false;desiredYaw=extraSlot()>=3?160:12;zoomTarget=1.06F;
          });
       }else if(width>=398)Ui.text(ctx,textRenderer,"Cosmetics",pad+21,pad+4,-1,1.2F,true,false);
       int closeX = width - pad - 20;
@@ -709,7 +713,7 @@ public class MenuScreen extends Screen {
       Ui.tex(ctx, "cosmetic/close", closeX + 4, pad + 4, 12, 12, 64, -1);
       hits.add(new Hit(closeX, pad, 20, 20, this::leaveCosmetics, null));
 
-      String key = CosmeticStyle.KEYS[cosCat];
+      String key = CosmeticStyle.KEYS[Math.min(7,cosCat)];
       int shade = Config.setting("cosmetics", key);
       int buttonX = closeX - 94;
       int syncX=buttonX-131;
@@ -719,8 +723,8 @@ public class MenuScreen extends Screen {
       Ui.themeBand(ctx,buttonX-60,pad,54,20,7,Config.theme(),.52F);
       centered(ctx,"Outfits",buttonX-33,pad+6,-1);
       hits.add(new Hit(buttonX-60,pad,54,20,()->{wardrobe=true;overwrite=-1;},null));
-      if(libraryMode){
-         homeButton(ctx,buttonX,pad,88,Config.get("collectionfx")?"HV  ·  Вкл":"HV  ·  Выкл",Config.get("collectionfx"),()->Config.toggle("collectionfx"));
+      if(libraryMode || cosCat==8){
+         centered(ctx,CollectionFX.ids[extraSlot()].length-1+"  ·  NEW",buttonX+44,pad+6,0xffffc4f4);
       }else{
       LiquidUI.surface(ctx, buttonX, pad, 88, 20, 8, 0xFF31344A);
       LiquidUI.surface(ctx, buttonX + 7, pad + 6, 8, 8, 4, CosmeticStyle.color(cosCat, acc) | 0xFF000000);
@@ -783,7 +787,7 @@ public class MenuScreen extends Screen {
          hits.add(new Hit(x, top, tabW, tabH, () -> {
             if (cosCat != idx) {
                cosCat = idx;zoomTarget=1.06F;
-               float target=libraryMode?(idx>=3?160:12):(idx==0 || idx==3 ? 160 : idx==2?0:12);
+               float target=libraryMode?(idx>=3?160:12):(idx==0 || idx==3 || idx==8 ? 160 : idx==2?0:12);
                desiredYaw=target+360*Math.round((rotation.v-target)/360);
                desiredPitch=0;
             }
@@ -798,8 +802,15 @@ public class MenuScreen extends Screen {
          case 5 -> CLOTHES;
          case 6 -> Mascots.names;
          case 7 -> Yule.WRISTS;
+         case 8 -> new String[]{"None"};
          default -> COS_PETS;
       };
+      originalCount=names.length;
+      if(!libraryMode && extraSlot()>=0){
+         String[] extra=CollectionFX.settings.get(extraSlot()).choices();
+         names=java.util.Arrays.copyOf(names,originalCount+extra.length-1);
+         System.arraycopy(extra,1,names,originalCount,extra.length-1);
+      }
       int cols=Math.clamp((rw+gap)/(62+gap),3,5);
       int cw=(rw-(cols-1)*gap)/cols;
       int grid=h-tabH;
@@ -844,9 +855,9 @@ public class MenuScreen extends Screen {
             LiquidUI.surface(ctx,mid-halo/2,y+(ch-13-halo)/2,halo,halo,halo/2,((selected?46:hover?32:13)<<24)|tint);
             if(selected || hover)iy+=(int)Math.round(Math.sin(phase*3+i)*Math.min(2,size*.05));
          }
-         if(libraryMode){
+         if(libraryMode || i>=originalCount || cosCat==8){
             if(i==0)Ui.tex(ctx,"cosmetic/none",mid-size/2F,iy,size,size,64,-1);
-            else ctx.drawTexture(RenderPipelines.GUI_TEXTURED,Identifier.of("quarry_client","textures/collection/icons/"+CollectionFX.ids[cosCat][i]+".png"),
+            else ctx.drawTexture(RenderPipelines.GUI_TEXTURED,Identifier.of("quarry_client","textures/collection/icons/"+CollectionFX.ids[extraSlot()][extraIndex(i)]+".png"),
                 mid-size/2,iy,0F,0F,size,size,128,128,128,128);
          }else if(Yule.fresh(cosCat,i))Yule.icon(ctx,cosCat,i,mid,iy,size);
          else if(cosCat>=1 && cosCat<=4 && i>=Solstice.FIRST[cosCat]){
@@ -867,7 +878,7 @@ public class MenuScreen extends Screen {
             LiquidUI.surface(ctx,x+cw-16,y+4,12,12,6,0xFF131929);
             Ui.symbol(ctx,14,x+cw-15,y+5,10,Ui.lerp(acc,-1,.4F));
          }
-         if(!libraryMode && i>0){
+         if(!libraryMode && i>0 && i<originalCount){
             int tier=Yule.rarity(cosCat,i);
             Ui.rrect(ctx,x+5,y+5,4,4,2,tier);
             if(hover){
@@ -884,6 +895,12 @@ public class MenuScreen extends Screen {
       }
    }
 
+   private int originalCount;
+   private int extraSlot(){
+      if(libraryMode)return cosCat;
+      return switch(cosCat){case 1->0;case 4->1;case 5->2;case 3->3;case 8->4;default->-1;};
+   }
+   private int extraIndex(int i){return libraryMode || i==0?i:i-originalCount+1;}
    private int wardrobePage,lastPage,pageCategory=-1,pageCapacity;
    private static final int[] MODEL_ORDER={0,6,7,8,9,1,2,3,4,5};
    private int displayIndex(int n){
@@ -893,7 +910,12 @@ public class MenuScreen extends Screen {
    }
 
    private boolean cosSelected(int i) {
-      if(libraryMode)return Config.setting("collectionfx",CollectionFX.keys[cosCat])==i;
+      int slot=extraSlot();
+      if(slot>=0){
+         int worn=Config.setting("collectionfx",CollectionFX.keys[slot]);
+         if(libraryMode || i>=originalCount || cosCat==8)return worn==extraIndex(i);
+         if(worn>0)return false;
+      }
       switch (cosCat) {
          case 0:
             return i == 0 ? Config.setting("cosmetics", "cape") == 0 : Config.setting("cosmetics", "cape") == 1 && Config.setting("cosmetics", "capestyle") == i - 1;
@@ -912,20 +934,17 @@ public class MenuScreen extends Screen {
    }
 
    private void cosPick(int i) {
-      if(libraryMode){
+      int slot=extraSlot();
+      if(slot>=0 && (libraryMode || i>=originalCount || cosCat==8)){
          if(i>0){
             Config.setSettingQuiet("cosmetics","mascot",0);
-            if(cosCat==3 && Config.get("wings"))Config.toggle("wings");
-            if(cosCat==1 && Config.get("flightpet"))Config.toggle("flightpet");
-            if(cosCat!=3)Config.setSettingQuiet("cosmetics",new String[]{"hat","pet","wear","","sword"}[cosCat],0);
-            if(!Config.get("collectionfx"))Config.toggle("collectionfx");
+            if(slot==3 && Config.get("wings"))Config.toggle("wings");
+            if(slot==1 && Config.get("flightpet"))Config.toggle("flightpet");
+            if(slot!=3)Config.setSettingQuiet("cosmetics",new String[]{"hat","pet","wear","","sword"}[slot],0);
          }
-         Config.setSetting("collectionfx",CollectionFX.keys[cosCat],i);return;
+         Config.setSetting("collectionfx",CollectionFX.keys[slot],extraIndex(i));return;
       }
-      if(i>0){
-         int slot=switch(cosCat){case 1->0;case 4->1;case 5->2;case 3->3;default->-1;};
-         if(slot>=0)Config.setSettingQuiet("collectionfx",CollectionFX.keys[slot],0);
-      }
+      if(slot>=0)Config.setSettingQuiet("collectionfx",CollectionFX.keys[slot],0);
       if(cosCat==6){Config.setSetting("cosmetics","mascot",i);return;}
       if(Config.setting("cosmetics","mascot")!=0)Config.setSetting("cosmetics","mascot",0);
 
@@ -1014,8 +1033,16 @@ public class MenuScreen extends Screen {
       int tx=x+12+Math.round(1.25F*Ui.width(textRenderer,title,true));
       String count=active+" / "+total;
       int badge=Ui.w(textRenderer,count)+14;
+      if(title.equals("Interface")){
+         boolean modern=Config.setting("hudscale","edition")==1;
+         homeButton(ctx,x+91,y+2,65,modern?"HUD  ·  NEW":"HUD  ·  OLD",modern,()->{
+            Config.setSetting("hudscale","edition",modern?0:1);
+            toast(modern?"OLD  /  Quarry":"NEW  /  Happy");
+         });
+      }else{
       LiquidUI.surface(ctx,tx,y+4,badge,17,8,0x26000000|(acc&0xffffff));
       Ui.draw(ctx,textRenderer,count,tx+7,y+9,Ui.lerp(acc,-1,.71F),false);
+      }
       LiquidUI.surface(ctx,x+1,y+26,338,2,1,0x20ffffff);
       if(total>0 && active>0)Ui.themeBand(ctx,x+1,y+26,Math.max(2,338*active/total),2,1,Config.theme(),.85F);
       boolean wide=Config.setting("menustyle","layout")==1;

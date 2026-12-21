@@ -34,10 +34,5 @@ public final class Wallpaper {
          int x=(i*7537)%w,y=(i*3917)%(h*2/3);
          g.fill(x,y,x+1,y+1,((int)(139+100*Math.sin(time*2+i*5))<<24)|0xdafaff);
       }
-      if(mode==1)for(int i=0;i<5;i++){
-         double p=(time*.27+i*.217)%1;
-         int x=(int)(w*(1-p)+w*.28*Math.sin(i*43)),y=(int)(h*p*.76);
-         for(int k=0;k<20;k++)g.fill(x+2*k,y-k,x+2*k+3,y-k+1,((20-k)*11<<24)|0xb4eaff);
-      }
    }
 }

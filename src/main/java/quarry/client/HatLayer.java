@@ -49,7 +49,7 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
          boolean cape=look.cape()>0;
          boolean helm = !pl.getEquippedStack(EquipmentSlot.HEAD).isEmpty();
          boolean chest = !pl.getEquippedStack(EquipmentSlot.CHEST).isEmpty();
-         if(self && Config.get("collectionfx"))CollectionFX.draw(ps,queue,getContextModel(),time,light,speed>.1F,sneak);
+         if(self && !BetaSystem.safe && look.mascot()==0)CollectionFX.draw(ps,queue,getContextModel(),time,light,speed>.1F,sneak);
          if(look.mascot()>0){
             Mascots.draw(ps,queue,this.getContextModel(),look,time,light,chest,helm);
             return;

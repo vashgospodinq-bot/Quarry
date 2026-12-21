@@ -7,8 +7,16 @@ dest='assets/quarry_client/'
 def pack(source,jar,target):
     with zipfile.ZipFile(source) as z, zipfile.ZipFile(jar) as old, zipfile.ZipFile(target,'x',zipfile.ZIP_DEFLATED) as out:
         for f in old.namelist():
+            if f==dest+"sounds.json":continue
             out.writestr(f,old.read(f))
+        import gestures
+        gestures.add(z,out,base,dest,json.loads(old.read(dest+"sounds.json")) if dest+"sounds.json" in old.namelist() else {})
         names={}
+        for path in z.namelist():
+            if re.fullmatch(base+r'icons/(configs|hud)/[a-zA-Z0-9_]+\.png',path):
+                image=z.read(path)
+                assert image.startswith(b'\x89PNG')
+                out.writestr(dest+'textures/gui/'+path.split('/icons/')[-1].lower(),image)
         for f in sorted(z.namelist()):
             if re.fullmatch(base+'cosmetics/(hat|pet|body|wings)_[a-z0-9_]+.json',f):
                 key=Path(f).stem

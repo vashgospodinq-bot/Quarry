@@ -40,7 +40,6 @@ public class Config {
       {"Visuals","itemcolor","Item Color","Подсветка редкости предметов в слотах"},
       {"Interface","smoothcontainers","Smooth Containers","Плавное появление инвентаря"},
       {"Interface","smoothtab","Smooth Tab List","Плавное раскрытие списка игроков"},
-      {"Visuals","collectionfx","Happy Collection","3D · шапки, питомцы, одежда, крылья и мечи"},
       {"Visuals","fixedfov","Custom FOV","Свой угол обзора с поддержкой Zoom"},
       {"Visuals","selfname","See Own Name","Свой ник от третьего лица"},
       {"Visuals","friendmarkers","Friend Markers","Метки друзей с дистанцией"},
@@ -785,7 +784,7 @@ public class Config {
       Map.entry("wetworld",List.of(new Setting("power","Power %",null,0,100,65))),
       Map.entry("swingedit",List.of(new Setting("roll","Roll",null,-150,150,67),new Setting("yaw","Yaw",null,-120,120,32),new Setting("reach","Reach",null,-50,60,20))),
       Map.entry("totemedit",List.of(new Setting("size","Radius",null,20,100,56),new Setting("spin","Spin",null,0,100,44),new Setting("color","Palette",fxColors(),0,0,0))),
-      Map.entry("emotes",List.of(new Setting("bells","Jingle Bells %",null,0,100,45))),
+      Map.entry("emotes",List.of(new Setting("volume","Emote audio %",null,0,100,45),new Setting("bells","Jingle Bells %",null,0,100,45))),
       Map.entry("emotestudio",List.of(new Setting("beat","Tempo",null,40,200,100),new Setting("arms","Arm swing",null,0,160,88),new Setting("legs","Footwork",null,0,100,55),new Setting("lean","Body roll",null,0,70,24),new Setting("jump","Bounce",null,0,60,16))),
       Map.entry("glasswater",List.of(new Setting("strength","Strength %",null,10,100,80))),
       Map.entry("sunpaths",List.of(new Setting("strength","Strength %",null,10,100,80))),
@@ -898,6 +897,7 @@ public class Config {
          )
       ),
       Map.entry("hudscale", List.of(new Config.Setting("global", "Size %", null, 60, 160, 100),
+         new Setting("edition","HUD",new String[]{"OLD","NEW"},0,0,0),
          new Setting("layout","Layout",new String[]{"Nova","Classic"},0,0,0),
          new Setting("opacity","Panel opacity %",null,20,100,82),
          new Setting("radius","Corners",null,2,10,7),
@@ -938,7 +938,7 @@ public class Config {
          new Setting("size","Size %",null,60,160,100),
          new Setting("offset","Offset ms",null,-3000,3000,0))),
       Map.entry("hud_media", List.of(new Setting("source","Source",new String[]{"Auto","Spotify","System"},0,0,0), new Config.Setting("bar", "Progress Bar", onOff(), 0, 0, 1))),
-      Map.entry("mainmenu", List.of(new Setting("wall","Wallpaper",new String[]{"Meadow","Meteor Shower","Stars"},0,0,0),new Setting("intro","Intro",onOff(),0,0,1),new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
+      Map.entry("mainmenu", List.of(new Setting("wall","Wallpaper",new String[]{"Meadow","Stars"},0,0,0),new Setting("intro","Intro",onOff(),0,0,1),new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
       Map.entry(
          "attackind", List.of(new Config.Setting("style", "Style", new String[]{"Ring", "Bar"}, 0, 0, 0), new Config.Setting("size", "Size", null, 6, 20, 11))
       ),
@@ -1212,7 +1212,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.10.0-beta.10";
+   public static final String VERSION = "1.10.0-beta.11";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1340,8 +1340,8 @@ public class Config {
       JsonObject set=store?new JsonObject():outfits[slot];
       if (set==null) return;
       for (String id:List.of("cosmetics","wings","collectionfx")) {
-         if (!id.equals("cosmetics") && store) set.addProperty(id,saved(id));
-         else if (!id.equals("cosmetics") && set.has(id)) ON.put(id,set.get(id).getAsBoolean());
+         if (id.equals("wings") && store) set.addProperty(id,saved(id));
+         else if (id.equals("wings") && set.has(id)) ON.put(id,set.get(id).getAsBoolean());
          for (Setting option:SETTINGS.get(id)) {
             String key=id+"."+option.key();
             if (store) set.addProperty(key,setting(id,option.key()));
@@ -1520,6 +1520,8 @@ public class Config {
          for(String key:List.of("mask","pet","sword","cape","hat"))values.put("cosmetics."+key,0);
          if(o.has("halo") && o.get("halo").getAsBoolean())values.put("cosmetics.hat",3);
       }
+      if(o.has("collectionfx") && !o.get("collectionfx").getAsBoolean())
+         for(String slot:CollectionFX.keys)values.put("collectionfx."+slot,0);
       System.arraycopy(next,0,outfits,0,3);
       favorites.clear();
       favorites.addAll(stars);

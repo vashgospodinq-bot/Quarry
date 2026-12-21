@@ -12,7 +12,7 @@ import static java.lang.Math.*;
 import static quarry.client.Gfx.*;
 
 public final class Stage extends Screen {
-   static final String[] names={"Диско","Привет","Шаффл","Поклон","Робот","Даб","Джамп","Сердце","Лезгинка","Волна","Балет","Бокс","Скип","Самба","Шаг луны","Крылья","Салют","Твист","Jingle Bells"};
+   static final String[] names=Gestures.available?Gestures.names:new String[]{"Диско","Привет","Шаффл","Поклон","Робот","Даб","Джамп","Сердце","Лезгинка","Волна","Балет","Бокс","Скип","Самба","Шаг луны","Крылья","Салют","Твист","Jingle Bells"};
    private static int move=-1,queued=-1,hold;
    private static long start;
    private static Perspective restore;
@@ -23,6 +23,10 @@ public final class Stage extends Screen {
    private static int played=-1;
    static boolean jingle;
 
+   private static double duration=6;
+   private static Gestures.Clip clip;
+   private static int pages(){return (names.length+7)/8;}
+   private static String title(int i){return i==18?"Jingle Bells":names[i];}
    static boolean festive(){return move==18;}
    private static void chime(MinecraftClient mc){
       int i=(int)(age()*NOTES.length/6);
@@ -35,7 +39,7 @@ public final class Stage extends Screen {
       mc.getSoundManager().play(net.minecraft.client.sound.PositionedSoundInstance.ui(sound,pitch,vol));
    }
    @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
-      page=floorMod(page-(int)signum(dy),3);hovered=-1;return true;
+      page=floorMod(page-(int)signum(dy),pages());hovered=-1;return true;
    }
    private final Smooth appear=new Smooth();
    Stage(int key){super(Text.literal("Quarry • Emotes"));this.key=key;}
@@ -44,13 +48,18 @@ public final class Stage extends Screen {
    static double age(){return (System.nanoTime()-start)*1e-9;}
    static void stop(MinecraftClient mc){
       if(restore!=null && mc.options.getPerspective()==Perspective.THIRD_PERSON_FRONT)mc.options.setPerspective(restore);
-      restore=null;move=queued=-1;
+      if(move>=0)Gestures.audio(mc,-1);
+      restore=null;move=queued=-1;clip=null;
    }
    static void play(MinecraftClient mc,int id){
       if(id<0){stop(mc);return;}
       if(Config.get("dancecam") && mc.options.getPerspective().isFirstPerson()){
          restore=mc.options.getPerspective();mc.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
       }
+      clip=Gestures.load(id);
+      if(Gestures.available && id!=18 && clip==null){stop(mc);return;}
+      duration=clip==null?6:clip.loop?Math.ceil(5/clip.seconds())*clip.seconds():clip.seconds();
+      Gestures.audio(mc,id);
       move=id;played=-1;start=System.nanoTime();
    }
    static void win(){
@@ -72,9 +81,9 @@ public final class Stage extends Screen {
          if(mc.player.hurtTime>0 || mc.options.attackKey.isPressed() || mc.options.useKey.isPressed() ||
             mc.player.isSneaking() || mc.player.hasVehicle() || mc.player.isSwimming() || mc.player.isSleeping() ||
             (mc.currentScreen!=null && !(mc.currentScreen instanceof Stage)))stop(mc);
-         else if(age()>=6){
+         else if(age()>=duration){
             if(queued>=0){play(mc,queued);queued=-1;}
-            else if(Config.get("danceloop"))start=System.nanoTime();else stop(mc);
+            else if(Config.get("danceloop"))play(mc,move);else stop(mc);
          }
       }
       if(festive())chime(mc);
@@ -131,7 +140,7 @@ public final class Stage extends Screen {
       Ui.tex(g,"quarry_mark",x-10,y-17,20,20,128,-1);
       String title=pick<0?"Стоп":names[pick];
       Ui.draw(g,textRenderer,title,x-Ui.w(textRenderer,title)/2,y+8,-1,false);
-      String nav="Колесо мыши   ·   "+(page+1)+" / 3";
+      String nav="Колесо мыши   ·   "+(page+1)+" / "+pages();
       Ui.draw(g,textRenderer,nav,x-Ui.w(textRenderer,nav)/2,7,-1,false);
       String hint=queued>=0?"Далее   /   "+names[queued]:"Отпусти клавишу для выбора"+(Config.get("dancequeue")?"    ·    ПКМ в очередь":"");
       Ui.draw(g,textRenderer,hint,x-Ui.w(textRenderer,hint)/2,height-16,0xffe0dcff,false);
@@ -140,7 +149,8 @@ public final class Stage extends Screen {
       var p=MinecraftClient.getInstance().player;
       if(move<0 || p==null || state.id!=p.getId() || state.spectator)return;
       double t=age(),phase=t*PI*2;
-      float k=(float)clamp(min(t*6,(6-t)*5),0,1);
+      float k=(float)clamp(min(t*6,(duration-t)*5),0,1);
+      if(clip!=null){Gestures.pose(m,clip,t,k);return;}
       float swing=(float)sin(phase),step=(float)cos(phase),beat=abs(swing);
       float wave=0,left=0,right=0,spread=0,lean=0,leg=0,roll=0,hop=0;
       switch(move){
@@ -186,16 +196,16 @@ public final class Stage extends Screen {
    static void hud(DrawContext g,MinecraftClient mc,int w,int h){
       if(move<0 || !Config.get("dancetimer"))return;
       double elapsed=age();
-      String s=names[move]+"   ·   "+(int)max(0,ceil(6-elapsed))+" с"+(queued>=0?"   →   "+names[queued]:"");
+      String s=title(move)+"   ·   "+(int)max(0,ceil(duration-elapsed))+" с"+(queued>=0?"   →   "+names[queued]:"");
       int width=Ui.w(mc.textRenderer,s)+22,x=(w-width)/2,y=h-76;
       LiquidUI.surface(g,x,y,width,22,7,0xce151a31);
       Ui.draw(g,mc.textRenderer,s,x+11,y+6,-1,false);
-      Ui.themeBand(g,x+5,y+18,(int)((width-10)*clamp(1-elapsed/6,0,1)),2,1,Config.theme(),1);
+      Ui.themeBand(g,x+5,y+18,(int)((width-10)*clamp(1-elapsed/duration,0,1)),2,1,Config.theme(),1);
    }
    static void effects(double x,double y,double z){
       if(move<0)return;
       double t=age(),p=t%1,a=t*PI*2;
-      float fade=(float)clamp(min(t*5,(6-t)*4),0,1);
+      float fade=(float)clamp(min(t*5,(duration-t)*4),0,1);
       int primary=Config.uiAccent(),secondary=Config.uiAccent2();
       y+=.036;
       if(festive()){
