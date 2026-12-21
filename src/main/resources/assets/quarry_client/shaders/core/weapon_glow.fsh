@@ -6,6 +6,8 @@ layout(std140) uniform GlowSettings {
     vec4 effect;   // radius, bloom, pulse, outline
     vec4 material; // mode, time, opacity, prism
     vec4 palette;
+    vec4 extra;
+    vec4 jewel;
 };
 out vec4 fragColor;
 
@@ -136,9 +138,108 @@ vec3 forge(vec2 p,vec2 uv,vec2 px,float t,int style){
     return c+mist*min(1.,edge)*(.62+.27*sin(p.y*14.+t*2.));
 }
 
+vec3 sampleScene(vec2 p){ return textureLod(Scene,clamp(p,.001,.999),0.).rgb; }
+float zAt(vec2 p){return .05/max(.00004,1.-textureLod(HandDepth,clamp(p,.001,.999),0.).r);}
+vec3 fromDepth(vec2 uv,vec2 proj){return vec3((uv-.5)*proj,1.)*zAt(uv);}
+vec3 sceneFilters(vec2 uv,vec2 size){
+    vec2 px=1./size;
+    vec2 proj=vec2(size.x/size.y,1.)*extra.w;
+    float z=zAt(uv),t=material.y;
+    vec2 p=uv;
+    if(effect.w>0.)p.x+=effect.w*.007*(noise(vec2(p.x*25.,p.y*11.-t*2.))-.5);
+    if(palette.z>0.)p+=.005*palette.z*vec2(sin(uv.y*27.+t*2.),cos(uv.x*19.+t*1.7));
+    vec3 rgb=sampleScene(p);
+    if(tint.z>0.){
+        vec2 d=uv-.5;vec2 delta=d*dot(d,d)*.035*tint.z;
+        rgb.r=sampleScene(p+delta).r;rgb.b=sampleScene(p-delta).b;
+    }
+    if(tint.y>0.){
+        vec3 blur=vec3(0.);
+        for(int i=0;i<6;i++)blur+=sampleScene(p+material.zw*(float(i)/5.-.5)*tint.y);
+        rgb=mix(rgb,blur/6.,.76);
+    }
+    if(tint.w>0.){
+        float focal=zAt(vec2(.5));
+        float coc=tint.w*min(1.,abs(z-focal)/max(z,focal))*10.;
+        vec3 blur=vec3(0.);
+        for(int i=0;i<8;i++)blur+=sampleScene(p+px*rays[i]*coc);
+        rgb=mix(rgb,blur*.125,min(.89,coc*.25));
+    }
+    if(tint.x>0.){
+        vec3 bloom=vec3(0.);
+        for(int i=0;i<8;i++)for(int j=1;j<=3;j++){
+            vec3 b=sampleScene(p+px*rays[i]*float(j*j)*2.);
+            bloom+=b*smoothstep(.63,.96,max(b.r,max(b.g,b.b)));
+        }
+        rgb+=tint.x*bloom/26.;
+    }
+    if(effect.y>0.&&z<140.){
+        float shade=0.;
+        for(int i=0;i<8;i++){
+            float diff=z-zAt(uv+rays[i]*px*clamp(64./z,2.,16.));
+            shade+=smoothstep(.012,.18,diff)*(1.-smoothstep(.18,1.25,diff));
+        }
+        rgb*=1.-effect.y*shade*.106;
+    }
+    if((effect.x+extra.x)>0.&&z<110.){
+        vec3 pos=fromDepth(uv,proj);
+        vec3 dx=fromDepth(uv+vec2(px.x,0.),proj)-pos;
+        vec3 dy=fromDepth(uv+vec2(0.,px.y),proj)-pos;
+        vec3 normal=normalize(cross(dx,dy));
+        vec3 reflection=reflect(normalize(pos),normal);
+        float grazing=1.-abs(dot(normalize(pos),normal));
+        if(effect.x>0.){
+            vec3 q=pos;
+            for(int i=1;i<=18;i++){
+                q+=reflection*(.045+.024*float(i));
+                if(q.z<=.05)break;
+                vec2 at=.5+q.xy/(q.z*proj);
+                if(any(greaterThan(abs(at-.5),vec2(.495))))break;
+                float diff=q.z-zAt(at);
+                if(diff>0.&&diff<.34&&length(at-uv)>.012){
+                    rgb=mix(rgb,sampleScene(at),effect.x*(.16+.59*grazing));
+                    break;
+                }
+            }
+        }
+        float wet=extra.x*smoothstep(.42,.93,abs(normal.y));
+        rgb=mix(rgb,rgb*.77+vec3(.17,.23,.32)*grazing,wet);
+    }
+    vec2 sun=extra.yz;
+    if(all(lessThan(abs(sun-.5),vec2(.5)))&&(effect.z+palette.w)>0.){
+        vec2 delta=sun-uv;
+        if(palette.w>0.){
+            float beam=0.;
+            for(int i=1;i<=12;i++)beam+=step(290.,zAt(uv+delta*(float(i)/13.)));
+            rgb+=palette.w*vec3(1.,.81,.55)*beam*.022*exp(-length(delta)*2.);
+        }
+        if(effect.z>0.&&zAt(sun)>280.){
+            vec2 d=(uv-sun)*proj;
+            vec3 flare=vec3(1.,.78,.47)*exp(-length(d)*9.);
+            for(int i=0;i<4;i++){
+                vec2 q=proj*(uv-.5+(.5-sun)*(.22-float(i)*.48));
+                flare+=(.55+.45*cos(vec3(0.,2.,4.)+float(i)))*.19*exp(-abs(length(q)-.036*float(i+1))*80.);
+            }
+            rgb+=effect.z*flare;
+        }
+    }
+    if(palette.x>0.){
+        float avg=0.;
+        for(int i=0;i<9;i++)avg+=dot(sampleScene((vec2(i%3,i/3)+.5)/3.),vec3(.2126,.7152,.0722));
+        rgb*=mix(1.,clamp(.44/(avg/9.+.04),.71,1.75),palette.x);
+    }
+    if(palette.y>0.){
+        vec3 grade=(rgb-.5)*1.13+.5;
+        grade+=vec3(.042,.014,-.022)*rgb+vec3(-.022,.01,.057)*(1.-rgb);
+        rgb=mix(rgb,grade,palette.y);
+    }
+    return clamp(rgb,0.,1.);
+}
+
 void main() {
     vec2 size = vec2(textureSize(HandDepth,0));
     vec2 uv = gl_FragCoord.xy/size;
+    if(material.x< -1.5){fragColor=vec4(sceneFilters(uv,size),1.);return;}
     if(material.x<0.){
         vec2 radial=(uv-.5)*vec2(size.x/size.y,1.);
         float dist=length(radial);
@@ -154,6 +255,8 @@ void main() {
     }
     vec2 p = (gl_FragCoord.xy-.5*size)/size.y;
     vec2 radius = max(1.0,effect.x*size.y/1080.0*effect.z)/size;
+    int bits=int(extra.x);
+    float clock=extra.y;
     if (coverage(uv)>.5) {
         vec3 base = tint.rgb;
         float opacity = tint.a;
@@ -170,8 +273,40 @@ void main() {
             else base = forge(p,uv,1./size,material.y,int(material.x));
             if(material.x<19.5) opacity = material.z;
         }
+        if((bits&8)!=0){
+            float band=sin(p.x*22.+sin(p.y*16.+clock*1.8)*2.5+clock*1.5);
+            base=mix(vec3(.07,.08,.16),vec3(.95,.98,1.),pow(abs(band),3.))+.19*palette.rgb;
+            opacity=.88;
+        }
+        if((bits&2)!=0){
+            float line=abs(fract(uv.y*19.+uv.x*5.+sin(clock*2.)*.2)-.5);
+            base=mix(vec3(.044,.04,.09),palette.rgb,exp(-line*24.));opacity=.85;
+        }
+        if((bits&4)!=0){
+            float bolt=abs(fract(p.x*5.+noise(vec2(62.*p.y,floor(clock*14.)))*.62)-.5);
+            float k=exp(-bolt*36.);
+            base=mix(base,vec3(.62,.83,1.)+palette.rgb*.4,k);
+            opacity=max(opacity,k);
+        }
+        if((bits&16)!=0){
+            float d=noise(p*49.)-extra.z;
+            if(d<0.){base=sampleScene(uv);opacity=1.;}
+            else if(d<.048){base=vec3(1.,.53,.11);opacity=1.;}
+        }
+        if((bits&32)!=0){
+            float band=abs(uv.y-.19-.031*sin(p.x*8.+clock));
+            if(band<.022 || (jewel.w>5.&&abs(band-.045)<.005)){
+                base=mix(jewel.rgb,vec3(1.),pow(.5+.5*cos(p.x*(60.+jewel.w*12.)+clock*3.),8.));
+                opacity=.93;
+            }
+        }
         fragColor = vec4(base,opacity);
         return;
+    }
+    if((bits&1)!=0){
+        float k=0.;
+        for(int i=0;i<8;i++)k+=coverage(uv+radius*rays[i]*(3.4+.7*sin(clock*4.)));
+        if(k>.1){fragColor=vec4(palette.rgb,.115*k);return;}
     }
     if (effect.w < .5) discard;
     float edge = 0.0;

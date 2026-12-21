@@ -79,6 +79,7 @@ public class Commands {
          switch (head) {
             case "aim","react","buildhud","studio" -> LabScreen.request(head);
             case "fights" -> say(PulseHud.history());
+            case "shader" -> PostFX.request=true;
             case "photos" -> FieldKit.openGallery=true;
             case "party" -> say(Quick.party(mc,args));
             case "quick" -> say(Quick.configure(args));

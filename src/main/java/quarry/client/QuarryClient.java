@@ -114,6 +114,8 @@ public class QuarryClient implements ClientModInitializer {
       Utility.tick(mc);
       FieldKit.tick(mc);
       LabScreen.tick(mc);
+      PostFX.tick(mc);
+      Armory.tick(mc);
       Pack.tick(mc);
       Quick.tick(mc);Replay.tick(mc);Atmosphere.tick(mc);
       BetaMonitor.tick(mc);

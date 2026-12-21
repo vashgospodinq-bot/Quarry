@@ -1286,7 +1286,8 @@ public class MenuScreen extends Screen {
             (Profiles.heavy.contains(f[1])?"GPU+   ":"")+f[3]+(Config.get("quickbind")?"   ·   СКМ — бинд":"");
       }
 
-      this.hits.add(new MenuScreen.Hit(bx, by, cw, 37, () -> {Config.toggle(f[1]);if(f[1].equals("reactionlab")&&Config.get(f[1])){client.setScreen(new LabScreen(this,"react"));return;}toast(f[2]+(Config.get(f[1])?"   ON":"   OFF"));}, () -> {
+      this.hits.add(new MenuScreen.Hit(bx, by, cw, 37, () -> {Config.toggle(f[1]);if(f[1].equals("shaderdesk")&&Config.get(f[1])){client.setScreen(new PostFX(this));return;}if(f[1].equals("reactionlab")&&Config.get(f[1])){client.setScreen(new LabScreen(this,"react"));return;}toast(f[2]+(Config.get(f[1])?"   ON":"   OFF"));}, () -> {
+         if(f[1].equals("shaderdesk")){client.setScreen(new PostFX(this));return;}
          String tool=switch(f[1]){
             case "reactionlab"->"react";case "reticlelab"->"aim";
             case "hudbuilder"->"buildhud";case "visualstudio"->"studio";default->null;

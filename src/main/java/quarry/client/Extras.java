@@ -152,6 +152,7 @@ public class Extras {
       Nova.draw(cam,px,py,pz,third,t);
       WeatherFX.draw(mc,cam,t,px,py,pz,third);
       Habitat.draw(mc,cam,pt);
+      Armory.trail(mc,px,py,pz,pt,third);
       Flair.world(cam, mc, pt, t, px, py, pz, p.getHeight(), third);
       if (Config.get("footsteps") || Config.get("footprints")) {
          footsteps(cam, now);

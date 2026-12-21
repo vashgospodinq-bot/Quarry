@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(ClientPlayNetworkHandler.class)
 abstract class PickupMixin {
    @Inject(method="onEntityStatus",at=@At("TAIL"))
-   private void quarry$status(net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket packet,CallbackInfo ci){quarry.client.AuroraHud.pop(packet);}
+   private void quarry$status(net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket packet,CallbackInfo ci){quarry.client.AuroraHud.pop(packet);quarry.client.Armory.status(packet);}
    @Inject(method="onItemPickupAnimation",at=@At("HEAD"))
    private void quarry$pickup(ItemPickupAnimationS2CPacket packet,CallbackInfo ci){quarry.client.AuroraHud.pickup(packet);}
 

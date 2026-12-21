@@ -839,6 +839,7 @@ public class Hud {
          AuroraHud.render(ctx,mc,sw,sh);
          Widgets.render(ctx, mc, sw, sh);
          PulseHud.draw(ctx,mc,sw,sh);
+         Armory.hud(ctx,mc,sw,sh);
          if (!island()) toasts();
          editOverlay();
          if(edit)HudMenu.draw(ctx,tr,inks);

@@ -1,0 +1,127 @@
+package quarry.client;
+
+import java.nio.ByteBuffer;
+import java.util.*;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.Click;
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.text.Text;
+import net.minecraft.block.Blocks;
+import static java.lang.Math.*;
+
+final class PostFX extends Screen {
+    private static final String[] KEYS={"bloomfx","motionblur","rgbshift","focusblur","screenreflect","ambientshade","lensstar","heatwave","exposure","filmgrade","underlens","shafts","wetworld","cloudshade"};
+    private static final String[] NAMES={"Bloom","Motion Blur","RGB shift","Focus","Reflections","Occlusion","Flare","Heat","Exposure","Grading","Underwater","Rays","Wet World","Clouds"};
+    private static final float[] values=new float[14];
+    private static float yaw,pitch,heat;
+    private static Object world;
+    private static long stamp;
+    static boolean request;
+    static void tick(MinecraftClient mc){
+        if(request){request=false;if(mc.world!=null)mc.setScreen(new PostFX(null));}
+        if(!Config.get("heatwave")||mc.player==null||mc.world==null)return;
+        if(mc.player.age%6!=0)return;
+        var pos=mc.player.getBlockPos();
+        heat=mc.player.isOnFire()?1:0;
+        for(int i=-3;i<=3;i++)for(int j=-2;j<=2;j++)for(int k=-3;k<=3;k++){
+            var st=mc.world.getBlockState(pos.add(i,j,k));
+            if(st.isOf(Blocks.LAVA)||st.isOf(Blocks.FIRE)||st.isOf(Blocks.MAGMA_BLOCK)||st.isOf(Blocks.CAMPFIRE))
+                heat=max(heat,1-(float)sqrt(i*i+j*j+k*k)/5);
+        }
+    }
+    static boolean active(MinecraftClient mc,ByteBuffer data){
+        if(mc.world==null||mc.player==null)return false;
+        boolean on=false;
+        for(int i=0;i<13;i++){
+            values[i]=Config.get(KEYS[i])?Config.setting(KEYS[i],"power")*.01F:0;
+            if(i==7)values[i]*=heat;
+            if(i==10&&!mc.player.isSubmergedInWater())values[i]=0;
+            if(i==12&&!mc.world.isRaining()&&!Config.get("rain"))values[i]=0;
+            on|=values[i]>0;
+        }
+        if(!on)return false;
+        var camera=mc.gameRenderer.getCamera();
+        float y=camera.getYaw(),p=camera.getPitch();
+        long now=System.nanoTime();
+        float dx=0,dy=0;
+        if(world==mc.world&&now-stamp<200000000L){
+            dx=clamp((float)IEEEremainder(y-yaw,360)*.005F,-.065F,.065F);
+            dy=clamp((p-pitch)*.008F,-.08F,.08F);
+        }
+        stamp=now;world=mc.world;yaw=y;pitch=p;
+        double sun=TAU*(mc.world.getTimeOfDay()%24000)/24000.;
+        double sx=-cos(sun),sy=sin(sun),a=toRadians(y),b=toRadians(p);
+        double depth=-sx*sin(a)*cos(b)-sy*sin(b);
+        float sunX=-4,sunY=-4;
+        if(sy>.025&&depth>.01&&mc.world.getDimension().hasSkyLight()){
+            double f=.5/tan(toRadians(mc.options.getFov().getValue())*.5)/depth;
+            sunX=(float)(.5-sx*cos(a)*f*mc.getWindow().getFramebufferHeight()/max(1,mc.getWindow().getFramebufferWidth()));
+            sunY=(float)(.5+(sy*cos(b)-sx*sin(a)*sin(b))*f);
+        }
+        data.clear();
+        for(int i=0;i<8;i++)data.putFloat(values[i]);
+        data.putFloat(-2).putFloat((now%1000000000000L)*1e-9F).putFloat(dx).putFloat(dy);
+        for(int i=8;i<13;i++)data.putFloat(values[i]);
+        data.putFloat(sunX).putFloat(sunY).putFloat((float)(2*tan(toRadians(mc.options.getFov().getValue())*.5)));
+        return true;
+    }
+    private final Screen parent;
+    private final Map<String,Boolean> flags=new HashMap<>();
+    private final int[] original=new int[14];
+    private boolean saved;
+    private int held=-1;
+    private String param(int i){return i==13?"strength":"power";}
+    PostFX(Screen parent){
+        super(Text.literal("Shader Editor"));this.parent=parent;
+        for(int i=0;i<KEYS.length;i++){
+            original[i]=Config.setting(KEYS[i],param(i));flags.put(KEYS[i],Config.saved(KEYS[i]));
+        }
+        StudioScreen.preview=flags;
+    }
+    @Override public void close(){client.setScreen(parent);}
+    @Override public boolean shouldPause(){return false;}
+    @Override public void renderBackground(DrawContext g,int x,int y,float t){}
+    @Override public void removed(){
+        StudioScreen.preview=null;
+        if(!saved)for(int i=0;i<14;i++)Config.setSettingQuiet(KEYS[i],param(i),original[i]);
+    }
+    private int step(){return clamp((height-58)/14,11,21);}
+    private int left(){return width-198;}
+    @Override public void render(DrawContext g,int mx,int my,float dt){
+        int x=left(),h=step(),y=24;
+        LiquidUI.panel(g,x-6,4,201,14*h+48,9,0xec0b1021);
+        Ui.draw(g,textRenderer,"SHADER EDITOR",x+3,10,-1,false);
+        for(int i=0;i<14;i++){
+            int top=y+i*h,value=Config.setting(KEYS[i],param(i));
+            boolean on=flags.get(KEYS[i]);
+            Ui.draw(g,textRenderer,NAMES[i],x+3,top,on?-1:0xff8b8da6,false);
+            Ui.rrect(g,x+86,top+2,80,5,2,0xff343a54);
+            Ui.themeBand(g,x+86,top+2,80*value/100,5,2,Config.theme(),on?1:.32F);
+            Ui.draw(g,textRenderer,""+value,x+169,top,0xffbebada,false);
+        }
+        int b=24+14*h;
+        Ui.draw(g,textRenderer,"Отмена",x+6,b+6,-1,false);
+        Ui.themeBand(g,x+92,b,96,19,6,Config.theme(),.94F);
+        Ui.draw(g,textRenderer,"Сохранить",x+110,b+6,-1,false);
+    }
+    private void slide(double x){
+        flags.put(KEYS[held],true);
+        Config.setSettingQuiet(KEYS[held],param(held),clamp((int)round((x-left()-86)*1.25),held==13?10:0,100));
+    }
+    @Override public boolean mouseClicked(Click c,boolean twice){
+        held=-1;
+        int x=(int)c.x()-left(),y=(int)c.y()-24;
+        if(x<0||x>190||y<0)return true;
+        int row=y/step();
+        if(row<14){
+            if(x<85)flags.compute(KEYS[row],(k,v)->!v);
+            else{held=row;slide(c.x());}
+        }else if(y<step()*14+21){
+            if(x>=92){saved=true;StudioScreen.preview=null;Config.applyLayers(flags);}
+            close();
+        }
+        return true;
+    }
+    @Override public boolean mouseDragged(Click c,double x,double y){if(held>=0)slide(c.x());return true;}
+}

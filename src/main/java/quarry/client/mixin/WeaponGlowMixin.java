@@ -14,6 +14,9 @@ abstract class WeaponGlowMixin {
       WeaponGlow.beginFrame();
    }
 
+   @Inject(method="renderWorld",at=@At(value="INVOKE",target="Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V"),require=0)
+   private void quarry$worldFilters(CallbackInfo ci){WeaponGlow.worldFilters();}
+
    @Inject(method = "renderHand", at = @At("HEAD"), require = 1)
    private void quarry$beforeHand(CallbackInfo ci) {
       WeaponGlow.captureBackground();

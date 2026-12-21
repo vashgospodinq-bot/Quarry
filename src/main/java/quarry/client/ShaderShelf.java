@@ -9,11 +9,11 @@ final class ShaderShelf {
    private static final String[] GROUPS={
       "",
       "liquidui liquidglass invglass glassdock",
-      "liquidarmor prismforge glintfx weaponglow galaxyhand crystalweapons",
-      "saturation fullbright godrays softshadows torchlight sunflare cinelight vignette edge_glow impactlens",
+      "bladeaura glovepulse arcsword mercury dissolve liquidarmor prismforge glintfx weaponglow galaxyhand crystalweapons",
+      "shaderdesk bloomfx motionblur rgbshift focusblur screenreflect ambientshade lensstar heatwave exposure filmgrade shafts saturation fullbright godrays softshadows torchlight sunflare cinelight vignette edge_glow impactlens",
       "skyfx dynamicsky silksky nebula volclouds blackholesky oceansky polarveil horizonfire dustlane blacksun shootingstars",
       "dynamicwind meadowwind morningdew wildflowers canopywind leaflight leafdrift cloudshade grasstint foliagetint customfog mistbanks snowphysics groundveil gusts yearcycle sandgale",
-      "rain glasswater reflections watertint oceandepth waterlace moonplankton sunpaths waterwake fallmist lensrain reef"
+      "wetworld underlens rain glasswater reflections watertint oceandepth waterlace moonplankton sunpaths waterwake fallmist lensrain reef"
    };
    private static final Map<String,Integer> groups=new HashMap<>(),order=new HashMap<>();
    static {

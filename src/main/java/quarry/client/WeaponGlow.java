@@ -31,7 +31,7 @@ public final class WeaponGlow {
       .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
       .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withDepthWrite(false)
       .withCull(false).withBlend(BlendFunction.TRANSLUCENT).build();
-   private static final ByteBuffer DATA = ByteBuffer.allocateDirect(64).order(ByteOrder.nativeOrder());
+   private static final ByteBuffer DATA = ByteBuffer.allocateDirect(96).order(ByteOrder.nativeOrder());
    private static GpuBuffer settings;
    private static GpuTexture scene;
    private static GpuTextureView sceneView;
@@ -51,16 +51,26 @@ public final class WeaponGlow {
    public static void beginFrame() {
       visible = enchanted = false;
       captured = hand = false;
-      if (!Config.get("liquidglass") && !grade()) releaseScene();
+
       if (failed && !Config.get("saturation") && !Config.get("prismforge") && !Config.get("weaponglow") && !Config.get("galaxyhand")
          && !Config.get("liquidglass") && !Config.get("crystalweapons")) failed = false;
    }
 
-   public static void captureBackground() {
+   public static void worldFilters(){
+      MinecraftClient mc=MinecraftClient.getInstance();
+      if(!PostFX.active(mc,DATA)){
+         if(!Config.get("liquidglass")&&!grade()&&!Config.get("dissolve"))releaseScene();
+         return;
+      }
+      if(failed||mc.getFramebuffer().getDepthAttachmentView()==null)return;
+      capture(true);
+   }
+   public static void captureBackground(){capture(false);}
+   private static void capture(boolean post) {
       boolean grade=grade();
-      if (failed || (!grade && !Config.get("liquidglass"))) return;
+      if (failed || (!post && !grade && !Config.get("liquidglass")&&!Config.get("dissolve"))) return;
       MinecraftClient mc = MinecraftClient.getInstance();
-      if (!grade && (mc.options.hudHidden || !mc.options.getPerspective().isFirstPerson())) return;
+      if (!post && !grade && (mc.options.hudHidden || !mc.options.getPerspective().isFirstPerson())) return;
       var source = mc.getFramebuffer().getColorAttachment();
       if (source == null) return;
       int w = source.getWidth(0), h = source.getHeight(0);
@@ -74,6 +84,11 @@ public final class WeaponGlow {
             sceneView = device.createTextureView(scene);
          }
          device.createCommandEncoder().copyTextureToTexture(source, scene, 0, 0, 0, 0, 0, w, h);
+         if(post){
+            DATA.putFloat(0).putFloat(0).putFloat(0).putFloat(0).flip();
+            submit(mc.getFramebuffer().getColorAttachmentView(),mc.getFramebuffer().getDepthAttachmentView(),true);
+            return;
+         }
          captured=Config.get("liquidglass");
          if(grade){
             DATA.clear();
@@ -83,7 +98,7 @@ public final class WeaponGlow {
             DATA.putFloat(-1F).putFloat(Config.get("saturation")?Config.setting("saturation","amount")*.01F:1F);
             DATA.putFloat(impactAt==0?1F:Math.clamp((System.nanoTime()-impactAt)/530000000F,0F,1F)).putFloat(0);
             for(int i=0;i<4;i++)DATA.putFloat(0);
-            DATA.flip();
+            while(DATA.hasRemaining())DATA.putFloat(0);DATA.flip();
             submit(mc.getFramebuffer().getColorAttachmentView(),sceneView,true);
          }
       } catch (RuntimeException ex) {
@@ -96,7 +111,7 @@ public final class WeaponGlow {
    public static void track(ItemStack s) {
       hand = true;
       enchanted |= s.hasEnchantments() && Config.get("glintfx");
-      if (s.isEmpty() || (!Config.get("weaponglow") && !Config.get("crystalweapons"))) return;
+      if (s.isEmpty()) return;
       visible |= s.isIn(ItemTags.SWORDS) || s.isIn(ItemTags.AXES) || s.isIn(ItemTags.PICKAXES)
          || s.isIn(ItemTags.SHOVELS) || s.isIn(ItemTags.HOES) || s.isIn(ItemTags.SPEARS)
          || s.isOf(Items.MACE) || s.isOf(Items.TRIDENT) || s.isOf(Items.BOW) || s.isOf(Items.CROSSBOW);
@@ -107,7 +122,8 @@ public final class WeaponGlow {
       if (!hand || failed) return;
       boolean outline = visible && Config.get("weaponglow");
       int mode = enchanted ? 20 : Config.get("prismforge") ? 4+Config.setting("prismforge","style") : visible && Config.get("crystalweapons") ? 2 : captured ? 3 : Config.get("galaxyhand") ? 1 : 0;
-      if (mode == 0 && !outline) return;
+      int extra=Armory.flags(visible);
+      if (mode == 0 && !outline && extra==0) return;
       String feature = mode==20?"glintfx":mode >= 4 ? "prismforge" : mode == 2 ? "crystalweapons" : mode == 3 ? "liquidglass" : "galaxyhand";
       MinecraftClient mc = MinecraftClient.getInstance();
       if (!mc.options.getPerspective().isFirstPerson() || mc.options.hudHidden) return;
@@ -142,8 +158,10 @@ public final class WeaponGlow {
          .putFloat(style == 2 ? 1F + wave * 0.18F : 1F).putFloat(outline ? 1F : 0F);
       DATA.putFloat(mode).putFloat(time).putFloat(Config.setting(feature,"strength")/100F).putFloat(style == 5 ? 1F : 0F);
       DATA.putFloat((palette >> 16 & 255)/255F).putFloat((palette >> 8 & 255)/255F)
-         .putFloat((palette & 255)/255F).putFloat(1F).flip();
-      submit(color,depth,captured);
+         .putFloat((palette & 255)/255F).putFloat(1F);
+      Armory.write(DATA,extra);
+      DATA.flip();
+      submit(color,depth,captured||(extra&16)!=0);
    }
 
    private static void submit(GpuTextureView color,GpuTextureView depth,boolean useScene){

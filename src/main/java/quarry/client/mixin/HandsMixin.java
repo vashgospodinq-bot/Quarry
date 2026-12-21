@@ -39,6 +39,7 @@ public abstract class HandsMixin {
    ) {
       poseStack.push();
       quarry.client.WeaponGlow.track(stack);
+      quarry.client.Armory.motion(player,hand,poseStack,stack,partial,swing);
       if (Config.get("hands")) {
          boolean off = hand == Hand.OFF_HAND;
          String p = off ? "o" : "";
