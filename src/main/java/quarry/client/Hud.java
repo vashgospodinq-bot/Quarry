@@ -885,7 +885,7 @@ public class Hud {
       int nameWidth = user.isEmpty() ? 0 : Ui.w(TR, user) + (portrait?27:13);
       int brandWidth = brand ? Ui.width(TR, "Quarry", true) + nameWidth : 0;
       int digits = stable("fps", number, "000");
-      int fpsWidth = fps ? digits + Ui.w(TR, "FPS") + 24 : 0;
+      int fpsWidth = fps ? digits + Ui.w(TR, "FPS") + (modern?24:4) : 0;
       int width = 32 + brandWidth + fpsWidth + (brand && fps ? 15 : 0);
       long now=System.currentTimeMillis();
       TOASTS.removeIf(t -> now-t.at()>2300L);
@@ -911,9 +911,8 @@ public class Hud {
       boolean music=Media.showInMark();
       float song=sm("wm_song").to(music?1:0,15);
       int songHeight=music?Math.round(34*song):0;
-      int deck=nova && brand?18:0;
-      if(deck>0)width=Math.max(width,172);
-      int extra=Math.round(17*progress)+songHeight+deck;
+
+      int extra=Math.round(17*progress)+songHeight;
       if(music)width=Math.max(width,Math.round(204*song));
       width+=Math.round(Math.max(0,Ui.w(TR,islandLine)+32-width)*progress);
       float sc = Math.min(scaleOf("wm"), (SW - 4F) / width);
@@ -925,34 +924,17 @@ public class Hud {
       begin(x, top, sc);
       card(x, top, width, 22+extra, 10);
 
-      if(deck>0){
-         int hp=Math.max(0,Math.round(mc.player.getHealth()));
-         int food=mc.player.getHungerManager().getFoodLevel();
-         float fraction=sm("nova_health").to(Math.clamp(mc.player.getHealth()/Math.max(1F,mc.player.getMaxHealth()),0F,1F),14);
-         int hpInk=hp<=6?0xffff6077:0xff77f1cf;
-         Ui.rrect(G,x+4,top+22,width-8,15,6,0x97070b19);
-         int mid=x+width/2;
-         Ui.text(G,TR,"HP "+hp,x+10,top+26,hpInk,.83F,true,false);
-         Ui.text(G,TR,"FOOD "+food,mid+6,top+26,0xffffcf86,.83F,true,false);
-         int span=width/2-50;
-         Ui.rrect(G,x+40,top+28,span,4,2,0x36ffffff);
-         rail(x+40,top+28,Math.round(span*fraction),4,ACC,hpInk);
-         for(int i=0;i<10;i++){
-            int l=i*span/10,r=(i+1)*span/10;
-            Ui.rrect(G,mid+41+l,top+27,Math.max(1,r-l-1),5,1,food>=2*i+2?0xffffc070:food>2*i?0xffb16b44:0x35ffffff);
-         }
-      }
-      if(progress>.1F || music) Ui.rrect(G,x+10,top+21+deck,width-20,1,0,0x33000000|(ACC&0xffffff));
+      if(progress>.1F || music) Ui.rrect(G,x+10,top+21,width-20,1,0,0x33000000|(ACC&0xffffff));
       if (saved==null) shift+=h-22;
       if (progress>.85F) {
          Ui.GA=Math.min(1,(progress-.85F)/.15F);
-         Ui.rrect(G,x+9,top+27+deck,4,4,2,islandColor);
+         Ui.rrect(G,x+9,top+27,4,4,2,islandColor);
          float size=Math.min(1F,(width-28F)/Math.max(1,Ui.w(TR,islandLine)));
-         Ui.text(G,TR,islandLine,x+18,top+25+deck,-1,size,false,false);
+         Ui.text(G,TR,islandLine,x+18,top+25,-1,size,false,false);
          Ui.GA=1;
       }
       if(music && song>.91F){
-         Media.row(G,TR,x,top+22+deck+Math.round(17*progress),width,ACC);
+         Media.row(G,TR,x,top+22+Math.round(17*progress),width,ACC);
       }
       x+=(width-baseWidth)/2;
       if(modern){
@@ -991,27 +973,29 @@ public class Hud {
          }
       }
       if (fps) {
-         if(now>=nextSample){
-            if(nextSample==0)java.util.Arrays.fill(fpsSamples,mc.getCurrentFps());
-            System.arraycopy(fpsSamples,1,fpsSamples,0,7);
-            fpsSamples[7]=mc.getCurrentFps();
-            nextSample=now+250;
+         if(modern){
+            if(now>=nextSample){
+               if(nextSample==0)java.util.Arrays.fill(fpsSamples,mc.getCurrentFps());
+               System.arraycopy(fpsSamples,1,fpsSamples,0,7);
+               fpsSamples[7]=mc.getCurrentFps();
+               nextSample=now+250;
+            }
+            int peak=1,low=Integer.MAX_VALUE;
+            for(int f:fpsSamples){peak=Math.max(peak,f);low=Math.min(low,f);}
+            int pad=Math.max(8,peak/8);
+            int lastY=0;
+            for(int i=0;i<15;i++){
+               float rate=(fpsSamples[i/2]+fpsSamples[(i+1)/2])*.5F;
+               int cy=top+16-Math.round(10F*(rate-low+pad)/(peak-low+2F*pad));
+               int ink=rate<30?0xffff879a:Ui.lerp(ACC,0xff95f3da,i/14F);
+               if(i==0)lastY=cy;
+               Ui.fill(G,cursor+i,cy,cursor+i+1,top+17,0x32000000|(ink&0xffffff));
+               Ui.fill(G,cursor+i,Math.min(cy,lastY),cursor+i+1,Math.max(cy,lastY)+1,ink);
+               if(i==14)Ui.rrect(G,cursor+13,cy-1,3,3,1,ink);
+               lastY=cy;
+            }
+            cursor+=20;
          }
-         int peak=1,low=Integer.MAX_VALUE;
-         for(int f:fpsSamples){peak=Math.max(peak,f);low=Math.min(low,f);}
-         int pad=Math.max(8,peak/8);
-         int lastY=0;
-         for(int i=0;i<15;i++){
-            float rate=(fpsSamples[i/2]+fpsSamples[(i+1)/2])*.5F;
-            int cy=top+16-Math.round(10F*(rate-low+pad)/(peak-low+2F*pad));
-            int ink=rate<30?0xffff879a:Ui.lerp(ACC,0xff95f3da,i/14F);
-            if(i==0)lastY=cy;
-            Ui.fill(G,cursor+i,cy,cursor+i+1,top+17,0x32000000|(ink&0xffffff));
-            Ui.fill(G,cursor+i,Math.min(cy,lastY),cursor+i+1,Math.max(cy,lastY)+1,ink);
-            if(i==14)Ui.rrect(G,cursor+13,cy-1,3,3,1,ink);
-            lastY=cy;
-         }
-         cursor+=20;
          Ui.text(G, TR, number, cursor+digits-Ui.width(TR,number,true), top+7, -1, 1F, true, false);
          Ui.draw(G, TR, "FPS", cursor+digits+4, top+7, Ui.lerp(ACC,-1,.4F), false);
       }
