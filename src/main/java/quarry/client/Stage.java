@@ -152,7 +152,12 @@ public final class Stage extends Screen {
       int action=move;
       double t=age(),length=duration;
       Gestures.Clip dance=clip;
-      if(state.id!=p.getId()){
+      if(state.id==p.getId() && Universe.emote>=0 && MinecraftClient.getInstance().currentScreen instanceof MenuScreen){
+         action=Universe.emote;
+         dance=Gestures.load(action);
+         length=dance==null?6:dance.seconds();
+         t=System.nanoTime()*1e-9%length;
+      }else if(state.id!=p.getId()){
          var world=MinecraftClient.getInstance().world;
          if(world==null||!(world.getEntityById(state.id) instanceof net.minecraft.entity.player.PlayerEntity other))return;
          var event=Presence.dance(other.getName().getString());

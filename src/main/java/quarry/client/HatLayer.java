@@ -49,7 +49,8 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
          boolean cape=look.cape()>0;
          boolean helm = !pl.getEquippedStack(EquipmentSlot.HEAD).isEmpty();
          boolean chest = !pl.getEquippedStack(EquipmentSlot.CHEST).isEmpty();
-         if(!BetaSystem.safe && look.mascot()==0 && look.collection()!=0)CollectionFX.draw(ps,queue,getContextModel(),time,light,speed>.1F,sneak,look);
+         float reaction=Config.get("petreact")?(float)(sneak?.18:-Math.abs(lift)*.72-.21*Math.sin(Math.PI*pl.getHandSwingProgress(1F))):0;
+         if(!BetaSystem.safe && look.mascot()==0 && look.collection()!=0)CollectionFX.draw(ps,queue,getContextModel(),time,light,speed>.1F,sneak,look,reaction);
          if(look.mascot()>0){
             Mascots.draw(ps,queue,this.getContextModel(),look,time,light,chest,helm);
             return;
@@ -81,6 +82,7 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
                if(look.back()>0) BodyCosmetics.back(body,vc,light,time,speed,look,motion);
                if(shards)BodyCosmetics.crystals(body,vc,time,speed,look);
                else if(look.wings()>0) BodyCosmetics.wings(body,vc,light,time,speed,sneak,look,motion);
+               if(reaction!=0)body=new Matrix4f(body).translate(0,reaction,0).rotateZ(.24f*reaction);
                if(buddy)BodyCosmetics.pet(body,vc,1,light,time,look);
                else if(look.pet()>0) BodyCosmetics.pet(body,vc,look.pet(),light,time,look);
             });

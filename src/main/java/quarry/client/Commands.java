@@ -93,8 +93,8 @@ public class Commands {
                }else say(".layout minimal / premium / pvp / streamer / undo");
             }
             case "show" -> {
-               int index=java.util.List.of("bus","ufo","piano","train","angel","rocket","supercell","sword","glass","chess","slots","nuke","express","butterfly","sand","coffin","quarry").indexOf(args.length==0?"supercell":args[0].toLowerCase(Locale.ROOT));
-               if(index<0)say(".show bus / ufo / piano / train / angel / rocket / supercell / sword / glass / chess / slots / nuke / express / butterfly / sand / coffin / quarry");
+               int index=java.util.List.of("bus","ufo","piano","train","angel","rocket","supercell","sword","glass","chess","slots","nuke","express","butterfly","sand","coffin","quarry","kraken","cinema","judgement","mirror").indexOf(args.length==0?"supercell":args[0].toLowerCase(Locale.ROOT));
+               if(index<0)say(".show bus / ufo / piano / train / angel / rocket / supercell / sword / glass / chess / slots / nuke / express / butterfly / sand / coffin / quarry / kraken / cinema / judgement / mirror");
                else BusScene.preview(mc,14+index);
             }
             case "bus" -> BusScene.preview(mc);

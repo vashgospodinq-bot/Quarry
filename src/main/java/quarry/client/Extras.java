@@ -55,7 +55,7 @@ public class Extras {
 
    public static void tick(MinecraftClient mc) {
       ClientPlayerEntity p = mc.player;
-      Nova.tick(mc);More.tick(mc);
+      Eclipse.tick(mc);Nova.tick(mc);More.tick(mc);
       Habitat.tick(mc);
       MotionEffects.tick(mc);
       AuroraEffects.tick(mc);
@@ -144,7 +144,7 @@ public class Extras {
             net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getYaw(), net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getPitch());
 
       Sky.render(mc, pt, t);
-      FieldVisuals.draw(mc,cam);
+      Eclipse.draw(mc,cam,t);FieldVisuals.draw(mc,cam);
       Vfx.render(cam, pt);
       MotionEffects.render(p, cam, px, py, pz, pt, third);
       AuroraEffects.draw(cam,px,py,pz,pt,third);

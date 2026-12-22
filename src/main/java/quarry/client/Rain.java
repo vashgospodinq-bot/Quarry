@@ -110,7 +110,7 @@ public final class Rain {
       view.set(RenderSystem.getModelViewMatrix()).mul(pose).get(0,data);
       data.position(64);
       data.putFloat((tick%40960+partial)*.05F).putFloat(rain?Config.setting("rain","density")*.01F:0)
-         .putFloat(rain?Config.setting("rain","wet")*.01F:0).putFloat(rain?Config.setting("rain","ripples")*.01F:0);
+         .putFloat(rain?Config.setting("rain","wet")*.01F*(Config.setting("rain","wide")==1?-1:1):0).putFloat(rain?Config.setting("rain","ripples")*.01F:0);
       data.putFloat((float)(cam.x%4096)).putFloat((float)(cam.z%4096)).putFloat(range)
          .putFloat((float)(.32+.68*Math.clamp(.5+2*Math.sin((mc.world.getTimeOfDay()%24000L+partial)*Math.PI/12000.),0.,1.)));
       for(int i=0;i<effects.length;i++){

@@ -63,6 +63,7 @@ final class Profiles {
       if(k.startsWith("s_") && k.contains("."))return !local(k.substring(2,k.indexOf('.'))) && !k.contains("sync") && !k.contains("relay");
       return !local(k) && !k.startsWith("outfit") && !k.startsWith("fav.");
    }
+   private static boolean paletteKey(String key){return key.matches("(stop|slot[0-2]_)[0-6]");}
    private static boolean widgetKey(String k){
       return k.matches("(pos[.][a-zA-Z0-9_-]{1,48}[.][xy]|scale[.][a-zA-Z0-9_-]{1,48}|ink[.]((motion|style|shape|alpha|group)[.])?[a-zA-Z0-9_-]{1,48})");
    }
@@ -74,7 +75,7 @@ final class Profiles {
       var known=Config.snapshot();
       data.entrySet().removeIf(e->!allowed(e.getKey()) || !e.getValue().isJsonPrimitive()
          || !(e.getValue().getAsJsonPrimitive().isNumber() || e.getValue().getAsJsonPrimitive().isBoolean())
-         || !(known.has(e.getKey()) || widgetKey(e.getKey())));
+         || !(known.has(e.getKey()) || paletteKey(e.getKey()) || widgetKey(e.getKey())));
       data.addProperty("completeLayout",true);
       var bytes=new ByteArrayOutputStream();
       try(var zip=new GZIPOutputStream(bytes)){zip.write(data.toString().getBytes(StandardCharsets.UTF_8));}
@@ -88,6 +89,7 @@ final class Profiles {
       var data=JsonParser.parseString(new String(raw,StandardCharsets.UTF_8)).getAsJsonObject();
       if(!data.has("theme") || !data.has("hud_armor"))throw new IOException();
       var next=Config.snapshot();
+      if(data.has("customA"))next.entrySet().removeIf(e->paletteKey(e.getKey()));
       if(data.has("completeLayout") && data.get("completeLayout").getAsBoolean())
          next.entrySet().removeIf(e->widgetKey(e.getKey()));
       for(var e:data.entrySet()){
@@ -103,7 +105,9 @@ final class Profiles {
                if(option.choices()!=null?(n<0 || n>=option.choices().length):(n<option.min() || n>option.max()))throw new IOException();
             }
          }
-         if(widgetKey(k) && k.startsWith("ink.")){
+         if(paletteKey(k)&&v.getAsJsonPrimitive().isNumber()){
+            next.addProperty(k,v.getAsBigDecimal().intValueExact());
+         }else if(widgetKey(k) && k.startsWith("ink.")){
             int value=v.getAsBigDecimal().intValueExact();
             if(value<0 || value>6)throw new IOException();
             next.addProperty(k,value);

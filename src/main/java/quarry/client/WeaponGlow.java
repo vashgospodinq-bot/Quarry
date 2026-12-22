@@ -41,7 +41,7 @@ public final class WeaponGlow {
    private static long impactAt;
    static void impact(){if(Config.get("impactlens"))impactAt=System.nanoTime();}
    private static boolean grade(){
-      return Config.get("saturation") && Config.setting("saturation","amount")!=100 ||
+      return Config.get("liquidworld") || Config.get("saturation") && Config.setting("saturation","amount")!=100 ||
          Atmosphere.light!=0 || impactAt!=0 && System.nanoTime()-impactAt<530_000_000L;
    }
    private static boolean failed;
@@ -94,7 +94,7 @@ public final class WeaponGlow {
             DATA.clear();
             int lamp=Atmosphere.light;
             DATA.putFloat((lamp>>16&255)/255F).putFloat((lamp>>8&255)/255F).putFloat((lamp&255)/255F).putFloat(0);
-            for(int i=0;i<4;i++)DATA.putFloat(0);
+            DATA.putFloat(Config.get("liquidworld")?Config.setting("liquidworld","power")*.01F:0).putFloat((System.nanoTime()%62831853072L)*1e-9F).putFloat(0).putFloat(0);
             DATA.putFloat(-1F).putFloat(Config.get("saturation")?Config.setting("saturation","amount")*.01F:1F);
             DATA.putFloat(impactAt==0?1F:Math.clamp((System.nanoTime()-impactAt)/530000000F,0F,1F)).putFloat(0);
             for(int i=0;i<4;i++)DATA.putFloat(0);
@@ -121,10 +121,10 @@ public final class WeaponGlow {
       HandPicker.sample(hand);
       if (!hand || failed) return;
       boolean outline = visible && Config.get("weaponglow");
-      int mode = enchanted ? 20 : Config.get("prismforge") ? 4+Config.setting("prismforge","style") : visible && Config.get("crystalweapons") ? 2 : captured ? 3 : Config.get("galaxyhand") ? 1 : 0;
+      int mode = Config.get("portalhands")? 19 : enchanted ? 20 : Config.get("prismforge") ? 4+Config.setting("prismforge","style") : visible && Config.get("crystalweapons") ? 2 : captured ? 3 : Config.get("galaxyhand") ? 1 : 0;
       int extra=Armory.flags(visible);
       if (mode == 0 && !outline && extra==0) return;
-      String feature = mode==20?"glintfx":mode >= 4 ? "prismforge" : mode == 2 ? "crystalweapons" : mode == 3 ? "liquidglass" : "galaxyhand";
+      String feature = mode==19?"portalhands":mode==20?"glintfx":mode >= 4 ? "prismforge" : mode == 2 ? "crystalweapons" : mode == 3 ? "liquidglass" : "galaxyhand";
       MinecraftClient mc = MinecraftClient.getInstance();
       if (!mc.options.getPerspective().isFirstPerson() || mc.options.hudHidden) return;
       var target = mc.getFramebuffer();

@@ -246,6 +246,8 @@ void main() {
         float offset=dist-.53*material.z;
         float wave=sin(offset*85.)*exp(-abs(offset)*29.)*(1.-material.z);
         vec2 sampleUV=clamp(uv+radial/max(.001,dist)*wave*.022,.001,.999);
+        vec2 liquid=vec2(sin(uv.y*17.+effect.y),cos(uv.x*13.-effect.y*2.));
+        sampleUV=clamp(sampleUV+effect.x*.013*liquid*smoothstep(.12,.64,dist),.001,.999);
         vec3 src=texture(Scene,sampleUV).rgb;
         float pool=1.-smoothstep(.05,.83,length(radial+vec2(0.,.3)));
         src+=tint.rgb*pool*(.085+.42*src)*(1.-src);
@@ -264,6 +266,14 @@ void main() {
             if (material.x < 1.5) base = galaxy(p,material.y);
             else if (material.x < 2.5) base = crystal(p,material.y);
             else if(material.x<3.5) base = glass(uv,p,2.0/size,material.y);
+            else if(abs(material.x-19.)<.1){
+                vec2 q=fract(uv*vec2(2.,1.))-vec2(.5,.32);
+                float d=length(q);
+                float a=atan(q.y,q.x)+material.y*.35+2.4*exp(-d*7.);
+                base=galaxy(vec2(cos(a),sin(a))*d,material.y*.7);
+                base+=vec3(.68,.35,1.)*exp(-abs(d-.18)*92.);
+                base*=smoothstep(.025,.12,d);
+            }
             else if(material.x>19.5){
                 float swash=sin(p.x*14.+p.y*9.+material.y*3.+sin(p.y*18.-material.y));
                 float crest=pow(.5+.5*swash,5.);

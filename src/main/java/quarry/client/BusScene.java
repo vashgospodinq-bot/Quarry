@@ -37,7 +37,7 @@ final class BusScene extends Finishers {
    static void spawn(MinecraftClient mc,net.minecraft.entity.LivingEntity target){
       Vec3d pos=new Vec3d(target.getX(),target.getY(),target.getZ());
       int mode=Config.setting("killfx","style");
-      if(mode==13 || mode>=STYLE && mode<=30)active=new BusScene(mc,pos,false,target instanceof AbstractClientPlayerEntity p?p:null,mode);
+      if(mode==13 || mode>=STYLE && mode<=34)active=new BusScene(mc,pos,false,target instanceof AbstractClientPlayerEntity p?p:null,mode);
    }
    static void preview(MinecraftClient mc){preview(mc,STYLE);}
    static void preview(MinecraftClient mc,int mode){
@@ -64,6 +64,35 @@ final class BusScene extends Finishers {
       int tint=Gfx.color("killfx",u),white=0xfff4ed;
       double up=0,turn=0,tilt=0,scale=1,side=0;
       switch(style){
+         case 31 -> {
+            double dive=ease(t,1.12,2.88),rise=ease(t,0,1.04)*(1-ease(t,2.2,3.52));
+            up=-1.9*dive;tilt=.55*dive;scale=1-dive;
+            Gfx.ring(0,.034,0,1.3*rise,.07,tint,alpha);
+            for(int i=0;i<7;i++){
+               at(0,0,0);pose.rotateY((float)(i*TAU/7+.37*t));
+               for(int j=0;j<15;j++){
+                  double f=j/14.,r=1.27-f*f*(.98+.21*sin(t*4+i))+.19*sin(6*f+i+t*3);
+                  double w=.28-.22*f;
+                  box(r,f*rise*(1.9+.35*sin(i)),0,w,.18,w,Ui.lerp(0x261435,tint,(float)f));
+                  if(j%2==1)box(r-w*.48,f*rise*(1.9+.35*sin(i)),0,.05,.07,.07,0xff95cb);
+               }
+               back();
+            }
+         }
+         case 32 -> {
+            double slow=ease(t,0,3.24);turn=slow*8;tilt=-1.55*slow;up=.74*sin(PI*slow);scale=1-ease(t,2.6,3.45);
+            for(int i=0;i<3;i++)Gfx.ring(0,.08+i*.12,0,(i+1)*slow,.018,tint,alpha*(float)(1-slow));
+         }
+         case 33 -> {scale=sword(t,tint);for(int i=0;i<5;i++)Gfx.ring(0,3+.2*i,0,.65+i*.16,.024,0xffce78,alpha);}
+         case 34 -> {
+            scale=glass(t,tint);turn=3*(1-scale);
+            for(int i=0;i<9;i++){
+               at(0,0,0);pose.rotateY((float)(i*TAU/9+t));
+               double q=ease(t,1.12,2.9);
+               box(.94+2*q,1+.2*sin(t*3+i)+q*sin(i)*2,0,.045,1.47*(1-q),.42,Ui.lerp(tint,0x9ceaff,i/9F));
+               back();
+            }
+         }
          case 21 -> scale=sword(t,tint);
          case 22 -> scale=glass(t,tint);
          case 23 -> {scale=chess(t,tint);tilt=-1.55*ease(t,1.6,2.13);}

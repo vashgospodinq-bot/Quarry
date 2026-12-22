@@ -82,6 +82,8 @@ final class Cape {
       }
 
       int style = Math.clamp(look.cape()-1, 0, 16);
+      boolean custom=Config.get("capedesign")&&pl==net.minecraft.client.MinecraftClient.getInstance().player;
+      int pattern=Config.setting("capedesign","pattern");
       int tint = look.color(0, 0xFFFFFF);
       // Compute the moving highlight once per mesh vertex, shared by adjacent faces.
       float[] uvRows = new float[R + 1];
@@ -111,9 +113,20 @@ final class Cape {
             }
             if(style>=7)shaded=Yule.fabric(style-7,u,fraction,s.t);
             colors[row*(C+1)+col] = Ui.lerp(shaded, tint, tint == 0xFFFFFF ? 0F : .55F);
+            if(custom){
+               int color=Config.themeColor(Config.theme(),s.t*1.14+fraction*3.6+u);
+               double dx=Math.abs(u-.5),dy=Math.abs(fraction-.46);
+               boolean mark=switch(pattern){
+                  case 0->Math.abs(dx+dy-.32)<.062;
+                  case 1->dx+dy<.38 && (dx<.08||dy<.04||Math.abs(dx-dy)<.05);
+                  case 2->(row+col)%6==0;
+                  default->false;
+               };
+               colors[row*(C+1)+col]=mark?0xffffffff:color;
+            }
          }
       }
-      queue.submitCustom(ps, RenderLayers.entityCutoutNoCull(style<7?TEXS[style]:Yule.WHITE), (entry, vc) -> {
+      queue.submitCustom(ps, RenderLayers.entityCutoutNoCull(!custom&&style<7?TEXS[style]:Yule.WHITE), (entry, vc) -> {
          Matrix4f m = entry.getPositionMatrix();
          final float T = 0.028F;
          for (int layer = 0; layer < 2; layer++) {

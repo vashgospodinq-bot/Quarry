@@ -515,6 +515,7 @@ public class Hud {
 
    public static void render(DrawContext ctx, RenderTickCounter tick) {
       if(PlayerBoard.covers(ctx))return;
+      Eclipse.transition(ctx);
       MinecraftClient mc = MinecraftClient.getInstance();
       if (mc.player != null && !mc.options.hudHidden) {
          TextRenderer tr = mc.textRenderer;

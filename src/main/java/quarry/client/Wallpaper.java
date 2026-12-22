@@ -26,6 +26,7 @@ public final class Wallpaper {
       float u = (TW - rw) / 2.0F;
       float v = (TH - rh) / 2.0F;
       g.drawTexture(RenderPipelines.GUI_TEXTURED, BG, 0, 0, u, v, w, h, rw, rh, TW, TH);
+      if(Config.get("livingmenu"))Universe.ribbons(g,0,0,w,h,System.nanoTime()*1e-9);
       int mode=Config.setting("mainmenu","wall");
       if(mode==0)return;
       double time=System.nanoTime()*1e-9;

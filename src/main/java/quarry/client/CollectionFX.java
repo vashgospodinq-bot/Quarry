@@ -116,7 +116,7 @@ final class CollectionFX {
             return true;
         }finally{ps.pop();}
     }
-    static void draw(MatrixStack ps,OrderedRenderCommandQueue queue,PlayerEntityModel player,float time,int light,boolean moving,boolean sneak,Outfit outfit){
+    static void draw(MatrixStack ps,OrderedRenderCommandQueue queue,PlayerEntityModel player,float time,int light,boolean moving,boolean sneak,Outfit outfit,float reaction){
         for(int slot=0;slot<4;slot++){
             int index=outfit.piece(slot);
             if(index<=0 || index>=ids[slot].length)continue;
@@ -124,7 +124,7 @@ final class CollectionFX {
             if(mesh==null)continue;
             ps.push();
             if(slot==0)player.head.applyTransform(ps);else player.body.applyTransform(ps);
-            if(slot==1)ps.translate(.98f,.04f+.055f*(float)Math.sin(3*time),.18f);
+            if(slot==1)ps.translate(.98f,reaction+.04f+.055f*(float)Math.sin(3*time),.18f);
             if(slot==3)ps.translate(0,0,.06f);
             var anim=mesh.model.anims;
             Clip clip=anim==null?null:anim.getOrDefault(sneak?"sneak":moving?"moving":"idle",anim.get("idle"));

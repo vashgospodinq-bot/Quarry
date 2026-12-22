@@ -45,13 +45,18 @@ final class Pack {
         return sum;
     }
     static void tip(DrawContext g,Slot slot,int mx){
-        if(slot==null||!slot.hasStack()||(!Config.get("tooltips")&&!Config.get("armorcompare")))return;
+        if(slot==null||!slot.hasStack()||(!Config.get("tooltips")&&!Config.get("armorcompare")&&!Config.get("forecast")&&!Config.get("liquidtips")))return;
         var mc=MinecraftClient.getInstance();if(mc.player==null)return;
         var stack=slot.getStack();
         String detail="",comparison="";
         if(Config.get("tooltips")){
             detail=id(stack)+" ×"+stack.getCount()+"/"+stack.getMaxCount();
             if(stack.isDamageable())detail+=" · "+(stack.getMaxDamage()-stack.getDamage())+"/"+stack.getMaxDamage();
+        }
+        if(Config.get("liquidtips"))detail=stack.getName().getString()+"  ×"+stack.getCount();
+        if(Config.get("forecast")&&stack.isDamageable()){
+            int left=stack.getMaxDamage()-stack.getDamage();
+            detail="≈ "+left+" исп. · 1 ед. за действие";
         }
         var gear=stack.get(DataComponentTypes.EQUIPPABLE);
         if(Config.get("armorcompare")&&gear!=null&&armor(stack)>0){
@@ -61,7 +66,11 @@ final class Pack {
         if(detail.isEmpty()&&comparison.isEmpty())return;
         int w=Math.min(232,g.getScaledWindowWidth()-12),x=mx>g.getScaledWindowWidth()/2?5:g.getScaledWindowWidth()-w-5;
         int h=detail.isEmpty()||comparison.isEmpty()?19:32,y=g.getScaledWindowHeight()-h-4;
-        LiquidUI.panel(g,x,y,w,h,6,0xee11172c);
+        if(Config.get("liquidtips")){
+            LiquidUI.lens(g,x,y,w,h,7,0xdc13152a);
+            Ui.ring(g,x,y,w,h,7,0x78000000|(Config.uiAccent()&0xffffff));
+            if(stack.isDamageable())Ui.themeBand(g,x+6,y+h-3,Math.max(1,(w-12)*(stack.getMaxDamage()-stack.getDamage())/stack.getMaxDamage()),1,0,Config.theme(),1);
+        }else LiquidUI.panel(g,x,y,w,h,6,0xee11172c);
         for(String row:new String[]{detail,comparison})if(!row.isEmpty()){
             Ui.draw(g,mc.textRenderer,Ui.trim(mc.textRenderer,row,w-10),x+5,y+5,row==detail?-1:0xff99e8ff,false);y+=13;
         }

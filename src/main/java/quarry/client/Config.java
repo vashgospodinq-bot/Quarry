@@ -29,6 +29,17 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = Nova.modules(new String[][]{
+      {"Visuals","liquidworld","Liquid World","Лёгкая волна преломления по краям экрана"},
+      {"Visuals","portalhands","Portal Hands","Вращающийся звёздный портал на руках"},
+      {"Visuals","crystalsteps","Crystal Steps","Кристаллы вырастают вдоль пути"},
+      {"Visuals","bloodmoon","Blood Moon","Багровый диск и алое свечение ночью"},
+      {"Visuals","dimensionshift","Dimension Shift","Цветовая шторка при смене мира"},
+      {"Visuals","butterburst","Butterfly Burst","Бабочки при приземлении"},
+      {"Visuals","petreact","Pet Interaction","Питомец подпрыгивает и реагирует на удары"},
+      {"Visuals","capedesign","Cape Designer","Узор и градиент темы на своём плаще"},
+      {"Visuals","liquidtips","Liquid Tooltips","Стеклянная карточка предмета в инвентаре"},
+      {"Visuals","forecast","Durability Forecast","Оценка числа использований инструмента"},
+      {"Visuals","livingmenu","Animated Background","Движущиеся полярные ленты в главном меню"},
       {"Helper","keycommand","Key Command","Для сервера · .localcmd H /home"},
       {"Helper","autocommand","Auto Command","При входе · .localcmd join /spawn"},
       {"Helper","autoheal","Auto Heal","При низком HP · .localcmd heal /heal"},
@@ -761,6 +772,9 @@ public class Config {
       }
    });
    public static final Map<String, List<Config.Setting>> SETTINGS = Nova.settings(Map.ofEntries(
+      Map.entry("capedesign",List.of(new Setting("pattern","Symbol",new String[]{"Diamond","Star","Stripes","Silk"},0,0,0))),
+      Map.entry("liquidworld",List.of(new Setting("power","Refraction %",null,1,100,36))),
+      Map.entry("portalhands",List.of(new Setting("strength","Opacity %",null,10,100,92))),
       Map.entry("hotbarplus",List.of(
          new Setting("style","Style",PrismBar.STYLES,0,0,0),
          new Setting("opacity","Opacity %",null,20,100,86),
@@ -823,7 +837,7 @@ public class Config {
       Map.entry("groundveil",List.of(new Setting("density","Density %",null,10,100,55))),
       Map.entry("waterwake",List.of(new Setting("radius","Radius %",null,40,180,100))),
       Map.entry("cloudshade",List.of(new Setting("strength","Strength %",null,10,100,80))),
-      Map.entry("rain",List.of(new Setting("distance","Distance (blocks)",null,16,64,48),new Setting("density","Rain density",null,10,100,78),new Setting("wet","Wet ground",null,0,100,85),new Setting("ripples","Ripples",null,0,100,85))),
+      Map.entry("rain",List.of(new Setting("wide","Rain Pro",onOff(),0,0,1),new Setting("distance","Distance (blocks)",null,16,64,48),new Setting("density","Rain density",null,10,100,78),new Setting("wet","Wet ground",null,0,100,85),new Setting("ripples","Ripples",null,0,100,85))),
       Map.entry("liquidui",List.of(new Setting("bend","Refraction",null,0,100,68),new Setting("shade","Shade %",null,15,95,56))),
       Map.entry("menustyle",List.of(new Setting("motion","Animation",new String[]{"Float","Slide","Zoom","Instant"},0,0,0),new Setting("opacity","Opacity %",null,30,100,95),
          new Setting("speed","Animation %",null,50,200,100),new Setting("layout","Layout",new String[]{"Grid","List"},0,0,0))),
@@ -958,7 +972,7 @@ public class Config {
       Map.entry(
          "killfx",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death", "Бусик ТЦК", "UFO", "Piano", "Train", "Angel", "Rocket", "Supercell", "Execution Sword", "Glass Break", "Chess Checkmate", "Slot Machine", "Nuclear Blast", "Train Express", "Soul Butterfly", "Sand Collapse", "Coffin Dance", "Quarry Finisher"}, 0, 0, 0),
+            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death", "Бусик ТЦК", "UFO", "Piano", "Train", "Angel", "Rocket", "Supercell", "Execution Sword", "Glass Break", "Chess Checkmate", "Slot Machine", "Nuclear Blast", "Train Express", "Soul Butterfly", "Sand Collapse", "Coffin Dance", "Quarry Finisher", "Kraken", "Cinema", "Judgement", "Infinity Mirror"}, 0, 0, 0),
             new Config.Setting("color", "Color", fxColors(), 0, 0, 0),
             new Setting("radius","Hole radius %",null,60,180,110),
             new Setting("realitybreak","+ Reality Break",onOff(),0,0,0),
@@ -1130,7 +1144,7 @@ public class Config {
       Map.entry(
          "target_esp",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains", "Saturn", "Butterflies", "Dragon", "Shards", "Singularity", "Playing Cards", "Scan", "Casino", "Clockwork", "Nine Tails", "Paper Storm", "Samurai Seal", "Cyber Snake", "Fallen Angel", "Rose Garden", "Golden Chains", "Mirror Fragments"}, 0, 0, 8),
+            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains", "Saturn", "Butterflies", "Dragon", "Shards", "Singularity", "Playing Cards", "Scan", "Casino", "Clockwork", "Nine Tails", "Paper Storm", "Samurai Seal", "Cyber Snake", "Fallen Angel", "Rose Garden", "Golden Chains", "Mirror Fragments", "Hologram"}, 0, 0, 8),
             new Config.Setting("color", "Color", espColors(), 0, 0, 0),
             new Setting("cards","Card count",null,4,20,10),
             new Setting("scanwidth","Scan width %",null,3,30,12),

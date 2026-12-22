@@ -15,6 +15,7 @@ import net.minecraft.entity.LivingEntity;
 @SuppressWarnings({"rawtypes","unchecked"})
 public final class ScanLayer extends FeatureRenderer<LivingEntityRenderState,EntityModel<LivingEntityRenderState>> {
     static final int STYLE=21;
+    static boolean on(int s){return s==STYLE||s==32;}
     private final LivingEntityRenderer renderer;
     private static WeakReference<LivingEntityRenderState> selected=new WeakReference<>(null);
     private static int targetId=-1;
@@ -27,7 +28,7 @@ public final class ScanLayer extends FeatureRenderer<LivingEntityRenderState,Ent
 
     public static void track(LivingEntity entity, LivingEntityRenderState state) {
         if (entity!=Combat.target || !entity.isAlive() || entity.isInvisible()
-                || !Config.get("target_esp") || Config.setting("target_esp","style")!=STYLE) {
+                || !Config.get("target_esp") || !on(Config.setting("target_esp","style"))) {
             if (selected.get()==state) selected.clear();
             return;
         }
@@ -61,6 +62,12 @@ public final class ScanLayer extends FeatureRenderer<LivingEntityRenderState,Ent
         if (!(mesh.max>mesh.min)) return;
         float center=mesh.min+(mesh.max-mesh.min)*position(), width=(mesh.max-mesh.min)*radius();
         int tint=Hitbox.espColor(Config.setting("target_esp","color"),0);
+        if(Config.setting("target_esp","style")==32){
+            float drift=(now%1600)/1600F;
+            queue.submitCustom(matrices,RenderLayers.entityTranslucentEmissive(renderer.getTexture(state)),(entry,out)->{
+                for(int i=0;i<7;i++)mesh.draw(entry,out,mesh.min+(mesh.max-mesh.min)*(i+drift)/7,(mesh.max-mesh.min)*.021F,0x5adeff,fade*.65F);
+            });
+        }
         queue.submitCustom(matrices,RenderLayers.entityTranslucentEmissive(renderer.getTexture(state)),
             (entry,out)->mesh.draw(entry,out,center,width,tint,fade));
     }

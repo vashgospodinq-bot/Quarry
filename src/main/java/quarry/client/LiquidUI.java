@@ -31,7 +31,7 @@ public final class LiquidUI {
 
    public static void capture() {
       ready=false;
-      if (!Config.get("liquidui") && !Config.get("liquidlife") && !(Config.get("liquidchat") && MinecraftClient.getInstance().currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen) && !((Config.get("invglass")||Config.get("packstyle")) && MinecraftClient.getInstance().currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen) && !Config.get("nametags") && !Config.get("cinema") && !(WorldLyrics.enabled() && Media.playing()) && !HudMenu.needsLens()) { close();failed=false;return; }
+      if (!Config.get("liquidtips") && !Config.get("liquidui") && !Config.get("liquidlife") && !(Config.get("liquidchat") && MinecraftClient.getInstance().currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen) && !((Config.get("invglass")||Config.get("packstyle")) && MinecraftClient.getInstance().currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen) && !Config.get("nametags") && !Config.get("cinema") && !(WorldLyrics.enabled() && Media.playing()) && !HudMenu.needsLens()) { close();failed=false;return; }
       if (failed) return;
       MinecraftClient mc=MinecraftClient.getInstance();
       if (mc.options.hudHidden && mc.currentScreen==null) return;

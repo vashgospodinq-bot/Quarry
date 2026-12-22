@@ -185,7 +185,7 @@ public class Hitbox {
                   ps.pop();
                }
 
-               if (target != null && style != ScanLayer.STYLE && !boxStyle && fade > 0.01F) {
+               if (target != null && !ScanLayer.on(style) && !boxStyle && fade > 0.01F) {
                   glowEsp(ctx, ps, consumers, cam, target, pt, style, fade);
                }
             }

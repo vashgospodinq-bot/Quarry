@@ -165,8 +165,10 @@ void main(){
         fragColor=vec4(mix(vec3(.04,.07,.16),sun,highlight/max(.001,shade+highlight)),opacity*min(1.,shade+highlight));
         return;
     }
-    float wet=controls.z;
+    float wet=abs(controls.z);
+    if(controls.z<0.)p*=.43;
     float basin=.68*noise(p*1.27)+.25*noise(p*3.21)+.07*noise(p*11.);
+    if(controls.z<0.)basin+=.056;
     float puddle=smoothstep(.68-.31*wet,.746-.31*wet,basin);
     vec3 eye=normalize(relative);
     float fresnel=pow(1.-clamp(-eye.y,0.,1.),3.);

@@ -97,6 +97,7 @@ public class MenuScreen extends Screen {
    }
 
    @Override public void removed(){
+      Universe.emote=-1;
       MenuMemory.home=home;MenuMemory.tab=tab;MenuMemory.shelf=shelf;
       MenuMemory.themes=themes;
       MenuMemory.category=libraryMode?new int[]{1,4,5,3,8}[cosCat]:cosCat;
@@ -739,31 +740,23 @@ public class MenuScreen extends Screen {
       pvX = pad;
       pvY = top;
       pvW = pw;
-      pvH = h;
+      pvH = h-26;
       Ui.panel(ctx, pad, top, pw, h, 14, 0xFF202238, dragPreview ? acc : 0xFF393B53);
       int cx = pad + pw / 2;
-      int cy = top + (h - 16) / 2;
-      double phase=System.nanoTime()*.000000001;
-      for(int i=0;i<19;i++){
-         int sx=(int)(cx+pw*.41*Math.sin(i*45.45+phase*.09));
-         int sy=(int)(cy+h*.36*Math.cos(i*31.51+phase*.14));
-         int a=(int)(74+51*Math.sin(phase*2+i));
-         LiquidUI.surface(ctx,sx,sy,2,2,1,(a<<24)|tint);
-      }
+      Universe.draw(ctx,pad,top,pw,h);
       if(!libraryMode && cosCat==2){
          LiquidUI.surface(ctx,cx-38,top+5,76,14,6,0x90080e1a);
          Ui.text(ctx,textRenderer,portrait?"RMB  /  Full":"RMB  /  Face",cx-28,top+8,-1,.84F,false,false);
       }
-      int diameter = Math.min(pw - 10, h - 26);
-      for (int j = 0; j < 3; j++) {
-         int d = diameter * (10 - j * 2) / 10;
-         LiquidUI.surface(ctx,cx-d/2,cy-d/2,d,d,d/2,0x13000000 | tint);
-      }
-      Ui.tex(ctx, "cosmetic/star", pad + pw * .13F, top + h * .21F, 10, 10, 64, -1);
-      Ui.tex(ctx, "cosmetic/star", pad + pw * .81F, top + h * .62F, 7, 7, 64, -1);
-      CosmeticsPreview.draw(ctx, pad + 3, top + (cosCat==2?20:3), pad + pw - 3, top + h - 18, rotation.to(desiredYaw,dragPreview?30:11), tilt.to(desiredPitch,dragPreview?30:11),faceFocus.to(!libraryMode && cosCat==2 && portrait?1:0,11),tryOnZoom.to(zoomTarget,14));
-      centered(ctx,pw>184?"ЛКМ · Вращать   /   Колесо · Зум":"Zoom  "+Math.round(zoomTarget*100)+"%",cx,top+h-15,0xFFC7C9E1);
-      hits.add(new Hit(pad,top,pw,h,()->{},()->{
+      CosmeticsPreview.draw(ctx, pad + 3, top + (cosCat==2?20:3), pad + pw - 3, top + h - 30, rotation.to(desiredYaw,dragPreview?30:11), tilt.to(desiredPitch,dragPreview?30:11),faceFocus.to(!libraryMode && cosCat==2 && portrait?1:0,11),tryOnZoom.to(zoomTarget,14));
+      int half=(pw-15)/2,bar=top+h-25;
+      homeButton(ctx,pad+5,bar,half,Universe.titles[Universe.scene],true,()->Universe.scene=(Universe.scene+1)%3);
+      String dance=Universe.emote<0?"Emote":Stage.names[Universe.emote];
+      homeButton(ctx,pad+10+half,bar,half,Ui.trim(textRenderer,dance,half-7),Universe.emote>=0,()->{
+         if(++Universe.emote>=Stage.names.length)Universe.emote=-1;
+      });
+      hits.add(new Hit(pad,top,pw,h-26,()->{},()->{
+         Universe.emote=-1;
          zoomTarget=1.06F;
          if(!libraryMode && cosCat==2)portrait=!portrait;
          desiredYaw=cosCat==0 || cosCat==3 ? 160 : 12;
