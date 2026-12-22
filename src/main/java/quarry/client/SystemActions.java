@@ -23,6 +23,7 @@ final class SystemActions {
     private static boolean attack,search,walking;
     private static Slot lastSlot;
     private static final Set<String> names=new HashSet<>();
+    private static boolean stopped;
     private static final Set<KeyBinding> simulated=new HashSet<>();
     private static int code(KeyBinding key){
         return net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper.getBoundKeyOf(key).getCode();
@@ -58,7 +59,9 @@ final class SystemActions {
         }else if(!on("pulse_tag"))names.clear();
         long now=System.currentTimeMillis();
         var keys=mc.options;
-        if(on("emergencystop")&&held((int)num("emergencystop.stop_key")))p.setVelocity(0,p.getVelocity().y,0);
+        boolean stopping=on("emergencystop")&&held((int)num("emergencystop.stop_key"));
+        if(stopping&&!stopped)p.setVelocity(0,num("emergencystop.change_y"),0);
+        stopped=stopping;
         if(simulated.contains(keys.jumpKey))restore(mc,keys.jumpKey);
         if(untap!=0&&(now>=untap||!on("wtap"))){restore(mc,keys.forwardKey);untap=0;}
         if(unshift!=0&&(now>=unshift||!on("autoshifttap"))){restore(mc,keys.sneakKey);unshift=0;}

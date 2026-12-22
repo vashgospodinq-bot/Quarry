@@ -39,7 +39,7 @@ public final class PlayerBoard {
             String name=e.getProfile().name();
             int x=left+145*(i/rows),y=28+15*(i%rows);
             PlayerSkinDrawer.draw(g,e.getSkinTextures(),x+3,y,11);
-            Ui.draw(g,mc.textRenderer,Ui.trim(mc.textRenderer,name,92),x+18,y+2,Friends.is(name)?0xff72f4c6:-1,false);
+            Ui.draw(g,mc.textRenderer,Ui.trim(mc.textRenderer,name,92),x+18,y+2,SystemCore.tabFriend(name)?SystemCore.ink("tabtweaks.color"):Friends.is(name)?0xff72f4c6:-1,false);
             Ui.draw(g,mc.textRenderer,String.valueOf(e.getLatency()),x+115,y+2,0xffbbc2d8,false);
         }
         return true;

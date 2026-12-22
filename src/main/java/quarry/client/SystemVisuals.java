@@ -167,7 +167,7 @@ final class SystemVisuals {
                 text(g,mc,item.getStack().getName().getString()+" ×"+item.getStack().getCount(),x,y-(int)(9*num("item_esp.scale")),ACC);
             }else if(e instanceof LivingEntity living){
                 boolean invis=e.isInvisibleTo(p);
-                if(on("player_esp")&&(!p.isTeammate(e)||yes("player_esp.show_friends"))||invis&&yes("show_invisible.show_hitbox"))
+                if(on("player_esp")&&(!(p.isTeammate(e)||friends.contains(e.getName().getString()))||yes("player_esp.show_friends"))||invis&&yes("show_invisible.show_hitbox"))
                     Ui.ring(g,x-r,y,r*2,height,2,invis?0xffdfadff:ink("player_esp.shape_colors"));
                 if(on("nametags")&&p.distanceTo(e)<num("nametags.max_distance")||invis){
                     String name=on("protect")&&yes("protect.hide_nick")?"Player":e.getName().getString();

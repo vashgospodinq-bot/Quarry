@@ -11,7 +11,7 @@ import static quarry.client.SystemCore.*;
 import quarry.client.SystemCore.Module;
 
 final class SystemScreen extends Screen {
-    private static final String[] tabs={"All","Combat","Movement","Player","Render","Visual","Particles","Client","Extras","Enabled","Favourites","Source"};
+    private static final String[] tabs={"All","Combat","Movement","Player","Render","Visual","Particles","Client","Extras","Enabled","Favourites","Source","Friends","Configs"};
     private static int tab,scroll;
     private static final int SIDE=92;
     private static final int[] inks={0xff69dec9,0xff72b7ff,0xffbc98ff,0xffff957f,0xffe4c26e};
@@ -19,6 +19,9 @@ final class SystemScreen extends Screen {
     private String hint="";
     private final List<Module> rows=new ArrayList<>();
 
+    private int confirm=-1;
+    private String status="";
+    private List<String> names(){return friends.stream().filter(s->s.toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))).toList();}
     private String query="";
     private Module current;
     private Option listening;
@@ -28,7 +31,7 @@ final class SystemScreen extends Screen {
     static boolean shift(MinecraftClient mc){return org.lwjgl.glfw.GLFW.glfwGetKey(mc.getWindow().getHandle(),344)==1;}
     @Override public boolean shouldPause(){return false;}
     private void filter(){
-        rows.clear();
+        rows.clear();if(tab>=12)return;
         for(var m:all.values()){
             if(tab==11?m.live():!m.live())continue;
             if(tab==9&&!m.enabled || tab==10&&!m.favourite || tab>0&&tab<9&&!m.group.equals(tabs[tab]))continue;
@@ -41,6 +44,7 @@ final class SystemScreen extends Screen {
     }
     private void limit(){
         if(cols<1)return;
+        if(tab==12){scroll=Math.clamp(scroll,0,Math.max(0,names().size()-count()));return;}
         scroll=Math.clamp(scroll,0,Math.max(0,(rows.size()+cols-1)/cols-visible));
         if(current!=null)optionOffset=Math.clamp(optionOffset,0,Math.max(0,current.options.size()+2-count()));
     }
@@ -52,7 +56,7 @@ final class SystemScreen extends Screen {
         cols=Math.clamp((w-SIDE)/145,1,3);cw=(w-SIDE-12)/cols;visible=Math.max(1,(h-59)/43);
         limit();
         int tint=accent();
-        g.fill(0,0,width,height,((int)(on("theme")?num("theme.gui_dim")*2.55:145)<<24)|0x04070a);
+        g.fill(0,0,width,height,((int)(on("clickgui")?num("clickgui.dim")*2.55:on("theme")?num("theme.gui_dim")*2.55:145)<<24)|0x04070a);
         Ui.rrect(g,x,y,w,h,12,0xfe101117);
         Ui.rrect(g,x+4,y+4,SIDE-6,h-8,9,0xff171921);
         label(g,"SYSTEM",x+12,y+11,52,tint);label(g,"13.04",x+56,y+11,34,0xff969daf);
@@ -63,8 +67,28 @@ final class SystemScreen extends Screen {
         }
         int left=x+SIDE+6,body=w-SIDE-14;
         Ui.rrect(g,left,y+9,body-28,22,6,0xff202731);
-        label(g,current!=null?"‹  "+current.label:query.isEmpty()?"Поиск в System   /   "+rows.size():query+"_",left+8,y+16,body-42,-1);
+        label(g,tab==13?"Профили System":tab==12?(query.isEmpty()?"Введи ник и нажми Enter":query+"_"):current!=null?"‹  "+current.label:query.isEmpty()?"Поиск в System   /   "+rows.size():query+"_",left+8,y+16,body-42,-1);
         label(g,"×",x+w-22,y+16,15,-1);
+        if(tab>=12){
+            List<String> names=names();
+            for(int i=0;i<count();i++){
+                int index=i+scroll,by=y+39+i*24;
+                if(index>=(tab==12?names.size():4))break;
+                Ui.rrect(g,left,by,body,21,5,0xff222930);
+                if(tab==12){
+                    String name=names.get(index);
+                    boolean online=client.getNetworkHandler()!=null&&client.getNetworkHandler().getPlayerList().stream().anyMatch(e->e.getProfile().name().equalsIgnoreCase(name));
+                    label(g,(online?"●  ":"○  ")+name,left+7,by+6,body-34,online?tint:-1);
+                    label(g,"×",left+body-16,by+6,12,0xffff9f9f);
+                }else{
+                    label(g,"#"+(index+1),left+7,by+6,22,-1);
+                    label(g,confirm==index?"Ещё раз":"Сохранить",left+30,by+6,body/2-30,tint);
+                    label(g,profiles.containsKey(index)?"Применить":"Пусто",left+body/2+5,by+6,body/2-8,profiles.containsKey(index)?-1:0xff88919f);
+                }
+            }
+            label(g,status.isEmpty()?(tab==12?"● На сервере    × Удалить":"Настройки, бинды и избранное System"):status,left,y+h-15,body,0xffb9c3d1);
+            return;
+        }
         if(current!=null){
             var settings=opts();
             for(int j=0;j<count();j++){
@@ -93,7 +117,7 @@ final class SystemScreen extends Screen {
                 var m=rows.get(n+scroll*cols);
                 int a=left+n%cols*cw,b=y+39+n/cols*43;
                 boolean over=mx>=a&&mx<a+cw-5&&my>=b&&my<b+38;
-                Ui.rrect(g,a,b,cw-5,38,7,over?0xff292d3b:0xff1c1f29);
+                Ui.rrect(g,a,b,cw-5,38,7,Ui.lerp(0xff1c1f29,0xff303649,hover(m.id,over)));
                 if(over)hint=description(m.id);
                 if(m.enabled)Ui.rrect(g,a,b+9,2,20,1,tint);
                 label(g,m.label,a+7,b+7,cw-40,m.enabled?tint:-1);
@@ -135,10 +159,25 @@ final class SystemScreen extends Screen {
         bind=false;listening=null;
         if(u<SIDE){
             if(gap==0)return true;int i=(v-30)/gap;
-            if(v>=30&&i<tabs.length){tab=i;scroll=0;query="";back();}
+            if(v>=30&&i<tabs.length){tab=i;scroll=0;query="";confirm=-1;status="";back();}
         }else if(v<34){
             if(u>w-36)close();else if(current!=null)back();else{query="";filter();}
         }else if(v>=39&&u>=SIDE+6){
+            if(tab>=12){
+                int i=(v-39)/24,index=scroll+i,dx=u-SIDE-6,body=w-SIDE-14;
+                if(button!=0||i>=count()||(v-39)%24>=21||dx>=body)return true;
+                if(tab==12){
+                    var list=names();
+                    if(index<list.size()&&dx>=body-25){friends.remove(list.get(index));save();status="Удалено";}
+                }else if(index<4&&dx>=28){
+                    if(dx<body/2){
+                        if(profiles.containsKey(index)&&confirm!=index){confirm=index;status="Подтверди замену профиля";return true;}
+                        profiles.put(index,snapshot());save();status="Сохранено · #"+(index+1);
+                    }else if(profiles.containsKey(index)){loadSlot(index);status="Применено · #"+(index+1);}
+                    confirm=-1;
+                }
+                return true;
+            }
             if(current!=null){
                 int j=(v-39)/24,i=optionOffset+j;
                 if((v-39)%24>=21||j>=count())return true;
@@ -165,13 +204,18 @@ final class SystemScreen extends Screen {
         limit();return true;
     }
     @Override public boolean charTyped(CharInput input){
-        if(current==null&&!shift(client)&&query.length()<40&&!Character.isISOControl(input.codepoint())){
-            query+=Character.toString(input.codepoint());scroll=0;filter();
+        if(tab!=13&&current==null&&(tab==12||!shift(client))&&query.length()<40&&!Character.isISOControl(input.codepoint())){
+            status="";query+=Character.toString(input.codepoint());scroll=0;filter();
         }
         return true;
     }
     @Override public boolean keyPressed(KeyInput k){
         int code=k.key();
+        if(tab==12&&(code==257||code==335)){
+            if(!query.matches("[A-Za-z0-9_]{1,16}"))status="Нужен игровой ник";
+            else{status=friends.add(query)?"Добавлен · "+query:"Уже в списке";query="";scroll=0;save();}
+            return true;
+        }
         if(bind||listening!=null){
             if(code!=256&&code!=344&&code>=32){
                 int key=code==259||code==261?0:code;

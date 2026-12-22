@@ -129,6 +129,7 @@ public final class Utility {
       var mc=MinecraftClient.getInstance();
       int key=k.key();boolean ctrl=(k.modifiers()&2)!=0;
       if(key==75 && SystemScreen.shift(mc) && (mc.currentScreen==null || mc.currentScreen instanceof MenuScreen || mc.currentScreen instanceof SystemScreen)){
+         QuarryClient.cancelPendingMenu();
          if(first)mc.setScreen(mc.currentScreen instanceof SystemScreen?null:new SystemScreen());
          return true;
       }

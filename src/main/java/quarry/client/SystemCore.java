@@ -57,11 +57,13 @@ public final class SystemCore implements SystemSource.Game,SystemSource.Port {
     static final Set<String> friends=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
     static String description(String id){return source.description(id);}
     static float animation(Module m){return source.animation(m.id,m.enabled);}
+    static float hover(String id,boolean over){return source.hover(id,over);}
+    public static boolean tabFriend(String name){return on("tabtweaks")&&friends.contains(name);}
     static final Map<String,Set<String>> supported=new LinkedHashMap<>();
     private static final Map<String,Double> values=new HashMap<>();
     static {
         for(String spec:List.of(
-          "customtime hour","worldtint color opacity","blockoutline color","headorbs color radius","playerscaler scale","hitcolor color","handtweaks tilt","swinganimation angle","swordblock angle","kill_effect color","particles color","trails color","jump_particles color","pearl_particles color","hit_particles color","itemradius radius color","mcf","nofrienddamage","noarmorstand","cleanhud health food","emergencystop stop_key","hud","sound master_volume","panic","theme gui_dim accent","waypoints render_in_world render_in_hud max_distance","pulse_tag login logout","sound_reducer volume",
+          "tabtweaks color","chattweaks","playerchams color","clickgui dim","customtime hour","worldtint color opacity","blockoutline color","headorbs color radius","playerscaler scale","hitcolor color","handtweaks tilt","swinganimation angle","swordblock angle","kill_effect color","particles color","trails color","jump_particles color","pearl_particles color","hit_particles color","itemradius radius color","mcf","nofrienddamage","noarmorstand","cleanhud health food","emergencystop stop_key change_y","hud","sound master_volume","panic","theme gui_dim accent","waypoints render_in_world render_in_hud max_distance","pulse_tag login logout","sound_reducer volume",
           "sprint","autorespawn show_coordinates","fastuse delay only_experience","nojumpdelay delay","invmove in_inventory in_gui","nointeract","no_render fire in_wall scoreboard",
           "autotool prevent_break","cheststealer delay auto_close","itemscroller delay","lockslot slots","fastsearch off_hand trigger","protect hide_nick",
           "zoom zoom_key zoom_fov speed scroll_control scroll_step","full_bright gamma","camera_tweaks distance","free_look look_key auto_third_person","saturation saturation",
@@ -97,6 +99,7 @@ public final class SystemCore implements SystemSource.Game,SystemSource.Port {
             try{
                 if(Files.exists(file())&&Files.size(file())<=262144)saved=JsonParser.parseString(Files.readString(file())).getAsJsonObject();
             }catch(Exception ignored){}
+            for(int slot=0;slot<4;slot++)if(saved.get("profile"+slot) instanceof JsonObject data)profiles.put(slot,data);
             if(saved.get("friends") instanceof JsonArray entries)for(var e:entries)
                 if(e.isJsonPrimitive()&&e.getAsString().matches("[A-Za-z0-9_]{1,16}"))friends.add(e.getAsString());
             for(var m:all.values())if(m.live()){
@@ -113,15 +116,33 @@ public final class SystemCore implements SystemSource.Game,SystemSource.Port {
     private static double read(JsonObject o,String k,double fallback){
         try{return o.has(k)?o.get(k).getAsDouble():fallback;}catch(RuntimeException e){return fallback;}
     }
-    static void save(){
-        if(source==null)return;
-        var out=new JsonObject();out.add("friends",new Gson().toJsonTree(friends));
+    static final Map<Integer,JsonObject> profiles=new TreeMap<>();
+    static JsonObject snapshot(){
+        var out=new JsonObject();
         for(var m:all.values())if(m.live()){
             out.addProperty("star."+m.id,m.favourite?1:0);
             out.addProperty(m.id,m.enabled?1:0);
             out.addProperty("bind."+m.id,m.bind);
             for(var o:m.options.values())out.addProperty(o.path(),o.get());
         }
+        return out;
+    }
+    static void loadSlot(int slot){
+        JsonObject data=profiles.get(slot);
+        if(data==null)return;
+        SystemActions.release(MinecraftClient.getInstance());
+        for(var m:all.values())if(m.live()){
+            m.favourite=read(data,"star."+m.id,0)==1;
+            for(var o:m.options.values())o.put(read(data,o.path(),o.initial));
+            m.bind=Math.clamp((int)read(data,"bind."+m.id,0),0,348);
+            enable(m,!m.id.equals("panic")&&read(data,m.id,0)==1);
+        }
+        save();
+    }
+    static void save(){
+        if(source==null)return;
+        var out=snapshot();out.add("friends",new Gson().toJsonTree(friends));
+        profiles.forEach((slot,data)->out.add("profile"+slot,data));
         try{BetaSystem.write(file(),out.toString());}catch(java.io.IOException e){notice("Ошибка записи System");}
     }
     private static void enable(Module module,boolean on){

@@ -25,7 +25,7 @@ public abstract class HitTintMixin {
    private void quarry$pull(LivingEntityRenderState state, net.minecraft.client.util.math.MatrixStack stack,
                             float yaw, float scale, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
       if(SystemCore.on("playerscaler")&&state instanceof net.minecraft.client.render.entity.state.PlayerEntityRenderState){
-         float scale=(float)SystemCore.num("playerscaler.scale");stack.scale(scale,scale,scale);
+         float factor=(float)SystemCore.num("playerscaler.scale");stack.scale(factor,factor,factor);
       }
       if (state instanceof net.minecraft.client.render.entity.state.PlayerEntityRenderState player && state.deathTime>0)
          quarry.client.Singularity.pull(player.id,stack);
@@ -39,6 +39,7 @@ public abstract class HitTintMixin {
    )
    private void quarry$hitTint(LivingEntityRenderState state, CallbackInfoReturnable<Integer> cir) {
       if(SystemCore.on("hitcolor")&&state.hurt){cir.setReturnValue(SystemCore.ink("hitcolor.color"));return;}
+      if(SystemCore.on("playerchams")&&state instanceof net.minecraft.client.render.entity.state.PlayerEntityRenderState)cir.setReturnValue(SystemCore.ink("playerchams.color"));
       if (Config.get("hitcolor")) {
          int t = Fx.tintFor(state.x, state.y, state.z);
          if (t != 0) {

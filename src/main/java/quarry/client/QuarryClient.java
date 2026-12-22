@@ -28,6 +28,7 @@ public class QuarryClient implements ClientModInitializer {
    private static final KeyBinding.Category CATEGORY = KeyBinding.Category.create(net.minecraft.util.Identifier.of("quarry_client", "main"));
    private static final ArrayDeque<Long> CLICKS = new ArrayDeque<>();
    private static boolean pendingMenu;
+   static void cancelPendingMenu(){pendingMenu=false;}
    private static KeyBinding barKey,menuKey;
    private static KeyBinding zoomKey;
    private static KeyBinding freelookKey;
