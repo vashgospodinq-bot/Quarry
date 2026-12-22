@@ -27,6 +27,7 @@ public class QuarryClient implements ClientModInitializer {
    public static float worldFov = 70.0F;
    private static final KeyBinding.Category CATEGORY = KeyBinding.Category.create(net.minecraft.util.Identifier.of("quarry_client", "main"));
    private static final ArrayDeque<Long> CLICKS = new ArrayDeque<>();
+   private static boolean pendingMenu;
    private static KeyBinding barKey,menuKey;
    private static KeyBinding zoomKey;
    private static KeyBinding freelookKey;
@@ -69,6 +70,7 @@ public class QuarryClient implements ClientModInitializer {
 
    public void onInitializeClient() {
       SystemCore.init();
+      SystemPort.install();
       net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player,world,hand,hit)->
          player==MinecraftClient.getInstance().player&&SystemCore.on("nointeract")&&!player.isSneaking()&&world.getBlockState(hit.getBlockPos()).hasBlockEntity()
             ?net.minecraft.util.ActionResult.FAIL:net.minecraft.util.ActionResult.PASS);
@@ -138,10 +140,15 @@ public class QuarryClient implements ClientModInitializer {
       Cinema.tick(mc);
       WorldLyrics.tick(mc);
 
-      while (menuKey.wasPressed()) {
-         if (mc.currentScreen == null) {
-            mc.setScreen(new MenuScreen());
+      while(menuKey.wasPressed()) {
+         if(mc.currentScreen==null){
+            if(SystemScreen.shift(mc))pendingMenu=true;
+            else mc.setScreen(new MenuScreen());
          }
+      }
+      if(pendingMenu){
+         if(mc.currentScreen!=null||!mc.isWindowFocused())pendingMenu=false;
+         else if(!SystemScreen.shift(mc)){pendingMenu=false;mc.setScreen(new MenuScreen());}
       }
 
       Optimizer.tick(mc);
@@ -227,7 +234,9 @@ public class QuarryClient implements ClientModInitializer {
             p.setSprinting(true);
          }
 
-         if (Config.get("customtime")) {
+         if(SystemCore.on("customtime")){
+            mc.world.setTime(mc.world.getTime(), ((long)SystemCore.num("customtime.hour")+18)%24*1000L,false);
+         }else if (Config.get("customtime")) {
             long ticks = (long)((Config.setting("customtime", "hour") - 6 + 24) % 24) * 1000L;
             mc.world.setTime(mc.world.getTime(), ticks, false);
          }

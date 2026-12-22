@@ -18,4 +18,7 @@ public interface SystemSource {
     void enable(String id,boolean enabled);
     void tick();
     double zoom();
+    float animation(String id,boolean enabled);
+    float progress(boolean zooming);
+    String description(String id);
 }

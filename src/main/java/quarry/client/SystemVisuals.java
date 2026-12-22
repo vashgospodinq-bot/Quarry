@@ -80,6 +80,7 @@ final class SystemVisuals {
         paths.add(list);
     }
     static void draw(Vec3d cam){
+        SystemPort.draw(cam);
         long now=System.currentTimeMillis();
         if(on("waypoints")&&yes("waypoints.render_in_world")&&mark!=null&&mark.distanceTo(cam)<num("waypoints.max_distance")){
             var v=mark.subtract(cam);line(v.x,v.y,v.z,v.x,v.y+6,v.z,.05,.01,ACC,1,0);
@@ -127,7 +128,7 @@ final class SystemVisuals {
         var mc=MinecraftClient.getInstance();var p=mc.player;
         if(p==null||mc.world==null||mc.options.hudHidden||mc.options.playerListKey.isPressed())return;
         int w=g.getScaledWindowWidth(),h=g.getScaledWindowHeight();
-        if(on("atmosphere"))g.fillGradient(0,0,w,h/2,((int)(24*num("atmosphere.density"))<<24)|(ink("atmosphere.dawn_color")&0xffffff),0);
+        if(on("worldtint"))g.fill(0,0,w,h,((int)(2.55*num("worldtint.opacity"))<<24)|(ink("worldtint.color")&0xffffff));
         if(on("ambience"))g.fillGradient(0,0,w,h,0x25234182,((int)(68*num("ambience.world_group"))<<24)|0xff9655);
         if(on("attack_effect")&&yes("attack_effect.flash")){
             double life=1-(System.currentTimeMillis()-last)/340.;

@@ -42,9 +42,10 @@ final class SystemActions {
         if(p!=session){
             release(mc);session=p;previousTool=tool=shieldSlot=axe=totem=-1;
             displaced=ItemStack.EMPTY;hurt=0;nextClick=0;lastSlot=null;names.clear();
-            SystemVisuals.reset();
+            SystemVisuals.reset();SystemPort.reset();
         }
         if(p==null||mc.world==null||mc.interactionManager==null)return;
+        SystemPort.tick(mc);
         SystemVisuals.tick(mc);
         if(on("pulse_tag")&&mc.getNetworkHandler()!=null&&p.age%20==0){
             var current=new HashSet<String>();
@@ -57,6 +58,7 @@ final class SystemActions {
         }else if(!on("pulse_tag"))names.clear();
         long now=System.currentTimeMillis();
         var keys=mc.options;
+        if(on("emergencystop")&&held((int)num("emergencystop.stop_key")))p.setVelocity(0,p.getVelocity().y,0);
         if(simulated.contains(keys.jumpKey))restore(mc,keys.jumpKey);
         if(untap!=0&&(now>=untap||!on("wtap"))){restore(mc,keys.forwardKey);untap=0;}
         if(unshift!=0&&(now>=unshift||!on("autoshifttap"))){restore(mc,keys.sneakKey);unshift=0;}
@@ -146,7 +148,7 @@ final class SystemActions {
         if(on("aimassist")&&use){
             double least=num("aimassist.fov")*.5,dy=0,dp=0;
             for(var e:mc.world.getPlayers()){
-                if(e==p||!e.isAlive()||e.isSpectator()||e.isInvisibleTo(p)||e.distanceTo(p)>num("aimassist.distance")||!p.canSee(e))continue;
+                if(e==p||SystemPort.protectedPlayer(e)||!e.isAlive()||e.isSpectator()||e.isInvisibleTo(p)||e.distanceTo(p)>num("aimassist.distance")||!p.canSee(e))continue;
                 var v=e.getEyePos().subtract(p.getEyePos());
                 double a=MathHelper.wrapDegrees(toDegrees(atan2(v.z,v.x))-90-p.getYaw()),b=-toDegrees(atan2(v.y,v.horizontalLength()))-p.getPitch();
                 double score=hypot(a,b);
@@ -156,7 +158,7 @@ final class SystemActions {
             p.setYaw((float)(p.getYaw()+clamp(dy,-speed,speed)*k));
             p.setPitch((float)clamp(p.getPitch()+clamp(dp,-speed,speed)*k,-90,90));
         }
-        if(!(mc.targetedEntity instanceof LivingEntity e)||!e.isAlive()||e.isSpectator()||!p.canSee(e))return;
+        if(!(mc.targetedEntity instanceof LivingEntity e)||SystemPort.protectedPlayer(e)||!e.isAlive()||e.isSpectator()||!p.canSee(e))return;
         if(on("shieldbreaker")&&use&&shieldSlot<0&&e.isBlocking()&&p.distanceTo(e)<=num("shieldbreaker.range")){
             for(int i=0;i<9;i++)if(inv.getStack(i).getItem() instanceof AxeItem){
                 shieldSlot=inv.getSelectedSlot();axe=i;returnAxe=now+(long)num("shieldbreaker.hold_time");inv.setSelectedSlot(i);break;
@@ -170,7 +172,7 @@ final class SystemActions {
             }
         }
         if(hit){
-            SystemVisuals.hit(e);
+
             if(on("wtap")&&keys.forwardKey.isPressed()&&(p.isOnGround()||yes("wtap.in_air"))){
                 press(keys.forwardKey,false);
                 untap=now+(long)(num("wtap.delay_min")+Math.random()*(num("wtap.delay_max")-num("wtap.delay_min")));

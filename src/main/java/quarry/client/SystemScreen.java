@@ -11,13 +11,14 @@ import static quarry.client.SystemCore.*;
 import quarry.client.SystemCore.Module;
 
 final class SystemScreen extends Screen {
-    private static final String[] tabs={"All","Combat","Movement","Player","Render","Client","Enabled","Source"};
+    private static final String[] tabs={"All","Combat","Movement","Player","Render","Visual","Particles","Client","Extras","Enabled","Favourites","Source"};
     private static int tab,scroll;
     private static final int SIDE=92;
     private static final int[] inks={0xff69dec9,0xff72b7ff,0xffbc98ff,0xffff957f,0xffe4c26e};
-    private static int palette;
+    private int gap;
+    private String hint="";
     private final List<Module> rows=new ArrayList<>();
-    private final Map<String,Smooth> motion=new HashMap<>();
+
     private String query="";
     private Module current;
     private Option listening;
@@ -29,12 +30,12 @@ final class SystemScreen extends Screen {
     private void filter(){
         rows.clear();
         for(var m:all.values()){
-            if(tab==7?m.live():!m.live())continue;
-            if(tab==6&&!m.enabled || tab>0&&tab<6&&!m.group.equals(tabs[tab]))continue;
-            if((m.label+" "+m.id+" "+m.group).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))rows.add(m);
+            if(tab==11?m.live():!m.live())continue;
+            if(tab==9&&!m.enabled || tab==10&&!m.favourite || tab>0&&tab<9&&!m.group.equals(tabs[tab]))continue;
+            if((m.label+" "+m.id+" "+m.group+" "+description(m.id)).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))rows.add(m);
         }
     }
-    private int accent(){return on("theme")?inks[palette]:inks[0];}
+    private int accent(){return on("theme")?ink("theme.accent"):inks[0];}
     private void label(DrawContext g,String t,int x,int y,int width,int color){
         g.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(t,Math.max(1,width)),x,y,color);
     }
@@ -47,18 +48,18 @@ final class SystemScreen extends Screen {
     private List<Option> opts(){return new ArrayList<>(current.options.values());}
     @Override public void renderBackground(DrawContext g,int mx,int my,float dt){}
     @Override public void render(DrawContext g,int mx,int my,float dt){
-        w=Math.min(680,width-14);h=Math.min(410,height-14);x=(width-w)/2;y=(height-h)/2;
-        cols=Math.clamp((w-SIDE)/165,1,3);cw=(w-SIDE-12)/cols;visible=Math.max(1,(h-59)/43);
+        w=Math.min(770,width-12);h=Math.min(420,height-12);gap=Math.clamp((h-34)/tabs.length,10,25);hint="";x=(width-w)/2;y=(height-h)/2;
+        cols=Math.clamp((w-SIDE)/145,1,3);cw=(w-SIDE-12)/cols;visible=Math.max(1,(h-59)/43);
         limit();
         int tint=accent();
         g.fill(0,0,width,height,((int)(on("theme")?num("theme.gui_dim")*2.55:145)<<24)|0x04070a);
-        Ui.rrect(g,x,y,w,h,12,0xfc101419);
-        Ui.rrect(g,x+4,y+4,SIDE-6,h-8,9,0xff191e24);
-        label(g,"S Y S T E M",x+12,y+14,78,tint);
+        Ui.rrect(g,x,y,w,h,12,0xfe101117);
+        Ui.rrect(g,x+4,y+4,SIDE-6,h-8,9,0xff171921);
+        label(g,"SYSTEM",x+12,y+11,52,tint);label(g,"13.04",x+56,y+11,34,0xff969daf);
         for(int i=0;i<tabs.length;i++){
-            int by=y+35+i*20;
-            if(tab==i)Ui.rrect(g,x+9,by,74,18,5,0x38000000|(tint&0xffffff));
-            label(g,tabs[i],x+15,by+5,67,tab==i?tint:0xffbdc6d0);
+            int by=y+30+i*gap;
+            if(tab==i)Ui.rrect(g,x+9,by,74,gap-1,4,0x38000000|(tint&0xffffff));
+            label(g,tabs[i],x+15,by+(gap-9)/2,67,tab==i?tint:0xffbdc6d0);
         }
         int left=x+SIDE+6,body=w-SIDE-14;
         Ui.rrect(g,left,y+9,body-28,22,6,0xff202731);
@@ -92,17 +93,22 @@ final class SystemScreen extends Screen {
                 var m=rows.get(n+scroll*cols);
                 int a=left+n%cols*cw,b=y+39+n/cols*43;
                 boolean over=mx>=a&&mx<a+cw-5&&my>=b&&my<b+38;
-                Ui.rrect(g,a,b,cw-5,38,7,over?0xff29323d:0xff1d242c);
+                Ui.rrect(g,a,b,cw-5,38,7,over?0xff292d3b:0xff1c1f29);
+                if(over)hint=description(m.id);
+                if(m.enabled)Ui.rrect(g,a,b+9,2,20,1,tint);
                 label(g,m.label,a+7,b+7,cw-40,m.enabled?tint:-1);
                 label(g,!m.live()?"Нет реализации":m.group+"  ·  "+(m.bind==0?"ПКМ":keyLabel(m.bind)),a+7,b+22,cw-17,m.live()?0xff95a4b3:0xffdd9977);
                 if(!m.live())continue;
-                float k=motion.computeIfAbsent(m.id,key->new Smooth()).to(m.enabled?1:0,19);
+                label(g,m.favourite?"★":"☆",a+cw-26,b+21,15,m.favourite?0xffffd378:0xff8891a2);
+                float k=animation(m);
                 Ui.rrect(g,a+cw-31,b+7,19,10,5,Ui.lerp(0xff394753,tint,k));
                 Ui.rrect(g,a+cw-30+Math.round(9*k),b+8,8,8,4,-1);
             }
             if(rows.isEmpty())label(g,all.isEmpty()?"Нет пакета SystemSRC":"Нет совпадений",left,y+46,body,0xffccd2dd);
         }
-        label(g,current==null?"ЛКМ · вкл    ПКМ · параметры":"ЛКМ / ПКМ · изменить    Esc · назад",left,y+h-15,body,0xff96a4b3);
+        String footer=current==null?"ЛКМ · вкл    ПКМ · параметры    ☆ · избранное":"ЛКМ / ПКМ · изменить    Esc · назад";
+        if(current!=null&&current.id.equals("mcf"))footer="Друзья · "+String.join(", ",friends);
+        label(g,hint.isEmpty()?footer:hint,left,y+h-15,body,0xffadb3c2);
     }
     private void back(){bind=false;listening=null;current=null;optionOffset=0;filter();}
     private void change(Option o,int dir,double u){
@@ -128,14 +134,14 @@ final class SystemScreen extends Screen {
         if(u<0||u>=w||v<0||v>=h||cols==0)return true;
         bind=false;listening=null;
         if(u<SIDE){
-            int i=(v-35)/20;
-            if(v>=35&&i<tabs.length){tab=i;scroll=0;query="";back();}
+            if(gap==0)return true;int i=(v-30)/gap;
+            if(v>=30&&i<tabs.length){tab=i;scroll=0;query="";back();}
         }else if(v<34){
             if(u>w-36)close();else if(current!=null)back();else{query="";filter();}
         }else if(v>=39&&u>=SIDE+6){
             if(current!=null){
                 int j=(v-39)/24,i=optionOffset+j;
-                if(j>=count())return true;
+                if((v-39)%24>=21||j>=count())return true;
                 if(i==0)toggle(current);
                 else if(i==1)bind=true;
                 else if(i-2<current.options.size())change(opts().get(i-2),button==1?-1:1,(u-SIDE-10.)/(w-SIDE-22));
@@ -145,7 +151,10 @@ final class SystemScreen extends Screen {
                 if(col>=cols||row>=visible||index>=rows.size())return true;
                 Module m=rows.get(index);
                 if(!m.live())return true;
-                if(button==1){current=m;optionOffset=0;}
+                int dx=(u-SIDE-6)%cw,dy=(v-39)%43;
+                if(dx>=cw-5||dy>=38)return true;
+                if(button==2||button==0&&dx>=cw-32&&dy>=18){m.favourite=!m.favourite;save();filter();}
+                else if(button==1){current=m;optionOffset=0;}
                 else if(button==0){toggle(m);filter();}
             }
         }

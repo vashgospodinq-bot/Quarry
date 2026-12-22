@@ -17,7 +17,7 @@ public final class SystemCore implements SystemSource.Game,SystemSource.Port {
     static final class Module {
         final String id,label,group;
         final Map<String,Option> options=new LinkedHashMap<>();
-        boolean enabled;
+        boolean enabled, favourite;
         int bind;
         Module(String id,String label,String group){this.id=id;this.label=label;this.group=group;}
         boolean live(){return supported.containsKey(id);}
@@ -54,11 +54,14 @@ public final class SystemCore implements SystemSource.Game,SystemSource.Port {
         String name=GLFW.glfwGetKeyName(k,0);
         return name==null?"Key "+k:name.toUpperCase(Locale.ROOT);
     }
+    static final Set<String> friends=new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+    static String description(String id){return source.description(id);}
+    static float animation(Module m){return source.animation(m.id,m.enabled);}
     static final Map<String,Set<String>> supported=new LinkedHashMap<>();
     private static final Map<String,Double> values=new HashMap<>();
     static {
         for(String spec:List.of(
-          "hud","sound master_volume","panic","theme gui_dim","waypoints render_in_world render_in_hud max_distance","pulse_tag login logout","sound_reducer volume",
+          "customtime hour","worldtint color opacity","blockoutline color","headorbs color radius","playerscaler scale","hitcolor color","handtweaks tilt","swinganimation angle","swordblock angle","kill_effect color","particles color","trails color","jump_particles color","pearl_particles color","hit_particles color","itemradius radius color","mcf","nofrienddamage","noarmorstand","cleanhud health food","emergencystop stop_key","hud","sound master_volume","panic","theme gui_dim accent","waypoints render_in_world render_in_hud max_distance","pulse_tag login logout","sound_reducer volume",
           "sprint","autorespawn show_coordinates","fastuse delay only_experience","nojumpdelay delay","invmove in_inventory in_gui","nointeract","no_render fire in_wall scoreboard",
           "autotool prevent_break","cheststealer delay auto_close","itemscroller delay","lockslot slots","fastsearch off_hand trigger","protect hide_nick",
           "zoom zoom_key zoom_fov speed scroll_control scroll_step","full_bright gamma","camera_tweaks distance","free_look look_key auto_third_person","saturation saturation",
@@ -89,12 +92,15 @@ public final class SystemCore implements SystemSource.Game,SystemSource.Port {
             var core=new SystemCore();
             source=(SystemSource)Class.forName("quarry.system.origin.Source").getConstructor().newInstance();
             source.register(core,core);
-            if(all.size()!=93)throw new IllegalStateException("Incomplete System registry");
+            if(all.size()<110||!all.keySet().containsAll(supported.keySet()))throw new IllegalStateException("Incomplete System registry");
             JsonObject saved=new JsonObject();
             try{
                 if(Files.exists(file())&&Files.size(file())<=262144)saved=JsonParser.parseString(Files.readString(file())).getAsJsonObject();
             }catch(Exception ignored){}
+            if(saved.get("friends") instanceof JsonArray entries)for(var e:entries)
+                if(e.isJsonPrimitive()&&e.getAsString().matches("[A-Za-z0-9_]{1,16}"))friends.add(e.getAsString());
             for(var m:all.values())if(m.live()){
+                m.favourite=read(saved,"star."+m.id,0)==1;
                 for(Option option:m.options.values())option.put(read(saved,option.path(),option.initial));
                 m.bind=Math.clamp((int)read(saved,"bind."+m.id,0),0,348);
                 if(!m.id.equals("panic")&&read(saved,m.id,0)==1)enable(m,true);
@@ -109,8 +115,9 @@ public final class SystemCore implements SystemSource.Game,SystemSource.Port {
     }
     static void save(){
         if(source==null)return;
-        var out=new JsonObject();
+        var out=new JsonObject();out.add("friends",new Gson().toJsonTree(friends));
         for(var m:all.values())if(m.live()){
+            out.addProperty("star."+m.id,m.favourite?1:0);
             out.addProperty(m.id,m.enabled?1:0);
             out.addProperty("bind."+m.id,m.bind);
             for(var o:m.options.values())out.addProperty(o.path(),o.get());
@@ -144,7 +151,7 @@ public final class SystemCore implements SystemSource.Game,SystemSource.Port {
     public static boolean on(String id){var m=all.get(id);return m!=null&&m.enabled;}
     public static double num(String key){return values.getOrDefault(key,0d);}
     public static boolean yes(String key){return num(key)!=0;}
-    static int ink(String key){return (int)num(key)|0xff000000;}
+    public static int ink(String key){return (int)num(key)|0xff000000;}
     public static boolean hide(String key){return on("no_render")&&yes("no_render."+key);}
     static boolean held(int key){
         var mc=MinecraftClient.getInstance();
@@ -156,12 +163,13 @@ public final class SystemCore implements SystemSource.Game,SystemSource.Port {
         if(p==null)return false;
         return switch(name){
             case "game"->mc.world!=null;
+            case "canSprint"->!p.horizontalCollision&&(p.getHungerManager().getFoodLevel()>6||p.getAbilities().allowFlying);
             case "pause"->mc.isPaused();
             case "forward"->mc.options.forwardKey.isPressed()&&mc.currentScreen==null&&!p.isSneaking()&&!p.isUsingItem();
             case "wet"->p.isTouchingWater();
             case "water"->p.isSubmergedInWater();
             case "death"->mc.currentScreen instanceof DeathScreen;
-            case "xp"->p.getMainHandStack().isOf(Items.EXPERIENCE_BOTTLE);
+            case "xp"->p.getMainHandStack().isOf(Items.EXPERIENCE_BOTTLE)||p.getOffHandStack().isOf(Items.EXPERIENCE_BOTTLE);
             default->false;
         };
     }
@@ -189,9 +197,9 @@ public final class SystemCore implements SystemSource.Game,SystemSource.Port {
         }
     }
     private static double zoomDelta;
-    private static final Smooth lens=new Smooth();
+
     public static boolean scroll(double amount){
-        if(source==null||source.zoom()<=0||!yes("zoom.scroll_control"))return false;
+        if(source==null||!on("zoom")||source.zoom()<=0||!yes("zoom.scroll_control"))return false;
         zoomDelta=Math.clamp(zoomDelta-amount*num("zoom.scroll_step"),1-source.zoom(),110-source.zoom());
         return true;
     }
@@ -199,7 +207,7 @@ public final class SystemCore implements SystemSource.Game,SystemSource.Port {
         if(source==null||!on("zoom"))return base;
         double target=source.zoom();
         if(target<=0)zoomDelta=0;
-        float k=lens.to(target>0?1:0,(float)(15*num("zoom.speed")));
+        float k=source.progress(target>0);
         return base+((float)(num("zoom.zoom_fov")+zoomDelta)-base)*k;
     }
     static void tick(MinecraftClient mc){
