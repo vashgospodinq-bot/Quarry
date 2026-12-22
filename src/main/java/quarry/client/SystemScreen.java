@@ -11,6 +11,7 @@ import net.minecraft.text.Text;
 final class SystemScreen extends Screen {
     private static final String[] tabs={"All","Visual","Render","Combat","Movement","Player","Client","Enabled","Eclipse"};
     private int tab,offset;
+    private final Map<String,Smooth> switches=new HashMap<>();
     private String query="";
     private final List<String[]> rows=new ArrayList<>();
     private int x,y,w,h,cols,visible;
@@ -72,11 +73,18 @@ final class SystemScreen extends Screen {
             Ui.draw(g,textRenderer,Ui.trim(textRenderer,f[2],cw-44),bx+8,by+7,-1,false);
             Ui.draw(g,textRenderer,Ui.trim(textRenderer,f[3],cw-20),bx+8,by+23,0xffa8afc9,false);
             if(f[1].startsWith("@")){Ui.draw(g,textRenderer,"›",bx+cw-22,by+7,Config.uiAccent(),false);continue;}
-            Ui.rrect(g,bx+cw-30,by+6,18,10,5,on?Config.uiAccent():0xff44485d);
-            Ui.rrect(g,bx+cw-(on?21:29),by+7,8,8,4,-1);
+            float reveal=switches.computeIfAbsent(f[1]+"/"+f[2],key->new Smooth()).to(on?1:0,18);
+            Ui.rrect(g,bx+cw-30,by+6,18,10,5,Ui.lerp(0xff44485d,Config.uiAccent(),reveal));
+            Ui.rrect(g,bx+cw-29+Math.round(reveal*8),by+7,8,8,4,-1);
+        }
+        int total=(rows.size()+cols-1)/cols;
+        if(total>visible){
+            int length=visible*45-5,thumb=Math.max(12,length*visible/total);
+            Ui.rrect(g,x+w-6,y+38,2,length,1,0x22ffffff);
+            Ui.rrect(g,x+w-6,y+38+(length-thumb)*offset/(total-visible),2,thumb,1,Config.uiAccent());
         }
         if(rows.isEmpty())Ui.draw(g,textRenderer,"Нет совпадений",x+SIDE+12,y+48,0xffc8c8dc,false);
-        Ui.text(g,textRenderer,"ЛКМ · вкл / выкл     ПКМ · настройки",x+SIDE+8,y+h-12,0xffacb1c9,.85F,false,false);
+        Ui.text(g,textRenderer,"ЛКМ · выбрать     ПКМ · настройки",x+SIDE+8,y+h-12,0xffacb1c9,.85F,false,false);
     }
     @Override public boolean mouseClicked(Click c,boolean twice){
         int u=(int)c.x()-x,v=(int)c.y()-y;

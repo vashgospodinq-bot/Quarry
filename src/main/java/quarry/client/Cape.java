@@ -82,8 +82,9 @@ final class Cape {
       }
 
       int style = Math.clamp(look.cape()-1, 0, 16);
-      boolean custom=Config.get("capedesign")&&pl==net.minecraft.client.MinecraftClient.getInstance().player;
-      int pattern=Config.setting("capedesign","pattern");
+      boolean local=pl==net.minecraft.client.MinecraftClient.getInstance().player;
+      int pattern=local?(Config.get("capedesign")?Config.setting("capedesign","pattern"):-1):Presence.pattern(pl.getName().getString());
+      boolean custom=pattern>=0;
       int tint = look.color(0, 0xFFFFFF);
       // Compute the moving highlight once per mesh vertex, shared by adjacent faces.
       float[] uvRows = new float[R + 1];
@@ -114,7 +115,8 @@ final class Cape {
             if(style>=7)shaded=Yule.fabric(style-7,u,fraction,s.t);
             colors[row*(C+1)+col] = Ui.lerp(shaded, tint, tint == 0xFFFFFF ? 0F : .55F);
             if(custom){
-               int color=Config.themeColor(Config.theme(),s.t*1.14+fraction*3.6+u);
+               double phase=s.t*1.14+fraction*3.6+u;
+               int color=local?Config.themeColor(Config.theme(),phase):Ui.lerp(look.accent()|0xff000000,look.secondary()|0xff000000,.5F-.5F*(float)Math.cos(phase));
                double dx=Math.abs(u-.5),dy=Math.abs(fraction-.46);
                boolean mark=switch(pattern){
                   case 0->Math.abs(dx+dy-.32)<.062;

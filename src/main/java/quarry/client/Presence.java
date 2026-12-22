@@ -21,7 +21,8 @@ public final class Presence {
    private static String last="",me="";
    private static volatile Thread reader;
    private static boolean sending;
-   record Seen(long at,Outfit outfit,int move,long started){}
+   record Seen(long at,Outfit outfit,int move,long started,int pattern){}
+   static int pattern(String name){var hit=find(name);return hit==null?-1:hit.pattern;}
    static String status(){return topic.isEmpty()?"Local":failed?"Retrying":received==0?"Sync…":"Sync · ON";}
    private static String token(UUID id,long epoch){
       return UUID.nameUUIDFromBytes(("quarry-13/"+epoch+"/"+id).getBytes(StandardCharsets.UTF_8)).toString().replace("-","");
@@ -65,7 +66,7 @@ public final class Presence {
       }
       if(sending||now<allowed)return;
       allowed=now+500;
-      String payload=token(mc.player.getUuid(),day)+" "+Outfit.local().encode()+" "+Stage.signal();
+      String payload=token(mc.player.getUuid(),day)+" "+Outfit.local().encode()+" "+Stage.signal()+" "+(Config.get("capedesign")?Config.setting("capedesign","pattern"):-1);
       if(payload.equals(last)&&now<post)return;
       String room=topic;
       sending=true;
@@ -111,13 +112,15 @@ public final class Presence {
    static void accept(Map<String,Seen> users,String msg,long at,long now){
       if(msg.length()>170 || at<=now-210000 || at>now+10000)return;
       String[] a=msg.split(" ",-1);
-      if(a.length!=4 || !a[0].matches("[a-f0-9]{32}"))return;
+      if((a.length!=4&&a.length!=5) || !a[0].matches("[a-f0-9]{32}"))return;
       Outfit look=Outfit.decode(a[1]);
       if(look==null || users.size()>=1024&&!users.containsKey(a[0]))return;
       try{
          int move=Integer.parseInt(a[2]);long started=Long.parseLong(a[3]);
+         int pattern=a.length==5?Integer.parseInt(a[4]):-1;
+         if(pattern< -1||pattern>3)return;
          if(move< -1||move>18||started>now+3000||started<0)return;
-         users.compute(a[0],(id,old)->old!=null&&old.at>at?old:new Seen(at,look,move,started));
+         users.compute(a[0],(id,old)->old!=null&&old.at>at?old:new Seen(at,look,move,started,pattern));
       }catch(NumberFormatException ignored){}
    }
 }

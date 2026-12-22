@@ -117,7 +117,7 @@ public final class Cast {
          if(id<6)return false;
          tint=CosmeticStyle.color(6,0);
       }else{
-         if(mc.world==null || !Config.get("quarryusers") || !(mc.world.getEntityById(state.id) instanceof PlayerEntity other))return false;
+         if(mc.world==null || !(mc.world.getEntityById(state.id) instanceof PlayerEntity other))return false;
          var look=Presence.outfit(other.getName().getString());id=look.mascot();tint=look.color(6,0);
       }
       if(id<6 || id>9)return false;

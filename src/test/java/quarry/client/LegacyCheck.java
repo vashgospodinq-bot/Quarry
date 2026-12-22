@@ -22,7 +22,10 @@ final class LegacyCheck {
         Presence.accept(peopleOnline,message,now-300000,now);
         Presence.accept(peopleOnline,message.replace(" 7 "," 999 "),now,now);
         assert peopleOnline.isEmpty();
-        Presence.accept(peopleOnline,message,now,now);
+        Presence.accept(peopleOnline,message+" 4",now,now);
+        assert peopleOnline.isEmpty();
+        Presence.accept(peopleOnline,message+" 3",now,now);
+        assert peopleOnline.get(key).pattern()==3;
         assert peopleOnline.get(key).move()==7;
         Presence.accept(peopleOnline,key+" "+Outfit.EMPTY.encode()+" -1 0",now+1000,now+1000);
         assert peopleOnline.get(key).move()==-1;
