@@ -32,6 +32,7 @@ public abstract class CameraMixin {
 
    @ModifyVariable(method = {"clipToSpace"}, at = @At("HEAD"), argsOnly = true, require = 0)
    private float quarry$dist(float d) {
+      if(quarry.client.SystemCore.on("camera_tweaks"))return (float)quarry.client.SystemCore.num("camera_tweaks.distance");
       return quarry.client.Cinema.distance(Config.get("camdist") ? d * (float)Config.setting("camdist", "distance") / 4.0F : d);
    }
 }

@@ -484,7 +484,7 @@ public class MenuScreen extends Screen {
       LiquidUI.surface(ctx,x+9,py+12,35,35,11,0x44000000|(acc&0xffffff));
       Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.10 β13";
+      String ver=BetaSystem.safe?"SAFE":"1.10 β14";
       int badge=x+49;
       Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
       Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);
@@ -1042,7 +1042,7 @@ public class MenuScreen extends Screen {
       String count=active+" / "+total;
       int badge=Ui.w(textRenderer,count)+14;
       if(title.equals("Visuals")){
-         homeButton(ctx,x+80,y+2,76,"Eclipse · 41",true,()->client.setScreen(new SystemScreen(this)));
+         homeButton(ctx,x+80,y+2,76,"Eclipse · 41",true,()->client.setScreen(new EclipseScreen(this)));
       }else if(title.equals("Interface")){
          boolean modern=Config.setting("hudscale","edition")==1;
          homeButton(ctx,x+91,y+2,65,modern?"HUD  ·  NEW":"HUD  ·  OLD",modern,()->{

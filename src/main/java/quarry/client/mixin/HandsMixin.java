@@ -38,6 +38,13 @@ public abstract class HandsMixin {
       CallbackInfo ci
    ) {
       poseStack.push();
+      if(quarry.client.SystemCore.on("view_model")){
+         boolean left=hand==Hand.OFF_HAND;
+         String prefix="view_model."+(left&&!quarry.client.SystemCore.yes("view_model.mirror")?"left_":"right_");
+         float size=(float)quarry.client.SystemCore.num(prefix+"scale");
+         poseStack.translate((left?-1:1)*quarry.client.SystemCore.num(prefix+"x"),quarry.client.SystemCore.num(prefix+"y"),0);
+         poseStack.scale(size,size,size);
+      }
       quarry.client.WeaponGlow.track(stack);
       quarry.client.Armory.motion(player,hand,poseStack,stack,partial,swing);
       if(Config.get("hands3d")){

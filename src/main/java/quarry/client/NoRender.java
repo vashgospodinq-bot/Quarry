@@ -17,7 +17,7 @@ public class NoRender {
    }
 
    public static boolean hideFire() {
-      return on() && Config.setting("norender", "fire") == 0;
+      return SystemCore.hide("fire") || on() && Config.setting("norender", "fire") == 0;
    }
 
    public static boolean hideHurt() {

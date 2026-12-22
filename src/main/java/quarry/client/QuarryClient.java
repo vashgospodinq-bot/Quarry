@@ -68,6 +68,10 @@ public class QuarryClient implements ClientModInitializer {
    }
 
    public void onInitializeClient() {
+      SystemCore.init();
+      net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player,world,hand,hit)->
+         player==MinecraftClient.getInstance().player&&SystemCore.on("nointeract")&&!player.isSneaking()&&world.getBlockState(hit.getBlockPos()).hasBlockEntity()
+            ?net.minecraft.util.ActionResult.FAIL:net.minecraft.util.ActionResult.PASS);
       Config.load();ConfigHistory.remember(Config.snapshot());
       LocalActions.load();
       barKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("Quarry · Hotbar",Type.KEYSYM,66,CATEGORY));
@@ -81,6 +85,7 @@ public class QuarryClient implements ClientModInitializer {
       ClientLifecycleEvents.CLIENT_STOPPING.register(Optimizer::restore);
       ClientLifecycleEvents.CLIENT_STOPPING.register(QuarryClient::restoreFov);
       HudRenderCallback.EVENT.register(Hud::render);
+      HudRenderCallback.EVENT.register(SystemVisuals::hud);
       ClientLifecycleEvents.CLIENT_STOPPING.register(NoRender::restore);
       Hitbox.init();
       Borders.init();
@@ -108,6 +113,7 @@ public class QuarryClient implements ClientModInitializer {
    }
 
    private static void tick(MinecraftClient mc) {
+      SystemCore.tick(mc);
       PrismBar.tick(mc,barKey);
       Utility.tick(mc);
       Near.tick(mc);

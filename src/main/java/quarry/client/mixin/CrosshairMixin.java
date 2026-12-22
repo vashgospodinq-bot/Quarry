@@ -45,7 +45,7 @@ public abstract class CrosshairMixin {
    }
    @Inject(method="renderScoreboardSidebar(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/scoreboard/ScoreboardObjective;)V",at=@At("HEAD"),cancellable=true)
    private void quarry$board(DrawContext g,net.minecraft.scoreboard.ScoreboardObjective o,CallbackInfo ci){
-      if(quarry.client.PulseHud.score(g,o))ci.cancel();
+      if(quarry.client.SystemCore.hide("scoreboard")||quarry.client.PulseHud.score(g,o))ci.cancel();
    }
    @com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod(method="renderHotbarItem")
    private void quarry$zoom(DrawContext g,int x,int y,RenderTickCounter tick,net.minecraft.entity.player.PlayerEntity player,

@@ -1,124 +1,179 @@
 package quarry.client;
 
 import java.util.*;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.*;
 import net.minecraft.text.Text;
+import static quarry.client.SystemCore.*;
+import quarry.client.SystemCore.Module;
 
-/** Native Minecraft implementation of the System sidebar, search and module grid. */
 final class SystemScreen extends Screen {
-    private static final String[] tabs={"All","Visual","Render","Combat","Movement","Player","Client","Enabled","Eclipse"};
-    private int tab,offset;
-    private final Map<String,Smooth> switches=new HashMap<>();
+    private static final String[] tabs={"All","Combat","Movement","Player","Render","Client","Enabled","Source"};
+    private static int tab,scroll;
+    private static final int SIDE=92;
+    private static final int[] inks={0xff69dec9,0xff72b7ff,0xffbc98ff,0xffff957f,0xffe4c26e};
+    private static int palette;
+    private final List<Module> rows=new ArrayList<>();
+    private final Map<String,Smooth> motion=new HashMap<>();
     private String query="";
-    private final List<String[]> rows=new ArrayList<>();
-    private int x,y,w,h,cols,visible;
-    private static final int SIDE=90;
-    SystemScreen(){super(Text.literal("System · Quarry"));filter();}
-    private Screen parent;
-    SystemScreen(Screen parent){this();this.parent=parent;tab=8;offset=0;filter();}
-    @Override public void close(){client.setScreen(parent);}
+    private Module current;
+    private Option listening;
+    private boolean bind;
+    private int x,y,w,h,cw,cols,visible,optionOffset;
+    SystemScreen(){super(Text.literal("System"));filter();}
+    static boolean shift(MinecraftClient mc){return org.lwjgl.glfw.GLFW.glfwGetKey(mc.getWindow().getHandle(),344)==1;}
     @Override public boolean shouldPause(){return false;}
-    private static int group(String[] f){
-        String id=f[1];
-        if(id.matches(".*(pvp|combat|hit|attack|kill|target|weapon|combo|dps|totem).*"))return 3;
-        if(id.matches(".*(sprint|jump|walk|step|elytra|speed|fly|trail|move).*"))return 4;
-        if(f[0].equals("Interface"))return 6;
-        if(f[0].equals("Helper"))return 5;
-        if(id.matches(".*(sky|rain|fog|shadow|shader|water|liquid|glow|sun|world|light|cloud).*"))return 2;
-        return 1;
-    }
     private void filter(){
         rows.clear();
-        if(tab==8){
-            for(int i=0;i<EclipseIndex.all.length;i++){
-                String[] entry=EclipseIndex.all[i];
-                String title=entry[0],hint=EclipseIndex.hint(i);
-                if((title+" "+hint+" "+entry[1]).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))
-                    rows.add(new String[]{Integer.toString(i),entry[1],title,hint});
-            }
-            return;
-        }
-        for(var f:Config.FEATURES){
-            if(tab!=0 && !(tab==7?Config.get(f[1]):tab==group(f)))continue;
-            if((f[1]+" "+f[2]+" "+f[3]).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))rows.add(f);
+        for(var m:all.values()){
+            if(tab==7?m.live():!m.live())continue;
+            if(tab==6&&!m.enabled || tab>0&&tab<6&&!m.group.equals(tabs[tab]))continue;
+            if((m.label+" "+m.id+" "+m.group).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))rows.add(m);
         }
     }
-    private void limit(){if(cols==0)return;offset=Math.clamp(offset,0,Math.max(0,(rows.size()+cols-1)/cols-visible));}
-    @Override public void render(DrawContext g,int mx,int my,float delta){
-        w=Math.min(680,width-16);h=Math.min(404,height-16);x=(width-w)/2;y=(height-h)/2;
-        cols=Math.clamp((w-SIDE)/172,1,3);visible=Math.max(1,(h-52)/45);limit();
-        int cw=(w-SIDE-12)/cols;
-        g.fill(0,0,width,height,0x99040712);
-        Ui.rrect(g,x,y,w,h,13,0xfa10111a);
-        Ui.rrect(g,x+4,y+4,SIDE-6,h-8,10,0xff191a26);
-        Ui.text(g,textRenderer,"SYSTEM",x+14,y+15,-1,1.2F,true,false);
+    private int accent(){return on("theme")?inks[palette]:inks[0];}
+    private void label(DrawContext g,String t,int x,int y,int width,int color){
+        g.drawTextWithShadow(textRenderer,textRenderer.trimToWidth(t,Math.max(1,width)),x,y,color);
+    }
+    private void limit(){
+        if(cols<1)return;
+        scroll=Math.clamp(scroll,0,Math.max(0,(rows.size()+cols-1)/cols-visible));
+        if(current!=null)optionOffset=Math.clamp(optionOffset,0,Math.max(0,current.options.size()+2-count()));
+    }
+    private int count(){return Math.max(1,(h-66)/24);}
+    private List<Option> opts(){return new ArrayList<>(current.options.values());}
+    @Override public void renderBackground(DrawContext g,int mx,int my,float dt){}
+    @Override public void render(DrawContext g,int mx,int my,float dt){
+        w=Math.min(680,width-14);h=Math.min(410,height-14);x=(width-w)/2;y=(height-h)/2;
+        cols=Math.clamp((w-SIDE)/165,1,3);cw=(w-SIDE-12)/cols;visible=Math.max(1,(h-59)/43);
+        limit();
+        int tint=accent();
+        g.fill(0,0,width,height,((int)(on("theme")?num("theme.gui_dim")*2.55:145)<<24)|0x04070a);
+        Ui.rrect(g,x,y,w,h,12,0xfc101419);
+        Ui.rrect(g,x+4,y+4,SIDE-6,h-8,9,0xff191e24);
+        label(g,"S Y S T E M",x+12,y+14,78,tint);
         for(int i=0;i<tabs.length;i++){
-            int by=y+38+i*20;
-            if(i==tab)Ui.themeBand(g,x+9,by,SIDE-20,18,6,Config.theme(),.72F);
-            Ui.draw(g,textRenderer,tabs[i],x+16,by+5,i==tab?-1:0xffadb1c6,false);
+            int by=y+35+i*20;
+            if(tab==i)Ui.rrect(g,x+9,by,74,18,5,0x38000000|(tint&0xffffff));
+            label(g,tabs[i],x+15,by+5,67,tab==i?tint:0xffbdc6d0);
         }
-        Ui.rrect(g,x+SIDE+6,y+8,w-SIDE-45,23,6,0xff222532);
-        Ui.draw(g,textRenderer,Ui.trim(textRenderer,query.isBlank()?"Поиск   /   "+rows.size():query+"▏",w-SIDE-66),x+SIDE+13,y+15,-1,false);
-        Ui.draw(g,textRenderer,"×",x+w-23,y+15,-1,false);
-        for(int n=0;n<cols*visible && n+offset*cols<rows.size();n++){
-            var f=rows.get(n+offset*cols);
-            boolean on=tab==8?EclipseIndex.active(Integer.parseInt(f[0])):Config.get(f[1]);
-            int bx=x+SIDE+6+n%cols*cw,by=y+38+n/cols*45;
-            boolean hover=mx>=bx&&mx<bx+cw-5&&my>=by&&my<by+40;
-            Ui.rrect(g,bx,by,cw-5,40,8,hover?0xff313344:on?0xff29263e:0xff1a1d29);
-            if(on)Ui.ring(g,bx,by,cw-5,40,8,0x85000000|(Config.uiAccent()&0xffffff));
-            Ui.draw(g,textRenderer,Ui.trim(textRenderer,f[2],cw-44),bx+8,by+7,-1,false);
-            Ui.draw(g,textRenderer,Ui.trim(textRenderer,f[3],cw-20),bx+8,by+23,0xffa8afc9,false);
-            if(f[1].startsWith("@")){Ui.draw(g,textRenderer,"›",bx+cw-22,by+7,Config.uiAccent(),false);continue;}
-            float reveal=switches.computeIfAbsent(f[1]+"/"+f[2],key->new Smooth()).to(on?1:0,18);
-            Ui.rrect(g,bx+cw-30,by+6,18,10,5,Ui.lerp(0xff44485d,Config.uiAccent(),reveal));
-            Ui.rrect(g,bx+cw-29+Math.round(reveal*8),by+7,8,8,4,-1);
+        int left=x+SIDE+6,body=w-SIDE-14;
+        Ui.rrect(g,left,y+9,body-28,22,6,0xff202731);
+        label(g,current!=null?"‹  "+current.label:query.isEmpty()?"Поиск в System   /   "+rows.size():query+"_",left+8,y+16,body-42,-1);
+        label(g,"×",x+w-22,y+16,15,-1);
+        if(current!=null){
+            var settings=opts();
+            for(int j=0;j<count();j++){
+                int i=j+optionOffset,by=y+39+j*24;
+                if(i>=settings.size()+2)break;
+                String name,value;
+                if(i==0){name=current.label;value=current.enabled?"ON":"OFF";}
+                else if(i==1){name="Клавиша";value=bind?"Нажми клавишу":keyLabel(current.bind);}
+                else{
+                    Option o=settings.get(i-2);
+                    name=o.key().replace('_',' ');value=listening==o?"Нажми клавишу":o.display();
+                }
+                Ui.rrect(g,left,by,body,21,5,0xff222930);
+                label(g,name,left+7,by+6,body/2-7,-1);
+                label(g,value,left+body/2+1,by+6,body/2-7,tint);
+                if(i>1){
+                    Option o=settings.get(i-2);
+                    if(o.kind().equals("NUMBER")&&o.high()>o.low()){
+                        int n=(int)((body-8)*(o.get()-o.low())/(o.high()-o.low()));
+                        g.fill(left+4,by+19,left+4+n,by+20,tint);
+                    }
+                }
+            }
+        }else{
+            for(int n=0;n<cols*visible&&n+scroll*cols<rows.size();n++){
+                var m=rows.get(n+scroll*cols);
+                int a=left+n%cols*cw,b=y+39+n/cols*43;
+                boolean over=mx>=a&&mx<a+cw-5&&my>=b&&my<b+38;
+                Ui.rrect(g,a,b,cw-5,38,7,over?0xff29323d:0xff1d242c);
+                label(g,m.label,a+7,b+7,cw-40,m.enabled?tint:-1);
+                label(g,!m.live()?"Нет реализации":m.group+"  ·  "+(m.bind==0?"ПКМ":keyLabel(m.bind)),a+7,b+22,cw-17,m.live()?0xff95a4b3:0xffdd9977);
+                if(!m.live())continue;
+                float k=motion.computeIfAbsent(m.id,key->new Smooth()).to(m.enabled?1:0,19);
+                Ui.rrect(g,a+cw-31,b+7,19,10,5,Ui.lerp(0xff394753,tint,k));
+                Ui.rrect(g,a+cw-30+Math.round(9*k),b+8,8,8,4,-1);
+            }
+            if(rows.isEmpty())label(g,all.isEmpty()?"Нет пакета SystemSRC":"Нет совпадений",left,y+46,body,0xffccd2dd);
         }
-        int total=(rows.size()+cols-1)/cols;
-        if(total>visible){
-            int length=visible*45-5,thumb=Math.max(12,length*visible/total);
-            Ui.rrect(g,x+w-6,y+38,2,length,1,0x22ffffff);
-            Ui.rrect(g,x+w-6,y+38+(length-thumb)*offset/(total-visible),2,thumb,1,Config.uiAccent());
-        }
-        if(rows.isEmpty())Ui.draw(g,textRenderer,"Нет совпадений",x+SIDE+12,y+48,0xffc8c8dc,false);
-        Ui.text(g,textRenderer,"ЛКМ · выбрать     ПКМ · настройки",x+SIDE+8,y+h-12,0xffacb1c9,.85F,false,false);
+        label(g,current==null?"ЛКМ · вкл    ПКМ · параметры":"ЛКМ / ПКМ · изменить    Esc · назад",left,y+h-15,body,0xff96a4b3);
     }
-    @Override public boolean mouseClicked(Click c,boolean twice){
-        int u=(int)c.x()-x,v=(int)c.y()-y;
-        if(u<0||u>=w||v<0||v>=h)return false;
-        if(u>w-34&&v<32){close();return true;}
-        if(v<38)return true;
+    private void back(){bind=false;listening=null;current=null;optionOffset=0;filter();}
+    private void change(Option o,int dir,double u){
+        switch(o.kind()){
+            case "BOOLEAN"->o.put(1-o.get());
+            case "MODE"->o.put(Math.floorMod((int)o.get()+dir,o.labels().length));
+            case "NUMBER"->{
+                double step=o.step()>0?o.step():(o.high()-o.low()>=20?1:.05);
+                double v=o.low()+Math.clamp(u,0,1)*(o.high()-o.low());
+                o.put(dir<0?o.initial():o.low()+Math.round((v-o.low())/step)*step);
+            }
+            case "KEYBIND"->listening=o;
+            case "COLOR","GRADIENT"->{
+                int idx=0;
+                for(int i=0;i<inks.length;i++)if(inks[i]==(int)o.get())idx=i;
+                o.put(inks[Math.floorMod(idx+dir,inks.length)]);
+            }
+        }
+        save();
+    }
+    @Override public boolean mouseClicked(Click click,boolean twice){
+        int u=(int)click.x()-x,v=(int)click.y()-y,button=click.button();
+        if(u<0||u>=w||v<0||v>=h||cols==0)return true;
+        bind=false;listening=null;
         if(u<SIDE){
-            int next=(v-38)/20;
-            if(next<tabs.length){tab=next;offset=0;filter();}
-            return true;
-        }
-        int cw=(w-SIDE-12)/cols;
-        if(u<SIDE+6||u>=SIDE+6+cw*cols||v>=38+visible*45)return true;
-        int pos=(offset+(v-38)/45)*cols+(u-SIDE-6)/cw;
-        if(pos<rows.size()){
-            var f=rows.get(pos);
-            if(tab==8){EclipseIndex.open(Integer.parseInt(f[0]),c.button()==1,this);filter();return true;}
-            if(c.button()==1)client.setScreen(MenuScreen.edit(f[1]));
-            else if(c.button()==0){Config.toggle(f[1]);MenuAudio.play("tap");filter();}
+            int i=(v-35)/20;
+            if(v>=35&&i<tabs.length){tab=i;scroll=0;query="";back();}
+        }else if(v<34){
+            if(u>w-36)close();else if(current!=null)back();else{query="";filter();}
+        }else if(v>=39&&u>=SIDE+6){
+            if(current!=null){
+                int j=(v-39)/24,i=optionOffset+j;
+                if(j>=count())return true;
+                if(i==0)toggle(current);
+                else if(i==1)bind=true;
+                else if(i-2<current.options.size())change(opts().get(i-2),button==1?-1:1,(u-SIDE-10.)/(w-SIDE-22));
+            }else{
+                int col=(u-SIDE-6)/cw,row=(v-39)/43;
+                int index=(scroll+row)*cols+col;
+                if(col>=cols||row>=visible||index>=rows.size())return true;
+                Module m=rows.get(index);
+                if(!m.live())return true;
+                if(button==1){current=m;optionOffset=0;}
+                else if(button==0){toggle(m);filter();}
+            }
         }
         return true;
     }
-    @Override public boolean mouseScrolled(double x,double y,double dx,double dy){offset-=Math.signum(dy);limit();return true;}
-    @Override public boolean charTyped(CharInput in){
-        if(query.length()<40&&!Character.isISOControl(in.codepoint()) && !shift(client)){
-            query+=Character.toString(in.codepoint());offset=0;filter();
+    @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
+        if(current==null)scroll-=Math.signum(dy);else optionOffset-=Math.signum(dy);
+        limit();return true;
+    }
+    @Override public boolean charTyped(CharInput input){
+        if(current==null&&!shift(client)&&query.length()<40&&!Character.isISOControl(input.codepoint())){
+            query+=Character.toString(input.codepoint());scroll=0;filter();
         }
         return true;
     }
-    static boolean shift(net.minecraft.client.MinecraftClient mc){
-        return org.lwjgl.glfw.GLFW.glfwGetKey(mc.getWindow().getHandle(),344)==1;
-    }
-    @Override public boolean keyPressed(KeyInput in){
-        if(in.key()==259&&!query.isEmpty()){query=query.substring(0,query.offsetByCodePoints(query.length(),-1));offset=0;filter();return true;}
-        return super.keyPressed(in);
+    @Override public boolean keyPressed(KeyInput k){
+        int code=k.key();
+        if(bind||listening!=null){
+            if(code!=256&&code!=344&&code>=32){
+                int key=code==259||code==261?0:code;
+                if(bind){for(var other:all.values())if(other.bind==key)other.bind=0;current.bind=key;}
+                else listening.put(key);
+                save();
+            }
+            bind=false;listening=null;return true;
+        }
+        if(code==256&&current!=null){back();return true;}
+        if(code==259&&!query.isEmpty()){query=query.substring(0,query.offsetByCodePoints(query.length(),-1));scroll=0;filter();return true;}
+        return super.keyPressed(k);
     }
 }

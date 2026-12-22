@@ -22,6 +22,7 @@ public abstract class ZoomMixin {
             cir.setReturnValue(cir.getReturnValue() + boost);
          }
 
+         if(quarry.client.SystemCore.on("zoom"))cir.setReturnValue(quarry.client.SystemCore.fov(cir.getReturnValue()));
          QuarryClient.worldFov = cir.getReturnValue();
       }
       QuarryClient.zoomMixinHit = true;
