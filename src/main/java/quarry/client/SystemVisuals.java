@@ -80,7 +80,7 @@ final class SystemVisuals {
         paths.add(list);
     }
     static void draw(Vec3d cam){
-        SystemPort.draw(cam);
+        SystemPort.draw(cam);SystemTools.draw(cam);
         long now=System.currentTimeMillis();
         if(on("waypoints")&&yes("waypoints.render_in_world")&&mark!=null&&mark.distanceTo(cam)<num("waypoints.max_distance")){
             var v=mark.subtract(cam);line(v.x,v.y,v.z,v.x,v.y+6,v.z,.05,.01,ACC,1,0);

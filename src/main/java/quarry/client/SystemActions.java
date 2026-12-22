@@ -43,10 +43,10 @@ final class SystemActions {
         if(p!=session){
             release(mc);session=p;previousTool=tool=shieldSlot=axe=totem=-1;
             displaced=ItemStack.EMPTY;hurt=0;nextClick=0;lastSlot=null;names.clear();
-            SystemVisuals.reset();SystemPort.reset();
+            SystemVisuals.reset();SystemPort.reset();SystemTools.reset();
         }
         if(p==null||mc.world==null||mc.interactionManager==null)return;
-        SystemPort.tick(mc);
+        SystemPort.tick(mc);SystemTools.tick(mc);
         SystemVisuals.tick(mc);
         if(on("pulse_tag")&&mc.getNetworkHandler()!=null&&p.age%20==0){
             var current=new HashSet<String>();

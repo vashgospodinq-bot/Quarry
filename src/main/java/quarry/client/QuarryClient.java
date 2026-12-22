@@ -235,7 +235,8 @@ public class QuarryClient implements ClientModInitializer {
             p.setSprinting(true);
          }
 
-         if(SystemCore.on("customtime")){
+         if(SystemCore.on("ambient")){mc.world.setTime(mc.world.getTime(),(long)SystemCore.num("ambient.time"),false);}
+         else if(SystemCore.on("customtime")){
             mc.world.setTime(mc.world.getTime(), ((long)SystemCore.num("customtime.hour")+18)%24*1000L,false);
          }else if (Config.get("customtime")) {
             long ticks = (long)((Config.setting("customtime", "hour") - 6 + 24) % 24) * 1000L;
