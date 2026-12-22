@@ -1227,7 +1227,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.10.0-beta.12";
+   public static final String VERSION = "1.10.0-beta.13";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1414,7 +1414,7 @@ public class Config {
    }
    static int themeColor(int index, double phase) {
       float blend = .5F - .5F * (float)Math.cos(phase);
-      if(index==CUSTOM)return gradient(customA,customMid,customB,blend);
+      if(index==CUSTOM)return Spectrum.sample(Spectrum.active,blend);
       return Ui.lerp(THEME_COLORS[index], THEME_COLORS2[index], blend);
    }
 
@@ -1553,8 +1553,8 @@ public class Config {
       HUD_SCALE.clear();
       HUD_SCALE.putAll(scales);
       customMid=o.has("customMid") && o.get("customMid").isJsonPrimitive() && o.get("customMid").getAsJsonPrimitive().isNumber()?o.get("customMid").getAsInt():0;
-      customA=first;
-      customB=second;
+      Spectrum.apply(Spectrum.read(o,"stop",customMid==0?new int[]{first,second}:new int[]{first,customMid,second}));
+      for(int i=0;i<3;i++)Spectrum.slots[i]=Spectrum.read(o,"slot"+i+"_",null);
       theme=selected;
    }
 
@@ -1576,6 +1576,8 @@ public class Config {
       o.addProperty("theme", theme);
       inks.forEach((id,n)->o.addProperty("ink."+id,n));
       for(int i=0;i<6;i++) o.addProperty("gradient"+i,gradients[i]);
+      Spectrum.write(o,"stop",Spectrum.active);
+      for(int i=0;i<3;i++)Spectrum.write(o,"slot"+i+"_",Spectrum.slots[i]);
       o.addProperty("customA", customA);o.addProperty("customMid",customMid);
       o.addProperty("customB", customB);
 

@@ -89,6 +89,7 @@ public class MenuScreen extends Screen {
    private final List<MenuScreen.Hit> hits = new ArrayList<>();
    private final List<MenuScreen.Row> rows = new ArrayList<>();
 
+   static MenuScreen edit(String id){MenuScreen m=new MenuScreen();home=false;themes=false;m.settingsFor=id;return m;}
    public MenuScreen() {
       super(Text.literal("Quarry"));
       if(cosCat==0 || cosCat==3)desiredYaw=160;
@@ -478,7 +479,7 @@ public class MenuScreen extends Screen {
       LiquidUI.surface(ctx,x+9,py+12,35,35,11,0x44000000|(acc&0xffffff));
       Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.10 β12";
+      String ver=BetaSystem.safe?"SAFE":"1.10 β13";
       int badge=x+49;
       Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
       Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);
@@ -627,17 +628,14 @@ public class MenuScreen extends Screen {
       Ui.fill(g,0,0,width,height,0xbd070b14);
       Ui.panel(g,x,y,286,142,14,0xff131a2e,0xff536386);
       Ui.text(g,textRenderer,"Outfit Sync",x+15,y+14,-1,1.2F,true,false);
-      String[] lines={"Ник, вещи и цвета публикуются в открытом","канале ntfy.sh. Ники не подтверждаются.","Включи на обоих клиентах Quarry.","После выключения образ виден до 3,5 мин."};
+      String[] lines={"В сети образ и эмоции передаются через","публичный канал ntfy.sh без открытого ника.","Идентификатор меняется ежедневно.","Подлинность образа не гарантируется."};
       for(int i=0;i<lines.length;i++){
          float size=Math.min(1F,255F/Ui.w(textRenderer,lines[i]));
          Ui.text(g,textRenderer,lines[i],x+15,y+37+i*15,0xffdae3fe,size,false,false);
       }
-      LiquidUI.surface(g,x+14,y+106,120,23,7,0xff283650);
-      centered(g,"Cancel",x+74,y+113,-1);
-      Ui.themeBand(g,x+148,y+106,124,23,7,Config.theme(),.78F);
-      centered(g,Presence.sharing()?"Disable":"Enable",x+210,y+113,-1);
-      hits.add(new Hit(x+14,y+106,120,23,()->syncDialog=false,null));
-      hits.add(new Hit(x+148,y+106,124,23,()->{Presence.share(!Presence.sharing());syncDialog=false;},null));
+      Ui.themeBand(g,x+81,y+106,124,23,7,Config.theme(),.8F);
+      centered(g,"OK",x+143,y+113,-1);
+      hits.add(new Hit(x+81,y+106,124,23,()->syncDialog=false,null));
    }
 
    private void leaveCosmetics() {
@@ -717,7 +715,7 @@ public class MenuScreen extends Screen {
       int shade = Config.setting("cosmetics", key);
       int buttonX = closeX - 94;
       int syncX=buttonX-131;
-      LiquidUI.surface(ctx,syncX,pad,65,20,7,Presence.sharing()?0xff245759:0xff28324c);
+      LiquidUI.surface(ctx,syncX,pad,65,20,7,0xff245759);
       centered(ctx,Presence.status(),syncX+32,pad+6,-1);
       hits.add(new Hit(syncX,pad,65,20,()->syncDialog=true,null));
       Ui.themeBand(ctx,buttonX-60,pad,54,20,7,Config.theme(),.52F);
@@ -1712,6 +1710,7 @@ public class MenuScreen extends Screen {
 
    public boolean keyPressed(KeyInput input) {
       int keyCode = input.key();
+      if(keyCode==75 && SystemScreen.shift(client)){client.setScreen(new SystemScreen());return true;}
       int modifiers = input.modifiers();
       if(bindTarget!=null){
          if(keyCode==256){bindTarget=null;return true;}

@@ -144,7 +144,8 @@ final class Hub extends Screen {
       int t=draft.has("theme")?Math.clamp(draft.get("theme").getAsInt(),0,Config.CUSTOM):Config.theme();
       LiquidUI.surface(g,224,70,182,181,11,0xff0f1628);
       if(t==Config.CUSTOM && draft.has("customA") && draft.has("customB")){
-         for(int i=0;i<160;i++)g.fill(235+i,81,236+i,95,Ui.lerp(draft.get("customA").getAsInt(),draft.get("customB").getAsInt(),i/159F));
+         int[] preview=Spectrum.read(draft,"stop",new int[]{draft.get("customA").getAsInt(),draft.get("customB").getAsInt()});
+         for(int i=0;i<160;i++)g.fill(235+i,81,236+i,95,Spectrum.sample(preview,i/159F));
       }else Ui.themeBand(g,235,81,160,14,5,t,1);
       label("HUD  ·  "+(t==Config.CUSTOM?"Custom":Config.THEME_NAMES[t]),235,105,156,-1);
       if(flag("hud_watermark"))Ui.tex(g,"quarry_mark",236,123,22,22,128,-1);

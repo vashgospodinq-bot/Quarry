@@ -14,7 +14,8 @@ import static quarry.client.Gfx.*;
 public final class Stage extends Screen {
    static final String[] names=Gestures.available?Gestures.names:new String[]{"Диско","Привет","Шаффл","Поклон","Робот","Даб","Джамп","Сердце","Лезгинка","Волна","Балет","Бокс","Скип","Самба","Шаг луны","Крылья","Салют","Твист","Jingle Bells"};
    private static int move=-1,queued=-1,hold;
-   private static long start;
+   private static long start,wall;
+   static String signal(){return move+" "+(move<0?0:wall);}
    private static Perspective restore;
    private static Object owner;
    private final int key;
@@ -60,7 +61,7 @@ public final class Stage extends Screen {
       if(Gestures.available && id!=18 && clip==null){stop(mc);return;}
       duration=clip==null?6:clip.loop()?Math.ceil(5/clip.seconds())*clip.seconds():clip.seconds();
       Gestures.audio(mc,id);
-      move=id;played=-1;start=System.nanoTime();
+      move=id;wall=System.currentTimeMillis();played=-1;start=System.nanoTime();
    }
    static void win(){
       var mc=MinecraftClient.getInstance();
@@ -147,13 +148,27 @@ public final class Stage extends Screen {
    }
    public static void pose(PlayerEntityModel m,PlayerEntityRenderState state){
       var p=MinecraftClient.getInstance().player;
-      if(move<0 || p==null || state.id!=p.getId() || state.spectator)return;
-      double t=age(),phase=t*PI*2;
-      float k=(float)clamp(min(t*6,(duration-t)*5),0,1);
-      if(clip!=null){Gestures.pose(m,clip,t,k);return;}
+      if(p==null || state.spectator)return;
+      int action=move;
+      double t=age(),length=duration;
+      Gestures.Clip dance=clip;
+      if(state.id!=p.getId()){
+         var world=MinecraftClient.getInstance().world;
+         if(world==null||!(world.getEntityById(state.id) instanceof net.minecraft.entity.player.PlayerEntity other))return;
+         var event=Presence.dance(other.getName().getString());
+         if(event==null)return;
+         action=event.move();t=(System.currentTimeMillis()-event.started())*.001;
+         if(t<0||t>60)return;
+         dance=Gestures.load(action);
+         length=dance==null?6:dance.loop()?Math.ceil(5/dance.seconds())*dance.seconds():dance.seconds();
+      }
+      if(action<0 || t>=length)return;
+      double phase=t*PI*2;
+      float k=(float)clamp(min(t*6,(length-t)*5),0,1);
+      if(dance!=null){Gestures.pose(m,dance,t,k);return;}
       float swing=(float)sin(phase),step=(float)cos(phase),beat=abs(swing);
       float wave=0,left=0,right=0,spread=0,lean=0,leg=0,roll=0,hop=0;
-      switch(move){
+      switch(action){
          case 0->{left=-.7F+.6F*swing;right=-2.5F+.5F*step;spread=.44F;roll=.22F*swing;leg=.32F*step;}
          case 1->{right=-2.78F;spread=.32F;roll=.09F*step;wave=k*.49F*(float)sin(phase*2);}
          case 2->{left=-.64F+.65F*swing;right=-.64F-.65F*swing;leg=.9F*swing;hop=.95F*beat;roll=.18F*step;}

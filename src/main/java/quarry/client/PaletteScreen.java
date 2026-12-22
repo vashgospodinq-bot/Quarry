@@ -13,14 +13,23 @@ import net.minecraft.util.Identifier;
 final class PaletteScreen extends Screen {
    private static final Identifier WHEEL=Identifier.of("quarry_client","runtime/wheel");
    private final Screen parent;
-   private final float[][] colors={hsv(Config.customA),hsv(Config.customB),hsv(Config.customMid==0?Ui.lerp(Config.customA,Config.customB,.5F):Config.customMid)};
-   private boolean middle=Config.customMid!=0;
+   private final float[][] colors=new float[7][];
+   private int count;
+   private int[] stops(){
+      int[] result=new int[count];
+      for(int i=0;i<count;i++)result[i]=rgb(i);
+      return result;
+   }
+   private void load(int[] values){
+      count=values.length;selected=0;
+      for(int i=0;i<count;i++)colors[i]=hsv(values[i]);
+   }
    private int selected,drag;
    private boolean registered;
 
    PaletteScreen(Screen parent) {
       super(Text.literal("Color Picker"));
-      this.parent=parent;
+      this.parent=parent;load(Spectrum.active);
    }
 
    private static float[] hsv(int rgb) {
@@ -60,7 +69,8 @@ final class PaletteScreen extends Screen {
       Ui.text(ctx,textRenderer,"Custom gradient",x+16,y+13,-1,1.15F,true,false);
       for(int i=0;i<3;i++){
          int left=x+156+44*i;
-         for(int k=0;k<10;k++)ctx.fill(left+k*4,y+10,left+k*4+4,y+24,Ui.lerp(Config.gradients[2*i],Config.gradients[2*i+1],k/9F));
+         int[] slot=Spectrum.slots[i];
+         for(int k=0;k<10;k++)ctx.fill(left+k*4,y+10,left+k*4+4,y+24,slot!=null?Spectrum.sample(slot,k/9F):Ui.lerp(Config.gradients[2*i],Config.gradients[2*i+1],k/9F));
          Ui.ring(ctx,left,y+10,40,14,1,0x55ffffff);
       }
       if(mx>=x+156&&mx<x+284&&my>=y+7&&my<y+29)
@@ -72,20 +82,22 @@ final class PaletteScreen extends Screen {
       int py=y+98+(int)Math.round(63*c[1]*Math.sin(c[0]*Math.TAU));
       Ui.ring(ctx,px-5,py-5,11,11,5,0xFF111421);
       Ui.ring(ctx,px-4,py-4,9,9,4,-1);
-      for (int i=0;i<3;i++) {
-         int by=y+34+i*23;
-         LiquidUI.surface(ctx,x+156,by,128,21,7,0x66404D70);
-         Ui.ring(ctx,x+156,by,128,21,7,selected==i?-1:0x36FFFFFF);
-         LiquidUI.surface(ctx,x+162,by+3,15,15,6,rgb(i));
-         Ui.draw(ctx,textRenderer,String.format("%s    #%06X",i==0?"A":i==1?"B":middle?"Mid":"Off",rgb(i)&0xFFFFFF),x+186,by+7,-1,false);
+      for(int i=0;i<Math.min(7,count+1);i++){
+         int left=x+156+i%4*33,by=y+35+i/4*23;
+         Ui.rrect(ctx,left,by,28,19,6,i==count?0x45445380:rgb(i));
+         Ui.ring(ctx,left,by,28,19,6,selected==i?-1:0x44ffffff);
+         if(i==count)Ui.draw(ctx,textRenderer,"+",left+11,by+5,-1,false);
       }
+      Ui.draw(ctx,textRenderer,String.format("#%06X   %d/7",rgb(selected)&0xffffff,count),x+156,y+84,-1,false);
+      Ui.text(ctx,textRenderer,"ПКМ · удалить цвет",x+156,y+95,0xffb8bad9,.78F,false,false);
       Ui.draw(ctx,textRenderer,"Brightness   "+Math.round(c[2]*100)+"%",x+156,y+107,0xFFE3EAFF,false);
       for (int i=0;i<128;i++) ctx.fill(x+156+i,y+122,x+157+i,y+131,Color.HSBtoRGB(c[0],c[1],i/127F));
       int thumb=x+156+Math.round(127*c[2]);
       LiquidUI.surface(ctx,thumb-2,y+119,5,15,2,-1);
+      int[] preview=stops();
       double phase=Config.themePhase();
       for (int i=0;i<128;i++) {
-         int col=Config.gradient(rgb(0),middle?rgb(2):0,rgb(1),.5F+.5F*(float)Math.sin(phase+4.6*i/128));
+         int col=Spectrum.sample(preview,.5F+.5F*(float)Math.sin(phase+4.6*i/128));
          ctx.fill(x+156+i,y+144,x+157+i,y+161,col);
       }
       LiquidUI.surface(ctx,x+161,y+146,54,13,4,0xbe101227);
@@ -111,24 +123,32 @@ final class PaletteScreen extends Screen {
       if(x>=156&&x<284&&y>=7&&y<29){
          int index=(int)((x-156)/44)*2;
          if(click.button()==1){
-            Config.gradients[index]=rgb(0);Config.gradients[index+1]=rgb(1);Config.save();
+            Spectrum.slots[index/2]=stops();Config.gradients[index]=rgb(0);Config.gradients[index+1]=rgb(count-1);Config.save();
          }else if(click.button()==0){
-            colors[0]=hsv(Config.gradients[index]);colors[1]=hsv(Config.gradients[index+1]);
+            int[] saved=Spectrum.slots[index/2];load(saved!=null?saved:new int[]{Config.gradients[index],Config.gradients[index+1]});
          }
          MenuAudio.play("tap");
          return true;
       }
-      if(x>=156 && x<284 && y>=80 && y<102){
-         middle=click.button()==0;selected=middle?2:0;return true;
+      if(x>=156 && x<284 && y>=35 && y<78){
+         int i=(int)((x-156)/33)+4*(int)((y-35)/23);
+         if(i==count && count<7 && click.button()==0){
+            float[] last=colors[count-1];
+            colors[count]=new float[]{(last[0]+.13F)%1,Math.max(.5F,last[1]),Math.max(.65F,last[2])};
+            selected=count++;
+         }else if(i<count && click.button()==1 && count>2){
+            System.arraycopy(colors,i+1,colors,i,count-i-1);
+            count--;selected=Math.min(i,count-1);
+         }else if(i<count)selected=i;
+         return true;
       }
       if (click.button()!=0) return false;
       if (Math.hypot(x-78,y-98)<=65) drag=1;
       else if (x>=152 && x<=288 && y>=116 && y<=136) drag=2;
-      else if (x>=156 && x<284 && y>=34 && y<80) selected=y<57?0:1;
+
       else if (y>=176 && y<202 && (x>=14 && x<142 || x>=156 && x<284)) {
          if (x>=156) {
-            Config.customA=rgb(0);
-            Config.customB=rgb(1);Config.customMid=middle?rgb(2):0;
+            Spectrum.apply(stops());
             Config.setTheme(Config.CUSTOM);
          }
          MenuAudio.play("tap");

@@ -127,6 +127,7 @@ public final class Utility {
       active=System.nanoTime();
       var mc=MinecraftClient.getInstance();
       int key=k.key();boolean ctrl=(k.modifiers()&2)!=0;
+      if(key==75 && first && (mc.currentScreen==null || mc.currentScreen instanceof MenuScreen) && SystemScreen.shift(mc)){mc.setScreen(new SystemScreen());return true;}
       if(mc.currentScreen instanceof HandledScreen){
          if(!typing && first && ctrl && Pack.key(mc,key,(k.modifiers()&1)!=0))return true;
          if(first && ctrl && key==70 && (Config.get("invsearch")||Config.get("finditem"))){
