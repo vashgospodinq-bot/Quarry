@@ -127,6 +127,14 @@ final class Beyond {
          double y=h-cam.y;
          if(abs(y)>17)return;
          if(fog && (!snow || (i&3)==0))glow(x+sin(t*.15+i),y+.8,z,6+sin(t*.3+i),0xc4d8f7,(float)(fade*.105));
+         if(snow){
+            float snowpack=EclipseWorld.snowCover();
+            double r=.11+.75*snowpack*rnd(i,82);
+            int col=0xd6ebff;
+            float opacity=(float)(fade*snowpack*.68);
+            double u=Math.floor(wx)-cam.x+.5,v=Math.floor(wz)-cam.z+.5,d=Math.min(.499,r);
+            if(abs(u)+abs(v)>1.2)quad(u-d,y+.009,v-d,col,opacity,u-d,y+.009,v+d,col,opacity,u+d,y+.009,v+d,col,opacity,u+d,y+.009,v-d,col,opacity);
+         }
          if(snow)glow(x+wind,y+max(.04,12-14*a),z,.062,0xe6f6ff,(float)(fade*min(.94,(1-a)*7)));
       });
    }

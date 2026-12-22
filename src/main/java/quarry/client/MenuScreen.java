@@ -89,6 +89,10 @@ public class MenuScreen extends Screen {
    private final List<MenuScreen.Hit> hits = new ArrayList<>();
    private final List<MenuScreen.Row> rows = new ArrayList<>();
 
+   static MenuScreen wardrobe(String action){
+      var m=new MenuScreen();m.cosmeticsTab=true;m.query="";
+      m.wardrobe=action.equals("@outfits");m.syncDialog=action.equals("@sync");return m;
+   }
    static MenuScreen edit(String id){MenuScreen m=new MenuScreen();home=false;themes=false;m.settingsFor=id;return m;}
    public MenuScreen() {
       super(Text.literal("Quarry"));
@@ -1037,7 +1041,9 @@ public class MenuScreen extends Screen {
       int tx=x+12+Math.round(1.25F*Ui.width(textRenderer,title,true));
       String count=active+" / "+total;
       int badge=Ui.w(textRenderer,count)+14;
-      if(title.equals("Interface")){
+      if(title.equals("Visuals")){
+         homeButton(ctx,x+80,y+2,76,"Eclipse · 41",true,()->client.setScreen(new SystemScreen(this)));
+      }else if(title.equals("Interface")){
          boolean modern=Config.setting("hudscale","edition")==1;
          homeButton(ctx,x+91,y+2,65,modern?"HUD  ·  NEW":"HUD  ·  OLD",modern,()->{
             Config.setSetting("hudscale","edition",modern?0:1);

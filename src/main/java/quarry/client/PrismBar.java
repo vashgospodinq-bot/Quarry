@@ -30,6 +30,14 @@ public final class PrismBar {
             if(owner!=p || option("motion")==0 || Config.setting("menustyle","motion")==3)slide.snap(selected);
             owner=p;
             paint(g,x,y,style,slide.to(selected,option("motion")==1?21:36),selected);
+            for(int i=0;i<9;i++){
+               var item=p.getInventory().getStack(i);
+               if(!item.isDamageable())continue;
+               float ratio=1-item.getDamage()/(float)item.getMaxDamage();
+               int sx=x+4+i*20;
+               Ui.fill(g,sx,y+20,sx+14,y+21,0xff241f31);
+               Ui.fill(g,sx,y+20,sx+Math.round(14*ratio),y+21,Ui.lerp(0xffff5279,0xff6eeace,ratio));
+            }
          }
          case "hud/hotbar_selection" -> {return true;}
          case "hud/hotbar_offhand_left","hud/hotbar_offhand_right" -> {

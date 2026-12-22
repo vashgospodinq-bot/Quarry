@@ -774,7 +774,7 @@ public class Config {
    public static final Map<String, List<Config.Setting>> SETTINGS = Nova.settings(Map.ofEntries(
       Map.entry("capedesign",List.of(new Setting("pattern","Symbol",new String[]{"Diamond","Star","Stripes","Silk"},0,0,0))),
       Map.entry("liquidworld",List.of(new Setting("power","Refraction %",null,1,100,36))),
-      Map.entry("portalhands",List.of(new Setting("strength","Opacity %",null,10,100,92))),
+      Map.entry("portalhands",List.of(new Setting("strength","Opacity %",null,10,100,92),new Setting("speed","Speed",null,5,120,50))),
       Map.entry("hotbarplus",List.of(
          new Setting("style","Style",PrismBar.STYLES,0,0,0),
          new Setting("opacity","Opacity %",null,20,100,86),

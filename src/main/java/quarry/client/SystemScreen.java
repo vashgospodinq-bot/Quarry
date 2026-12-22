@@ -9,13 +9,16 @@ import net.minecraft.text.Text;
 
 /** Native Minecraft implementation of the System sidebar, search and module grid. */
 final class SystemScreen extends Screen {
-    private static final String[] tabs={"All","Visual","Render","Combat","Movement","Player","Client","Enabled"};
-    private static int tab,offset;
+    private static final String[] tabs={"All","Visual","Render","Combat","Movement","Player","Client","Enabled","Eclipse"};
+    private int tab,offset;
     private String query="";
     private final List<String[]> rows=new ArrayList<>();
     private int x,y,w,h,cols,visible;
     private static final int SIDE=90;
     SystemScreen(){super(Text.literal("System · Quarry"));filter();}
+    private Screen parent;
+    SystemScreen(Screen parent){this();this.parent=parent;tab=8;offset=0;filter();}
+    @Override public void close(){client.setScreen(parent);}
     @Override public boolean shouldPause(){return false;}
     private static int group(String[] f){
         String id=f[1];
@@ -28,12 +31,21 @@ final class SystemScreen extends Screen {
     }
     private void filter(){
         rows.clear();
+        if(tab==8){
+            for(int i=0;i<EclipseIndex.all.length;i++){
+                String[] entry=EclipseIndex.all[i];
+                String title=entry[0],hint=EclipseIndex.hint(i);
+                if((title+" "+hint+" "+entry[1]).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))
+                    rows.add(new String[]{Integer.toString(i),entry[1],title,hint});
+            }
+            return;
+        }
         for(var f:Config.FEATURES){
             if(tab!=0 && !(tab==7?Config.get(f[1]):tab==group(f)))continue;
             if((f[1]+" "+f[2]+" "+f[3]).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))rows.add(f);
         }
     }
-    private void limit(){offset=Math.clamp(offset,0,Math.max(0,(rows.size()+cols-1)/cols-visible));}
+    private void limit(){if(cols==0)return;offset=Math.clamp(offset,0,Math.max(0,(rows.size()+cols-1)/cols-visible));}
     @Override public void render(DrawContext g,int mx,int my,float delta){
         w=Math.min(680,width-16);h=Math.min(404,height-16);x=(width-w)/2;y=(height-h)/2;
         cols=Math.clamp((w-SIDE)/172,1,3);visible=Math.max(1,(h-52)/45);limit();
@@ -52,13 +64,14 @@ final class SystemScreen extends Screen {
         Ui.draw(g,textRenderer,"×",x+w-23,y+15,-1,false);
         for(int n=0;n<cols*visible && n+offset*cols<rows.size();n++){
             var f=rows.get(n+offset*cols);
-            boolean on=Config.get(f[1]);
+            boolean on=tab==8?EclipseIndex.active(Integer.parseInt(f[0])):Config.get(f[1]);
             int bx=x+SIDE+6+n%cols*cw,by=y+38+n/cols*45;
             boolean hover=mx>=bx&&mx<bx+cw-5&&my>=by&&my<by+40;
             Ui.rrect(g,bx,by,cw-5,40,8,hover?0xff313344:on?0xff29263e:0xff1a1d29);
             if(on)Ui.ring(g,bx,by,cw-5,40,8,0x85000000|(Config.uiAccent()&0xffffff));
             Ui.draw(g,textRenderer,Ui.trim(textRenderer,f[2],cw-44),bx+8,by+7,-1,false);
             Ui.draw(g,textRenderer,Ui.trim(textRenderer,f[3],cw-20),bx+8,by+23,0xffa8afc9,false);
+            if(f[1].startsWith("@")){Ui.draw(g,textRenderer,"›",bx+cw-22,by+7,Config.uiAccent(),false);continue;}
             Ui.rrect(g,bx+cw-30,by+6,18,10,5,on?Config.uiAccent():0xff44485d);
             Ui.rrect(g,bx+cw-(on?21:29),by+7,8,8,4,-1);
         }
@@ -80,6 +93,7 @@ final class SystemScreen extends Screen {
         int pos=(offset+(v-38)/45)*cols+(u-SIDE-6)/cw;
         if(pos<rows.size()){
             var f=rows.get(pos);
+            if(tab==8){EclipseIndex.open(Integer.parseInt(f[0]),c.button()==1,this);filter();return true;}
             if(c.button()==1)client.setScreen(MenuScreen.edit(f[1]));
             else if(c.button()==0){Config.toggle(f[1]);MenuAudio.play("tap");filter();}
         }

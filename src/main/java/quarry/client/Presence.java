@@ -49,6 +49,7 @@ public final class Presence {
       if(now>=refresh || day!=epoch){
          String room="https://ntfy.sh/quarry-v13-"+token(UUID.nameUUIDFromBytes(server.address.toLowerCase(Locale.ROOT).getBytes(StandardCharsets.UTF_8)),epoch);
          if(!room.equals(topic)){
+            if(topic.isEmpty())Hud.notice("Sync · образ и эмоции через ntfy.sh");
             reset();day=epoch;topic=room;
             reader=new Thread(()->listen(room),"quarry-outfits");
             reader.setDaemon(true);reader.start();
@@ -105,6 +106,9 @@ public final class Presence {
       }
    }
    static void accept(String msg,long at,long now){
+      accept(users,msg,at,now);
+   }
+   static void accept(Map<String,Seen> users,String msg,long at,long now){
       if(msg.length()>170 || at<=now-210000 || at>now+10000)return;
       String[] a=msg.split(" ",-1);
       if(a.length!=4 || !a[0].matches("[a-f0-9]{32}"))return;

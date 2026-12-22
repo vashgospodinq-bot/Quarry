@@ -12,9 +12,14 @@ final class EclipseWorld {
     private static final ArrayDeque<Bloom> blooms=new ArrayDeque<>();
     private static Object world;
     private static double x,z,fall;
-    private static long entered;
+    private static long entered,snowStart;
+    static float snowCover(){
+        return snowStart==0?0:min(1,(System.nanoTime()-snowStart)/45000000000F);
+    }
     static void tick(MinecraftClient mc){
         var p=mc.player;
+        if(!Config.get("snowphysics")||p==null)snowStart=0;
+        else if(world!=mc.world||snowStart==0)snowStart=System.nanoTime();
         if(world!=mc.world||p==null){
             blooms.clear();fall=0;world=mc.world;entered=System.nanoTime();
             if(p!=null){x=p.getX();z=p.getZ();}
@@ -70,6 +75,10 @@ final class EclipseWorld {
         }
     }
     static void transition(DrawContext g){
+        if(Config.get("bloodmoon") && MinecraftClient.getInstance().world!=null && !MinecraftClient.getInstance().world.isDay()){
+            int w=g.getScaledWindowWidth(),h=g.getScaledWindowHeight();
+            g.fillGradient(0,h/3,w,h,0x00b00d29,0x33b00d29);
+        }
         float f=(System.nanoTime()-entered)/1200000000F;
         if(!Config.get("dimensionshift")||f<0||f>=1)return;
         int w=g.getScaledWindowWidth(),h=g.getScaledWindowHeight();

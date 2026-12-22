@@ -6,6 +6,27 @@ import java.util.*;
 final class LegacyCheck {
     static void check(){
         var before=Config.snapshot();
+        assert EclipseIndex.all.length==41;
+        for(String[] f:EclipseIndex.all){
+            if(f[1].startsWith("@"))continue;
+            assert before.has(f[1]):f[1];
+            if(f.length==3){
+                var choices=Config.SETTINGS.get(f[1]).stream().filter(a->a.key().equals("style")).findFirst().orElseThrow().choices();
+                assert choices[Integer.parseInt(f[2])].equals(f[0]):f[0];
+            }
+        }
+        var peopleOnline=new HashMap<String,Presence.Seen>();
+        String key="a".repeat(32);
+        long now=500000;
+        String message=key+" "+Outfit.EMPTY.encode()+" 7 "+now;
+        Presence.accept(peopleOnline,message,now-300000,now);
+        Presence.accept(peopleOnline,message.replace(" 7 "," 999 "),now,now);
+        assert peopleOnline.isEmpty();
+        Presence.accept(peopleOnline,message,now,now);
+        assert peopleOnline.get(key).move()==7;
+        Presence.accept(peopleOnline,key+" "+Outfit.EMPTY.encode()+" -1 0",now+1000,now+1000);
+        assert peopleOnline.get(key).move()==-1;
+        System.out.println("41 Eclipse bindings and offline sync checks passed");
         int[] seven={0xff2266ff,0xff22ff44,0xff77aacc,0xffffcc88,0xffaa7744,0xff11ee99,0xfffe1234};
         var multi=before.deepCopy();
         Spectrum.write(multi,"stop",seven);

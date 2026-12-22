@@ -57,6 +57,12 @@ void main(){
     bounds=Region;
     if(layer==0){
         relative=tile.xyz+vec3(uv.x,.004+dist*.00012,uv.y);
+        if(material==2 && Aqua.x>0.){
+            vec2 worldXZ=relative.xz+Region.xy;
+            float swell=sin(worldXZ.x*1.13+worldXZ.y*.52+Weather.x*1.9)
+                       +.53*cos(worldXZ.y*1.76-Weather.x*1.4);
+            relative.y+=Aqua.x*(.055+.031*swell);
+        }
     }else if(layer<3){
         float p=layer==1?phase.x:phase.y;
         if(p<0.)return;

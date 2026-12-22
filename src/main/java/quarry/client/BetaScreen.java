@@ -118,7 +118,7 @@ final class BetaScreen extends Screen {
 
    private void home(DrawContext g) {
       text(g,"Welcome to Quarry Beta",28,90,330,-1,true);
-      text(g,"Right Shift opens Quarry in game. Click BETA to come back.",28,107,344,0xFFC1CCE3,false);
+      text(g,"Right Shift · Quarry      Right Shift + K · System",28,107,344,0xFFC1CCE3,false);
       for (int i=0;i<3;i++) {
          int x=28+117*i,idx=i;
          Ui.themeBand(g,x,128,110,5,2,new int[]{8,4,6}[i],1);
@@ -129,7 +129,7 @@ final class BetaScreen extends Screen {
          text(g,NOTES[i],x+5,168,100,0xFFC1CCE3,false);
       }
       undo(g,28,191);
-      text(g,"Presets keep your HUD layout and cosmetics.",114,198,259,0xFFB4BFD6,false);
+      text(g,"Сеть · образы и эмоции через публичный ntfy.sh",114,198,259,0xFFB4BFD6,false);
    }
    private void undo(DrawContext g,int x,int y) {
       button(g,x,y,78,"Undo",false,()->{
