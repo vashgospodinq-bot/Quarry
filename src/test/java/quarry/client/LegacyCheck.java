@@ -6,6 +6,29 @@ import java.util.*;
 final class LegacyCheck {
     static void check(){
         var before=Config.snapshot();
+        int[] seven={0xff2266ff,0xff22ff44,0xff77aacc,0xffffcc88,0xffaa7744,0xff11ee99,0xfffe1234};
+        var multi=before.deepCopy();
+        Spectrum.write(multi,"stop",seven);
+        Spectrum.write(multi,"slot2_",seven);
+        multi.addProperty("stop7",1234);
+        assert Arrays.equals(seven,Spectrum.read(multi,"stop",null));
+        try{
+            var restored=Profiles.readCode(Profiles.exportCode(multi));
+            assert Arrays.equals(seven,Spectrum.read(restored,"slot2_",null));
+            assert Arrays.equals(seven,Spectrum.read(restored,"stop",null));
+            assert !restored.has("stop7");
+        }catch(Exception error){throw new AssertionError(error);}
+        var fog=AssistSettings.propose("поставь дальность дождя 60");
+        assert fog!=null && fog.get("s_rain.distance").getAsInt()==60;
+        assert AssistSettings.propose("поставь дальность дождя 99")==null;
+        assert AssistSettings.propose("поставь таргет голограмма").get("s_target_esp.style").getAsInt()==32;
+        assert AssistSettings.propose("сделай килл кракен").get("s_killfx.style").getAsInt()==31;
+        for(int i=0;i<=23;i++){
+            var step=new com.google.gson.JsonObject();step.addProperty("n",i);ConfigHistory.remember(step);
+        }
+        assert ConfigHistory.size()==20 && ConfigHistory.get(20).get("n").getAsInt()==3;
+        assert ConfigHistory.get(0)==null&&ConfigHistory.get(21)==null;
+        System.out.println("Beta 13 palette, Assist and history checks passed");
         assert FeatureFinder.find("убери круги при прыжке",id->true).getFirst()[1].equals("jumpcircles");
         assert FeatureFinder.find("выключи мокрый пол и лужи",id->true).getFirst()[1].equals("rain");
         assert FeatureFinder.find("отключи свечение меча",id->true).getFirst()[1].equals("weaponglow");

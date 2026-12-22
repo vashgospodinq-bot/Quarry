@@ -87,6 +87,7 @@ public class Commands {
             case "quick" -> say(Quick.configure(args));
             case "replay" -> say(Replay.play());
             case "cine" -> say(Cinema.command(mc,args));
+            case "history" -> say(ConfigHistory.command(args));
             case "layout" -> {
                if(args.length==1 && java.util.Set.of("minimal","premium","pvp","streamer","undo").contains(args[0])){
                   Config.preset(args[0]);say("HUD · "+args[0]);

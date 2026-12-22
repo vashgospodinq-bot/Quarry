@@ -582,7 +582,7 @@ public class Config {
             "Visuals",
             "killfx",
             "Kill Animation",
-            "21 стиль победы, размер чёрной дыры и звук"
+            "35 стилей победы, размер чёрной дыры и звук"
       },
       {
             "Visuals",
@@ -1368,9 +1368,9 @@ public class Config {
    static void outfit(int slot,boolean store) {
       JsonObject set=store?new JsonObject():outfits[slot];
       if (set==null) return;
-      for (String id:List.of("cosmetics","wings","collectionfx")) {
-         if (id.equals("wings") && store) set.addProperty(id,saved(id));
-         else if (id.equals("wings") && set.has(id)) ON.put(id,set.get(id).getAsBoolean());
+      for (String id:List.of("cosmetics","wings","collectionfx","capedesign")) {
+         if ((id.equals("wings")||id.equals("capedesign")) && store) set.addProperty(id,saved(id));
+         else if ((id.equals("wings")||id.equals("capedesign")) && set.has(id)) ON.put(id,set.get(id).getAsBoolean());
          for (Setting option:SETTINGS.get(id)) {
             String key=id+"."+option.key();
             if (store) set.addProperty(key,setting(id,option.key()));
@@ -1609,7 +1609,7 @@ public class Config {
 
    public static void save() {
       try {
-         BetaSystem.write(file(),snapshot().toString());
+         var next=snapshot();BetaSystem.write(file(),next.toString());ConfigHistory.remember(next);
       } catch (java.io.IOException error) {
          Hud.notice("Cannot save Quarry settings");
       }

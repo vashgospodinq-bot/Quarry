@@ -8,11 +8,12 @@ final class Assist {
    record Line(boolean mine,String text,long born){}
    static final List<Line> history=new ArrayList<>();
    static List<String[]> results=List.of();
+   static JsonObject pending;
    static String request="";
    private static String nickname="";
    private static int joke;
    static void clear(){
-      history.clear();results=List.of();request="";nickname="";
+      history.clear();pending=null;results=List.of();request="";nickname="";
    }
    static void hello(){
       if(history.isEmpty())reply("Привет! Я Quarry. Можешь описать, что отключить, например «убери круги при прыжке». Можем поболтать или собрать конфиг вместе. Во что играешь сегодня?");
@@ -44,6 +45,12 @@ final class Assist {
          results=FeatureFinder.find(q,id->Config.saved(id)&&Config.get(id));
          if(results.isEmpty())reply("Среди включённых совпадений нет. Опиши, где и когда появляется эффект.");
          else reply("Нашёл среди включённых: "+String.join(", ",results.stream().map(f->f[2]).toList())+". Выбери ниже, что отключить, и подтверди изменение.");
+         return;
+      }
+      pending=AssistSettings.propose(q);
+      if(pending!=null){
+         request="";
+         reply("Сверь изменение в предпросмотре. Применю его только после подтверждения.");
          return;
       }
       String who=nickname.isEmpty()?"":", "+nickname;

@@ -109,7 +109,7 @@ final class BetaSystem {
       Config.apply(next);
       try {
          write(UNDO,previous.toString());
-         write(Config.file(),Config.snapshot().toString());
+         var saved=Config.snapshot();write(Config.file(),saved.toString());ConfigHistory.remember(saved);
       } catch (IOException | RuntimeException failure) {
          Config.apply(previous);
          throw failure;

@@ -177,6 +177,7 @@ final class Hub extends Screen {
    private void plan(){
       if(input.isBlank())return;
       Assist.ask(input);input=status="";offset=0;
+      if(Assist.pending!=null){draft(Assist.pending);Assist.pending=null;}
    }
    private int rise(int index){
       if(!motion)return 0;

@@ -744,6 +744,7 @@ public class MenuScreen extends Screen {
       Ui.panel(ctx, pad, top, pw, h, 14, 0xFF202238, dragPreview ? acc : 0xFF393B53);
       int cx = pad + pw / 2;
       Universe.draw(ctx,pad,top,pw,h);
+      double phase=System.nanoTime()*1e-9;
       if(!libraryMode && cosCat==2){
          LiquidUI.surface(ctx,cx-38,top+5,76,14,6,0x90080e1a);
          Ui.text(ctx,textRenderer,portrait?"RMB  /  Full":"RMB  /  Face",cx-28,top+8,-1,.84F,false,false);

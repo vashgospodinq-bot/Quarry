@@ -1,79 +1,101 @@
 package quarry.client;
 
-import java.util.ArrayDeque;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.util.math.Vec3d;
 import static java.lang.Math.*;
 import static quarry.client.Gfx.*;
 
 final class Eclipse {
-    private record Bloom(double x,double y,double z,long born,boolean landing){}
-    private static final ArrayDeque<Bloom> blooms=new ArrayDeque<>();
-    private static Object world;
-    private static double x,z,fall;
-    private static long entered;
-    static void tick(MinecraftClient mc){
-        var p=mc.player;
-        if(world!=mc.world||p==null){
-            blooms.clear();fall=0;world=mc.world;entered=System.nanoTime();
-            if(p!=null){x=p.getX();z=p.getZ();}
-            return;
-        }
-        long now=System.nanoTime();
-        while(!blooms.isEmpty()&&now-blooms.peek().born>1600000000L)blooms.remove();
-        if(!p.isOnGround()){fall=min(fall,p.getVelocity().y);return;}
-        if(fall<-.19&&Config.get("butterburst"))blooms.add(new Bloom(p.getX(),p.getY(),p.getZ(),now,true));
-        fall=0;
-        if(hypot(p.getX()-x,p.getZ()-z)>.62){
-            x=p.getX();z=p.getZ();
-            if(Config.get("crystalsteps"))blooms.add(new Bloom(x,p.getY(),z,now,false));
-        }
-    }
-    static void draw(MinecraftClient mc,Vec3d cam,double t){
-        if(Config.get("bloodmoon")&&!mc.world.isDay()&&mc.world.getDimension().hasSkyLight()){
-            double a=(mc.world.getTimeOfDay()%24000-12000)*PI/12000;
-            double X=cos(a)*60,Y=sin(a)*34,Z=39;
-            glow(X,Y,Z,15,0xff213e,.42F);
-            for(int i=0;i<46;i++){
-                double u=(i-22.5)/23,v=4.6*u,r=sqrt(1-u*u)*4.6;
-                line(X-r*rx+v*ux,Y+v*uy,Z-r*rz+v*uz,X+r*rx+v*ux,Y+v*uy,Z+r*rz+v*uz,.125,.125,
-                    Ui.lerp(0x790732,0xff7649,(float)(.52+.43*u+.045*sin(i*2.))),.93F,.93F);
+   private static final String[][] RANK={
+      {"111","100","111","101","111"},{"101","110","100","110","101"},
+      {"010","101","111","101","101"},{"111","010","010","010","110"},
+      {"010","101","101","111","011"},{"111","101","111","001","111"}};
+   private static final String[][] SUIT={
+      {"0001000","0011100","0111110","1111111","1101011","0001000","0011100"},
+      {"0110110","1111111","1111111","0111110","0011100","0001000"},
+      {"0011100","0011100","0101010","1111111","1101011","0001000","0011100"},
+      {"0001000","0011100","0111110","1111111","0111110","0011100","0001000"}};
+   private static final class Face {
+      double x,y,z,a,b,c,d,e,g;
+      float alpha;
+      void orient(double x,double y,double z,double roll,double width,double scale,float fade){
+         this.x=x;this.y=y;this.z=z;alpha=fade;
+         double co=cos(roll)*scale,si=sin(roll)*scale;
+         a=(rx*co+ux*si)*width;b=uy*si*width;c=(rz*co+uz*si)*width;
+         d=rx*si-ux*co;e=-uy*co;g=rz*si-uz*co;
+      }
+      void rect(double u,double v,double w,double h,int ink){
+         double X=x+a*u+d*v,Y=y+b*u+e*v,Z=z+c*u+g*v;
+         quad(X,Y,Z,ink,alpha,X+a*w,Y+b*w,Z+c*w,ink,alpha,
+            X+a*w+d*h,Y+b*w+e*h,Z+c*w+g*h,ink,alpha,X+d*h,Y+e*h,Z+g*h,ink,alpha);
+      }
+      void glyph(String[] rows,double u,double v,double s,int ink){
+         for(String row:rows){
+            for(int i=0;i<row.length();){
+               if(row.charAt(i++)=='0')continue;
+               int start=i-1;
+               while(i<row.length()&&row.charAt(i)=='1')i++;
+               rect(u+s*start,v,s*(i-start),s,ink);
             }
-        }
-        long now=System.nanoTime();
-        for(var b:blooms){
-            if(!Config.get(b.landing?"butterburst":"crystalsteps"))continue;
-            double u=(now-b.born)/1.6e9;
-            if(u<0||u>=1)continue;
-            float alpha=(float)min(1,(1-u)*3);
-            double X=b.x-cam.x,Y=b.y-cam.y+.025,Z=b.z-cam.z;
-            for(int i=0;i<(b.landing?12:5);i++){
-                double a=2.4*i+.4*sin(u*5+i),r=b.landing?.17+u*(1.4+rnd(i,7)):.19;
-                double px=X+cos(a)*r,pz=Z+sin(a)*r;
-                int c=Config.themeColor(Config.theme(),t+i*.7);
-                if(b.landing){
-                    double py=Y+u*(1.1+rnd(i,2))+.09*sin(13*u+i);
-                    double flap=sin(49*u+3*i);
-                    for(int side=-1;side<=1;side+=2){
-                        double dx=.12*cos(a)*side,dz=.12*sin(a)*side;
-                        line(px,py,pz,px+dx,py+.07*flap,pz+dz,.012,.058,c,alpha,alpha);
-                        line(px,py-.02,pz,px+dx*.68,py+.06*flap-.048,pz+dz*.68,.012,.035,0xffcdfc,alpha,alpha);
-                    }
-                }else{
-                    double h=(.16+.32*rnd(i,3))*min(1,u*7)*min(1,(1-u)*2);
-                    line(px,Y,pz,px+.08*cos(a),Y+h,pz+.08*sin(a),.064,0,c,.93F*alpha,alpha);
-                    line(px,Y,pz,px+.08*cos(a),Y+h,pz+.08*sin(a),.012,.002,0xffffff,.3F*alpha,alpha);
-                    glow(px,Y+h,pz,.09,c,.6F*alpha);
-                }
+            v+=s;
+         }
+      }
+   }
+   static void orbit(int mode,double x,double y,double z,double r,double h,double t,float fade,int col,int edge){
+      Face face=new Face();
+      int n=switch(mode){case 15,17,19->64;case 20->Config.setting("target_esp","cards");default->12;};
+      for(int i=0;i<n;i++){
+         double u=i/(double)n,q=TAU*u+t,l=q+TAU/n;
+         int ink=Ui.lerp(col,edge,(float)(.5+.5*sin(q*2)));
+         if(mode==20){
+            double seed=rnd(i,18)*TAU;
+            q+=sin(t*1.7+seed)*.51+t*(rnd(i,3)-.45)*.63;
+            double rad=r*(1.12+.23*sin(t*2+seed)),X=x+cos(q)*rad,Y=y+h*.52*sin(q*1.8+seed+t*.41),Z=z+sin(q)*rad;
+            double turn=cos(seed+t*1.72);
+            glow(X,Y,Z,r*.29,ink,fade*.26F);
+            face.orient(X,Y,Z,.62*sin(t*2.1+seed)+.2*cos(q),.15+.85*abs(turn),r*.018,fade);
+            face.rect(-6,-8,12,16,turn>0?0xfff8ec:0x251346);
+            face.x-=fx*.002;face.y-=fy*.002;face.z-=fz*.002;
+            face.rect(-5,-9,10,1,ink);face.rect(-5,8,10,1,ink);
+            int suit=i%4,c=suit%2==0?0x211936:0xe32954;
+            if(turn>0){
+               face.glyph(RANK[i%6],-5,-7,1,c);
+               face.glyph(SUIT[suit],-3.5,-1,1,c);
+            }else{
+               face.rect(-5,-7,10,1,ink);face.rect(-5,6,10,1,ink);
+               face.rect(-5,-6,1,12,ink);face.rect(4,-6,1,12,ink);
+               face.glyph(SUIT[3],-3.5,-3.5,1,-1);
             }
-        }
-    }
-    static void transition(DrawContext g){
-        float f=(System.nanoTime()-entered)/1200000000F;
-        if(!Config.get("dimensionshift")||f<0||f>=1)return;
-        int w=g.getScaledWindowWidth(),h=g.getScaledWindowHeight();
-        int n=(int)(h*.5*pow(1-f,3)),c=((int)(205*(1-f))<<24)|(Config.uiAccent()&0xffffff);
-        g.fillGradient(0,0,w,n+1,c,0);g.fillGradient(0,h-n-1,w,h,0,c);
-    }
+         }else if(mode==15 || mode==19){
+            double tilt=mode==15?.45:.18;
+            for(int j=0;j<3;j++){
+               double k=r*(.88+.12*j);
+               double dy=tilt*k*sin(q+t*.23),end=tilt*k*sin(l+t*.23);
+               line(x+k*cos(q),y+dy,z+k*sin(q),x+k*cos(l),y+end,z+k*sin(l),.022,.022,mode==19&&j==0?0x090317:ink,fade,fade);
+            }
+            if(mode==19){
+               double k=r*(1.28-((u*4+t*.45)%1)*.64);
+               glow(x+k*cos(q),y+k*sin(q+t*.23)*tilt,z+k*sin(q),.074,ink,fade);
+            }else if(i==0)glow(x+r*cos(q),y+tilt*r*sin(q+t*.23),z+r*sin(q),.21,-1,fade);
+         }else if(mode==17){
+            q=t*2-u*4.8;
+            double k=r*(.035+.104*(1-u)),X=x+r*cos(q),Y=y+h*.39*sin(q*2+t),Z=z+r*sin(q);
+            glow(X,Y,Z,k*1.6,ink,fade);
+            if(i%3==0)line(X,Y,Z,X+.15*cos(q),Y+k*2,Z+.15*sin(q),k,.001,edge,fade,0);
+            if(i==0)for(int s:new int[]{-1,1}){
+               glow(X+cos(q)*s*k,Y+.05,Z+sin(q)*s*k,k*.45,-1,fade);
+               line(X,Y,Z,X+cos(q)*s*.63,Y+.55,Z+sin(q)*s*.63,.22,.001,col,fade,.1F);
+            }
+         }else{
+            double X=x+r*cos(q),Y=y+.42*h*sin(3*q+i+t),Z=z+r*sin(q);
+            if(mode==16){
+               double wing=.13*r*(1+.73*sin(t*13+i));
+               for(int s:new int[]{-1,1})for(int j:new int[]{-1,1})
+                  line(X,Y,Z,X+rx*s*wing,Y+j*.091,Z+rz*s*wing,.013,j==1?.106:.068,ink,fade,fade*.45F);
+               glow(X,Y,Z,.045,-1,fade);
+            }else{
+               double d=.11*cos(t*3+i);
+               for(int s:new int[]{-1,1})line(X,Y,Z,X+s*rx*d,Y+s*.21,Z+s*rz*d,.12,.001,s==1?-1:ink,fade,fade*.5F);
+            }
+         }
+      }
+   }
 }

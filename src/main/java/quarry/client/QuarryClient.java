@@ -68,7 +68,7 @@ public class QuarryClient implements ClientModInitializer {
    }
 
    public void onInitializeClient() {
-      Config.load();
+      Config.load();ConfigHistory.remember(Config.snapshot());
       LocalActions.load();
       barKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("Quarry · Hotbar",Type.KEYSYM,66,CATEGORY));
       menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.menu", Type.KEYSYM, 344, CATEGORY));

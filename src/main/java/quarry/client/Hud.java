@@ -408,6 +408,13 @@ public class Hud {
                f[0] += mx - lastMx;
                f[1] += my - lastMy;
                if (b != null) {
+                  if(GLFW.glfwGetKey(win,340)!=1 && GLFW.glfwGetKey(win,344)!=1){
+                     double a=f[0],v=f[1];align(dragId);
+                     int ink=0xb0000000|(Config.uiAccent()&0xffffff);
+                     if(f[0]!=a)Ui.fill(ctx,(int)f[0],0,(int)f[0]+1,SH,ink);
+                     if(f[1]!=v)Ui.fill(ctx,0,(int)f[1],SW,(int)f[1]+1,ink);
+                     f[0]=a;f[1]=v;
+                  }
                   boolean al = dragId.equals("al");
                   f[0] = Math.max(al ? (double)b.w() : 0.0, Math.min(al ? (double)ctx.getScaledWindowWidth() : (double)(ctx.getScaledWindowWidth() - b.w()), f[0]));
                   f[1] = Math.max(0.0, Math.min((double)(ctx.getScaledWindowHeight() - b.h()), f[1]));
@@ -515,7 +522,7 @@ public class Hud {
 
    public static void render(DrawContext ctx, RenderTickCounter tick) {
       if(PlayerBoard.covers(ctx))return;
-      Eclipse.transition(ctx);
+      EclipseWorld.transition(ctx);
       MinecraftClient mc = MinecraftClient.getInstance();
       if (mc.player != null && !mc.options.hudHidden) {
          TextRenderer tr = mc.textRenderer;
