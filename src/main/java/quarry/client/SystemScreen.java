@@ -104,7 +104,7 @@ final class SystemScreen extends Screen {
     }
     private void sidebar(){
         box(10,10,180,40,7,0xff202124);
-        if(client.player!=null)net.minecraft.client.gui.PlayerSkinDrawer.draw(ctx,client.player.getSkinTextures(),15,15,30);
+        if(client.player!=null)net.minecraft.client.gui.PlayerSkinDrawer.draw(ctx,client.player.getSkin(),15,15,30);
         text(client.player!=null?client.player.getName().getString():"System",53,14,14,131,WHITE);
         text(client.isIntegratedServerRunning()?"Singleplayer":"Multiplayer",53,31,13,131,MUTED);
         for(int i=0;i<nav.length;i++){
