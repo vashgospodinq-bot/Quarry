@@ -1082,7 +1082,7 @@ public class Config {
       ),
       Map.entry(
          "blockoutline",
-         List.of(new Config.Setting("color", "Color", new String[]{"Theme", "Rainbow"}, 0, 0, 0), new Config.Setting("fill", "Fill", onOff(), 0, 0, 1), new Config.Setting("pattern", "Pattern", new String[]{"Stars", "Cobweb", "Nebula", "Hex", "Circuit"}, 0, 0, 0))
+         List.of(new Config.Setting("color", "Color", new String[]{"Theme", "Rainbow"}, 0, 0, 0), new Config.Setting("fill", "Fill", new String[]{"Off", "Soft", "Full"}, 0, 0, 1), new Config.Setting("pattern", "Pattern", new String[]{"Stars", "Cobweb", "Nebula", "Hex", "Circuit", "Plasma"}, 0, 0, 0))
       ),
       Map.entry("customtime", List.of(new Config.Setting("hour", "Hour", null, 0, 23, 12))),
       Map.entry("customweather", List.of(new Config.Setting("type", "Weather", new String[]{"Clear", "Rain", "Thunder"}, 0, 0, 0))),
@@ -1254,7 +1254,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.11.0";
+   public static final String VERSION = "1.12.0";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

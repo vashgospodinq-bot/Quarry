@@ -412,7 +412,7 @@ public class MenuScreen extends Screen {
       Ui.rrect(g,x,y,342,108,15,0xf3090a1c);
       Ui.ring(g,x,y,342,108,15,0x67000000|(ink&0xffffff));
       planet(g,x,y,t,ink);
-      Ui.text(g,textRenderer,"QUARRY    /    1.11",x+14,y+13,Ui.lerp(ink,-1,.56F),.84F,true,false);
+      Ui.text(g,textRenderer,"QUARRY    /    1.12",x+14,y+13,Ui.lerp(ink,-1,.56F),.84F,true,false);
       Ui.text(g,textRenderer,"Orbit",x+13,y+27,-1,2.55F,true,false);
       Ui.draw(g,textRenderer,client.getCurrentFps()+" FPS   ·   "+active+" включено",x+14,y+57,0xffcdd0e6,false);
       homeButton(g,x+13,y+74,79,"Модули",true,()->{home=false;tab=1;onlyActive=false;stars=false;});
@@ -485,7 +485,7 @@ public class MenuScreen extends Screen {
       LiquidUI.surface(ctx,x+9,py+12,35,35,11,0x44000000|(acc&0xffffff));
       Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.11";
+      String ver=BetaSystem.safe?"SAFE":"1.12";
       int badge=x+49;
       Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
       Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);

@@ -2,7 +2,6 @@ package quarry.client;
 
 import java.time.LocalDate;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
@@ -27,7 +26,6 @@ final class Scenes {
 
    static void init() {
       ClientTickEvents.END_CLIENT_TICK.register(Scenes::tick);
-      HudRenderCallback.EVENT.register((g, counter) -> hud(g));
       ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
          if (screen instanceof LevelLoadingScreen) {
             long start = System.nanoTime();
@@ -77,7 +75,7 @@ final class Scenes {
       sleep += ((p.isSleeping() ? 1F : 0F) - sleep) * .06F;
    }
 
-   private static void hud(DrawContext g) {
+   static void hud(DrawContext g) {
       MinecraftClient mc = MinecraftClient.getInstance();
       if (mc.player == null || mc.world == null) return;
       int w = g.getScaledWindowWidth(), h = g.getScaledWindowHeight();
@@ -169,13 +167,17 @@ final class Scenes {
          int[] bulbs = {0xFF5A6A, 0xFFD05A, 0x62E887, 0x5AC8FF, 0xC77BFF};
          float px = 0, py = 1;
          for (int x = 6, i = 0; x <= w + 6; x += 6, i++) {
-            float y = 1 + (float)Math.abs(Math.sin(x * Math.PI / 72)) * 6;
-            line(g, px, py, x, y, 0xB0204030);
+            float y = 2 + (float)Math.abs(Math.sin(x * Math.PI / 72)) * 9;
+            line(g, px, py, x, y, 0xFF1E5C3A);
+            line(g, px, py + 1, x, y + 1, 0xFF143D28);
             if (i % 3 == 1) {
                int c = bulbs[i / 3 % bulbs.length];
                float glow = .55F + .45F * (float)Math.sin(t * 2.6 + i);
-               g.fill(x - 2, (int)y, x + 3, (int)y + 5, argb(c, glow * .3F));
-               g.fill(x - 1, (int)y + 1, x + 2, (int)y + 4, argb(c, .5F + glow * .5F));
+               g.fill(x - 4, (int)y, x + 5, (int)y + 10, argb(c, glow * .18F));
+               g.fill(x - 3, (int)y + 1, x + 4, (int)y + 9, argb(c, glow * .3F));
+               g.fill(x - 1, (int)y + 1, x + 2, (int)y + 3, 0xFF3A3F4A);
+               g.fill(x - 2, (int)y + 3, x + 3, (int)y + 7, argb(c, .65F + glow * .35F));
+               g.fill(x - 1, (int)y + 7, x + 2, (int)y + 8, argb(c, .65F + glow * .35F));
             }
             px = x; py = y;
          }

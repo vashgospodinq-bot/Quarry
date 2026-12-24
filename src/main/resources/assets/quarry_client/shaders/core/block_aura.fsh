@@ -82,7 +82,7 @@ void main(){
     // pattern on the near and far faces
     vec3 t1=lo.xyz/d, t2=hi.xyz/d, mn=min(t1,t2), mx=max(t1,t2);
     float tn=max(max(mn.x,mn.y),mn.z), tf=min(min(mx.x,mx.y),mx.z);
-    float pattern=0., face=0.;
+    float pattern=0., face=0., plasma=0.;
     int style=int(hi.w+.5);
     if(tf>=max(tn,0.)) for(int i=0;i<2;i++){
         float hit=i==0?tn:tf;
@@ -98,6 +98,13 @@ void main(){
             v=smoothstep(.35,.85,n)*.8+stars(uv,t,9.);
         } else if(style==3) v=hexes(uv,t);
         else if(style==4) v=circuit(uv,t);
+        else if(style==5){
+            vec3 o=q*5.;
+            float s=sin(o.x+t*1.4)+sin(o.y*1.3-t*1.1)+sin(o.z*1.1+t*.9)+sin(length(o-2.5+vec3(sin(t*.7),cos(t*.5),0.))*2.2-t*2.);
+            float band=.5+.5*sin(s*2.2+t);
+            if(i==0) plasma=band;
+            v=.3+.55*band+.5*pow(1.-abs(sin(s*3.14159)),6.);
+        }
         else v=stars(uv,t,4.)+stars(uv+3.7,t*1.3,8.)*.7+.12*noise(uv*3.+t*.15);
         float weight=i==0?1.:.45;
         pattern+=v*weight;
@@ -107,8 +114,13 @@ void main(){
     float wave=.5+.5*sin((d.x+d.y-d.z)*9.+t*1.6);
     vec3 ink=mix(colorA.rgb,colorB.rgb,wave);
     if(colorA.w>.5) ink=.55+.45*cos(6.2831853*(wave*.5+t*.12+vec3(0.,.33,.67)));
-    vec3 color=mix(ink,vec3(1.),clamp(core*.55+max(pattern-.6,0.),0.,.85));
-    float alpha=clamp(max(core,glow*.55)+pattern*.85+face*colorB.w*.14,0.,1.);
+    if(style==5 && face>0.){
+        vec3 hot=colorA.w>.5?.5+.5*cos(6.2831853*(plasma+t*.1+vec3(0.,.33,.67))):mix(colorA.rgb,colorB.rgb,plasma);
+        ink=mix(hot,vec3(1.,.96,1.),pow(plasma,5.)*.8);
+    }
+    vec3 color=mix(ink,vec3(1.),clamp(core*.55+max(pattern-.6,0.)*(style==5?.35:1.),0.,.85));
+    float body=colorB.w>1.5?.68:colorB.w*.14;
+    float alpha=clamp(max(core,glow*.55)+pattern*.85+face*body,0.,1.);
     if(alpha<.004) discard;
     fragColor=vec4(color,alpha);
 }

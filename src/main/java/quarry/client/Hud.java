@@ -533,6 +533,7 @@ public class Hud {
          TextRenderer tr = mc.textRenderer;
          G = ctx;
          TR = tr;
+         Scenes.hud(ctx);
          if (lastFont != Ui.face()) {
             lastFont = Ui.face();
             WIDTHS.clear();
