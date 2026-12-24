@@ -86,7 +86,7 @@ final class SystemPort {
         var mc=MinecraftClient.getInstance();var p=mc.player;
         var rel=pos(p).subtract(cam);
         double t=(System.nanoTime()%1_000_000_000_000L)*1e-9;
-        if(on("blockoutline")&&mc.crosshairTarget instanceof BlockHitResult hit&&hit.getType()==HitResult.Type.BLOCK){
+        if(false&&mc.crosshairTarget instanceof BlockHitResult hit&&hit.getType()==HitResult.Type.BLOCK){
             var v=Vec3d.of(hit.getBlockPos()).subtract(cam);
             for(int i=0;i<8;i++)for(int bit=1;bit<=4;bit*=2)if((i&bit)==0){
                 double x=v.x+(i&1),y=v.y+((i>>1)&1),z=v.z+((i>>2)&1);

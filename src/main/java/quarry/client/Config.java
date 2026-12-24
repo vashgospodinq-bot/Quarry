@@ -29,6 +29,18 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = Nova.modules(new String[][]{
+      {"Visuals","scene_loading","Loading Scene","Свой экран загрузки мира"},
+      {"Visuals","scene_death","Death Scene","Пепел и затемнение на экране смерти"},
+      {"Visuals","scene_wake","World Fade-In","Плавное открытие мира при входе"},
+      {"Visuals","scene_biome","Biome Titles","Крупное название нового биома"},
+      {"Visuals","scene_frost","Screen Frost","Иней по краям в снежных биомах"},
+      {"Visuals","scene_nether","Nether Embers","Искры и жар по краям в Незере"},
+      {"Visuals","scene_sleep","Starry Sleep","Звёздное небо во сне"},
+      {"Visuals","scene_water","Water Drops","Капли после выхода из воды"},
+      {"Visuals","scene_respawn","Respawn Wave","Звёздная волна после возрождения"},
+      {"Visuals","surprise_salute","Level Salute","Сюрприз за новый уровень"},
+      {"Visuals","surprise_constellation","Quiet Sky","Сюрприз, если постоять спокойно"},
+      {"Visuals","surprise_garland","Holiday Garland","Праздничный сюрприз"},
       {"Visuals","liquidworld","Liquid World","Лёгкая волна преломления по краям экрана"},
       {"Visuals","portalhands","Portal Hands","Вращающийся звёздный портал на руках"},
       {"Visuals","crystalsteps","Crystal Steps","Кристаллы вырастают вдоль пути"},
@@ -1070,7 +1082,7 @@ public class Config {
       ),
       Map.entry(
          "blockoutline",
-         List.of(new Config.Setting("color", "Color", new String[]{"Theme", "Rainbow"}, 0, 0, 0), new Config.Setting("fill", "Fill", onOff(), 0, 0, 1))
+         List.of(new Config.Setting("color", "Color", new String[]{"Theme", "Rainbow"}, 0, 0, 0), new Config.Setting("fill", "Fill", onOff(), 0, 0, 1), new Config.Setting("pattern", "Pattern", new String[]{"Stars", "Cobweb", "Nebula", "Hex", "Circuit"}, 0, 0, 0))
       ),
       Map.entry("customtime", List.of(new Config.Setting("hour", "Hour", null, 0, 23, 12))),
       Map.entry("customweather", List.of(new Config.Setting("type", "Weather", new String[]{"Clear", "Rain", "Thunder"}, 0, 0, 0))),
@@ -1199,6 +1211,7 @@ public class Config {
       )
    ));
    private static final Set<String> DEFAULT_ON = Set.of(
+      "scene_loading","scene_death","scene_wake","scene_biome","scene_frost","scene_nether","scene_sleep","scene_water","scene_respawn","surprise_salute","surprise_constellation","surprise_garland",
       "emotes","dancecam","dancequeue","dancetimer","beatrings","dancefloor","musicorbit",
       "deathmarker","dynamicmenu","friendalerts","fightsummary","beyond",
       "invsearch","shulkerpeek","toolsaver","invfull","slotlock","calculator","chatcopy","chatsearch","portalcalc","quickbind","smartprofiles","gallery","spotlight",

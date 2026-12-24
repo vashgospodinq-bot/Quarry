@@ -90,6 +90,7 @@ public class QuarryClient implements ClientModInitializer {
       HudRenderCallback.EVENT.register(Hud::render);
       HudRenderCallback.EVENT.register(SystemVisuals::hud);
       ClientLifecycleEvents.CLIENT_STOPPING.register(NoRender::restore);
+      Scenes.init();
       Hitbox.init();
       Borders.init();
       Vfx.init();
@@ -117,6 +118,8 @@ public class QuarryClient implements ClientModInitializer {
 
    private static void tick(MinecraftClient mc) {
       SystemCore.tick(mc);
+      if (mc.currentScreen == null) QPauseScreen.vanilla = false;
+      else if (!QPauseScreen.vanilla && mc.currentScreen instanceof net.minecraft.client.gui.screen.GameMenuScreen g && g.children().size() > 2) mc.setScreen(new QPauseScreen());
       PrismBar.tick(mc,barKey);
       Utility.tick(mc);
       Near.tick(mc);

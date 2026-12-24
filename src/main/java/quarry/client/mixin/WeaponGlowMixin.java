@@ -19,6 +19,7 @@ abstract class WeaponGlowMixin {
 
    @Inject(method = "renderHand", at = @At("HEAD"), require = 1)
    private void quarry$beforeHand(CallbackInfo ci) {
+      quarry.client.BlockAura.render();
       WeaponGlow.captureBackground();
    }
 

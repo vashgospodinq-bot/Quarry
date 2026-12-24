@@ -317,7 +317,7 @@ public class Fx {
             }
 
             BlockHitResult bhr = var10000;
-            boolean outline = bhr != null && Config.get("blockoutline");
+            boolean outline = false; // drawn by BlockAura
             boolean bursts = !KILLS.isEmpty() && Config.get("killfx");
             boolean hitsOn = !HITS.isEmpty() && Config.get("hit_fx");
             if (circles || ribbon || sparks || outline || bursts || hitsOn) {
