@@ -41,15 +41,8 @@ final class QPauseScreen extends Screen {
       int a = Config.accent() & 0xFFFFFF, b = Config.accent2() & 0xFFFFFF;
 
       g.fillGradient(0, 0, width, height, (int)(165 * in) << 24 | 0x04060E, (int)(235 * in) << 24 | 0x100821);
-      for (int x = 0; x < width; x += 3) {
-         for (int k = 0; k < 2; k++) {
-            int y = (int)(height * (.2 + .62 * k) + Math.sin(x * .011 + t * (.5 + k * .25) + k * 2) * 22 + Math.sin(x * .027 - t * .8) * 9);
-            int rgb = Ui.lerp(a, b, .5F + .5F * (float)Math.sin(x * .008 + t * .4 + k)) & 0xFFFFFF;
-            g.fillGradient(x, y - 34, x + 3, y, rgb, (int)(48 * in) << 24 | rgb);
-            g.fillGradient(x, y, x + 3, y + 12, (int)(48 * in) << 24 | rgb, rgb);
-         }
-      }
-      for (int i = 0; i < 90; i++) {
+      grid(g, mx, my, t, in, a, b);
+      for (int i = 0; i < 40; i++) {
          int x = (int)((i * 97.31 + t * (4 + i % 6)) % Math.max(1, width));
          int y = (int)((i * 57.77) % Math.max(1, height));
          int alpha = (int)((90 + 80 * Math.sin(t * 2 + i)) * in);
@@ -104,7 +97,44 @@ final class QPauseScreen extends Screen {
 
       if (client.player != null) {
          var pos = client.player.getBlockPos();
-         Ui.text(g, textRenderer, "XYZ  " + pos.getX() + "  " + pos.getY() + "  " + pos.getZ(), buttonX() + 4, y0 + 204, 0xFF8E96B5, .85F, false, false);
+         var biome = client.world.getBiome(pos).getKey().orElse(null);
+         String place = biome == null ? "" : "   ·   " + Text.translatable("biome." + biome.getValue().getNamespace() + "." + biome.getValue().getPath()).getString();
+         Ui.text(g, textRenderer, "XYZ  " + pos.getX() + "  " + pos.getY() + "  " + pos.getZ() + place, buttonX() + 4, y0 + 204, 0xFF8E96B5, .85F, false, false);
+      }
+   }
+
+   /** Thin lab-paper grid that lights up around the cursor. */
+   private void grid(DrawContext g, int mx, int my, double t, float in, int a, int b) {
+      int cell = 22, ox = (width / 2) % cell, oy = (height / 2) % cell;
+      for (int x = ox; x < width; x += cell) {
+         float near = 1F - Math.abs(x - width / 2F) / (width / 2F + 1);
+         int c = (int)((10 + 30 * near) * in) << 24 | 0xC8D2FF;
+         g.fillGradient(x, 0, x + 1, height / 2, 0x00C8D2FF, c);
+         g.fillGradient(x, height / 2, x + 1, height, c, 0x00C8D2FF);
+      }
+      for (int y = oy; y < height; y += cell) {
+         float near = 1F - Math.abs(y - height / 2F) / (height / 2F + 1);
+         g.fill(0, y, width, y + 1, (int)((6 + 26 * near) * in) << 24 | 0xC8D2FF);
+      }
+      int reach = 80;
+      for (int x = ox; x < width; x += cell) {
+         if (Math.abs(x - mx) >= reach) continue;
+         for (int y = my - reach; y < my + reach; y += 5) {
+            float k = 1F - (float)Math.hypot(x - mx, y - my) / reach;
+            if (k > 0) g.fill(x, y, x + 1, y + 5, (int)(170 * k * in) << 24 | a);
+         }
+      }
+      for (int y = oy; y < height; y += cell) {
+         if (Math.abs(y - my) >= reach) continue;
+         for (int x = mx - reach; x < mx + reach; x += 5) {
+            float k = 1F - (float)Math.hypot(x - mx, y - my) / reach;
+            if (k > 0) g.fill(x, y, x + 5, y + 1, (int)(170 * k * in) << 24 | b);
+         }
+      }
+      for (int i = 0; i < 6; i++) {
+         int y = oy + cell * ((i * 5 + 1) % Math.max(1, height / cell));
+         int x = (int)((t * (38 + i * 9) + i * 173) % (width + 80)) - 60;
+         for (int s = 0; s < 10; s++) g.fill(x + s * 4, y, x + s * 4 + 4, y + 1, (int)(20 * s * in) << 24 | (i % 2 == 0 ? a : b));
       }
    }
 

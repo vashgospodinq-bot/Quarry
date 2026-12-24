@@ -22,11 +22,11 @@ final class Polish {
    }
 
    private static void shine(DrawContext g, int left, int y, int span, int at, int len, int rgb) {
-      for (int i = 0; i < len; i += 2) {
+      for (int i = 0; i < len; i += 4) {
          int px = at + i;
          if (px < 0 || px >= span) continue;
          float s = (float)Math.sin(Math.PI * i / len);
-         g.fill(left + px, y, left + Math.min(span, px + 2), y + 1, (int)(230 * s * s * Ui.GA) << 24 | Ui.lerp(rgb, 0xFFFFFF, s * .5F) & 0xFFFFFF);
+         g.fill(left + px, y, left + Math.min(span, px + 4), y + 1, (int)(230 * s * s * Ui.GA) << 24 | Ui.lerp(rgb, 0xFFFFFF, s * .5F) & 0xFFFFFF);
       }
    }
 

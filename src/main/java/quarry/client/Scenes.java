@@ -5,6 +5,8 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.util.Identifier;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.DeathScreen;
 import net.minecraft.client.gui.screen.world.LevelLoadingScreen;
@@ -164,23 +166,7 @@ final class Scenes {
       }
       LocalDate day = LocalDate.now();
       if (Config.get("surprise_garland") && (day.getMonthValue() == 12 || day.getMonthValue() == 1 && day.getDayOfMonth() <= 10)) {
-         int[] bulbs = {0xFF5A6A, 0xFFD05A, 0x62E887, 0x5AC8FF, 0xC77BFF};
-         float px = 0, py = 1;
-         for (int x = 6, i = 0; x <= w + 6; x += 6, i++) {
-            float y = 2 + (float)Math.abs(Math.sin(x * Math.PI / 72)) * 9;
-            line(g, px, py, x, y, 0xFF1E5C3A);
-            line(g, px, py + 1, x, y + 1, 0xFF143D28);
-            if (i % 3 == 1) {
-               int c = bulbs[i / 3 % bulbs.length];
-               float glow = .55F + .45F * (float)Math.sin(t * 2.6 + i);
-               g.fill(x - 4, (int)y, x + 5, (int)y + 10, argb(c, glow * .18F));
-               g.fill(x - 3, (int)y + 1, x + 4, (int)y + 9, argb(c, glow * .3F));
-               g.fill(x - 1, (int)y + 1, x + 2, (int)y + 3, 0xFF3A3F4A);
-               g.fill(x - 2, (int)y + 3, x + 3, (int)y + 7, argb(c, .65F + glow * .35F));
-               g.fill(x - 1, (int)y + 7, x + 2, (int)y + 8, argb(c, .65F + glow * .35F));
-            }
-            px = x; py = y;
-         }
+         garland(g, w, t);
       }
       float title = age(now, biomeAt, 3.2F);
       if (title < 1F && Config.get("scene_biome") && mc.currentScreen == null) {
@@ -206,6 +192,34 @@ final class Scenes {
          g.fill(0, 0, w, h, argb(0x05060C, k));
          g.fill(0, 0, w, (int)(h * .5F * k), 0xFF000000);
          g.fill(0, h - (int)(h * .5F * k), w, h, 0xFF000000);
+      }
+   }
+
+   private static final Identifier BRANCH = tex("xmas_branch"), BULB = tex("xmas_bulb"), CAP = tex("xmas_cap"), GLOW = tex("xmas_glow");
+   private static final int[] BULBS = {0xFF4655, 0xFFC33C, 0x3CDC78, 0x46B4FF, 0xC86EFF};
+
+   private static Identifier tex(String name) {
+      return Identifier.of("quarry_client", "textures/gui/" + name + ".png");
+   }
+
+   private static void image(DrawContext g, Identifier id, int x, int y, int w, int h, int tw, int th, int color) {
+      g.drawTexture(RenderPipelines.GUI_TEXTURED, id, x, y, 0F, 0F, w, h, tw, th, tw, th, color);
+   }
+
+   private static void garland(DrawContext g, int w, double t) {
+      for (int x = 0; x < w; x += 96) image(g, BRANCH, x, 0, 96, 30, 288, 90, 0xFFFFFFFF);
+      for (int x = 12, i = 0; x < w; x += 24, i++) {
+         int y = 4 + (int)Math.round(7 * Math.sin(Math.PI * (x % 96) / 96.0));
+         int c = BULBS[i % BULBS.length];
+         float lit = .5F + .5F * (float)Math.sin(t * 2.2 - i * .9);
+         g.getMatrices().pushMatrix();
+         g.getMatrices().translate(x, y);
+         g.getMatrices().rotate((float)Math.sin(t * 1.3 + i * 1.7) * .09F);
+         image(g, GLOW, -13, -5, 26, 26, 64, 64, argb(c, .2F + lit * .5F));
+         int r = (int)((c >> 16 & 255) * (.6F + .4F * lit)), gr = (int)((c >> 8 & 255) * (.6F + .4F * lit)), b = (int)((c & 255) * (.6F + .4F * lit));
+         image(g, BULB, -4, 0, 9, 14, 27, 42, 0xFF000000 | r << 16 | gr << 8 | b);
+         image(g, CAP, -4, 0, 9, 14, 27, 42, 0xFFFFFFFF);
+         g.getMatrices().popMatrix();
       }
    }
 

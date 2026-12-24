@@ -17,6 +17,7 @@ import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.joml.Vector4f;
 import org.slf4j.LoggerFactory;
 
 /** Full block outline with shader patterns, visible through walls. */
@@ -52,7 +53,23 @@ public final class BlockAura {
       var cam = camera.getCameraPos();
       Matrix4f projection = new Matrix4f(mc.gameRenderer.getBasicProjectionMatrix(QuarryClient.worldFov));
       float pixel = 2F / (Math.abs(projection.m11()) * source.getHeight(0));
-      Matrix4f inverse = projection.mul(new Matrix4f().rotate(camera.getRotation().conjugate(new Quaternionf()))).invert();
+      Matrix4f forward = projection.rotate(camera.getRotation().conjugate(new Quaternionf()));
+      Matrix4f inverse = forward.invert(new Matrix4f());
+      // Only shade the screen rectangle around the block.
+      int width = source.getWidth(0), height = source.getHeight(0);
+      float minX = 1F, minY = 1F, maxX = -1F, maxY = -1F;
+      var area = box.expand(0.3);
+      for (int i = 0; i < 8; i++) {
+         Vector4f v = forward.transform(new Vector4f((float)(((i & 1) == 0 ? area.minX : area.maxX) - cam.x),
+            (float)(((i & 2) == 0 ? area.minY : area.maxY) - cam.y), (float)(((i & 4) == 0 ? area.minZ : area.maxZ) - cam.z), 1F));
+         if (v.w <= 0.05F) { minX = minY = -1F; maxX = maxY = 1F; break; }
+         minX = Math.min(minX, v.x / v.w); maxX = Math.max(maxX, v.x / v.w);
+         minY = Math.min(minY, v.y / v.w); maxY = Math.max(maxY, v.y / v.w);
+      }
+      int sx = Math.max(0, (int)((minX + 1F) * 0.5F * width)), sy = Math.max(0, (int)((minY + 1F) * 0.5F * height));
+      int sw = Math.min(width, (int)Math.ceil((maxX + 1F) * 0.5F * width)) - sx;
+      int sh = Math.min(height, (int)Math.ceil((maxY + 1F) * 0.5F * height)) - sy;
+      if (sw <= 0 || sh <= 0) return;
       DATA.clear();
       inverse.get(0, DATA);
       DATA.position(64);
@@ -72,6 +89,7 @@ public final class BlockAura {
          encoder.writeToBuffer(buffer.slice(), DATA);
          try (var pass = encoder.createRenderPass(() -> "Quarry block aura", color, OptionalInt.empty())) {
             pass.setPipeline(PIPELINE);
+            pass.enableScissor(sx, sy, sw, sh);
             pass.setUniform("AuraData", buffer);
             pass.draw(0, 3);
          }
