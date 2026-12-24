@@ -1254,7 +1254,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.10.0-beta.16";
+   public static final String VERSION = "1.11.0";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

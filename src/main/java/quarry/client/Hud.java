@@ -156,6 +156,11 @@ public class Hud {
    }
 
    static void card(int x, int y, int w, int h, int r) {
+      cardBase(x, y, w, h, r);
+      Polish.edge(G, x, y, w, h, Math.max(1, Math.min(Math.min(r, corner), Math.min(w, h) / 2)));
+   }
+
+   private static void cardBase(int x, int y, int w, int h, int r) {
       int style=HudMenu.value(currentWidget,"style");
       int radius=switch(HudMenu.value(currentWidget,"shape")){
          case 1->1;case 2->6;case 3->Math.min(18,h/2);default->Math.min(r,corner);
