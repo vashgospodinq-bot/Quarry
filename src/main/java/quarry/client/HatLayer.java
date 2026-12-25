@@ -68,7 +68,7 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
             ps.pop();
          }
          boolean headStuff = santa || china || (hat>0 && hat!=3) || mask>0;
-         boolean liquid=self && Config.get("liquidarmor");
+         boolean liquid=self && Config.get("auroraarmor");
          boolean shards=self && Config.get("crystalwings");
          if(look.wrist()>0 || self && Stage.festive())Yule.arms(ps,queue,getContextModel(),look,time,self&&Stage.festive());
          if(look.wear()>=5 || liquid)Runway.draw(ps,queue,this.getContextModel(),pl,look,light,time,chest,liquid);

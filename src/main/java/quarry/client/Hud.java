@@ -710,7 +710,6 @@ public class Hud {
          boolean dt = Config.get("dmgtracker") && (edit || Nametags.damageActive());
          left.pill("dmg", dt, "Damage", String.format("%.1f", Nametags.dmgTotal));
          left.pill("dps", dt, "DPS", String.format("%.1f", Nametags.dps()));
-         left.pill("crits", Config.get("crit") && (edit || Combat.hits > 0), "Crits", Combat.crits + " / " + Combat.hits);
          left.pill("combat", Config.get("combattimer") && (edit || Pvp.combatLeft() > 0.0F), "Combat", String.format("%.0fs", Pvp.combatLeft()));
          left.pill("acc", Config.get("accuracy") && (edit || Pvp.swings > 0), "Accuracy", Math.min(100, Combat.hits * 100 / Math.max(1, Pvp.swings)) + "%");
          left.pill("streak", Config.get("streak"), "Streak", String.valueOf(Fx.streak));
@@ -910,9 +909,9 @@ public class Hud {
       if (!brand && !fps) return;
       String user = !Config.get("streamer") && brand && Config.setting("hud_watermark", "name") == 1 ? mc.player.getName().getString() : "";
       String number = Integer.toString(mc.getCurrentFps());
-      boolean portrait=!user.isEmpty() && Config.setting("hud_watermark","portrait")==1;
+      boolean portrait=false;
       boolean logo=brand && Config.setting("hud_watermark","logo")==1;
-      int logoSpace=logo?19:0;
+      int logoSpace=logo?20:0;
       int nameWidth = user.isEmpty() ? 0 : Ui.w(TR, user) + (portrait?22:9);
       int brandWidth = brand ? Ui.width(TR, "Quarry", true) + nameWidth : 0;
       int digits = stable("fps", number, "000");
@@ -920,7 +919,7 @@ public class Hud {
       boolean ping=brand && Config.setting("hud_watermark","ping")==1;
       int latency=ping?Info.ping(mc):0;
       String ms=latency+" ms";
-      int pingWidth=ping?stable("wmLatency",ms,"000 ms")+21:0;
+      int pingWidth=ping?stable("wmLatency",ms,"000 ms")+26:0;
       int width = pingWidth + 13 + logoSpace + brandWidth + fpsWidth + (brand && fps ? 15 : 0);
       long now=System.currentTimeMillis();
       TOASTS.removeIf(t -> now-t.at()>2300L);
@@ -979,7 +978,7 @@ public class Hud {
          for(int i=0;i<3;i++)Ui.fill(G,left+6+i*3,top+12-i*2,left+8+i*3,top+15,ink);
          Ui.draw(G,TR,ms,left+18,top+7,-1,false);
       }
-      if(logo) Ui.tex(G,"minimal/mark",x+5,top+5,12,12,64,ACC);
+      if(logo) Ui.tex(G,"minimal/mark",x+5,top+4,14,14,64,ACC);
       int cursor = x + 6 + logoSpace;
       if (brand) {
          double phase = Config.themePhase();
@@ -1047,8 +1046,8 @@ public class Hud {
          if (stack.isDamageable()) min = Math.min(min, durability(stack));
       }
       if (!show || (!equipped && !edit)) return min;
-      int width = vertical ? 67 : 126;
-      int header=nova?15:0;
+      int width = vertical ? 67 : (minimal()?142:126);
+      int header=(nova||minimal())?15:0;
       int height = header+(vertical ? 92 : bars ? 40 : 35);
       float sc = Math.min(scaleOf("armor"), Math.min((SW-4F)/width, (SH-4F)/height));
       int w = Math.round(width*sc), h = Math.round(height*sc);
@@ -1059,8 +1058,8 @@ public class Hud {
       begin(x,y,sc);
       try {
          card(x,y,width,height,10);
-         if(nova){
-            Ui.rrect(G,x+4,y+3,width-8,13,5,0x68070b18);
+         if(nova||minimal()){
+            if(!minimal()) Ui.rrect(G,x+4,y+3,width-8,13,5,0x68070b18);
             Ui.text(G,TR,"ARMOR",x+8,y+6,Ui.lerp(ACC,-1,.64F),.78F,true,false);
             String points=String.valueOf(mc.player.getArmor());
             Ui.text(G,TR,points,x+width-9-Ui.width(TR,points,true),y+5,-1,1F,true,false);
@@ -1068,7 +1067,7 @@ public class Hud {
          }
          for (int i=0; i<ARMOR.length; i++) {
             ItemStack stack = mc.player.getEquippedStack(ARMOR[i]);
-            int cx = x + (vertical ? 14 : 18 + 30*i);
+            int cx = x + (vertical ? 14 : (minimal()?20+34*i:18+30*i));
             int top = y+header+(vertical ? 5+22*i : 4);
             if (i>0) {
                if (vertical) Ui.fill(G,x+7,top-3,x+width-7,top-2,0x25FFFFFF);
@@ -1083,7 +1082,7 @@ public class Hud {
             boolean damageable = stack.isDamageable();
             int pct = damageable ? durability(stack) : 100;
             int col = pct <= 10 ? 0xFFFF617D : pct <= 30 ? 0xFFFFC46B : Ui.lerp(ACC,0xffa2ffde,.66F);
-            if(pct<Config.setting("hud_warn","threshold")){
+            if(!minimal() && pct<Config.setting("hud_warn","threshold")){
                int pulse=HudMenu.value("armor","motion")==3?160:155+(int)(75*Math.sin(System.nanoTime()*5e-9));
                Ui.ring(G,cx-10,top-2,20,20,6,pulse<<24|0xff6480);
             }
@@ -1093,7 +1092,7 @@ public class Hud {
             float font = Math.min(.9F, 25F / Math.max(1,Ui.width(TR,label,true)));
             Ui.text(G,TR,label,mid-Math.round(Ui.width(TR,label,true)*font/2),ty,col,font,true,false);
             if (bars && damageable) {
-               int barW = vertical ? 32 : 22;
+               int barW = vertical ? 32 : (minimal()?26:22);
                int left = mid-barW/2;
                Ui.rrect(G,left,ty+10,barW,3,1,0x38FFFFFF);
                if(pct>0){
@@ -1175,7 +1174,7 @@ public class Hud {
          if(modern)Modern.icon(G,"hud/potion",x+7,y+5,11,ACC,33);else Ui.symbol(G,33,x+7,y+5,11,ACC);
          Ui.text(G,TR,"Potions",x+22,y+6,-1,1F,true,false);
          if(!minimal()) Ui.rrect(G,x+w-23,y+4,17,12,5,0x42000000|(ACC&0xffffff));
-         String count=minimal()?"TIME":Integer.toString(potRows.size());
+         String count=minimal()?"":Integer.toString(potRows.size());
          Ui.draw(G,TR,count,x+w-8-Ui.w(TR,count),y+6,Ui.lerp(ACC,-1,.63F),false);
          Ui.fill(G,x+8,y+18,x+w-8,y+19,0x26ffffff);
 
@@ -1434,8 +1433,9 @@ public class Hud {
             if (t != null) {
                float sc;
                int w = Ui.w(Hud.TR, t[0]) + (t[1].isEmpty() ? 0 : Hud.stable("p_" + id, t[1], Hud.template(id)) + 14) + (icons?30:17);
+               w=Math.max(w,Ui.w(TR,t[0])+Ui.width(TR,t[1],true)+(icons?43:30));
                int ws;
-               boolean tile=nova && !t[1].isEmpty() && !id.startsWith("cd_");
+               boolean tile=nova && !minimal() && !t[1].isEmpty() && !id.startsWith("cd_");
                if(tile)w=Math.max(67,Math.max(Math.round(.79F*Ui.w(TR,t[0])),Hud.stable("p_"+id,t[1],Hud.template(id)))+(icons?34:16));
                sc=Math.min(Hud.scaleOf(id),(SW-4F)/w);
                ws=Math.round(w*sc);

@@ -56,25 +56,44 @@ public class Fx {
       return Config.setting("trail", "type") % 3;
    }
 
-   public static int tintFor(double x, double y, double z) {
-      if (FLASHES.isEmpty()) {
+   private static int outlineStop(int index) {
+      String r = index == 0 ? "red" : "r" + (index+1);
+      String g = index == 0 ? "green" : "g" + (index+1);
+      String b = index == 0 ? "blue" : "b" + (index+1);
+      return 0xFF000000 | (Config.setting("blockoutline",r)<<16) | (Config.setting("blockoutline",g)<<8) | Config.setting("blockoutline",b);
+   }
+
+   private static final java.util.Map<net.minecraft.client.render.entity.state.LivingEntityRenderState, java.lang.ref.WeakReference<LivingEntity>> HIT_STATES = new java.util.WeakHashMap<>();
+
+   public static void trackHitState(LivingEntity entity, net.minecraft.client.render.entity.state.LivingEntityRenderState state) {
+      HIT_STATES.put(state, new java.lang.ref.WeakReference<>(entity));
+   }
+
+   public static int fullBodyTint(Object state) {
+      if (!Config.get("hitcolor") || Config.setting("hitcolor", "fullbody") == 0
+            || !(state instanceof net.minecraft.client.render.entity.state.LivingEntityRenderState living) || living.invisible) return 0;
+      var ref = HIT_STATES.get(living);
+      return tintFor(ref == null ? null : ref.get());
+   }
+
+   public static int tintFor(LivingEntity target) {
+      if (target == null || FLASHES.isEmpty()) {
          return 0;
       } else {
          long now = System.currentTimeMillis();
          int dur = Config.setting("hitcolor", "duration");
 
-         for (Fx.Flash f : FLASHES) {
-            LivingEntity e = f.e();
-            double dx = e.getX() - x;
-            double dy = e.getY() - y;
-            double dz = e.getZ() - z;
-            if (!(dx * dx + dz * dz > 1.0) && !(Math.abs(dy) > 1.5)) {
+         for (int i = FLASHES.size() - 1; i >= 0; i--) {
+            Fx.Flash f = FLASHES.get(i);
+            if (f.e() == target) {
                float age = (float)(now - f.at()) / (float)dur;
                if (!(age >= 1.0F)) {
-                  float s = (float)Math.pow((double)(1.0F - age), 1.2) * (float)Config.setting("hitcolor", "strength") / 100.0F;
+                  float s = (Config.setting("hitcolor", "fade") == 1 ? (float)Math.pow((double)(1.0F - age), 1.2) : 1.0F) * (float)Config.setting("hitcolor", "strength") / 100.0F;
                   int cm = Config.setting("hitcolor", "color");
                   int c = cm == 0 ? -53200 : (cm == 1 ? Config.accent() : (cm == 2 ? -1 : hsv((float)((double)(now % 2000L) / 2000.0), 0.7F, 1.0F)));
-                  return Ui.lerp(-1, 0xFF000000 | c & 16777215, Math.min(1.0F, s * 1.4F));
+                  if (cm == 4) c = (Config.setting("hitcolor","red") << 16) | (Config.setting("hitcolor","green") << 8) | Config.setting("hitcolor","blue");
+                  if (cm == 5) c = Ui.lerp(Config.accent(), Config.accent2(), age);
+                  return Ui.lerp(-1, 0xFF000000 | c & 16777215, Math.min(1.0F, s));
                }
             }
          }
@@ -181,7 +200,7 @@ public class Fx {
                e.getY() + (double)e.getHeight() * (0.45 + 0.25 * r2),
                e.getZ() + r3 * (double)e.getWidth() * 0.6,
                (double)System.currentTimeMillis(),
-               (double)(Config.setting("hit_fx", "type") % 3),
+               (double)Config.setting("hit_fx", "type"),
                (double)Config.setting("hit_fx", "count"),
                r2
             }
@@ -204,6 +223,7 @@ public class Fx {
 
    public static void hitFlash(LivingEntity e) {
       if (Config.get("hitcolor")) {
+         FLASHES.removeIf(f -> f.e() == e);
          FLASHES.add(new Fx.Flash(e, System.currentTimeMillis()));
          if (FLASHES.size() > 6) {
             FLASHES.remove(0);
@@ -477,7 +497,42 @@ public class Fx {
                         double hy = h[1] - cam.y;
                         double hz = h[2] - cam.z;
                         disc(hx, hy, hz, 0.16 * (double)fade + 0.03, hitCol(hm, 0.5, time), fade * 0.7F);
-                        if (style == 0) {
+                        if(style==3){
+                           for(int j=0;j<3;j++){
+                              double r=.12+age*(.65+j*.27);
+                              for(int i=0;i<32;i++){
+                                 double q=i*Math.PI*2/32;
+                                 disc(hx+Math.cos(q)*r,hy-.3+j*.12,hz+Math.sin(q)*r,.035,hitCol(hm,i/32.0,time),fade*(1-j*.2F));
+                              }
+                           }
+                        } else if(style==4){
+                           for(int i=0;i<3;i++){
+                              double q=h[6]*6.283+i*2.094;
+                              for(int j=0;j<20;j++){
+                                 double u=j/19.0, k=.08*Math.sin(j*2.7+i);
+                                 disc(hx+Math.cos(q)*u*.65+k,hy+u*.85,hz+Math.sin(q)*u*.65-k,.035,hitCol(hm,u,time),fade);
+                              }
+                           }
+                        } else if (style == 5 || style == 6) {
+                           int arcs = style == 6 ? 2 : 1;
+                           int segments = Math.max(12, Math.min(48, n * 2));
+                           double radius = .28 + age * .85;
+                           for (int j = 0; j < arcs; j++) {
+                              double tilt = h[6] * Math.PI + j * Math.PI / 2;
+                              for (int i = 0; i <= segments; i++) {
+                                 double u = i / (double)segments;
+                                 double q = (u - .5) * Math.PI * 1.35;
+                                 double dx = Math.cos(q) * radius;
+                                 double dy = Math.sin(q) * radius;
+                                 double bx = dx * Math.cos(tilt) - dy * Math.sin(tilt);
+                                 double by = dx * Math.sin(tilt) + dy * Math.cos(tilt);
+                                 float opacity = fade * (float)Math.sin(Math.PI * u);
+                                 disc(hx + RX * bx + UX * by, hy + UY * by,
+                                      hz + RZ * bx + UZ * by, .018 + .065 * Math.sin(Math.PI * u) * fade,
+                                      hitCol(hm, u, time), opacity);
+                              }
+                           }
+                        } else if (style == 0) {
                            for (int i = 0; i < n; i++) {
                               double ang = (double)i * 2.399963 + h[6] * 6.283;
                               double el = ((double)i * 0.618 % 1.0 - 0.3) * 1.6;
@@ -526,7 +581,17 @@ public class Fx {
                   VoxelShape shape = st.getOutlineShape(mc.world, pos);
                   if (!shape.isEmpty()) {
                      Box box = shape.getBoundingBox().offset(pos).expand(0.004);
-                     int col = mix(Config.setting("blockoutline", "color"), 0.0, time);
+                     int mode=Config.setting("blockoutline","mode"), palette=Config.setting("blockoutline","color");
+                     double phase=time*Config.setting("blockoutline","speed")/100.0;
+                     int col=palette>=2 ? (Config.setting("blockoutline","red")<<16)|(Config.setting("blockoutline","green")<<8)|Config.setting("blockoutline","blue") : mix(mode==5?1:palette,0,phase);
+                     if(mode==5) col=mix(1,0,phase);
+                     if(palette==3 && mode!=5) {
+                        int count = Math.max(2, Math.min(7, Config.setting("blockoutline","stops")));
+                        double position = (phase - Math.floor(phase)) * count;
+                        int index = (int)position;
+                        col = Ui.lerp(outlineStop(index), outlineStop((index+1)%count), (float)(position-index));
+                     }
+                     if(mode==4 && palette<2) col=Ui.lerp(0x39e6ad,0x9674ff,(float)(.5+.5*Math.sin(phase*2)));
                      float rx = (float)(col >> 16 & 0xFF) / 255.0F;
                      float g = (float)(col >> 8 & 0xFF) / 255.0F;
                      float bl = (float)(col & 0xFF) / 255.0F;
@@ -535,10 +600,65 @@ public class Fx {
                      ps.translate(-cam.x, -cam.y, -cam.z);
                      Lines.box(ps, lv, box, rx, g, bl, 1.0F);
                      Lines.box(ps, lv, box.expand(0.003), rx, g, bl, 0.5F);
+                     if(mode==3){
+                        for(int i=0;i<4;i++){
+                           double u=(i+1)/5.0, y=box.minY+(box.maxY-box.minY)*u;
+                           Lines.segment(ps,lv,box.minX,y,box.minZ,box.maxX,box.maxY-(y-box.minY),box.minZ,rx,g,bl,.65F);
+                           Lines.segment(ps,lv,box.minX,y,box.maxZ,box.maxX,box.maxY-(y-box.minY),box.maxZ,rx,g,bl,.65F);
+                        }
+                     } else if(mode==2){
+                        int n=Math.max(12,Math.min(48,Config.setting("blockoutline","detail")*3));
+                        double w=box.maxX-box.minX,h=box.maxY-box.minY,d=box.maxZ-box.minZ;
+                        for(int face=0;face<4;face++) for(int band=0;band<4;band++){
+                           for(int j=0;j<n;j++){
+                              double u=j/(double)n,v=(j+1)/(double)n;
+                              double a=plasmaHeight(u,phase,band,face),b=plasmaHeight(v,phase,band,face);
+                              double x1=face<2?box.minX+w*u:(face==2?box.minX:box.maxX),x2=face<2?box.minX+w*v:x1;
+                              double z1=face>=2?box.minZ+d*u:(face==0?box.minZ:box.maxZ),z2=face>=2?box.minZ+d*v:z1;
+                              float opacity=(float)(.25+.65*Math.pow(Math.sin(u*9-phase*3+band),2));
+                              float glow=(float)(.5+.5*Math.sin(u*15-phase*4+band));
+                              int tint=Ui.lerp(col,0xffffff,glow*.35F);
+                              Lines.segment(ps,lv,x1,box.minY+h*a,z1,x2,box.minY+h*b,z2,(tint>>16&255)/255F,(tint>>8&255)/255F,(tint&255)/255F,opacity);
+                           }
+                        }
+                     } else if(mode==4){
+                        for(int i=0;i<5;i++){
+                           double u=(i+.5+.4*Math.sin(phase*3+i))/5, y=box.minY+(box.maxY-box.minY)*u;
+                           Lines.box(ps,lv,new Box(box.minX,y,box.minZ,box.maxX,y+.001,box.maxZ),rx,g,bl,.35F);
+                        }
+                     }
+                     if(mode>=6 && mode<=11){
+                        int n=Math.max(3,Math.min(24,Config.setting("blockoutline","detail")));
+                        double w=box.maxX-box.minX,h=box.maxY-box.minY,d=box.maxZ-box.minZ;
+                        for(int i=0;i<n;i++){
+                           double u=(double)i/n, t=phase*2+u*6.2831853;
+                           float alpha=(float)(.35+.3*Math.sin(t));
+                           if(mode==6){ // Galaxy: orbiting star segments
+                              double x=box.minX+w*(.5+.45*Math.cos(t)),z=box.minZ+d*(.5+.45*Math.sin(t)),y=box.minY+h*u;
+                              Lines.segment(ps,lv,x,y,z,x+w*.035,y+h*.035,z,rx,g,bl,.85F);
+                           } else if(mode==7 || mode==9){ // Liquid waves / hologram scan
+                              double y=box.minY+h*(mode==7?(.5+.42*Math.sin(t)):((u+phase*.25)%1+1)%1);
+                              Lines.box(ps,lv,new Box(box.minX,y,box.minZ,box.maxX,y+.001,box.maxZ),rx,g,bl,alpha);
+                           } else if(mode==8){ // Pulse: expanding shells
+                              if(i<3){double e=.02+.10*(.5+.5*Math.sin(t+i*2)); Lines.box(ps,lv,box.expand(e),rx,g,bl,alpha);}
+                           } else if(mode==10){ // Crystal: diamond facets
+                              double x=box.minX+w*u, y=box.minY+h*.5;
+                              Lines.segment(ps,lv,x,box.minY,box.minZ,box.minX+w*.5,y,box.minZ,rx,g,bl,.65F);
+                              Lines.segment(ps,lv,box.minX+w*.5,y,box.minZ,x,box.maxY,box.minZ,rx,g,bl,.65F);
+                              Lines.segment(ps,lv,x,box.minY,box.maxZ,box.minX+w*.5,y,box.maxZ,rx,g,bl,.65F);
+                              Lines.segment(ps,lv,box.minX+w*.5,y,box.maxZ,x,box.maxY,box.maxZ,rx,g,bl,.65F);
+                           } else { // Matrix: falling light strokes
+                              double y=box.minY+h*((u*7-phase*.35)%1+1)%1, x=box.minX+w*u;
+                              Lines.segment(ps,lv,x,y,box.minZ,x,Math.min(box.maxY,y+h*.16),box.minZ,rx,g,bl,.8F);
+                              Lines.segment(ps,lv,x,y,box.maxZ,x,Math.min(box.maxY,y+h*.16),box.maxZ,rx,g,bl,.8F);
+                           }
+                        }
+                     }
                      ps.pop();
-                     if (Config.setting("blockoutline", "fill") == 1) {
-                        int a = (int)((0.12 + 0.05 * Math.sin(time * 3.0)) * 255.0);
-                        fillBox(box.offset(-cam.x, -cam.y, -cam.z), col, a);
+                     if (Config.setting("blockoutline", "fill") == 1 || mode==1) {
+                        int a=Config.setting("blockoutline","opacity")*255/100;
+                        int fc=Config.setting("blockoutline","fillcolor")==1?(Config.setting("blockoutline","fr")<<16)|(Config.setting("blockoutline","fg")<<8)|Config.setting("blockoutline","fb"):col;
+                        fillBox(box.offset(-cam.x, -cam.y, -cam.z), fc, a);
                      }
                   }
                }
@@ -791,5 +911,8 @@ public class Fx {
 
    @Environment(EnvType.CLIENT)
    private static record Item(double dist, Fx.Emit e) {
+   }
+   private static double plasmaHeight(double u,double t,int band,int face){
+      return (band+.5)/4.0+.085*Math.sin(u*12-t*3+face)+.035*Math.sin(u*27+t*4+band);
    }
 }

@@ -174,6 +174,8 @@ public class MenuScreen extends Screen {
       Ui.ring(ctx, x, y, w, h, r, 0x30FFFFFF);
    }
 
+   private boolean splitLayout(){return minimalStyle() && !cosmeticsTab && !home && (!themes || !query.isEmpty());}
+
    private void renderMenu(DrawContext ctx, int mouseX, int mouseY, float delta, float prog) {
       this.hits.clear();
       this.rows.clear();
@@ -197,7 +199,7 @@ public class MenuScreen extends Screen {
          Snow.render(ctx, this.width, this.height, Config.budget(Config.setting("christmas", "density")));
       }
 
-      this.fit = Math.min(1.22F, Math.min((this.width - 8.0F) / W, (this.height - 8.0F) / H));
+      this.fit = Math.min(1.22F, Math.min((this.width - 8.0F) / (splitLayout()?700:W), (this.height - 8.0F) / H));
       int motion=Config.setting("menustyle","motion");
       this.fit *= 1-(1-prog)*(motion==2?.22F:motion==0?.04F:0);
       lift=(1-prog)*(motion==1?52:motion==0?9:0);
@@ -209,7 +211,7 @@ public class MenuScreen extends Screen {
       ctx.getMatrices().translate((float)this.width / 2.0F, (float)this.height / 2.0F + lift);
       ctx.getMatrices().scale(sc, sc);
       ctx.getMatrices().translate((float)(-this.width) / 2.0F, (float)(-this.height) / 2.0F);
-      int px = (this.width - W) / 2;
+      int px = (this.width - (splitLayout()?700:W)) / 2;
       int py = (this.height - H) / 2;
       if(!minimalStyle() && Config.get("dynamicmenu") && motion!=3)Beyond.dust(ctx,width,height,mx,my);
       frost(ctx, px, py, W, H, 20);
@@ -228,6 +230,16 @@ public class MenuScreen extends Screen {
          this.featureList(ctx, px + SIDE_W + 12, py + 12, H - 24, mx, my, delta, acc);
       }
 
+      if(splitLayout()) {
+         int rx=px+W+8;
+         Ui.rrect(ctx,rx,py,192,H,12,0xfa171719);
+         if(settingsFor==null){
+            Ui.text(ctx,textRenderer,"Module settings",rx+14,py+17,-1,1.1F,true,false);
+            Ui.fill(ctx,rx+14,py+39,rx+178,py+40,0x20ffffff);
+            Ui.draw(ctx,textRenderer,"Select a module",rx+14,py+65,0xffa0a0a5,false);
+            Ui.draw(ctx,textRenderer,"Right click to configure",rx+14,py+80,0xff77777e,false);
+         }
+      }
       float sa = this.settingsAnim.to(this.settingsFor != null ? 1.0F : 0.0F, 16.0F);
       if (this.settingsFor != null) {
          float save = Ui.GA;
@@ -1067,8 +1079,8 @@ public class MenuScreen extends Screen {
       LiquidUI.surface(ctx,x+1,y+26,338,2,1,0x20ffffff);
       if(total>0 && active>0)Ui.themeBand(ctx,x+1,y+26,Math.max(2,338*active/total),2,1,Config.theme(),.85F);
       boolean wide=minimalStyle() || Config.setting("menustyle","layout")==1;
-      LiquidUI.surface(ctx,x+161,y+2,50,20,7,0x99080911);
-      for(int n=0;n<2;n++){
+      if(!minimalStyle()) LiquidUI.surface(ctx,x+161,y+2,50,20,7,0x99080911);
+      for(int n=0;!minimalStyle() && n<2;n++){
          int mode=n,slot=x+162+n*24;
          boolean chosen=(mode==1)==wide;
          if(chosen)LiquidUI.surface(ctx,slot,y+3,24,18,6,0x46000000|(acc&0xffffff));
@@ -1134,7 +1146,7 @@ public class MenuScreen extends Screen {
       for (int row=0;row<lines.size();row++) {
          int ry=y+row*rowHeight-Math.round(off);
          int over=Math.max(y-ry,ry+37-y-h);
-         if (over>=8) continue;
+         if (over>=8 || minimalStyle() && over>0) continue;
          float delay=Math.clamp((ry-y)/(float)h,0F,1F)*.32F;
          float appear=stagger?Math.clamp((in-delay)/(1-delay),0F,1F):1F;
          int slide=Math.round((1-appear)*(1-appear)*14);
@@ -1298,7 +1310,7 @@ public class MenuScreen extends Screen {
       int bg=Ui.lerp(0xFF0b0e1b,Ui.lerp(0xFF121320,tint,.32F),a);
       int opacity=Config.get("menustyle")?Config.setting("menustyle","opacity"):100;
       int plate=(Ui.lerp(bg,0xFF73778F,hv*.24F)&0xFFFFFF) | ((80+175*opacity/100)<<24);
-      if(minimalStyle()) Ui.rrect(ctx,bx,by,cw,37,7,Ui.lerp(Ui.lerp(0xff202023,0xff2c2c30,hv),Ui.lerp(0xff252528,tint,.12F),a));
+      if(minimalStyle()) {Ui.rrect(ctx,bx,by,cw,37,6,Ui.lerp(0xff19191c,0xff303034,hv)); Ui.fill(ctx,bx+8,by+36,bx+cw-8,by+37,0x16ffffff); if(f[1].equals(settingsFor)) Ui.ring(ctx,bx,by,cw,37,6,0x80000000|(acc&0xffffff));}
       else LiquidUI.panel(ctx,bx,by,cw,37,9,plate);
       if(!minimalStyle()) Ui.rrect(ctx,bx+1,by+1,cw-2,35,8,0x49050915);
       if(on && !minimalStyle())Ui.rrect(ctx,bx+6,by+32,19,2,1,tint);
@@ -1413,11 +1425,11 @@ public class MenuScreen extends Screen {
 
       int maxH = H - 20;
       this.sw = 190;
-      this.sh = Math.min(maxH, full);
+      this.sh = splitLayout()?maxH:Math.min(maxH, full);
       // справа от меню, а если не помещается, то поверх его правой части
       int screenRight = (int)this.localX(this.width);
-      this.sx = px + W + 8 + this.sw <= screenRight - 4 ? px + W + 8 : px + W - this.sw - 8;
-      this.sy = py + (H - this.sh) / 2;
+      this.sx = splitLayout()?px+W+8: px + W + 8 + this.sw <= screenRight - 4 ? px + W + 8 : px + W - this.sw - 8;
+      this.sy = splitLayout()?py+10:py + (H - this.sh) / 2;
       if(minimalStyle()) Ui.rrect(ctx,sx,sy,sw,sh,10,0xff202023);
       else LiquidUI.panel(ctx, this.sx, this.sy, this.sw, this.sh, 18, 0xfc101322);
       Ui.ring(ctx,sx,sy,sw,sh,minimalStyle()?10:18,minimalStyle()?0x30ffffff:Ui.lerp(0x34ffffff,acc,.34F));

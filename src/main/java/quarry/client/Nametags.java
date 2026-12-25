@@ -181,10 +181,15 @@ public class Nametags {
       boolean own = (Config.get("selfname") || Config.get("nametags") && Config.setting("nametags","self")==1) && !mc.options.getPerspective().isFirstPerson();
       List<Nametags.Tag> list = new ArrayList<>();
 
-      for (PlayerEntity p : mc.world.getPlayers()) {
-         boolean mark=Config.get("friendmarkers") && Friends.is(p.getName().getString()) && !Config.get("streamer");
-         if(!Config.get("nametags") && !mark && p!=mc.player)continue;
-         if ((p != mc.player || own) && !p.isSpectator() && !p.isInvisibleTo(mc.player)) {
+      for (Entity entity : mc.world.getEntities()) {
+         if (!(entity instanceof LivingEntity p) || !p.isAlive()) continue;
+         boolean player = p instanceof PlayerEntity;
+         boolean animal = p instanceof net.minecraft.entity.passive.AnimalEntity;
+         boolean mob = p instanceof net.minecraft.entity.mob.HostileEntity;
+         boolean selected = Config.get("nametags") && (player && Config.setting("nametags","players")==1 || animal && Config.setting("nametags","animals")==1 || mob && Config.setting("nametags","mobs")==1);
+         boolean mark=player && Config.get("friendmarkers") && Friends.is(p.getName().getString()) && !Config.get("streamer");
+         if(!selected && !mark && !(p==mc.player && own))continue;
+         if ((p != mc.player || own) && !(p instanceof PlayerEntity pp && pp.isSpectator()) && !p.isInvisibleTo(mc.player)) {
             double d = Math.sqrt(p.squaredDistanceTo(mc.player));
             if (!(d > range)) {
                double[] q = pos(p);
@@ -198,7 +203,8 @@ public class Nametags {
                      Ui.draw(ctx,font,txt,x+6,y+4,0xff88ffcb,false);
                      if(!Config.get("nametags"))continue;
                   }
-                  list.add(new Nametags.Tag(p, (double)s[0], (double)s[1], d));
+                  if (selected && p != mc.player) drawBox(ctx,p,q,sw,sh);
+                  if (Config.setting("nametags","tags")==1 && (selected || p==mc.player && own)) list.add(new Nametags.Tag(p, (double)s[0], (double)s[1], d));
                }
             }
          }
@@ -211,13 +217,43 @@ public class Nametags {
       }
    }
 
+   private static void drawBox(DrawContext ctx, LivingEntity p, double[] q, int sw, int sh) {
+      int mode=Config.setting("nametags","box");
+      if(mode==0)return;
+      double r=p.getWidth()/2.0;
+      float l=Float.POSITIVE_INFINITY,t=l,rr=Float.NEGATIVE_INFINITY,b=rr;
+      for(int x=-1;x<=1;x+=2) for(int z=-1;z<=1;z+=2) for(int y=0;y<=1;y++) {
+         float[] a=project(q[0]+x*r,q[1]+y*p.getHeight(),q[2]+z*r,sw,sh);
+         if(a==null)return;
+         l=Math.min(l,a[0]); rr=Math.max(rr,a[0]); t=Math.min(t,a[1]); b=Math.max(b,a[1]);
+      }
+      int x=Math.round(l), y=Math.round(t), w=Math.round(rr)-x,h=Math.round(b)-y;
+      if(w<4||h<4)return;
+      int c=switch(Config.setting("nametags","espcolor")){
+         case 1 -> 0xff000000 | (Config.setting("nametags","espred")<<16) | (Config.setting("nametags","espgreen")<<8) | Config.setting("nametags","espblue");
+         case 2 -> java.awt.Color.HSBtoRGB((System.currentTimeMillis()%5000L)/5000F,0.85F,1F);
+         default -> Config.uiAccent()|0xff000000;
+      };
+      int n=Math.min(Config.setting("nametags","line"),Math.min(w,h)/2);
+      int a=Config.setting("nametags","fill")*255/100;
+      if(a>0)Ui.fill(ctx,x,y,x+w,y+h,(a<<24)|(c&0xffffff));
+      int dx=mode==1?w:Math.max(n,w/4),dy=mode==1?h:Math.max(n,h/4);
+      for(int xx:new int[]{x,x+w-dx})for(int yy:new int[]{y,y+h-n})Ui.fill(ctx,xx,yy,xx+dx,yy+n,c);
+      for(int xx:new int[]{x,x+w-n})for(int yy:new int[]{y,y+h-dy})Ui.fill(ctx,xx,yy,xx+n,yy+dy,c);
+      if(Config.setting("nametags","bar")==1){
+         float hp=Math.max(0,Math.min(1,p.getHealth()/Math.max(1,p.getMaxHealth())));
+         Ui.fill(ctx,x-5,y,x-3,y+h,0xcc141414);
+         Ui.fill(ctx,x-5,y+h-Math.round(h*hp),x-3,y+h,c);
+      }
+   }
+
    static void sample(DrawContext ctx,TextRenderer font,PlayerEntity player,int x,int y){
       var m=ctx.getMatrices();m.pushMatrix();
       try{m.translate(x,y);m.scale(.65F,.65F);drawTag(ctx,font,new Tag(player,0,0,3));}
       finally{m.popMatrix();}
    }
    private static void drawTag(DrawContext ctx, TextRenderer font, Nametags.Tag t) {
-      PlayerEntity p = t.p();
+      LivingEntity p = t.p();
       float size = (float)Config.setting("nametags", "size") / 100.0F;
       if (Config.setting("nametags", "scaling") == 1) {
          size *= Math.max(0.55F, Math.min(1.1F, 1.2F - (float)t.dist() * 0.011F));
@@ -226,7 +262,8 @@ public class Nametags {
       boolean showHealth = Config.setting("nametags", "health") == 1;
       boolean items = Config.setting("nametags", "items") == 1;
       String nick = p.getName().getString();
-      String name = Config.get("streamer") ? "Player" : Ui.trim(font, nick, 112);
+      String name = Config.get("streamer") && p instanceof PlayerEntity ? "Player" : Ui.trim(font, nick, 112);
+      if (Config.setting("nametags","distance")==1) name += " · " + Math.round(t.dist()) + "m";
       int ink = 0xfff6f6fc;
       if (Friends.is(nick)) ink = 0xff83e9ca;
       else if (Config.get("quarryusers") && Presence.isUser(nick)) ink = Ui.lerp(ink, Config.uiAccent(), .35F);
@@ -234,7 +271,7 @@ public class Nametags {
       float hp = Math.max(0, p.getHealth());
       String health = showHealth ? Integer.toString((int)Math.ceil(hp)) : "";
       int nameWidth = Ui.w(font, name);
-      int width = 10 + nameWidth + (showHealth ? 5 + Ui.w(font, health) : 0);
+      int width = 12 + nameWidth + (showHealth ? 6 + Ui.w(font, health) : 0);
       size *= .80F;
       var m = ctx.getMatrices();
       float old = Ui.GA;
@@ -244,11 +281,13 @@ public class Nametags {
          m.translate((float)t.sx(), (float)t.sy() - 2);
          m.scale(size, size);
          m.translate(-width * .5F, -14);
-         LiquidUI.lens(ctx, 0, 0, width, 14, 7, 0xbf090b14, true);
+         if (Config.setting("hudscale","edition")==2) Ui.panel(ctx,0,0,width,16,5,0xe6141414,0x22666666);
+         else LiquidUI.lens(ctx, 0, 0, width, 14, 7, 0xbf090b14, true);
          Ui.draw(ctx, font, name, 5, 3, ink, false);
          if (showHealth) {
             float ratio = Math.min(1, hp / Math.max(1, p.getMaxHealth()));
             Ui.draw(ctx, font, health, nameWidth + 10, 3, Ui.lerp(0xffff738e, 0xff84f3cd, ratio), false);
+            if (Config.setting("hudscale","edition")==2) Ui.fill(ctx,5,13,5+Math.round((width-10)*ratio),14,Config.uiAccent());
          }
          if (items) equipment(ctx, p, width);
       } finally {
@@ -257,7 +296,7 @@ public class Nametags {
       }
    }
 
-   private static void equipment(DrawContext ctx, PlayerEntity p, int width) {
+   private static void equipment(DrawContext ctx, LivingEntity p, int width) {
       boolean right = p.getMainArm() == net.minecraft.util.Arm.RIGHT;
       ItemStack leftHand = right ? p.getOffHandStack() : p.getMainHandStack();
       ItemStack rightHand = right ? p.getMainHandStack() : p.getOffHandStack();
@@ -327,6 +366,6 @@ public class Nametags {
    }
 
    @Environment(EnvType.CLIENT)
-   private static record Tag(PlayerEntity p, double sx, double sy, double dist) {
+   private static record Tag(LivingEntity p, double sx, double sy, double dist) {
    }
 }
