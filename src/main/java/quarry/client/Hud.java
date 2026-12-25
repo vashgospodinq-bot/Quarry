@@ -168,7 +168,7 @@ public class Hud {
       int bg=alpha<<24|(Ui.lerp(0xff080914,ACC,.073F)&0xffffff);
       if(minimal() || style==5){
          int minimalAlpha=opacity>0?alpha:218;
-         int minimalRadius=Math.min(radius,2);
+         int minimalRadius=Math.min(radius,5);
          Ui.rrect(G,x,y,w,h,minimalRadius,(minimalAlpha<<24)|0x141414);
          Ui.ring(G,x,y,w,h,minimalRadius,((minimalAlpha/16)<<24)|0xffffff);
          return;
@@ -1114,16 +1114,9 @@ public class Hud {
    }
 
    private static String potionIcon(String key){
-      return switch(key.substring(key.lastIndexOf('.')+1)){
-         case "speed","slowness","haste","mining_fatigue" -> "bolt";
-         case "fire_resistance" -> "flame";
-         case "absorption","instant_health","regeneration","health_boost" -> "heart";
-         case "resistance" -> "shield";
-         case "strength","weakness" -> "sword";
-         case "night_vision","blindness","darkness","invisibility","glowing" -> "eye";
-         case "water_breathing","conduit_power","dolphins_grace" -> "drop";
-         case "poison","wither","instant_damage","nausea","hunger" -> "skull";
-         case "jump_boost","levitation","slow_falling" -> "wing";
+      String id=key.substring(key.lastIndexOf('.')+1);
+      return switch(id){
+         case "speed", "slowness", "haste", "mining_fatigue", "strength", "instant_health", "instant_damage", "jump_boost", "nausea", "regeneration", "resistance", "fire_resistance", "water_breathing", "invisibility", "blindness", "night_vision", "hunger", "weakness", "poison", "wither", "health_boost", "absorption", "saturation", "glowing", "levitation", "luck", "unluck", "slow_falling", "conduit_power", "dolphins_grace", "bad_omen", "hero_of_the_village", "darkness", "trial_omen", "raid_omen", "wind_charged", "weaving", "oozing", "infested" -> id;
          default -> "spark";
       };
    }

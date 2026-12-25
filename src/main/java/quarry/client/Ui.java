@@ -150,8 +150,9 @@ public class Ui {
       }
    }
 
+   static boolean minimalMenu=false;
    public static void rrect(DrawContext c,int x,int y,int w,int h,int r,int col) {
-      mask(c,x,y,w,h,r,col,false);
+      mask(c,x,y,w,h,minimalMenu?Math.min(r,6):r,col,false);
    }
 
    public static void rrectLow(DrawContext c, int x, int y, int w, int h, int r, int col) {
@@ -190,7 +191,7 @@ public class Ui {
    /** Smooth rounded end caps share the same mask as the rest of the interface. */
    public static void themeBand(DrawContext ctx,int x,int y,int w,int h,int r,int index,float amount) {
       if (w<=0 || h<=0) return;
-      int radius=Math.clamp(r,0,Math.min(24,Math.min(w,h)/2));
+      int radius=Math.clamp(minimalMenu?Math.min(r,6):r,0,Math.min(24,Math.min(w,h)/2));
       double phase=Config.themePhase()+y*.009;
       int src=radius*3;
       int u=(radius-1)%3*336+4,v=(radius-1)/3*192+4;
@@ -222,7 +223,7 @@ public class Ui {
 
    /** Тонкая скруглённая рамка (только контур), рисуется в физических пикселях. */
    public static void ring(DrawContext c,int x,int y,int w,int h,int r,int col) {
-      mask(c,x,y,w,h,r,col,true);
+      mask(c,x,y,w,h,minimalMenu?Math.min(r,6):r,col,true);
    }
 
    public static void glass(DrawContext c, int x, int y, int w, int h, int r) {
