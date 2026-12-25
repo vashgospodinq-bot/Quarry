@@ -22,7 +22,7 @@ public abstract class WallOverlayMixin {
       require = 0
    )
    private static void quarry$noWallOverlay(Sprite sprite, MatrixStack poseStack, VertexConsumerProvider buffers, CallbackInfo ci) {
-      if (quarry.client.SystemCore.hide("in_wall")||Config.get("seeinblocks")) {
+      if (Config.get("seeinblocks")) {
          ci.cancel();
       }
    }

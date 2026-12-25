@@ -15,7 +15,7 @@ import quarry.client.QuarryClient;
 public abstract class ScrollMixin {
    @Inject(method = {"onMouseScroll"}, at = {@At("HEAD")}, cancellable = true, require = 0)
    private void quarry$scroll(long window, double horizontal, double vertical, CallbackInfo ci) {
-      if(quarry.client.SystemCore.scroll(vertical)||quarry.client.PlayerBoard.scroll(vertical)){ci.cancel();return;}
+      if(quarry.client.PlayerBoard.scroll(vertical)){ci.cancel();return;}
       if (QuarryClient.zoomScrollActive()) {
          CamFx.zoomAdj = Math.max(-25.0F, Math.min(40.0F, CamFx.zoomAdj - (float)vertical * 3.0F));
          ci.cancel();

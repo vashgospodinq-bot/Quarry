@@ -53,8 +53,8 @@ public class MenuScreen extends Screen {
    private boolean searching = false;
    private final int[] enabledCounts=new int[CATS.length];
    private boolean matches(String[] f,String[] terms){
-      String haystack=(f[1]+" "+f[2]+" "+f[3]+" "+caption(f)+" "+ShaderShelf.keywords(f[1])).toLowerCase(java.util.Locale.ROOT);
-      for(String word:terms)if(!haystack.contains(word))return false;
+      String haystack=(f[1]+" "+f[2]+" "+f[3]+" "+caption(f)+" "+ShaderShelf.keywords(f[1])+" "+FeatureFinder.searchAliases(f[1])).toLowerCase(java.util.Locale.ROOT).replace('ё','е');
+      for(String word:terms)if(!haystack.contains(word.replace('ё','е')))return false;
       return true;
    }
    private String settingsFor = null;
@@ -496,7 +496,7 @@ public class MenuScreen extends Screen {
       Ui.symbol(ctx,13,x+15,py+59,11,0xFFC0CADE);
       if (!query.isEmpty()) {
          Ui.symbol(ctx,15,x+w-24,py+59,10,-1);
-         hits.add(new Hit(x+w-29,py+53,21,23,()->{query="";},null));
+         hits.add(new Hit(x+w-29,py+53,21,23,()->{query="";scroll=0;},null));
       } else if (!searching) Ui.text(ctx,textRenderer,"Ctrl F",x+w-37,py+61,0x99D1D9ED,.75F,false,false);
       boolean caret = this.searching && System.currentTimeMillis() / 500L % 2L == 0L;
       String shown = this.query.isEmpty() && !this.searching ? "Search" : this.query + (caret ? "|" : "");
@@ -1699,8 +1699,9 @@ public class MenuScreen extends Screen {
 
    public boolean charTyped(CharInput input) {
 
-      if (this.searching && !Character.isISOControl(input.codepoint()) && this.query.length() < 24) {
+      if (this.searching && !Character.isISOControl(input.codepoint()) && this.query.codePointCount(0,this.query.length()) < 64) {
          this.query += Character.toString(input.codepoint());
+         this.scroll=0;
 
          return true;
       } else {
@@ -1710,7 +1711,6 @@ public class MenuScreen extends Screen {
 
    public boolean keyPressed(KeyInput input) {
       int keyCode = input.key();
-      if(keyCode==75 && SystemScreen.shift(client)){client.setScreen(new SystemScreen());return true;}
       int modifiers = input.modifiers();
       if(bindTarget!=null){
          if(keyCode==256){bindTarget=null;return true;}
@@ -1743,8 +1743,12 @@ public class MenuScreen extends Screen {
             return super.keyPressed(input);
          }
       } else {
-         if (keyCode == 259 && !this.query.isEmpty()) {
+         if (keyCode == 259 && (modifiers & 2)!=0) {
+            this.query="";
+            this.scroll=0;
+         } else if (keyCode == 259 && !this.query.isEmpty()) {
             this.query = this.query.substring(0, this.query.offsetByCodePoints(this.query.length(),-1));
+            this.scroll=0;
 
          } else if (keyCode == 256 || keyCode == 257) {
             this.searching = false;

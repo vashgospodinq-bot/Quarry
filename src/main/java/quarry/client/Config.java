@@ -1460,6 +1460,7 @@ public class Config {
          }
 
          apply(read(file()));
+         try { BetaSystem.checkpoint(snapshot()); } catch (java.io.IOException ignored) { /* Read-only storage. */ }
       } catch (Exception invalid) {
          BetaSystem.recover();
       }
@@ -1610,6 +1611,7 @@ public class Config {
    public static void save() {
       try {
          var next=snapshot();BetaSystem.write(file(),next.toString());ConfigHistory.remember(next);
+         try { BetaSystem.checkpoint(next); } catch (java.io.IOException ignored) { /* Primary config already saved. */ }
       } catch (java.io.IOException error) {
          Hud.notice("Cannot save Quarry settings");
       }

@@ -22,6 +22,7 @@ final class FeatureFinder {
         Map.entry("packstyle","фон слоты инвентарь инвентаря"),
         Map.entry("fulltab","список игроков таб"),
         Map.entry("nametags","ники головами броня надпись"));
+    static String searchAliases(String key){ return aliases.getOrDefault(key, ""); }
     private static String norm(String s){
         return s.toLowerCase(Locale.ROOT).replace('ё','е').replaceAll("[^а-яa-z0-9]+"," ").strip();
     }

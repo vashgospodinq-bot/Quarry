@@ -164,6 +164,13 @@ public class Hud {
       int opacity=HudMenu.value(currentWidget,"alpha");
       int alpha=opacity>0?Math.min(255,opacity*64):plate>>>24;
       int bg=alpha<<24|(Ui.lerp(0xff080914,ACC,.073F)&0xffffff);
+      if(style==5){
+         int minimalAlpha=opacity>0?alpha:218;
+         int minimalRadius=Math.min(radius,4);
+         Ui.rrect(G,x,y,w,h,minimalRadius,(minimalAlpha<<24)|0x151515);
+         Ui.ring(G,x,y,w,h,minimalRadius,((minimalAlpha/9)<<24)|0xffffff);
+         return;
+      }
       if(modern && style==0){Modern.panel(G,x,y,w,h,ACC,alpha);return;}
       if(style==0 && Config.get("liquidui"))style=1;
       if(style==4){
@@ -219,6 +226,7 @@ public class Hud {
       for (int i = prevHits.size() - 1; i >= 0; i--) {
          Hud.Box b = prevHits.get(i);
          if (mx >= (double)b.x() && mx < (double)(b.x() + b.w()) && my >= (double)b.y() && my < (double)(b.y() + b.h())) {
+            if(HudMenu.locked(b.id()))return true;
             Float e = Config.HUD_SCALE.get(b.id());
             float v = Math.max(0.5F, Math.min(2.2F, (e == null ? 1.0F : e) + (float)dir * 0.08F));
             Config.HUD_SCALE.put(b.id(), v);
@@ -326,11 +334,11 @@ public class Hud {
    }
    private static void dragGroup(double dx,double dy){
       int group=HudMenu.value(dragId,"group");
-      for(Box b:prevHits)if(HudMenu.value(b.id(),"group")==group){
+      for(Box b:prevHits)if(!HudMenu.locked(b.id()) && HudMenu.value(b.id(),"group")==group){
          dx=Math.max(-b.x,Math.min(SW-b.x-b.w,dx));
          dy=Math.max(-b.y,Math.min(SH-b.y-b.h,dy));
       }
-      for(Box b:prevHits)if(HudMenu.value(b.id(),"group")==group){
+      for(Box b:prevHits)if(!HudMenu.locked(b.id()) && HudMenu.value(b.id(),"group")==group){
          double[] pos=Config.HUD_POS.computeIfAbsent(b.id(),id->new double[]{b.x+(id.equals("al")?b.w:0),b.y});
          pos[0]+=dx;pos[1]+=dy;
       }
@@ -393,7 +401,7 @@ public class Hud {
             if(!inEditor()) Config.save();
          }
          middle=pressed;
-         if (down && !wasDown && over != null) {
+         if (down && !wasDown && over != null && !HudMenu.locked(over.id())) {
             dragId = over.id();
             if (!Config.HUD_POS.containsKey(dragId)) {
                Config.HUD_POS.put(dragId, new double[]{dragId.equals("al") ? (double)(over.x() + over.w()) : (double)over.x(), (double)over.y()});
@@ -426,7 +434,15 @@ public class Hud {
             if (!grouped() && GLFW.glfwGetKey(win,340)!=1 && GLFW.glfwGetKey(win,344)!=1) align(dragId);
             if (!grouped() && mc.currentScreen instanceof StudioScreen studio && studio.grid>1) {
                double[] pos=Config.HUD_POS.get(dragId);
-               if (pos!=null) for (int i=0;i<2;i++) pos[i]=Math.round(pos[i]/studio.grid)*studio.grid;
+               if (pos!=null) {
+                  for (int i=0;i<2;i++) pos[i]=Math.round(pos[i]/studio.grid)*studio.grid;
+                  Box b=boxOf(dragId);
+                  if(b!=null){
+                     int anchor=dragId.equals("al")?b.w():0;
+                     pos[0]=Math.clamp(pos[0],anchor,anchor+Math.max(0,SW-b.w()));
+                     pos[1]=Math.clamp(pos[1],0,Math.max(0,SH-b.h()));
+                  }
+               }
             }
             dragId = null;
             if (!inEditor()) Config.save();
@@ -478,7 +494,9 @@ public class Hud {
             int ink=(focus?0xed000000:0x40000000)|(color&0xffffff);
             int x=b.x()-1,y=b.y()-1,w=b.w()+2,h=b.h()+2;
             Ui.ring(G,x,y,w,h,Math.min(9,h/2),ink);
-            if(focus){
+            if(focus && HudMenu.locked(b.id())){
+               Ui.draw(G,TR,"LOCK",x+3,y+3,-1,false);
+            } else if(focus){
                if(d)Ui.rrect(G,x,y,w,h,8,0x24000000|(color&0xffffff));
                for(int i=0;i<4;i++){
                   int ax=x+((i&1)==0?1:w-5),ay=y+(i<2?1:h-5);
@@ -1228,43 +1246,40 @@ public class Hud {
    }
 
    private static void keystrokes(MinecraftClient mc, int sh) {
-      float p = sm("keys").to(Config.get("hud_keys") ? 1.0F : 0.0F, 12.0F);
-      if (!(p <= 0.01F)) {
-         boolean extra = Config.setting("hud_keys", "extra") == 1;
-         int kh = extra ? 86 : 46;
-         double[] kf = Config.HUD_POS.get("keys");
-         int bx = kf != null ? (int)Math.round(kf[0]) : 8 - Math.round((1.0F - p) * 24.0F);
-         float ksc=scaleOf("keys");
-         int by=kf!=null?(int)Math.round(kf[1]):sh-24-Math.round(kh*ksc);
-         bx = clamp(bx, 0, SW - Math.round(70.0F * ksc));
-         by = clamp(by, 0, sh - Math.round((float)kh * ksc));
-         Box box=place("keys",bx,by,Math.round(70*ksc),Math.round(kh*ksc));bx=box.x;by=box.y;
-         begin(bx, by, ksc);
-         Ui.GA = p;
-         key("W", "W", bx + 24, by, 22, 22, mc.options.forwardKey.isPressed());
-         key("A", "A", bx, by + 24, 22, 22, mc.options.leftKey.isPressed());
-         key("S", "S", bx + 24, by + 24, 22, 22, mc.options.backKey.isPressed());
-         key("D", "D", bx + 48, by + 24, 22, 22, mc.options.rightKey.isPressed());
-         if (extra) {
-            key("LMB", "LMB", bx, by + 48, 34, 22, mc.options.attackKey.isPressed());
-            key("RMB", "RMB", bx + 36, by + 48, 34, 22, mc.options.useKey.isPressed());
-            key("SPC", "", bx, by + 72, 70, 14, mc.options.jumpKey.isPressed());
-         }
-
-         Ui.GA = 1.0F;
-         end();
-      }
+      float p=sm("keys").to(Config.get("hud_keys")?1F:0F,12F);
+      if(p<=.01F)return;
+      int kw=88,kh=90;
+      float sc=scaleOf("keys");
+      double[] pos=Config.HUD_POS.get("keys");
+      int bx=clamp(pos!=null?(int)Math.round(pos[0]):8,0,Math.max(0,SW-Math.round(kw*sc)));
+      int by=clamp(pos!=null?(int)Math.round(pos[1]):sh-24-Math.round(kh*sc),0,Math.max(0,sh-Math.round(kh*sc)));
+      Box box=place("keys",bx,by,Math.round(kw*sc),Math.round(kh*sc));
+      bx=box.x;by=box.y;
+      begin(bx,by,sc);
+      Ui.GA=p;
+      key("W","W",bx+30,by,28,28,mc.options.forwardKey.isPressed());
+      key("A","A",bx,by+30,28,28,mc.options.leftKey.isPressed());
+      key("S","S",bx+30,by+30,28,28,mc.options.backKey.isPressed());
+      key("D","D",bx+60,by+30,28,28,mc.options.rightKey.isPressed());
+      key("SPC","",bx,by+60,88,10,mc.options.jumpKey.isPressed());
+      key("LMB","LMB",bx,by+72,43,18,mc.options.attackKey.isPressed());
+      key("RMB","RMB",bx+45,by+72,43,18,mc.options.useKey.isPressed());
+      Ui.GA=1F;
+      end();
    }
 
-   private static void key(String id, String s, int x, int y, int w, int h, boolean down) {
-      float p = sm("k_" + id).to(down ? 1.0F : 0.0F, 26.0F);
-      card(x,y,w,h,7);
-      if (p>.01F) Ui.themeBand(G,x,y,w,h,Math.min(7,corner),Config.theme(),p*.68F);
-      int tc=Ui.lerp(0xFFDBE4F9,-1,p);
-      if (s.isEmpty()) {
-         Ui.rrect(G, x + w / 2 - 12, y + h / 2 - 1, 24, 2, 1, tc);
-      } else {
-         Ui.draw(G, TR, s, x + w / 2 - Ui.w(TR, s) / 2, y + h / 2 - 4, tc, false);
+   private static void key(String id,String label,int x,int y,int w,int h,boolean down){
+      float p=sm("k_"+id).to(down?1F:0F,26F);
+      int opacity=HudMenu.value("keys","alpha");
+      int alpha=opacity>0?Math.min(255,opacity*64):224;
+      int fill=Ui.lerp(0xff141414,Ui.lerp(0xff141414,ACC,.48F),p);
+      Ui.rrect(G,x,y,w,h,3,(alpha<<24)|(fill&0xffffff));
+      Ui.ring(G,x,y,w,h,3,Ui.lerp(0x22ffffff,0x99000000|(ACC&0xffffff),p));
+      int tc=Ui.lerp(0xffeeeeee,0xffffffff,p);
+      if(label.isEmpty()){
+         for(int i=-1;i<=1;i++)Ui.rrect(G,x+w/2+i*6-2,y+h/2-1,4,2,1,tc);
+      }else{
+         Ui.draw(G,TR,label,x+w/2-Ui.w(TR,label)/2,y+h/2-4,tc,false);
       }
    }
 

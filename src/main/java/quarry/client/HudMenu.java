@@ -14,16 +14,16 @@ final class HudMenu {
       }
    }
    private static final Option[] basic={
-      new Option(null,"style","Стиль",new String[]{"Тема","Liquid","Матовый","Контур","Графит"}),
+      new Option(null,"style","Стиль",new String[]{"Тема","Liquid","Матовый","Контур","Графит","Minimalism"}),
       new Option(null,"motion","Анимация",new String[]{"Обычная","Парение","Пульс","Статика"}),
       new Option(null,"alpha","Фон",new String[]{"По теме","25%","50%","75%","100%"}),
-      new Option(null,"shape","Углы",new String[]{"По теме","Прямые","Мягкие","Капсула"})
+      new Option(null,"shape","Углы",new String[]{"По теме","Прямые","Мягкие","Капсула"}),
+      new Option(null,"locked","Позиция",new String[]{"Свободно","Закреплено"})
    };
    private static final Map<String,Option> special=Map.ofEntries(
       Map.entry("armor",new Option("hud_armor","orientation","Раскладка",new String[]{"Горизонт.","Вертикально"})),
       Map.entry("wm",new Option("hud_watermark","music","Музыка",new String[]{"Выкл","В логотипе"})),
       Map.entry("media",new Option("hud_watermark","music","В логотипе",new String[]{"Нет","Да"})),
-      Map.entry("keys",new Option("hud_keys","extra","Мышь",new String[]{"Нет","Да"})),
       Map.entry("tgt",new Option("hud_target","mode","Позиция",new String[]{"Фикс.","За целью"})),
       Map.entry("al",new Option("hud_arraylist","bg","Подложка",new String[]{"Выкл","Вкл"})),
       Map.entry("clock",new Option("hud_clock","fmt","Время",new String[]{"24 ч","12 ч"})),
@@ -45,6 +45,7 @@ final class HudMenu {
    static int value(String id,String key){
       return Config.inks.getOrDefault(key+"."+id,0);
    }
+   static boolean locked(String id){return value(id,"locked")!=0;}
    private static final int W=184;
    private static int x,y,mx,my;
    private static String widget;
@@ -55,7 +56,7 @@ final class HudMenu {
    private static final Option group=new Option(null,"group","Группа",new String[]{"Нет","A","B","C","D","E","F"});
    private static int count(){return basic.length+(Config.get("hudgroups")?1:0);}
    private static Option option(int i){return i<basic.length?basic[i]:i<count()?group:i==count()?special.get(widget):null;}
-   private static int height(){return (special.containsKey(widget)?169:148)+(count()-basic.length)*21;}
+   private static int height(){return (special.containsKey(widget)?169:148)+(count()-4)*21;}
    static boolean input(Object screen,String over,double mouseX,double mouseY,boolean left,boolean right,int w,int h,boolean editor){
       mx=(int)mouseX;my=(int)mouseY;
       if(screen!=parent)close();

@@ -144,7 +144,6 @@ public class Extras {
             net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getYaw(), net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getPitch());
 
       Sky.render(mc, pt, t);
-      SystemVisuals.draw(cam);
       EclipseWorld.draw(mc,cam,t);FieldVisuals.draw(mc,cam);
       Vfx.render(cam, pt);
       MotionEffects.render(p, cam, px, py, pz, pt, third);

@@ -27,8 +27,6 @@ public class QuarryClient implements ClientModInitializer {
    public static float worldFov = 70.0F;
    private static final KeyBinding.Category CATEGORY = KeyBinding.Category.create(net.minecraft.util.Identifier.of("quarry_client", "main"));
    private static final ArrayDeque<Long> CLICKS = new ArrayDeque<>();
-   private static boolean pendingMenu;
-   static void cancelPendingMenu(){pendingMenu=false;}
    private static KeyBinding barKey,menuKey;
    private static KeyBinding zoomKey;
    private static KeyBinding freelookKey;
@@ -70,11 +68,6 @@ public class QuarryClient implements ClientModInitializer {
    }
 
    public void onInitializeClient() {
-      SystemCore.init();
-      SystemPort.install();
-      net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player,world,hand,hit)->
-         player==MinecraftClient.getInstance().player&&SystemCore.on("nointeract")&&!player.isSneaking()&&world.getBlockState(hit.getBlockPos()).hasBlockEntity()
-            ?net.minecraft.util.ActionResult.FAIL:net.minecraft.util.ActionResult.PASS);
       Config.load();ConfigHistory.remember(Config.snapshot());
       LocalActions.load();
       barKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("Quarry · Hotbar",Type.KEYSYM,66,CATEGORY));
@@ -88,7 +81,6 @@ public class QuarryClient implements ClientModInitializer {
       ClientLifecycleEvents.CLIENT_STOPPING.register(Optimizer::restore);
       ClientLifecycleEvents.CLIENT_STOPPING.register(QuarryClient::restoreFov);
       HudRenderCallback.EVENT.register(Hud::render);
-      HudRenderCallback.EVENT.register(SystemVisuals::hud);
       ClientLifecycleEvents.CLIENT_STOPPING.register(NoRender::restore);
       Hitbox.init();
       Borders.init();
@@ -116,7 +108,6 @@ public class QuarryClient implements ClientModInitializer {
    }
 
    private static void tick(MinecraftClient mc) {
-      SystemCore.tick(mc);
       PrismBar.tick(mc,barKey);
       Utility.tick(mc);
       Near.tick(mc);
@@ -143,13 +134,8 @@ public class QuarryClient implements ClientModInitializer {
 
       while(menuKey.wasPressed()) {
          if(mc.currentScreen==null){
-            if(SystemScreen.shift(mc))pendingMenu=true;
-            else mc.setScreen(new MenuScreen());
+            mc.setScreen(new MenuScreen());
          }
-      }
-      if(pendingMenu){
-         if(mc.currentScreen!=null||!mc.isWindowFocused())pendingMenu=false;
-         else if(!SystemScreen.shift(mc)){pendingMenu=false;mc.setScreen(new MenuScreen());}
       }
 
       Optimizer.tick(mc);
@@ -235,10 +221,7 @@ public class QuarryClient implements ClientModInitializer {
             p.setSprinting(true);
          }
 
-         if(SystemCore.on("ambient")){mc.world.setTime(mc.world.getTime(),(long)SystemCore.num("ambient.time"),false);}
-         else if(SystemCore.on("customtime")){
-            mc.world.setTime(mc.world.getTime(), ((long)SystemCore.num("customtime.hour")+18)%24*1000L,false);
-         }else if (Config.get("customtime")) {
+         if (Config.get("customtime")) {
             long ticks = (long)((Config.setting("customtime", "hour") - 6 + 24) % 24) * 1000L;
             mc.world.setTime(mc.world.getTime(), ticks, false);
          }

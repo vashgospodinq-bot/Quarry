@@ -129,10 +129,14 @@ final class MotionEffects {
    }
 
    private static void galaxy(double x,double y,double z,double age) {
-      float a=(float)min(1,(1-age)*2);
+      age=clamp(age,0,1);
+      float a=(float)(min(1,age*12)*pow(1-age,.8));
       double radius=Config.setting("jumpgalaxy","size")*.1*(1-pow(1-age,5));
       if (radius<.04) return;
-      Gfx.ring(x,y,z,radius,.08,Gfx.color("jumpgalaxy",age),a);
+      int rim=Gfx.color("jumpgalaxy",age);
+      Gfx.ring(x,y,z,radius,.13,rim,a*.16F);
+      Gfx.ring(x,y+.006,z,radius,.032,rim,a*.85F);
+      Gfx.ring(x,y+.012,z,radius*.82,.018,Gfx.color("jumpgalaxy",1-age),a*.48F);
       Gfx.glow(x,y+.03,z,.43*radius,0xCFB1FF,a*.65F);
       for (int arm=0;arm<3;arm++) {
          double lx=x,lz=z;
@@ -141,7 +145,12 @@ final class MotionEffects {
             double xx=x+radius*f*cos(angle),zz=z+radius*f*sin(angle);
             int col=Gfx.color("jumpgalaxy",f);
             Gfx.flat(lx,lz,xx,zz,y+.01,.11*(1-f)+.012,col,a*.9F);
-            if (i%4==0) Gfx.glow(xx,y+.02+age*f*.52,zz,.065,-1,a);
+            if (i%4==0) {
+               double h=y+.02+age*f*.52;
+               float pulse=(float)(.65+.35*sin(f*18-age*9));
+               Gfx.glow(xx,h,zz,.09,col,a*pulse*.55F);
+               Gfx.line(xx,h-.035,zz,xx,h+.035,zz,.022,.006,-1,a*pulse,a*.15F);
+            }
             lx=xx; lz=zz;
          }
       }
@@ -183,7 +192,9 @@ final class MotionEffects {
          double zz=(third?z:0)+cos(yaw)*forward-sin(yaw)*right;
          if(i>0) {
             double w=.115*size*fade*sin((i-.5)*PI/36);
-            Gfx.line(lx,ly,lz,xx,yy,zz,w,w,Gfx.color("swordslash",f),fade,fade);
+            int col=Gfx.color("swordslash",f);
+            Gfx.line(lx,ly,lz,xx,yy,zz,w*1.8,w*1.8,col,fade*.13F,fade*.13F);
+            Gfx.line(lx,ly,lz,xx,yy,zz,w,w,col,fade*.82F,fade*.82F);
             Gfx.line(lx,ly,lz,xx,yy,zz,w*.19,w*.19,-1,fade,fade);
          }
          lx=xx; ly=yy; lz=zz;
@@ -205,7 +216,9 @@ final class MotionEffects {
             int a=strokes.charAt(j)-'0',b=strokes.charAt(j+1)-'0';
             double l=(a%3-1)*.11,r=(b%3-1)*.11;
             double h=cy+(1-a/3)*.17,k=cy+(1-b/3)*.17;
-            Gfx.line(cx-dz*l,h,cz+dx*l,cx-dz*r,k,cz+dx*r,.036,.036,c,.94F,.94F);
+            float pulse=(float)(.76+.18*sin(t*2+theta));
+            Gfx.line(cx-dz*l,h,cz+dx*l,cx-dz*r,k,cz+dx*r,.062,.062,c,pulse*.17F,pulse*.17F);
+            Gfx.line(cx-dz*l,h,cz+dx*l,cx-dz*r,k,cz+dx*r,.022,.022,c,pulse,pulse);
          }
          Gfx.glow(cx,cy-.25,cz,.049,c,.83F);
       }
@@ -273,7 +286,10 @@ final class MotionEffects {
          float alpha=(float)(.84*sin(PI*f));
          int color=Gfx.color("fireaura",1-f);
          Gfx.line(dx,y+h,dz,x+cos(a+.13)*r,y+h+.24,z+sin(a+.13)*r,.07*(1-f),.002,color,alpha,0);
-         if (i%3==0) Gfx.glow(dx,y+h,dz,.095,color,alpha*.42F);
+         if (i%3==0) {
+            Gfx.glow(dx,y+h,dz,.12,color,alpha*.32F);
+            Gfx.line(dx,y+h,dz,dx,y+h+.09,dz,.018*(1-f),.002,Ui.lerp(color,-1,.55F),alpha*.85F,0);
+         }
       }
    }
 
@@ -287,8 +303,11 @@ final class MotionEffects {
          double dz=Gfx.rnd(i,7)*18+.4*cos(a+t);
          dx-=floor((dx+9)/18)*18;dy-=floor((dy+3)/10)*10;dz-=floor((dz+9)/18)*18;
          float alpha=(float)clamp(1-(dx*dx+dz*dz)/86,0,1);
+         alpha*= (float)clamp((dy+3)*.8,0,1)*(float)clamp((7-dy)*.8,0,1);
          if (alpha<=.02F || dx*dx+dz*dz<.65) continue;
-         Gfx.line(x+dx,y+dy,z+dz,x+dx-.06,y+dy+speed*.037,z+dz,.016,.006,0xFFE4F6FF,alpha,alpha*.3F);
+         int color=Ui.lerp(0xFFE4F6FF,Config.uiAccent(),.18F);
+         Gfx.line(x+dx,y+dy,z+dz,x+dx-.06,y+dy+speed*.037,z+dz,.016,.006,color,alpha,alpha*.3F);
+         if (i%7==0) Gfx.glow(x+dx,y+dy,z+dz,.045,color,alpha*.32F);
       }
    }
 
