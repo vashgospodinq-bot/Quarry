@@ -1044,10 +1044,12 @@ public class MenuScreen extends Screen {
       if(title.equals("Visuals")){
          homeButton(ctx,x+80,y+2,76,"Eclipse · 41",true,()->client.setScreen(new EclipseScreen(this)));
       }else if(title.equals("Interface")){
-         boolean modern=Config.setting("hudscale","edition")==1;
-         homeButton(ctx,x+91,y+2,65,modern?"HUD  ·  NEW":"HUD  ·  OLD",modern,()->{
-            Config.setSetting("hudscale","edition",modern?0:1);
-            toast(modern?"OLD  /  Quarry":"NEW  /  Happy");
+         int edition=Config.setting("hudscale","edition");
+         String[] editions={"OLD","NEW","Minimalism"};
+         homeButton(ctx,x+75,y+2,84,editions[Math.clamp(edition,0,2)],edition!=0,()->{
+            int next=(edition+1)%3;
+            Config.setSetting("hudscale","edition",next);
+            toast("HUD / "+editions[next]);
          });
       }else{
       LiquidUI.surface(ctx,tx,y+4,badge,17,8,0x26000000|(acc&0xffffff));

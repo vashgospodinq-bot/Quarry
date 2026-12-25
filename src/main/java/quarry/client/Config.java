@@ -924,7 +924,7 @@ public class Config {
          )
       ),
       Map.entry("hudscale", List.of(new Config.Setting("global", "Size %", null, 60, 160, 100),
-         new Setting("edition","HUD",new String[]{"OLD","NEW"},0,0,0),
+         new Setting("edition","HUD",new String[]{"OLD","NEW","MINIMALISM"},0,0,0),
          new Setting("layout","Layout",new String[]{"Nova","Classic"},0,0,0),
          new Setting("opacity","Panel opacity %",null,20,100,82),
          new Setting("radius","Corners",null,2,10,7),
@@ -1176,7 +1176,7 @@ public class Config {
       Map.entry("hud_keys", List.of(new Config.Setting("extra", "Mouse & Space", onOff(), 0, 0, 1))),
       Map.entry("scorestyle",List.of(new Setting("mode","Style",new String[]{"Glass","Compact","Stripe"},0,0,0),
          new Setting("scores","Scores",onOff(),0,0,1),new Setting("width","Width",null,120,260,180))),
-      Map.entry("hud_watermark", List.of(new Setting("ping","Show Ping",onOff(),0,0,0),new Setting("music","Music HUD",onOff(),0,0,0),new Setting("portrait","Avatar",onOff(),0,0,1), new Config.Setting("name", "Show Nickname", onOff(), 0, 0, 1))),
+      Map.entry("hud_watermark", List.of(new Setting("ping","Show Ping",onOff(),0,0,0),new Setting("music","Music HUD",onOff(),0,0,0),new Setting("portrait","Avatar",onOff(),0,0,1),new Setting("logo","Watermark Icon",onOff(),0,0,1), new Config.Setting("name", "Show Nickname", onOff(), 0, 0, 1))),
       Map.entry(
          "hud_arraylist", List.of(new Config.Setting("gradient", "Gradient", onOff(), 0, 0, 1), new Config.Setting("bg", "Background", onOff(), 0, 0, 1))
       ),
