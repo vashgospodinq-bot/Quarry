@@ -7,7 +7,7 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.*;
 import net.minecraft.text.Text;
 
-/** Native Minecraft implementation of the System sidebar, search and module grid. */
+/** Quarry Eclipse shortcuts and search. */
 final class EclipseScreen extends Screen {
     private int offset;
     private final Map<String,Smooth> switches=new HashMap<>();

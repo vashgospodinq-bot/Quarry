@@ -37,7 +37,7 @@ public final class BlockAura {
    private BlockAura() {}
 
    public static void render() {
-      boolean on = Config.get("blockoutline") || SystemCore.on("blockoutline");
+      boolean on = Config.get("blockoutline");
       if (!on) { failed = false; return; }
       MinecraftClient mc = MinecraftClient.getInstance();
       if (failed || mc.world == null || mc.options.hudHidden

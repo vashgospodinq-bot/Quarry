@@ -37,15 +37,15 @@ public abstract class CrosshairMixin {
 
    @Inject(method="renderHealthBar",at=@At("HEAD"),cancellable=true)
    private void quarry$health(DrawContext g,net.minecraft.entity.player.PlayerEntity p,int x,int y,int rows,int regen,float max,int hp,int shown,int absorb,boolean blink,CallbackInfo ci){
-      if(quarry.client.SystemCore.on("cleanhud")&&quarry.client.SystemCore.yes("cleanhud.health")||quarry.client.PulseHud.life(g))ci.cancel();
+      if(quarry.client.PulseHud.life(g))ci.cancel();
    }
    @Inject(method="renderFood",at=@At("HEAD"),cancellable=true)
    private void quarry$food(DrawContext g,net.minecraft.entity.player.PlayerEntity p,int x,int y,CallbackInfo ci){
-      if(quarry.client.SystemCore.on("cleanhud")&&quarry.client.SystemCore.yes("cleanhud.food")||quarry.client.PulseHud.hunger(g))ci.cancel();
+      if(quarry.client.PulseHud.hunger(g))ci.cancel();
    }
    @Inject(method="renderScoreboardSidebar(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/scoreboard/ScoreboardObjective;)V",at=@At("HEAD"),cancellable=true)
    private void quarry$board(DrawContext g,net.minecraft.scoreboard.ScoreboardObjective o,CallbackInfo ci){
-      if(quarry.client.SystemCore.hide("scoreboard")||quarry.client.PulseHud.score(g,o))ci.cancel();
+      if(quarry.client.PulseHud.score(g,o))ci.cancel();
    }
    @com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod(method="renderHotbarItem")
    private void quarry$zoom(DrawContext g,int x,int y,RenderTickCounter tick,net.minecraft.entity.player.PlayerEntity player,

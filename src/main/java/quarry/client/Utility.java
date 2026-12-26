@@ -105,9 +105,8 @@ public final class Utility {
       if(!Double.isFinite(x+z))return ".portal [x z]";
       return (nether?"Overworld":"Nether")+"  X "+(long)Math.floor(x*f)+"   Z "+(long)Math.floor(z*f);
    }
-   static Slot systemFocus(){return hovered;}
    public static void focus(Slot s){hovered=s;}
-   public static boolean locked(int n){return SystemCore.on("lockslot")&&n==(int)SystemCore.num("lockslot.slots") || Config.get("slotlock") && locks.contains(n);}
+   public static boolean locked(int n){return Config.get("slotlock") && locks.contains(n);}
    private static boolean own(Slot s){
       var p=MinecraftClient.getInstance().player;
       return p!=null && s!=null && s.inventory==p.getInventory();
@@ -128,11 +127,6 @@ public final class Utility {
       active=System.nanoTime();
       var mc=MinecraftClient.getInstance();
       int key=k.key();boolean ctrl=(k.modifiers()&2)!=0;
-      if(key==75 && SystemScreen.shift(mc) && (mc.currentScreen==null || mc.currentScreen instanceof MenuScreen || mc.currentScreen instanceof SystemScreen)){
-         QuarryClient.cancelPendingMenu();
-         if(first)mc.setScreen(mc.currentScreen instanceof SystemScreen?null:new SystemScreen());
-         return true;
-      }
       if(mc.currentScreen instanceof HandledScreen){
          if(!typing && first && ctrl && Pack.key(mc,key,(k.modifiers()&1)!=0))return true;
          if(first && ctrl && key==70 && (Config.get("invsearch")||Config.get("finditem"))){
@@ -150,7 +144,6 @@ public final class Utility {
       if(first && mc.currentScreen instanceof ChatScreen && ctrl && key==70 && (Config.get("chatsearch")||Config.get("chatcopy")||Config.get("chattabs"))){
          mc.setScreen(new Hub(mc.currentScreen,3));return true;
       }
-      if(first && mc.player!=null && mc.currentScreen==null && k.modifiers()==0 && SystemCore.bind(key))return true;
       if(first && mc.player!=null && mc.currentScreen==null && k.modifiers()==0 && LocalActions.key(mc,key))return true;
       if(first && mc.player!=null && mc.currentScreen==null && k.modifiers()==0 && Config.get("quickbind") && binds.containsKey(key)){
          Config.toggle(binds.get(key));return true;
@@ -190,11 +183,6 @@ public final class Utility {
          if(match)Ui.ring(g,s.x-1,s.y-1,18,18,3,Config.uiAccent());
          else g.fill(s.x,s.y,s.x+16,s.y+16,0x93060915);
       }
-      if(SystemCore.on("item_color")&&s.hasStack()){
-         var stack=s.getStack();
-         String key=stack.isOf(net.minecraft.item.Items.ENDER_EYE)?"ender_eye":stack.isOf(net.minecraft.item.Items.SUGAR)?"sugar":stack.isOf(net.minecraft.item.Items.FIRE_CHARGE)?"fire_charge":null;
-         if(key!=null)Ui.ring(g,s.x-1,s.y-1,18,18,3,SystemCore.ink("item_color."+key));
-      }
       if(protectedSlot(s))Ui.symbol(g,22,s.x+8,s.y,8,0xffffc460);
    }
    static void inventory(DrawContext g,int mx,int my){
@@ -205,10 +193,9 @@ public final class Utility {
          Ui.draw(g,mc.textRenderer,Ui.trim(mc.textRenderer,"Ctrl+F   "+search+(typing?"_":""),169),w/2-84,6,-1,false);
       }
       if(!typing)Pack.tip(g,hovered,mx);
-      boolean sys=SystemCore.on("shulker_preview")&&(!SystemCore.yes("shulker_preview.bind_only")||org.lwjgl.glfw.GLFW.glfwGetKey(mc.getWindow().getHandle(),(int)SystemCore.num("shulker_preview.preview_bind"))==1);
-      if(!sys&&!Config.get("shulkerpeek") || hovered==null || typing)return;
+      if(!Config.get("shulkerpeek") || hovered==null || typing)return;
       long win=mc.getWindow().getHandle();
-      if(!sys&&Config.setting("shulkerpeek","trigger")==1 && GLFW.glfwGetKey(win,340)!=1 && GLFW.glfwGetKey(win,344)!=1)return;
+      if(Config.setting("shulkerpeek","trigger")==1 && GLFW.glfwGetKey(win,340)!=1 && GLFW.glfwGetKey(win,344)!=1)return;
       var box=hovered.getStack().get(DataComponentTypes.CONTAINER);
       if(box==null)return;
       var items=DefaultedList.ofSize(27,ItemStack.EMPTY);box.copyTo(items);

@@ -10,7 +10,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 import quarry.client.Config;
-import quarry.client.SystemCore;
 
 @Mixin(FogRenderer.class)
 abstract class FogMixin {
@@ -20,16 +19,15 @@ abstract class FogMixin {
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/fog/FogRenderer;applyFog(Ljava/nio/ByteBuffer;ILorg/joml/Vector4f;FFFFFF)V"),
       require = 1)
    private void quarry$atmosphere(Args args) {
-      boolean system=SystemCore.on("atmosphere");
-      if (!system&&!Config.get("customfog")) return;
+      if (!Config.get("customfog")) return;
       MinecraftClient mc = MinecraftClient.getInstance();
       var medium = mc.gameRenderer.getCamera().getSubmersionType();
       if (medium != CameraSubmersionType.NONE && medium != CameraSubmersionType.ATMOSPHERIC) return;
       if (mc.player == null || mc.player.hasStatusEffect(StatusEffects.BLINDNESS)
          || mc.player.hasStatusEffect(StatusEffects.DARKNESS)) return;
-      float d = system?(float)SystemCore.num("atmosphere.density")/3F:Config.setting("customfog", "density") / 100F;
+      float d = Config.setting("customfog", "density") / 100F;
       if (d <= 0) return;
-      int rgb = system?SystemCore.ink("atmosphere.dawn_color"):switch (Config.setting("customfog","color")) {
+      int rgb = switch (Config.setting("customfog","color")) {
          case 1 -> 0x9374DC;
          case 2 -> 0xFFAACD;
          case 3 -> 0x689BE9;

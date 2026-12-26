@@ -249,15 +249,6 @@ void main() {
         vec2 liquid=vec2(sin(uv.y*17.+effect.y),cos(uv.x*13.-effect.y*2.));
         sampleUV=clamp(sampleUV+effect.x*.013*liquid*smoothstep(.12,.64,dist),.001,.999);
         vec3 src=texture(Scene,sampleUV).rgb;
-        if(palette.x>0.)src=pow(max(vec3(0.),src),vec3(1./(1.+palette.x*.66)));
-        if(palette.y>0.){
-            vec3 halo=vec3(0.);
-            for(int i=0;i<8;i++){
-                vec3 nearColor=texture(Scene,clamp(sampleUV+rays[i]*4./size,.001,.999)).rgb;
-                halo+=nearColor*max(0.,max(nearColor.r,max(nearColor.g,nearColor.b))-palette.z);
-            }
-            src+=halo*(palette.y/8.);
-        }
         float pool=1.-smoothstep(.05,.83,length(radial+vec2(0.,.3)));
         src+=tint.rgb*pool*(.085+.42*src)*(1.-src);
         float lum=dot(src,vec3(.2126,.7152,.0722));

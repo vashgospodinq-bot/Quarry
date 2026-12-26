@@ -19,12 +19,11 @@ public final class CamFx {
    private static final Smooth IDLE = new Smooth();
 
    static void tick(MinecraftClient mc, boolean freelookKey, boolean cinematicPressed, boolean zoomHeld) {
-      boolean systemLook=SystemCore.on("free_look")&&SystemCore.held((int)SystemCore.num("free_look.look_key"));
-      boolean want = systemLook || Config.get("freelook") && mc.currentScreen == null && mc.player != null && freelookKey;
+      boolean want = Config.get("freelook") && mc.currentScreen == null && mc.player != null && freelookKey;
       if (want && !freelook) {
          yaw = mc.player.getYaw();
          pitch = mc.player.getPitch();
-         if ((systemLook?SystemCore.yes("free_look.auto_third_person"):Config.setting("freelook", "f5") == 1) && mc.options.getPerspective().isFirstPerson()) {
+         if (Config.setting("freelook", "f5") == 1 && mc.options.getPerspective().isFirstPerson()) {
             prevPersp = mc.options.getPerspective();
             mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
             changedPersp = true;

@@ -15,7 +15,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import quarry.client.Config;
-import quarry.client.SystemCore;
 
 @Environment(EnvType.CLIENT)
 @Mixin({HeldItemRenderer.class})
@@ -39,16 +38,6 @@ public abstract class HandsMixin {
       CallbackInfo ci
    ) {
       poseStack.push();
-      if(SystemCore.on("handtweaks"))poseStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((hand==Hand.MAIN_HAND?1:-1)*(float)SystemCore.num("handtweaks.tilt")));
-      if(SystemCore.on("swinganimation")&&swing>0)poseStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees((float)(Math.sin(swing*Math.PI)*SystemCore.num("swinganimation.angle"))));
-      if(SystemCore.on("swordblock")&&hand==Hand.MAIN_HAND&&stack.isIn(net.minecraft.registry.tag.ItemTags.SWORDS)&&net.minecraft.client.MinecraftClient.getInstance().options.useKey.isPressed())poseStack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((float)SystemCore.num("swordblock.angle")));
-      if(quarry.client.SystemCore.on("view_model")){
-         boolean left=hand==Hand.OFF_HAND;
-         String prefix="view_model."+(left&&!quarry.client.SystemCore.yes("view_model.mirror")?"left_":"right_");
-         float size=(float)quarry.client.SystemCore.num(prefix+"scale");
-         poseStack.translate((left?-1:1)*quarry.client.SystemCore.num(prefix+"x"),quarry.client.SystemCore.num(prefix+"y"),0);
-         poseStack.scale(size,size,size);
-      }
       quarry.client.WeaponGlow.track(stack);
       quarry.client.Armory.motion(player,hand,poseStack,stack,partial,swing);
       if(Config.get("hands3d")){

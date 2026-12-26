@@ -412,7 +412,7 @@ public class MenuScreen extends Screen {
       Ui.rrect(g,x,y,342,108,15,0xf3090a1c);
       Ui.ring(g,x,y,342,108,15,0x67000000|(ink&0xffffff));
       planet(g,x,y,t,ink);
-      Ui.text(g,textRenderer,"QUARRY    /    1.13",x+14,y+13,Ui.lerp(ink,-1,.56F),.84F,true,false);
+      Ui.text(g,textRenderer,"QUARRY    /    1.13.1",x+14,y+13,Ui.lerp(ink,-1,.56F),.84F,true,false);
       Ui.text(g,textRenderer,"Orbit",x+13,y+27,-1,2.55F,true,false);
       Ui.draw(g,textRenderer,client.getCurrentFps()+" FPS   ·   "+active+" включено",x+14,y+57,0xffcdd0e6,false);
       homeButton(g,x+13,y+74,79,"Модули",true,()->{home=false;tab=1;onlyActive=false;stars=false;});
@@ -1711,7 +1711,6 @@ public class MenuScreen extends Screen {
 
    public boolean keyPressed(KeyInput input) {
       int keyCode = input.key();
-      if(keyCode==75 && SystemScreen.shift(client)){client.setScreen(new SystemScreen());return true;}
       int modifiers = input.modifiers();
       if(bindTarget!=null){
          if(keyCode==256){bindTarget=null;return true;}
