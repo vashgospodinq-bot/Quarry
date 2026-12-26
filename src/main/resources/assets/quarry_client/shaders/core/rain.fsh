@@ -5,6 +5,8 @@ layout(std140) uniform Storm {
     vec4 Region;
     vec4 Aqua, Air, Field, Tree;
     vec4 Detail;
+    mat4 ProjMat;
+    vec4 Climate;
     vec4 Tiles[900];
 };
 flat in int material;
@@ -142,7 +144,7 @@ void main(){
     if(layer>=3){fragColor=plant(t);fragColor.a*=opacity;return;}
     if(layer!=0){
         float light=(1.-smoothstep(.04,.5,abs(uv.x-.5)))*pow(max(0.,1.-uv.y),1.4);
-        fragColor=vec4(.68,.85,1.,opacity*light*.64);
+        fragColor=vec4(.68,.85,1.,opacity*light*.91);
         return;
     }
     vec2 p=relative.xz+bounds.xy;
@@ -161,6 +163,13 @@ void main(){
     }
     if(material==4)highlight=Tree.x*smoothstep(.52,.9,silk(p*3.+.43*t))*.66;
     vec3 sun=vec3(1.,.95,.57)*Region.w;
+    if(Climate.w>0. && Weather.z==0.){
+        float cover=smoothstep(.12,.72,Climate.w+.45*noise(p*1.6)-.24);
+        vec3 frost=mix(vec3(.59,.74,.97),vec3(.98,1.,1.),noise(p*3.5));
+        float sparkle=step(.984,noise(p*31.))*pow(max(0.,sin(t*2.+p.x*7.)),3.);
+        fragColor=vec4(frost*(.65+.35*Region.w)+sparkle,opacity*cover*.88);
+        return;
+    }
     if(Weather.z==0. || material==4){
         fragColor=vec4(mix(vec3(.04,.07,.16),sun,highlight/max(.001,shade+highlight)),opacity*min(1.,shade+highlight));
         return;
@@ -179,6 +188,8 @@ void main(){
     vec3 film=mix(vec3(.032,.055,.08),sky,.19+.58*fresnel+.17*grain);
     vec3 result=mix(film,sky*(.57+.66*fresnel)+vec3(.36,.39,.43)*glint,puddle);
     result+=vec3(.56,.79,1.)*rings;
-    float alpha=wet*(.21+.13*fresnel+.33*puddle+.38*rings);
+    float spec=pow(max(0.,dot(reflect(eye,vec3(0.,1.,0.)),normalize(vec3(.52,.34,.77)))),28.);
+    result+=puddle*(spec*vec3(.82,.73,.58)+.09*vec3(.24,.43,.74));
+    float alpha=wet*(.22+.19*fresnel+.41*puddle+.56*rings);
     fragColor=vec4(mix(result*(1.-shade),sun,highlight),opacity*min(.94,alpha+shade+highlight));
 }

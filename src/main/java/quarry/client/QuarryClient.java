@@ -77,7 +77,7 @@ public class QuarryClient implements ClientModInitializer {
       cinematicKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.cinematic", Type.KEYSYM, 86, CATEGORY));
       ClientTickEvents.END_CLIENT_TICK.register(QuarryClient::tick);
       ClientLifecycleEvents.CLIENT_STOPPING.register(Media::stop);
-      ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {BlockAura.close();Rain.close();Replay.clear();});
+      ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {OrbitScene.release();BlockAura.close();Rain.close();Replay.clear();});
       ClientLifecycleEvents.CLIENT_STOPPING.register(Optimizer::restore);
       ClientLifecycleEvents.CLIENT_STOPPING.register(QuarryClient::restoreFov);
       HudRenderCallback.EVENT.register(Hud::render);
@@ -216,6 +216,9 @@ public class QuarryClient implements ClientModInitializer {
          if (Config.get("sprint")
             && mc.currentScreen == null
             && mc.options.forwardKey.isPressed()
+            && !p.isGliding()
+            && !(p.getEquippedStack(net.minecraft.entity.EquipmentSlot.CHEST).contains(net.minecraft.component.DataComponentTypes.GLIDER)
+                 && (!p.isOnGround() || mc.options.jumpKey.isPressed()))
             && !p.isSneaking()
             && !p.isUsingItem()
             && !p.horizontalCollision

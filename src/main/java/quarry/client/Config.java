@@ -148,7 +148,9 @@ public class Config {
       {"Visuals","lensrain","Raindrops Camera","Капли на экране под открытым небом"},
       {"Visuals","sandgale","Dust Storm","Песчаная буря над песком"},
       {"Visuals","reef","Ocean Life","Стаи рыб под поверхностью воды"},
-      {"Visuals","yearcycle","Dynamic Seasons","Сезоны по игровым дням или вручную"},
+      {"Visuals","windtrail","Wind Trails","Воздушные следы за крыльями в полёте"},
+      {"Interface","hud_flight","Elytra HUD","Высота, скорость и прочность элитр"},
+      {"Visuals","yearcycle","Cinematic Seasons","Времена года, снег, лепестки и ветер"},
       {"Visuals","landingfx","Landing Pulse","Световые волны при приземлении"},
       {"Visuals","glintfx","Enchantment FX","Блики на зачарованном предмете от первого лица"},
       {"Visuals","impactlens","Impact Distortion","Волна преломления при попадании"},
@@ -837,13 +839,19 @@ public class Config {
       Map.entry("hitbearing",List.of(new Setting("radius","Radius",null,25,110,54))),
       Map.entry("adaptivegfx",List.of(new Setting("target","Target FPS",null,30,240,60))),
       Map.entry("translate",List.of(new Setting("lang","Language",new String[]{"EN → RU","RU → EN"},0,0,0))),
-      Map.entry("yearcycle",List.of(new Setting("season","Season",new String[]{"Auto","Spring","Summer","Autumn","Winter"},0,0,0),new Setting("days","Days per season",null,1,30,7))),
+      Map.entry("yearcycle",List.of(new Setting("season","Season",new String[]{"Auto","Spring","Summer","Autumn","Winter"},0,0,0),new Setting("days","Days per season",null,1,30,7),
+         new Setting("power","Intensity %",null,10,100,80),new Setting("wind","Wind %",null,0,100,46),
+         new Setting("traces","Footprints",onOff(),0,0,1),new Setting("cover","Snow cover",onOff(),0,0,1),
+         new Setting("lens","Frost",onOff(),0,0,1),new Setting("quality","Quality",new String[]{"Low","Medium","High","Ultra"},0,0,1))),
       Map.entry("gusts",List.of(new Setting("force","Wind %",null,10,180,85))),
       Map.entry("lensrain",List.of(new Setting("amount","Drops",null,6,48,24))),
       Map.entry("groundveil",List.of(new Setting("density","Density %",null,10,100,55))),
       Map.entry("waterwake",List.of(new Setting("radius","Radius %",null,40,180,100))),
       Map.entry("cloudshade",List.of(new Setting("strength","Strength %",null,10,100,80))),
-      Map.entry("rain",List.of(new Setting("wide","Rain Pro",onOff(),0,0,1),new Setting("distance","Distance (blocks)",null,16,64,48),new Setting("density","Rain density",null,10,100,78),new Setting("wet","Wet ground",null,0,100,85),new Setting("ripples","Ripples",null,0,100,85))),
+      Map.entry("rain",List.of(new Setting("wide","Rain Pro",onOff(),0,0,1),new Setting("distance","Distance (blocks)",null,16,64,48),new Setting("density","Rain density",null,10,100,78),new Setting("wet","Wet ground",null,0,100,85),new Setting("ripples","Ripples",null,0,100,85),
+         new Setting("wind","Wind %",null,0,100,42),new Setting("bearing","Wind angle",null,0,359,30),
+         new Setting("gust","Gusts",onOff(),0,0,1),new Setting("fall","Fall speed %",null,50,170,100),
+         new Setting("dry","Dry after rain",onOff(),0,0,1))),
       Map.entry("liquidui",List.of(new Setting("bend","Refraction",null,0,100,68),new Setting("shade","Shade %",null,15,95,56))),
       Map.entry("menustyle",List.of(new Setting("motion","Animation",new String[]{"Float","Slide","Zoom","Instant"},0,0,0),new Setting("opacity","Opacity %",null,30,100,95),
          new Setting("speed","Animation %",null,50,200,100),new Setting("layout","Layout",new String[]{"Grid","List"},0,0,0))),
@@ -971,7 +979,7 @@ public class Config {
          new Setting("size","Size %",null,60,160,100),
          new Setting("offset","Offset ms",null,-3000,3000,0))),
       Map.entry("hud_media", List.of(new Setting("source","Source",new String[]{"Auto","Spotify","System"},0,0,0), new Config.Setting("bar", "Progress Bar", onOff(), 0, 0, 1))),
-      Map.entry("mainmenu", List.of(new Setting("wall","Wallpaper",new String[]{"Meadow","Stars"},0,0,0),new Setting("intro","Intro",onOff(),0,0,1),new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
+      Map.entry("mainmenu", List.of(new Setting("wall","Wallpaper",new String[]{"Meadow","Stars","Orbit"},0,0,2),new Setting("intro","Intro",onOff(),0,0,1),new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
       Map.entry(
          "attackind", List.of(new Config.Setting("style", "Style", new String[]{"Ring", "Bar"}, 0, 0, 0), new Config.Setting("size", "Size", null, 6, 20, 11))
       ),
@@ -1181,7 +1189,7 @@ public class Config {
             new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains", "Saturn", "Butterflies", "Dragon", "Shards", "Singularity", "Playing Cards", "Scan", "Casino", "Clockwork", "Nine Tails", "Paper Storm", "Samurai Seal", "Cyber Snake", "Fallen Angel", "Rose Garden", "Golden Chains", "Mirror Fragments", "Hologram", "Aurora Veil", "Combat Portal", "Plasma Orbit", "Crystal Orbit", "Health Ring", "Neon Cage", "Lightning Prison", "DNA", "Rune Circle"}, 0, 0, 8),
             new Config.Setting("color", "Color", espColors(), 0, 0, 0),
             new Setting("cards","Card count",null,4,20,10),
-            new Setting("scanwidth","Scan width %",null,3,30,12),
+            new Setting("scanwidth","Scan width %",null,3,40,18),
             new Config.Setting("dust", "Floating Dots", onOff(), 0, 0, 1),
             new Config.Setting("size", "Size", null, 5, 20, 10),
             new Config.Setting("speed", "Speed", null, 0, 20, 8),
@@ -1275,7 +1283,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.14.0";
+   public static final String VERSION = "1.15.0";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

@@ -43,10 +43,10 @@ public final class ScanLayer extends FeatureRenderer<LivingEntityRenderState,Ent
     static float position() {
         return .5F+.5F*(float)Math.sin(System.nanoTime()*1e-9*Config.setting("target_esp","speed")*.32);
     }
-    static float radius() { return Config.setting("target_esp","scanwidth")*.005F; }
+    static float radius() { return Config.setting("target_esp","scanwidth")*.007F; }
     static float strength(float distance) {
         float edge=Math.max(0,1-distance);
-        return .58F*edge*edge+.42F*Math.max(0,1-distance*6);
+        return Math.min(1F,.82F*edge+.48F*Math.max(0,1-distance*3));
     }
 
     @Override public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light,
@@ -64,11 +64,11 @@ public final class ScanLayer extends FeatureRenderer<LivingEntityRenderState,Ent
         int tint=Hitbox.espColor(Config.setting("target_esp","color"),0);
         if(Config.setting("target_esp","style")==32){
             float drift=(now%1600)/1600F;
-            queue.submitCustom(matrices,RenderLayers.entityTranslucentEmissive(renderer.getTexture(state)),(entry,out)->{
+            queue.submitCustom(matrices,RenderLayers.entityTranslucentEmissive(Config.setting("target_esp","style")==STYLE ? net.minecraft.util.Identifier.of("quarry_client","textures/gui/cosmetic/white.png") : renderer.getTexture(state)),(entry,out)->{
                 for(int i=0;i<7;i++)mesh.draw(entry,out,mesh.min+(mesh.max-mesh.min)*(i+drift)/7,(mesh.max-mesh.min)*.021F,0x5adeff,fade*.65F);
             });
         }
-        queue.submitCustom(matrices,RenderLayers.entityTranslucentEmissive(renderer.getTexture(state)),
+        queue.submitCustom(matrices,RenderLayers.entityTranslucentEmissive(Config.setting("target_esp","style")==STYLE ? net.minecraft.util.Identifier.of("quarry_client","textures/gui/cosmetic/white.png") : renderer.getTexture(state)),
             (entry,out)->mesh.draw(entry,out,center,width,tint,fade));
     }
 
@@ -135,7 +135,7 @@ public final class ScanLayer extends FeatureRenderer<LivingEntityRenderState,Ent
                             float s=strength(Math.abs(p.y-center)/width);
                             int rgb=Ui.lerp(tint,0xffffffff,.56F*s);
                             out.vertex(entry.getPositionMatrix(),p.x,p.y,p.z)
-                               .color(rgb>>16&255,rgb>>8&255,rgb&255,Math.round(245*fade*s))
+                               .color(rgb>>16&255,rgb>>8&255,rgb&255,Math.round(255*fade*s))
                                .texture(p.u,p.v).overlay(OverlayTexture.DEFAULT_UV).light(0xf000f0).normal(0,1,0);
                         }
                     }

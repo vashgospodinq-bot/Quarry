@@ -21,6 +21,8 @@ final class Habitat {
     private static final int[] GRASS={0,0x98d975,0x67b43d,0xbda24f,0xb4cfd0};
     private static final int[] LEAVES={0,0x97df87,0x48954b,0xdb7437,0xb0cfdf};
     private static volatile int season;
+    static int season(){return season;}
+    private static boolean prints(){return season==4 && Config.setting("yearcycle","traces")==1;}
     static int tint(String id){return (id.equals("grasstint")?GRASS:LEAVES)[season];}
     private record Watch(BlockPos pos,BlockState before,int kind,long until){}
     private record Pulse(int kind,double x,double y,double z,long born,int ink,double angle){}
@@ -99,7 +101,7 @@ final class Habitat {
             lastX=x;lastZ=z;
         }else if(!water && dx*dx+dz*dz>.27){
             BlockPos b=p.getBlockPos();
-            if(Config.get(EVENTS[4])&&p.isOnGround()&&(level.getBlockState(b).isOf(Blocks.SNOW)||level.getBlockState(b.down()).isOf(Blocks.SNOW_BLOCK)||level.getBlockState(b.down()).isOf(Blocks.SNOW))){
+            if(p.isOnGround()&&((prints() && level.isSkyVisible(b))||Config.get(EVENTS[4])&&(level.getBlockState(b).isOf(Blocks.SNOW)||level.getBlockState(b.down()).isOf(Blocks.SNOW_BLOCK)||level.getBlockState(b.down()).isOf(Blocks.SNOW)))){
                 double a=atan2(dz,dx),s=(foot++%2==0?1:-1)*.12;
                 pulse(4,x-sin(a)*s,p.getY()+.019,z+cos(a)*s,0x6382a6,a);
             }
@@ -173,7 +175,7 @@ final class Habitat {
             if(next==0)next=1+floorMod(level.getTimeOfDay()/(24000L*max(1,Config.setting("yearcycle","days"))),4);
         }
         if(season!=next){season=next;mc.worldRenderer.reload();}
-        pulses.removeIf(p->tick-p.born>(p.kind==4?105:35)||!Config.get(EVENTS[p.kind]));
+        pulses.removeIf(p->tick-p.born>(p.kind==4?105:35)||(!Config.get(EVENTS[p.kind]) && !(p.kind==4 && prints())));
         actions(mc);scan(mc);
         boolean exposed=Config.get("lensrain")&&!mc.player.isSubmergedInWater()&&
             (Config.get("rain")||level.isRaining())&&level.isSkyVisible(mc.player.getBlockPos().up());
@@ -307,6 +309,11 @@ final class Habitat {
         }
     }
     static void lens(DrawContext g,MinecraftClient mc,int w,int h){
+        if(season==4 && Config.setting("yearcycle","lens")==1 && mc.world!=null && mc.player!=null && mc.world.isSkyVisible(mc.player.getBlockPos().up())){
+            int size=Math.max(8,h/12);
+            g.fillGradient(0,0,w,size,0x4db4eaff,0x00d4faff);
+            g.fillGradient(0,h-size,w,h,0x00d4faff,0x55b4eaff);
+        }
         if(drops<=0||!Config.get("lensrain")||mc.world!=level)return;
         double t=(tick+mc.getRenderTickCounter().getTickProgress(false))*.05;
         for(int i=0;i<Config.setting("lensrain","amount");i++){

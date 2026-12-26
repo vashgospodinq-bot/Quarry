@@ -388,16 +388,16 @@ final class Hub extends Screen {
          }else{
             var r=Legacy.convert(src);
             draft(r.plan());imported=true;
-            status="HappyVisual  ·  распознано "+r.matched()+"  ·  пропущено "+r.skipped().size();
+            status="Импорт  ·  распознано "+r.matched()+"  ·  пропущено "+r.skipped().size();
             changes=new ArrayList<>(changes);
             for(String n:r.skipped())changes.add("Пропуск  /  "+n);
          }
-      }catch(Exception ex){status="Проверь раздел и формат файла HappyVisual";}
+      }catch(Exception ex){status="Проверь раздел и формат файла JSON";}
    }
    private void confirmFriends(){
       var names=new ArrayList<>(pending.keySet());
       range(names.size(),9);
-      label("HappyVisual  /  "+names.size()+" контактов",16,52,380,-1);
+      label("Импорт  /  "+names.size()+" контактов",16,52,380,-1);
       for(int i=0;i<9 && offset+i<names.size();i++){
          String n=names.get(i+offset);
          var d=pending.get(n);
@@ -466,7 +466,7 @@ final class Hub extends Screen {
          .sorted(Comparator.comparing((String n)->CollectionsIndex.get("*"+n)==0).thenComparing(n->!n.equals(latest))).toList();
       int cols=Math.clamp((span-21)/184,2,4),w=(span-28-7*(cols-1))/cols;
       range((visible.size()+cols-1)/cols,3);
-      if(visible.isEmpty())label("Нет профилей. Сохрани настройки или перетащи файл HappyVisual",18,127,span-36,0xffbdc7de);
+      if(visible.isEmpty())label("Нет профилей. Сохрани настройки или перетащи профиль JSON",18,127,span-36,0xffbdc7de);
       String server=Utility.server(client);
       for(int i=0;i<cols*3 && offset*cols+i<visible.size();i++){
          String name=visible.get(offset*cols+i);
@@ -574,7 +574,7 @@ final class Hub extends Screen {
             }).sorted(Comparator.comparing((String n)->!CollectionsIndex.pinned(n)).thenComparing(n->!server.containsKey(n) && !Roster.get(n).online()).thenComparing(n->n)).toList();
          int cols=Math.clamp((span-21)/184,2,4),w=(span-28-7*(cols-1))/cols;
          range((people.size()+cols-1)/cols,3);
-         if(people.isEmpty())label(friendFilter==4?"На сервере нет других игроков":"Введите ник или перетащите файл данных HappyVisual",18,127,span-36,0xffbdc7de);
+         if(people.isEmpty())label(friendFilter==4?"На сервере нет других игроков":"Введите ник или перетащите файл контактов JSON",18,127,span-36,0xffbdc7de);
          for(int i=0;i<cols*3 && offset*cols+i<people.size();i++){
             String n=people.get(offset*cols+i);
             boolean known=all.contains(n);
@@ -612,7 +612,7 @@ final class Hub extends Screen {
                Friends.remove(n);Utility.unread.remove(n);CollectionsIndex.set("@"+n,0);removeName=status="";
             });
          }
-         label(all.stream().filter(n->Roster.get(n).online()).count()+" / "+all.size()+" онлайн     ·     Импорт HappyVisual перетаскиванием",16,316,span-32,0xffa6abc4);
+         label(all.stream().filter(n->Roster.get(n).online()).count()+" / "+all.size()+" онлайн     ·     Импорт JSON перетаскиванием",16,316,span-32,0xffa6abc4);
       }else{
          if(offset==0)Utility.unread.remove(peer);
          var c=Roster.get(peer);

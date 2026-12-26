@@ -173,8 +173,11 @@ public class Hud {
       if(minimal() || style==5){
          int minimalAlpha=opacity>0?alpha:218;
          int minimalRadius=Math.min(radius,5);
-         Ui.rrect(G,x,y,w,h,minimalRadius,(minimalAlpha<<24)|0x141414);
-         Ui.ring(G,x,y,w,h,minimalRadius,((minimalAlpha/16)<<24)|0xffffff);
+         int tint=Ui.lerp(0xff0d0c1d,ACC,.085F);
+         if(Config.get("liquidui"))LiquidUI.panel(G,x,y,w,h,minimalRadius,(minimalAlpha<<24)|(tint&0xffffff));
+         else Ui.rrect(G,x,y,w,h,minimalRadius,(minimalAlpha<<24)|(tint&0xffffff));
+         Ui.ring(G,x,y,w,h,minimalRadius,((minimalAlpha/5)<<24)|(Ui.lerp(ACC,-1,.5F)&0xffffff));
+         if(w>32 && h>10)Ui.rrect(G,x+5,y,Math.min(24,w/3),1,0,((minimalAlpha/2)<<24)|(ACC&0xffffff));
          return;
       }
       if(modern && style==0){Modern.panel(G,x,y,w,h,ACC,alpha);return;}
@@ -660,6 +663,14 @@ public class Hud {
                   + "  "
                   + mc.player.getHorizontalFacing().asString()
          );
+         boolean flying=Config.get("hud_flight") && (edit||mc.player.isGliding());
+         String flight="";
+         if(flying){
+            var wings=mc.player.getEquippedStack(net.minecraft.entity.EquipmentSlot.CHEST);
+            int hp=wings.getMaxDamage()==0?100:(wings.getMaxDamage()-wings.getDamage())*100/wings.getMaxDamage();
+            flight=(privacy?"":"Y "+mc.player.getBlockY()+"  ·  ")+Math.round(mc.player.getVelocity().length()*72)+" км/ч  ·  "+hp+"%";
+         }
+         left.pill("flight",flying,"Elytra",flight);
          on = Config.get("hud_speed");
          String spv = "";
          if (on) {

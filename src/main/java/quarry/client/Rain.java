@@ -27,13 +27,12 @@ public final class Rain {
    private static final RenderPipeline PIPE=RenderPipeline.builder()
       .withLocation(Identifier.of("quarry_client","pipeline/rain"))
       .withVertexShader(ID).withFragmentShader(ID)
-      .withUniform("Projection",UniformType.UNIFORM_BUFFER)
       .withUniform("Storm",UniformType.UNIFORM_BUFFER)
       .withVertexFormat(VertexFormats.EMPTY,VertexFormat.DrawMode.TRIANGLES)
       .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST).withDepthWrite(false)
       .withBlend(BlendFunction.TRANSLUCENT).withCull(false).build();
    // Each batch stays under the GL 3.3 minimum uniform block limit of 16 KiB.
-   private static final int MAX=900, HEADER=176, STRIDE=30;
+   private static final int MAX=900, HEADER=256, STRIDE=30;
    private static final ByteBuffer data=ByteBuffer.allocateDirect(HEADER+MAX*16).order(ByteOrder.nativeOrder());
    private static final Matrix4f view=new Matrix4f();
    private static final String[] effects={"glasswater","sunpaths","waterlace","moonplankton","silksky","polarveil","dustlane","horizonfire","meadowwind","morningdew","wildflowers","canopywind","leaflight","leafdrift","cloudshade"};
@@ -45,7 +44,32 @@ public final class Rain {
    private static Object world;
    private static int bx,bz,radius,mask,total;
    private static long last=Long.MIN_VALUE;
-   private static boolean failed;
+   private static long retryAt;
+   private static double wetness,snow,stormTime;
+   private static long frameTime;
+   private static Object climate;
+   static double windX,windZ;
+   static boolean fallback(){return retryAt!=0;}
+   static float snow(){return (float)snow;}
+   private static void update(MinecraftClient mc,boolean rain){
+      long now=System.nanoTime();
+      if(climate!=mc.world){
+         wetness=0;snow=0;climate=mc.world;retryAt=frameTime=0;
+      }
+      double dt=frameTime==0||mc.isPaused()?0:Math.clamp((now-frameTime)*1e-9,0.,.12);
+      frameTime=now;
+      stormTime+=dt;
+      double angle=Math.toRadians(Config.setting("rain","bearing"));
+      double force=Config.setting("rain","wind")*.0055;
+      if(Config.setting("rain","gust")==1){
+         force*=.82+.24*Math.sin(stormTime*1.45)+.12*Math.sin(stormTime*3.26);
+         angle+=.23*Math.sin(stormTime*.75);
+      }
+      windX=force*Math.cos(angle);windZ=force*Math.sin(angle);
+      wetness=rain?1:Config.setting("rain","dry")==1?Math.max(0,wetness-dt/10):0;
+      boolean winter=Habitat.season()==4 && Config.setting("yearcycle","cover")==1;
+      snow=winter?Math.min(1,Math.max(.18,snow)+dt/22):Math.max(0,snow-dt/5);
+   }
 
    private static void sample(MinecraftClient mc,int x,int z,int range,int enabled,long tick){
       if(world!=mc.world || tick<last){
@@ -89,28 +113,32 @@ public final class Rain {
 
    static void draw(MinecraftClient mc,Vec3d cam,Matrix4f pose,float partial){
       boolean rain=Config.get("rain");
-      int flags=rain?32768:0;
+      update(mc,rain);
+      boolean surface=wetness>0||snow>0;
+      int flags=surface?32768:0;
       for(int i=0;i<effects.length;i++)if(Config.get(effects[i]))flags|=1<<i;
       boolean clouds=Config.get("volclouds"),shore=Config.get("reflections"),wind=Config.get("dynamicwind");
       if(clouds)flags|=16;
       if(shore)flags|=1;
       if(wind)flags|=(1<<8)|(1<<11);
-      if(flags==0){if(world!=null || uniform!=null)close();failed=false;return;}
-      if(failed || mc.world==null || !mc.world.getDimension().hasSkyLight())return;
+      if(flags==0){if(world!=null || uniform!=null)close();retryAt=0;return;}
+      if(mc.world==null || !mc.world.getDimension().hasSkyLight())return;
+      if(retryAt!=0 && System.nanoTime()<retryAt)return;
       var fb=mc.getFramebuffer();
       var color=fb.getColorAttachmentView();
       var depth=fb.getDepthAttachmentView();
       if(color==null || depth==null)return;
-      int range=rain?Config.setting("rain","distance"):40;
+      int range=surface?Config.setting("rain","distance"):40;
       if(Config.get("optimize"))range=Math.min(range,32);
       long tick=mc.world.getTime();
       boolean terrain=(flags&~SKY)!=0;
       if(terrain)sample(mc,(int)Math.floor(cam.x),(int)Math.floor(cam.z),range,flags,tick);
       data.clear();
-      view.set(RenderSystem.getModelViewMatrix()).mul(pose).get(0,data);
+      var camera=mc.gameRenderer.getCamera();
+      view.rotation(camera.getRotation().conjugate(new org.joml.Quaternionf())).get(0,data);
       data.position(64);
-      data.putFloat((tick%40960+partial)*.05F).putFloat(rain?Config.setting("rain","density")*.01F:0)
-         .putFloat(rain?Config.setting("rain","wet")*.01F*(Config.setting("rain","wide")==1?-1:1):0).putFloat(rain?Config.setting("rain","ripples")*.01F:0);
+      data.putFloat((float)(stormTime%4096)).putFloat(rain?Config.setting("rain","density")*.01F:0)
+         .putFloat((float)wetness*Config.setting("rain","wet")*.01F*(Config.setting("rain","wide")==1?-1:1)).putFloat(rain?Config.setting("rain","ripples")*.01F:0);
       data.putFloat((float)(cam.x%4096)).putFloat((float)(cam.z%4096)).putFloat(range)
          .putFloat((float)(.32+.68*Math.clamp(.5+2*Math.sin((mc.world.getTimeOfDay()%24000L+partial)*Math.PI/12000.),0.,1.)));
       for(int i=0;i<effects.length;i++){
@@ -122,7 +150,12 @@ public final class Rain {
       // Skip four invisible quads per tile when only ground/water shaders are active.
       int stride=rain || (flags&((1<<8)|(1<<10)|(1<<11)|(1<<13)))!=0?STRIDE:6;
       data.putFloat(stride).putFloat(clouds?(Config.get("optimize")?4:8):0).putFloat(shore?1:0).putFloat(wind?1:0).putFloat(0);
+      mc.gameRenderer.getBasicProjectionMatrix(QuarryClient.worldFov).get(176,data);
+      data.position(240);
+      data.putFloat((float)windX).putFloat((float)windZ).putFloat(Config.setting("rain","fall")*.01F).putFloat((float)snow);
+      if(data.position()!=HEADER)throw new IllegalStateException("Storm layout");
       try{
+         retryAt=0;
          if((flags&SKY)!=0)submit(mc,MAX*STRIDE,3);
          if(!terrain)return;
          int count=0;
@@ -150,8 +183,8 @@ public final class Rain {
          }
          if(count>0)submit(mc,0,count*stride);
       }catch(RuntimeException e){
-         close();failed=true;
-         LoggerFactory.getLogger("Quarry").warn("Weather and nature shader disabled until toggled",e);
+         close();retryAt=System.nanoTime()+10_000_000_000L;
+         LoggerFactory.getLogger("Quarry").warn("Weather and nature shader using geometry fallback for 10 seconds",e);
       }
    }
    private static void submit(MinecraftClient mc,int first,int vertices){
@@ -164,13 +197,13 @@ public final class Rain {
       data.clear().position(HEADER);
       try(var pass=encoder.createRenderPass(()->"Quarry landscape",fb.getColorAttachmentView(),OptionalInt.empty(),fb.getDepthAttachmentView(),OptionalDouble.empty())){
          pass.setPipeline(PIPE);
-         RenderSystem.bindDefaultUniforms(pass);
+
          pass.setUniform("Storm",uniform);
          pass.draw(first,vertices);
       }
    }
    public static void close(){
       if(uniform!=null)uniform.close();
-      uniform=null;world=null;
+      uniform=null;world=null;total=0;last=Long.MIN_VALUE;
    }
 }

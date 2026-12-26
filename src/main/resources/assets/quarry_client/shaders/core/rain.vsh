@@ -1,11 +1,12 @@
 #version 330
-#moj_import <minecraft:projection.glsl>
 layout(std140) uniform Storm {
     mat4 View;
     vec4 Weather;
     vec4 Region;
     vec4 Aqua, Air, Field, Tree;
     vec4 Detail;
+    mat4 ProjMat;
+    vec4 Climate;
     vec4 Tiles[900];
 };
 flat out int shore;
@@ -50,7 +51,7 @@ void main(){
     vec2 cell=mod(floor(tile.xz+Region.xy+.5),4096.);
     vec3 a=hash(cell),b=hash(cell+vec2(31.7,7.1));
     impacts=.25+.5*vec4(a.xy,b.xy);
-    phase=fract(Weather.x*vec2(1.125,1.375)+vec2(a.z,b.z));
+    phase=fract(Weather.x*Climate.z*vec2(1.125,1.375)+vec2(a.z,b.z));
     if(a.z>Weather.y)phase.x=-1.;
     if(b.z>Weather.y)phase.y=-1.;
     controls=Weather;
@@ -68,11 +69,12 @@ void main(){
         if(p<0.)return;
         vec2 center=tile.xz+(layer==1?impacts.xy:impacts.zw);
         vec2 across=normalize(vec2(-center.y,center.x)+vec2(.0001));
-        float base=max(tile.y,-9.);
+        float base=max(tile.y,-6.);
         float h=(1.-p)*15.;
-        vec2 xz=center+across*(uv.x-.5)*(.026+dist*.00125);
-        relative=vec3(xz.x,base+h+uv.y*(.63+.009*dist),xz.y);
-        opacity*=smoothstep(.15,1.45,dist)*(1.-smoothstep(11.,15.,h));
+        float rise=h+uv.y*(.54+.32*a.z+.009*dist);
+        vec2 xz=center-Climate.xy*rise+across*(uv.x-.5)*(.041+dist*.0021);
+        relative=vec3(xz.x,base+rise,xz.y);
+        opacity*=smoothstep(.22,1.4,length(xz))*(1.-smoothstep(11.,15.,h));
     }else{
         opacity*=1.-smoothstep(15.,24.,dist);
         bool grass=material==3;

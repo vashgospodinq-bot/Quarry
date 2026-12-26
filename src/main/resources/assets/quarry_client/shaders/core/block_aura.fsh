@@ -146,7 +146,15 @@ vec3 material(int m,vec3 pos,vec2 face,float aa,vec3 c,out float mask){
     else if(m==21){
         vec2 q=uv-.5;
         for(int i=0;i<4;i++){q=fract(q*1.7+.5)-.5;glow+=.42*exp(-abs(length(q)-.25-.1*sin(t+float(i)))*34.);}
-    }else if(m==22)glow=.1+exp(-abs(fract(pos.y*.5-.33*t)-.5)*22.);
+    }else if(m==22){
+        float y=.5+.54*sin(2.7*t);
+        float d=abs(pos.y-y);
+        float core=1.-smoothstep(.021,.04+aa,d);
+        float halo=exp(-d*10.);
+        float after=exp(-d*6.)*step(0.,(y-pos.y)*cos(2.7*t));
+        mask=clamp(.12+core+.87*halo+.48*after,0.,1.);
+        return c*(.15+1.45*halo+.77*after)+vec3(.8,.94,1.)*core;
+    }
     else if(m==23)glow=.15+pow(.5+.5*cos(length(uv-.5)*39.-4.*t),6.);
     else return c;
     mask=clamp(.08+glow,0.,1.);

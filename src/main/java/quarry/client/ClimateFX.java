@@ -1,0 +1,92 @@
+package quarry.client;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import static java.lang.Math.*;
+import static quarry.client.Gfx.*;
+
+/** World-space precipitation. Positions are wrapped only at the edge of the camera volume. */
+final class ClimateFX {
+    private static final int LIMIT=1050;
+    private static final double[] X=new double[LIMIT],Y=new double[LIMIT],Z=new double[LIMIT];
+    static {
+        var random=new java.util.Random(4614L);
+        for(int i=0;i<LIMIT;i++){X[i]=random.nextDouble();Y[i]=random.nextDouble();Z[i]=random.nextDouble();}
+    }
+    private static double wrap(double value,double span){
+        return value-span*floor(value/span+.5);
+    }
+    private static long last;
+    private static double time,windX,windZ,fall;
+    static void draw(MinecraftClient mc,Vec3d eye){
+        long now=System.nanoTime();
+        double dt=mc.isPaused()||last==0?0:min(.08,(now-last)*1e-9);
+        last=now;time+=dt;
+        if(!mc.world.getDimension().hasSkyLight()||mc.player.isSubmergedInWater())return;
+        boolean rain=Config.get("rain");
+        int season=Habitat.season();
+        if(!rain && season==0)return;
+        var pos=new BlockPos.Mutable();
+        if(rain){
+            double speed=18*Config.setting("rain","fall")*.01;
+            fall+=dt*speed;
+            windX+=dt*speed*Rain.windX;windZ+=dt*speed*Rain.windZ;
+            boolean backup=Rain.fallback();
+            double span=backup?32:16;
+            int count=Config.budget((backup?1000:320)*Config.setting("rain","density")/100);
+            for(int i=0;i<count;i++){
+                double x=wrap(span*X[i]+windX-eye.x,span),z=wrap(span*Z[i]+windZ-eye.z,span);
+                double y=wrap(14*Y[i]-fall-eye.y,14),d=x*x+z*z;
+                if(d<.24 || d>span*span*.24)continue;
+                pos.set((int)floor(x+eye.x),(int)floor(y+eye.y),(int)floor(z+eye.z));
+                if(!mc.world.isSkyVisible(pos))continue;
+                double len=.39+.42*Y[i],w=.009+.006*X[i];
+                float alpha=(float)(.66*(1-d/(span*span*.25)));
+                line(x,y,z,x-Rain.windX*len,y+len,z-Rain.windZ*len,w,w*.35,0xc0eaff,alpha,.02F);
+            }
+        }
+        if(season==0)return;
+        int count=Config.budget((180+190*Config.setting("yearcycle","quality"))*Config.setting("yearcycle","power")/100);
+        boolean winter=season==4,summer=season==2;
+        double drift=Config.setting("yearcycle","wind")*.01;
+        for(int i=0;i<count;i++){
+            double a=time*(1+Y[i])+i;
+            double x=wrap(24*X[i]-eye.x+time*drift*2+.42*sin(a),24);
+            double z=wrap(24*Z[i]-eye.z+time*drift+.26*cos(a),24);
+            double y=wrap(14*Y[i]-eye.y+time*(summer?.18:winter?-2.1:-.91)+.13*sin(a*1.7),14);
+            double d=x*x+z*z+y*y;
+            if(d>140||d<.1)continue;
+            pos.set((int)floor(x+eye.x),(int)floor(y+eye.y),(int)floor(z+eye.z));
+            if(!mc.world.isSkyVisible(pos))continue;
+            float alpha=(float)(min(1,(140-d)*.03)*min(1,d*2));
+            double r=.023+.042*X[i];
+            if(winter){
+                glow(x,y,z,r*1.7,0xd5f4ff,alpha*.79F);
+                line(x-r*.51,y,z,x+r*.51,y,z,r*.35,r*.35,-1,alpha,alpha);
+            }else if(summer){
+                glow(x,y,z,r*1.4,0xffda60,alpha*(float)(.48+.32*sin(a)));
+            }else{
+                int tint=season==1?0xffbbdc:i%2==0?0xff762a:0xffbf48;
+                double dx=r*sin(a),dz=r*cos(a);
+                line(x-dx,y-r*.45,z-dz,x+dx,y+r*.45,z+dz,r*.8,r*.35,tint,alpha,alpha*.66F);
+            }
+        }
+    }
+    static void flight(MinecraftClient mc,double x,double y,double z,boolean third){
+        if(!third||!Config.get("windtrail")||!mc.player.isGliding())return;
+        Vec3d velocity=mc.player.getVelocity();
+        if(velocity.lengthSquared()<.01)return;
+        Vec3d back=velocity.normalize().multiply(-1);
+        double yaw=toRadians(mc.player.getYaw());
+        for(int side=-1;side<=1;side+=2){
+            double ox=x+side*cos(yaw)*1.15,oz=z+side*sin(yaw)*1.15;
+            for(int i=0;i<12;i++){
+                double k=i*.25,l=k+.25;
+                float alpha=(12-i)*.045F;
+                line(ox+back.x*k,y+.42+back.y*k,oz+back.z*k,ox+back.x*l,y+.42+back.y*l,oz+back.z*l,
+                    .034,.028,side==1?Config.accent():Config.accent2(),alpha,alpha-.045F);
+            }
+        }
+    }
+}

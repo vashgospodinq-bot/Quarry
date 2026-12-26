@@ -143,6 +143,8 @@ public class Extras {
       Gfx.begin(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()), ps.peek().getPositionMatrix(),
             net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getYaw(), net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getPitch());
 
+      ClimateFX.draw(mc,cam);
+      ClimateFX.flight(mc,px,py,pz,third);
       Sky.render(mc, pt, t);
       EclipseWorld.draw(mc,cam,t);FieldVisuals.draw(mc,cam);
       Vfx.render(cam, pt);

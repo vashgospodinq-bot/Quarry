@@ -167,14 +167,14 @@ public class MenuScreen extends Screen {
    static boolean minimalStyle(){return Config.setting("hudscale","edition")==2;}
 
    private static void frost(DrawContext ctx, int x, int y, int w, int h, int r) {
-      if(minimalStyle()){Ui.rrect(ctx,x,y,w,h,12,0xfa111113);Ui.ring(ctx,x,y,w,h,12,0x22ffffff);return;}
+      if(minimalStyle()){Ui.rrect(ctx,x,y,w,h,12,0xfa100f1b);Ui.ring(ctx,x,y,w,h,12,0x22ffffff);return;}
       Ui.rrectLow(ctx, x - 2, y + 4, w + 4, h + 1, r + 2, 0x30000000);
       int alpha=Config.get("menustyle")?Config.setting("menustyle","opacity")*255/100:243;
       LiquidUI.panel(ctx,x,y,w,h,r,alpha<<24 | (Config.get("liquidui")?0x14182B:PANEL_TINT&0xFFFFFF));
       Ui.ring(ctx, x, y, w, h, r, 0x30FFFFFF);
    }
 
-   private boolean splitLayout(){return minimalStyle() && !cosmeticsTab && !home && (!themes || !query.isEmpty());}
+   private boolean splitLayout(){return minimalStyle() && !cosmeticsTab && !home && settingsFor!=null && (!themes || !query.isEmpty());}
 
    private void renderMenu(DrawContext ctx, int mouseX, int mouseY, float delta, float prog) {
       this.hits.clear();
@@ -217,7 +217,7 @@ public class MenuScreen extends Screen {
       frost(ctx, px, py, W, H, 20);
       if(!minimalStyle()) Polish.menu(ctx,px,py,W,H);
       if(!minimalStyle()) Ui.themeBand(ctx,px+35,py,W-70,1,0,Config.theme(),.65F);
-      else {Ui.rrect(ctx,px+SIDE_W+4,py+7,W-SIDE_W-11,H-14,9,0xff19191c);Ui.fill(ctx,px+SIDE_W+4,py+43,px+W-8,py+44,0x12ffffff);}
+      else {Ui.rrect(ctx,px+SIDE_W+4,py+7,W-SIDE_W-11,H-14,9,0xff181626);Ui.fill(ctx,px+SIDE_W+4,py+43,px+W-8,py+44,0x12ffffff);}
       java.util.Arrays.fill(enabledCounts,0);
       for(String[] feature:Config.FEATURES)if(Config.get(feature[1])){
          for(int n=0;n<CATS.length;n++)if(CATS[n].equals(ShaderShelf.category(feature))){enabledCounts[n]++;break;}
@@ -231,16 +231,6 @@ public class MenuScreen extends Screen {
          this.featureList(ctx, px + SIDE_W + 12, py + 12, H - 24, mx, my, delta, acc);
       }
 
-      if(splitLayout()) {
-         int rx=px+W+8;
-         Ui.rrect(ctx,rx,py,192,H,12,0xfa171719);
-         if(settingsFor==null){
-            Ui.text(ctx,textRenderer,"Module settings",rx+14,py+17,-1,1.1F,true,false);
-            Ui.fill(ctx,rx+14,py+39,rx+178,py+40,0x20ffffff);
-            Ui.draw(ctx,textRenderer,"Select a module",rx+14,py+65,0xffa0a0a5,false);
-            Ui.draw(ctx,textRenderer,"Right click to configure",rx+14,py+80,0xff77777e,false);
-         }
-      }
       float sa = this.settingsAnim.to(this.settingsFor != null ? 1.0F : 0.0F, 16.0F);
       if (this.settingsFor != null) {
          float save = Ui.GA;
@@ -380,7 +370,7 @@ public class MenuScreen extends Screen {
    }
    private void homeButton(DrawContext g,int x,int y,int w,String label,boolean active,Runnable action){
       boolean over=hoverX>=x&&hoverX<x+w&&hoverY>=y&&hoverY<y+21;
-      if(active)Ui.themeBand(g,x,y,w,21,7,Config.theme(),.76F);
+      if(active)Ui.rrect(g,x,y,w,21,7,Ui.lerp(0xff7042cf,Config.accent(),.29F));
       else Ui.rrect(g,x,y,w,21,7,over?0x47ffffff:0x1bffffff);
       Ui.ring(g,x,y,w,21,7,over?0x80ffffff:0x20ffffff);
       float f=Math.min(.93F,(w-6F)/Math.max(1,Ui.w(textRenderer,label)));
@@ -391,35 +381,9 @@ public class MenuScreen extends Screen {
       boolean moving=Config.setting("menustyle","motion")!=3;
       int cx=x+247+(moving?Math.round(orbitX.to(Math.clamp((hoverX-x-180)*.045F,-7,7),6)):0);
       int cy=y+53+(moving?Math.round(orbitY.to(Math.clamp((hoverY-y-60)*.04F,-4,4),6)):0);
-      for(int i=0;i<67;i++){
-         int u=x+10+i*181%320,v=y+5+(i*73%95);
-         int alpha=(int)(70+55*Math.cos(t*2+i));
-         Ui.fill(g,u,v,u+1,v+1,alpha<<24|0xffffff);
-      }
-      for(int i=5;i>0;i--){
-         int r=32+i*3;
-         Ui.rrect(g,cx-r,cy-r,r*2,r*2,r,0x10000000|(ink&0xffffff));
-      }
-      for(int side=0;side<2;side++){
-         if(side==1){
-            for(int j=-32;j<=32;j++){
-               int w=(int)Math.sqrt(32*32-j*j);
-               float v=(j+32)/64F;
-               int rgb=Ui.lerp(Ui.lerp(ink,-1,.53F),0xff0b0921,(float)Math.pow(v,.72));
-               float band=(float)(.5+.5*Math.cos(j*.59+t+Math.sin(j*.31+t)));
-               Ui.fill(g,cx-w,cy+j,cx+w+1,cy+j+1,Ui.lerp(rgb,ink,band*.25F));
-            }
-         }
-         for(int i=0;i<108;i++){
-            double q=(i/108.0+side-1)*Math.PI;
-            int dx=(int)(69*Math.cos(q)),dy=(int)(13*Math.sin(q)-dx*.32);
-            int rgb=Ui.lerp(ink,-1,(float)(.5+.45*Math.cos(q*3-t)));
-            Ui.fill(g,cx+dx,cy+dy,cx+dx+3,cy+dy+2,rgb);
-            if(i%3==0)Ui.fill(g,cx+dx,cy+dy+4,cx+dx+1,cy+dy+5,0xadffffff);
-         }
-      }
-      int moon=cx+Math.round(52*(float)Math.sin(t*.45));
-      Ui.rrect(g,moon-4,cy-39,8,8,4,0xfff5eaff);
+      OrbitScene.stars(g,x+7,y+4,326,98,t,80);
+      OrbitScene.draw(g,cx,cy,170,t);
+      hits.add(new Hit(x+170,y+4,166,100,OrbitScene::cycle,null));
    }
    private void dashboard(DrawContext g,int x,int y,int acc){
       maxScroll=0;page="";
@@ -430,8 +394,8 @@ public class MenuScreen extends Screen {
       Ui.rrect(g,x,y,342,108,15,0xf3090a1c);
       Ui.ring(g,x,y,342,108,15,0x67000000|(ink&0xffffff));
       planet(g,x,y,t,ink);
-      Ui.text(g,textRenderer,"QUARRY    /    1.14",x+14,y+13,Ui.lerp(ink,-1,.56F),.84F,true,false);
-      Ui.text(g,textRenderer,"Orbit",x+13,y+27,-1,2.55F,true,false);
+      Ui.text(g,textRenderer,"QUARRY    /    1.15",x+14,y+13,Ui.lerp(ink,-1,.56F),.84F,true,false);
+      Ui.text(g,textRenderer,OrbitScene.name(),x+13,y+27,-1,2.55F,true,false);
       Ui.draw(g,textRenderer,client.getCurrentFps()+" FPS   ·   "+active+" включено",x+14,y+57,0xffcdd0e6,false);
       homeButton(g,x+13,y+74,79,"Модули",true,()->{home=false;tab=1;onlyActive=false;stars=false;});
       homeButton(g,x+98,y+74,70,"Избранное",false,()->{home=false;stars=true;onlyActive=false;});
@@ -504,7 +468,7 @@ public class MenuScreen extends Screen {
       if(!minimalStyle()) LiquidUI.surface(ctx,x+9,py+12,35,35,11,0x44000000|(acc&0xffffff));
       if(minimalStyle()){Ui.symbol(ctx,17,x+15,py+19,20,acc);}else Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.14";
+      String ver=BetaSystem.safe?"SAFE":"1.15";
       int badge=x+49;
       if(!minimalStyle()) Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
       Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);
@@ -1310,7 +1274,7 @@ public class MenuScreen extends Screen {
       int bg=Ui.lerp(0xFF0b0e1b,Ui.lerp(0xFF121320,tint,.32F),a);
       int opacity=Config.get("menustyle")?Config.setting("menustyle","opacity"):100;
       int plate=(Ui.lerp(bg,0xFF73778F,hv*.24F)&0xFFFFFF) | ((80+175*opacity/100)<<24);
-      if(minimalStyle()) {Ui.rrect(ctx,bx,by,cw,37,6,Ui.lerp(0xff19191c,0xff303034,hv)); Ui.fill(ctx,bx+8,by+36,bx+cw-8,by+37,0x16ffffff); if(f[1].equals(settingsFor)) Ui.ring(ctx,bx,by,cw,37,6,0x80000000|(acc&0xffffff));}
+      if(minimalStyle()) {Ui.rrect(ctx,bx,by,cw,37,6,Ui.lerp(Ui.lerp(0xff181626,0xff2c214c,a*.65F),0xff36304b,hv)); Ui.fill(ctx,bx+8,by+36,bx+cw-8,by+37,0x16ffffff); if(f[1].equals(settingsFor)) Ui.ring(ctx,bx,by,cw,37,6,0x80000000|(acc&0xffffff));}
       else LiquidUI.panel(ctx,bx,by,cw,37,9,plate);
       if(!minimalStyle()) Ui.rrect(ctx,bx+1,by+1,cw-2,35,8,0x49050915);
       if(on && !minimalStyle())Ui.rrect(ctx,bx+6,by+32,19,2,1,tint);
@@ -1375,7 +1339,7 @@ public class MenuScreen extends Screen {
          return;
       }
       LiquidUI.surface(ctx,tx,ty,26,14,7,minimalStyle()?0xff38383d:0xcc080a13);
-      if(a>.01F){if(minimalStyle()) Ui.rrect(ctx,tx,ty,26,14,7,Ui.lerp(0xff38383d,acc,a));else Ui.themeBand(ctx,tx,ty,26,14,7,Config.theme(),a*.9F);}
+      if(a>.01F){if(minimalStyle()) Ui.rrect(ctx,tx,ty,26,14,7,Ui.lerp(0xff38383d,Ui.lerp(0xff8654ff,acc,.42F),a));else Ui.themeBand(ctx,tx,ty,26,14,7,Config.theme(),a*.9F);}
       Ui.ring(ctx,tx,ty,26,14,7,0x2cffffff);
       int knob=tx+2+Math.round(a*12);
       LiquidUI.surface(ctx,knob,ty+2,10,10,5,Ui.lerp(0xFFA6B4CA,-1,a));
@@ -1431,7 +1395,7 @@ public class MenuScreen extends Screen {
       int screenRight = (int)this.localX(this.width);
       this.sx = splitLayout()?px+W+8: px + W + 8 + this.sw <= screenRight - 4 ? px + W + 8 : px + W - this.sw - 8;
       this.sy = splitLayout()?py+10:py + (H - this.sh) / 2;
-      if(minimalStyle()) Ui.rrect(ctx,sx,sy,sw,sh,10,0xff202023);
+      if(minimalStyle()) Ui.rrect(ctx,sx,sy,sw,sh,10,0xff211e34);
       else LiquidUI.panel(ctx, this.sx, this.sy, this.sw, this.sh, 18, 0xfc101322);
       Ui.ring(ctx,sx,sy,sw,sh,minimalStyle()?10:18,minimalStyle()?0x30ffffff:Ui.lerp(0x34ffffff,acc,.34F));
       Ui.themeBand(ctx,sx+19,sy,sw-38,1,0,Config.theme(),.9F);

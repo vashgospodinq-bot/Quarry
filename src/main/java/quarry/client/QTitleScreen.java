@@ -11,7 +11,7 @@ import net.minecraft.client.input.KeyInput;
 import net.minecraft.text.Text;
 
 public final class QTitleScreen extends Screen {
-   private static final String[] NAMES={"Multiplayer game","Singleplayer game","Change account","Options","Exit","Language","1.14.0"};
+   private static final String[] NAMES={"Multiplayer game","Singleplayer game","Change account","Options","Exit","Language",Config.VERSION};
    private static final String[] ICONS={"people","person","person","gear","power","globe","gear"};
    private final Smooth[] hover=new Smooth[NAMES.length];
    private final Smooth dx=new Smooth(),dy=new Smooth();
@@ -40,7 +40,7 @@ public final class QTitleScreen extends Screen {
       float zoom=1.035F+.009F*(float)Math.sin(time*.4);
       m.scale(zoom,zoom);m.translate(-width*.5F,-height*.5F);
       Wallpaper.draw(g,width,height);m.popMatrix();
-      g.fillGradient(0,0,width,height,0x72060b13,0x88060b11);
+      g.fillGradient(0,0,width,height,0x41060b13,0x81060b11);
       boolean festive=Config.get("christmas");
       if(festive && Config.setting("christmas","menu_snow")==1)
          Snow.render(g,width,height,Config.budget(Config.setting("christmas","density")));
