@@ -19,6 +19,7 @@ public final class Wallpaper {
    private static final Identifier BG = Identifier.of("quarry_client", "textures/gui/menu_bg.png");
 
    public static void draw(DrawContext g, int w, int h) {
+      if(Config.setting("mainmenu","wall")>=3){PredScene.draw(g,w,h,Config.setting("mainmenu","wall"),Config.setting("menustyle","motion")==3?0:System.nanoTime()*1e-9);return;}
       if(Config.setting("mainmenu","wall")==2){
          double t=Config.setting("menustyle","motion")==3?0:System.nanoTime()*1e-9;
          g.fillGradient(0,0,w,h,0xff060718,0xff301454);

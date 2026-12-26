@@ -14,6 +14,13 @@ import quarry.client.Config;
 @Environment(EnvType.CLIENT)
 @Mixin({Camera.class})
 public abstract class CameraMixin {
+   @org.spongepowered.asm.mixin.Shadow protected abstract void setPos(double x,double y,double z);
+
+   @org.spongepowered.asm.mixin.injection.Inject(method="update",at=@At("TAIL"))
+   private void quarry$route(org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci){
+      var point=quarry.client.Cinema.position();
+      if(point!=null)setPos(point.x,point.y,point.z);
+   }
    @ModifyArgs(method = {"update"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/Camera;setRotation(FF)V"), require = 0)
    private void quarry$freelook(Args args) {
       float[] frame=quarry.client.Cinema.angles();

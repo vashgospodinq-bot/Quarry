@@ -145,6 +145,7 @@ public class Extras {
 
       Horizon.draw(mc,cam,t);
       ClimateFX.draw(mc,cam);
+      StormArt.draw(mc,cam,t,px,py,pz,third);
       ClimateFX.flight(mc,px,py,pz,third);
       Sky.render(mc, pt, t);
       EclipseWorld.draw(mc,cam,t);FieldVisuals.draw(mc,cam);

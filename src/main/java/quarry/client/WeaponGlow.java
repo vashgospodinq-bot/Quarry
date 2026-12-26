@@ -85,7 +85,7 @@ public final class WeaponGlow {
          }
          device.createCommandEncoder().copyTextureToTexture(source, scene, 0, 0, 0, 0, 0, w, h);
          if(post){
-            DATA.putFloat(0).putFloat(0).putFloat(0).putFloat(0).flip();
+            DATA.flip();
             submit(mc.getFramebuffer().getColorAttachmentView(),mc.getFramebuffer().getDepthAttachmentView(),true);
             return;
          }

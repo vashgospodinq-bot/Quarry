@@ -21,8 +21,16 @@ final class Replay extends Screen {
    private static int generation;
    private static boolean busy,open,failed;
    private static Object world;
-   private final long start=System.nanoTime();
-   private final Frame[] clip=frames.toArray(Frame[]::new);
+   private static int seconds=30;
+   private long cursor,last=System.nanoTime();
+   private boolean paused;
+   private double rate=1;
+   private Frame[] selected(){
+      long from=frames.getLast().stamp-seconds*1_000_000_000L;
+      Frame[] result=frames.stream().filter(f->f.stamp>=from).toArray(Frame[]::new);
+      return result.length>=2?result:frames.toArray(Frame[]::new);
+   }
+   private final Frame[] clip=selected();
    private int index=-1;
    private NativeImageBackedTexture texture;
    private Replay(){super(Text.literal("Quarry Replay"));}
@@ -31,7 +39,9 @@ final class Replay extends Screen {
       while(!frames.isEmpty())frames.removeFirst().image.close();
       world=null;
    }
-   static String play(){
+   static String play(String[] args){
+      try{seconds=args.length==0?30:Math.clamp(Integer.parseInt(args[0]),1,30);}
+      catch(NumberFormatException invalid){return ".replay 1–30";}
       if(frames.size()<2)return "Включи Replay и подожди пару секунд";
       open=true;return "Replay · Esc для выхода";
    }
@@ -71,9 +81,25 @@ final class Replay extends Screen {
       if(texture!=null)client.getTextureManager().destroyTexture(ID);
       texture=null;
    }
+   private long duration(){return clip[clip.length-1].stamp-clip[0].stamp+125_000_000L;}
+   @Override public boolean keyPressed(net.minecraft.client.input.KeyInput key){
+      switch(key.key()){
+         case 32 -> paused=!paused;
+         case 263,262 -> cursor=Math.max(0,Math.min(duration()-1,cursor+(key.key()==263?-1:1)*1_000_000_000L));
+         case 264,265 -> rate=Math.max(.25,Math.min(2,rate*(key.key()==264?.5:2)));
+         default -> {return super.keyPressed(key);}
+      }
+      last=System.nanoTime();return true;
+   }
+   @Override public boolean mouseClicked(net.minecraft.client.gui.Click click,boolean twice){
+      if(click.y()<height-30||click.button()!=0)return false;
+      cursor=(long)((duration()-1)*Math.clamp((click.x()-20)/Math.max(1,width-40),0.,1.));
+      last=System.nanoTime();return true;
+   }
    @Override public void render(DrawContext g,int mx,int my,float delta){
-      long length=clip[clip.length-1].stamp-clip[0].stamp+125_000_000;
-      long t=(System.nanoTime()-start)%length;
+      long length=duration(),now=System.nanoTime();
+      if(!paused)cursor=(cursor+(long)((now-last)*rate))%length;
+      last=now;long t=cursor;
       int k=0;
       while(k+1<clip.length&&clip[k+1].stamp-clip[0].stamp<=t)k++;
       if(texture==null){
@@ -84,7 +110,7 @@ final class Replay extends Screen {
       g.fill(0,0,width,height,0xff070813);
       g.drawTexture(RenderPipelines.GUI_TEXTURED,ID,0,0,0F,0F,width,height,W,H,W,H);
       Ui.rrect(g,12,height-29,width-24,23,9,0xd00a0a18);
-      Ui.draw(g,textRenderer,"REPLAY   "+(t/1000000000)+" / "+Math.round(length*1e-9)+" s    ·    Esc",20,height-24,-1,false);
+      Ui.draw(g,textRenderer,"REPLAY   "+(t/1000000000)+" / "+Math.round(length*1e-9)+" s   "+(paused?"II":rate+"×")+"  ·  ← →  ↑ ↓  Space  Esc",20,height-24,-1,false);
       g.fill(20,height-12,20+(int)((width-40)*t/length),height-10,Config.uiAccent());
    }
 }

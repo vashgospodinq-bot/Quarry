@@ -24,6 +24,7 @@ import net.minecraft.client.util.InputUtil.Type;
 
 @Environment(EnvType.CLIENT)
 public class QuarryClient implements ClientModInitializer {
+   public static int photoFov;
    public static float worldFov = 70.0F;
    private static final KeyBinding.Category CATEGORY = KeyBinding.Category.create(net.minecraft.util.Identifier.of("quarry_client", "main"));
    private static final ArrayDeque<Long> CLICKS = new ArrayDeque<>();
@@ -121,7 +122,7 @@ public class QuarryClient implements ClientModInitializer {
       PostFX.tick(mc);
       Armory.tick(mc);
       Pack.tick(mc);
-      Quick.tick(mc);Replay.tick(mc);Atmosphere.tick(mc);
+      Quick.tick(mc);AuroraScreen.tickPhoto(mc);Replay.tick(mc);Atmosphere.tick(mc);
       BetaMonitor.tick(mc);
       AuroraHud.tick(mc);
       if (mc.currentScreen instanceof TitleScreen title) {

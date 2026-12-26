@@ -40,7 +40,10 @@ final class PostFX extends Screen {
             if(i==12&&!mc.world.isRaining()&&!Config.get("rain"))values[i]=0;
             on|=values[i]>0;
         }
-        if(!on)return false;
+        float fog=Config.get("volfog")?Config.setting("volfog","power")*.01F:0;
+        if(Config.get("rain")&&Config.setting("rain","ssr")==1&&mc.world.getDimension().hasSkyLight()
+            &&mc.world.isSkyVisible(mc.player.getBlockPos().up()))values[12]=max(values[12],Config.setting("rain","wet")*.008F);
+        if(!on&&fog==0&&values[12]==0)return false;
         var camera=mc.gameRenderer.getCamera();
         float y=camera.getYaw(),p=camera.getPitch();
         long now=System.nanoTime();
@@ -64,6 +67,7 @@ final class PostFX extends Screen {
         data.putFloat(-2).putFloat((now%1000000000000L)*1e-9F).putFloat(dx).putFloat(dy);
         for(int i=8;i<13;i++)data.putFloat(values[i]);
         data.putFloat(sunX).putFloat(sunY).putFloat((float)(2*tan(toRadians(mc.options.getFov().getValue())*.5)));
+        data.putFloat(fog).putFloat((float)a).putFloat((float)b).putFloat((float)clamp(sy+.35,.18,1));
         return true;
     }
     private final Screen parent;

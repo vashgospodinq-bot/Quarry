@@ -188,7 +188,10 @@ vec3 sceneFilters(vec2 uv,vec2 size){
         vec3 normal=normalize(cross(dx,dy));
         vec3 reflection=reflect(normalize(pos),normal);
         float grazing=1.-abs(dot(normalize(pos),normal));
-        if(effect.x>0.){
+        float facing=abs(normal.y*cos(jewel.z)-normal.z*sin(jewel.z));
+        float wet=extra.x*smoothstep(.73,.97,facing);
+        float mirror=max(effect.x,wet*.84);
+        if(mirror>0.){
             vec3 q=pos;
             for(int i=1;i<=18;i++){
                 q+=reflection*(.045+.024*float(i));
@@ -197,12 +200,12 @@ vec3 sceneFilters(vec2 uv,vec2 size){
                 if(any(greaterThan(abs(at-.5),vec2(.495))))break;
                 float diff=q.z-zAt(at);
                 if(diff>0.&&diff<.34&&length(at-uv)>.012){
-                    rgb=mix(rgb,sampleScene(at),effect.x*(.16+.59*grazing));
+                    rgb=mix(rgb,sampleScene(at),mirror*(.16+.59*grazing));
                     break;
                 }
             }
         }
-        float wet=extra.x*smoothstep(.42,.93,abs(normal.y));
+
         rgb=mix(rgb,rgb*.77+vec3(.17,.23,.32)*grazing,wet);
     }
     vec2 sun=extra.yz;
@@ -232,6 +235,23 @@ vec3 sceneFilters(vec2 uv,vec2 size){
         vec3 grade=(rgb-.5)*1.13+.5;
         grade+=vec3(.042,.014,-.022)*rgb+vec3(-.022,.01,.057)*(1.-rgb);
         rgb=mix(rgb,grade,palette.y);
+    }
+    if(jewel.x>0.){
+        vec3 dir=vec3((uv-.5)*proj,1.);
+        float c=cos(jewel.z),s=sin(jewel.z);
+        dir.yz=mat2(c,s,-s,c)*dir.yz;
+        dir.xz=mat2(cos(jewel.y),sin(jewel.y),-sin(jewel.y),cos(jewel.y))*dir.xz;
+        float stride=min(72.,z)/9.;
+        float haze=0.;
+        float jitter=hash(gl_FragCoord.xy);
+        for(int i=0;i<9;i++){
+            vec3 q=dir*((float(i)+jitter)*stride);
+            vec2 uvw=q.xz*.064+vec2(.035*t,q.y*.09);
+            float vapor=noise(uvw)+.3*noise(uvw*2.46-.03*t);
+            haze+=smoothstep(.24,1.1,vapor)*exp(-abs(q.y+1.6)*.23);
+        }
+        vec3 mist=mix(vec3(.26,.27,.49),vec3(.81,.89,1.),jewel.w);
+        rgb=mix(rgb,mist,1.-exp(-haze*stride*.088*jewel.x));
     }
     return clamp(rgb,0.,1.);
 }

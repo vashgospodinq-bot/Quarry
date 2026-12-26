@@ -7,7 +7,13 @@ import net.minecraft.client.gui.DrawContext;
 import static java.lang.Math.*;
 
 public final class Cinema {
-   private record Key(float yaw,float pitch,float distance){}
+   private record Key(float yaw,float pitch,float distance,boolean fixed,double x,double y,double z){
+      Key(float yaw,float pitch,float distance){this(yaw,pitch,distance,false,0,0,0);}
+      boolean valid(){
+         return Float.isFinite(yaw)&&Float.isFinite(pitch)&&Float.isFinite(distance)&&abs(pitch)<=90&&distance>=1.5&&distance<=12
+            &&abs(x)<=30000000&&abs(y)<=4096&&abs(z)<=30000000;
+      }
+   }
    private static final ArrayList<Key> path=new ArrayList<>();
    private static Perspective previous;
    private static Object world;
@@ -38,8 +44,7 @@ public final class Cinema {
          if(!java.nio.file.Files.isRegularFile(file)||java.nio.file.Files.size(file)>8192)return "Проверь файл маршрута";
          var keys=new com.google.gson.Gson().fromJson(java.nio.file.Files.readString(file),Key[].class);
          if(keys==null||keys.length<2||keys.length>16)return "Маршрут должен содержать от 2 до 16 точек";
-         for(Key k:keys)if(k==null||!Float.isFinite(k.yaw)||!Float.isFinite(k.pitch)||!Float.isFinite(k.distance)
-            || abs(k.pitch)>90 || k.distance<1.5 || k.distance>12)return "Некорректный ракурс";
+         for(Key k:keys)if(k==null||!k.valid()||k.fixed!=keys[0].fixed)return "Некорректный ракурс";
          stop(mc);path.clear();java.util.Collections.addAll(path,keys);
          return "Маршрут загружен · "+name+" · .cine play";
       }catch(java.io.IOException | com.google.gson.JsonParseException e){return "Не удалось обработать маршрут";}
@@ -50,16 +55,28 @@ public final class Cinema {
       if(op.equals("save")||op.equals("load"))return route(mc,op,args);
       if(op.equals("stop")){stop(mc);return "Cinema · стоп";}
       if(op.equals("clear")){stop(mc);path.clear();return "Точки удалены";}
-      if(op.equals("mark")){
+      if(op.equals("mark")||op.equals("point")){
+         boolean fixed=op.equals("point");
+         if(!path.isEmpty()&&path.getFirst().fixed!=fixed)return "Для другого типа маршрута сначала .cine clear";
          if(previous!=null && !manual || path.size()>=16)return "Останови съёмку или очисти точки";
          var c=mc.gameRenderer.getCamera();
-         float d=args.length>1?Integer.parseInt(args[1]):manual?range:Config.setting("cinema","radius");
+         if(fixed){
+            var v=c.getCameraPos();
+            Key key=new Key(c.getYaw(),c.getPitch(),4,true,v.x,v.y,v.z);
+            if(!key.valid())return "Проверь позицию камеры";
+            path.add(key);return "Кадр XYZ · "+path.size();
+         }
+         float d=manual?range:Config.setting("cinema","radius");
+         if(args.length>1)try{d=Integer.parseInt(args[1]);}catch(NumberFormatException e){return ".cine mark 2–12";}
          d=clamp(d,1.5F,12F);path.add(new Key(manual?yaw:c.getYaw(),manual?tilt:c.getPitch(),d));
          return "Точка "+path.size()+" · "+d+" м";
       }
-      if(!op.equals("play") && !op.equals("orbit") && !op.equals("free"))return ".cine free / mark [2–12] / play / orbit / stop / clear / save / load";
-      if(op.equals("play") && path.size()<2)return "Сохрани два ракурса через .cine mark";
+      if(!op.equals("play") && !op.equals("orbit") && !op.equals("free"))return ".cine free / point / mark [2–12] / play / orbit / stop / clear / save / load";
+      if(op.equals("play") && path.size()<2)return "Нужно два кадра .cine mark или .cine point";
       if(!Config.get("cinema"))return "Включи Quarry Cinema";
+      if(op.equals("play")&&path.getFirst().fixed){
+         for(Key k:path)if(mc.player.squaredDistanceTo(k.x,k.y,k.z)>128*128)return "Подойди на расстояние до 128 м от точек";
+      }
       stop(mc);
       previous=mc.options.getPerspective();mc.options.setPerspective(Perspective.THIRD_PERSON_BACK);
       manual=op.equals("free");tilt=mc.player.getPitch();range=Config.setting("cinema","radius");
@@ -88,7 +105,13 @@ public final class Cinema {
       double x=u*(path.size()-1);int i=min(path.size()-2,(int)x);
       Key a=path.get(i),b=path.get(i+1);
       float f=(float)(x-i);f=f*f*(3-2*f);
-      return new Key(a.yaw+(float)IEEEremainder(b.yaw-a.yaw,360)*f,a.pitch+(b.pitch-a.pitch)*f,a.distance+(b.distance-a.distance)*f);
+      return new Key(a.yaw+(float)IEEEremainder(b.yaw-a.yaw,360)*f,a.pitch+(b.pitch-a.pitch)*f,a.distance+(b.distance-a.distance)*f,
+         a.fixed,a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,a.z+(b.z-a.z)*f);
+   }
+   public static net.minecraft.util.math.Vec3d position(){
+      if(previous==null||!custom||path.isEmpty()||!path.getFirst().fixed)return null;
+      Key k=sample();
+      return new net.minecraft.util.math.Vec3d(k.x,k.y,k.z);
    }
    public static float[] angles(){if(previous==null)return null;Key k=sample();return new float[]{k.yaw,k.pitch};}
    public static float distance(float fallback){return previous==null?fallback:sample().distance;}

@@ -276,7 +276,11 @@ public class MenuScreen extends Screen {
       for(int j=0;j<Math.min(12,trail);j++){
          int k=(trail-1-j)%12;
          if(trailX[k]==mx && trailY[k]==my)continue;
-         int d=j<4?4:2;
+         int d=2+(12-j)/3;
+         int prev=(k+1)%12;
+         int px=j==0?mx:trailX[prev],py=j==0?my:trailY[prev];
+         if(Math.hypot(px-trailX[k],py-trailY[k])<32)
+            Ui.rrect(g,(px+trailX[k]-d)/2,(py+trailY[k]-d)/2,d,d,d/2,((12-j)*9<<24)|(color&0xffffff));
          LiquidUI.surface(g,trailX[k]-d/2,trailY[k]-d/2,d,d,d/2,((12-j)*14<<24)|(color&0xffffff));
       }
       Ui.ring(g,mx-5,my-5,10,10,5,0x96000000|(color&0xffffff));
@@ -394,7 +398,7 @@ public class MenuScreen extends Screen {
       Ui.rrect(g,x,y,342,108,15,0xf3090a1c);
       Ui.ring(g,x,y,342,108,15,0x67000000|(ink&0xffffff));
       planet(g,x,y,t,ink);
-      Ui.text(g,textRenderer,"QUARRY    /    1.15",x+14,y+13,Ui.lerp(ink,-1,.56F),.84F,true,false);
+      Ui.text(g,textRenderer,"QUARRY    /    MEGAUPDATE PRE",x+14,y+13,Ui.lerp(ink,-1,.56F),.84F,true,false);
       Ui.text(g,textRenderer,OrbitScene.name(),x+13,y+27,-1,2.55F,true,false);
       Ui.draw(g,textRenderer,client.getCurrentFps()+" FPS   ·   "+active+" включено",x+14,y+57,0xffcdd0e6,false);
       homeButton(g,x+13,y+74,79,"Модули",true,()->{home=false;tab=1;onlyActive=false;stars=false;});
@@ -468,7 +472,7 @@ public class MenuScreen extends Screen {
       if(!minimalStyle()) LiquidUI.surface(ctx,x+9,py+12,35,35,11,0x44000000|(acc&0xffffff));
       if(minimalStyle()){Ui.symbol(ctx,17,x+15,py+19,20,acc);}else Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.15";
+      String ver=BetaSystem.safe?"SAFE":"1.16 PRE";
       int badge=x+49;
       if(!minimalStyle()) Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
       Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);

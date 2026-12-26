@@ -17,7 +17,21 @@ final class LabScreen extends Screen {
     private final int[] pixels=new int[121];
     private static final int[] colors={0,0xffffffff,0xffa2f6ca,0xffff809f,0xff8fdfff,0xfffff19d,0xffaa85ff};
     private int ink=1,page;
-    private boolean compare;
+    private boolean compare,forgeSaved;
+    private static final String[] PARAMS={"shape","r","speed","count","tone"};
+    private final int[] baseline=new int[PARAMS.length];
+    private void forgePanel(DrawContext g){
+        int y=height-128;
+        LiquidUI.panel(g,6,y-5,137,126,10,0xdc101528);
+        label(g,"Quarry Studio",10,y+1,127,-1);
+        String[] v={new String[]{"Helix","Bloom","Wave","Crown"}[Config.setting("fxforge","shape")],
+           "Радиус "+Config.setting("fxforge","r")+"%","Скорость "+Config.setting("fxforge","speed")+"%",
+           "Лучи "+Config.setting("fxforge","count"),new String[]{"Theme","Ice","Fire","Violet"}[Config.setting("fxforge","tone")]};
+        for(int i=0;i<PARAMS.length;i++){
+            int row=y+16+21*i;
+            button(g,"−",10,row,18,false);label(g,v[i],29,row+5,87,-1);button(g,"+",117,row,20,true);
+        }
+    }
     private final ArrayDeque<int[]> undo=new ArrayDeque<>();
     private void remember(){
         if(undo.size()==24)undo.removeFirst();
@@ -49,6 +63,7 @@ final class LabScreen extends Screen {
     LabScreen(Screen parent,String mode){
         super(Text.literal("Quarry Studio"));
         this.parent=parent;this.mode=mode;
+        for(int i=0;i<PARAMS.length;i++)baseline[i]=Config.setting("fxforge",PARAMS[i]);
         if(mode.equals("react")){arm();return;}
         if(mode.equals("aim")){
             for(int i=0;i<121;i++)pixels[i]=pixel(i);
@@ -81,7 +96,10 @@ final class LabScreen extends Screen {
     @Override public boolean shouldPause(){return false;}
     @Override public void renderBackground(DrawContext g,int x,int y,float d){}
     @Override public void close(){client.setScreen(parent);}
-    @Override public void removed(){StudioScreen.preview=null;}
+    @Override public void removed(){
+        StudioScreen.preview=null;
+        if(mode.equals("studio")&&!forgeSaved)for(int i=0;i<PARAMS.length;i++)Config.setSettingQuiet("fxforge",PARAMS[i],baseline[i]);
+    }
     private void label(DrawContext g,String s,int x,int y,int w,int c){
         String line=Ui.trim(textRenderer,s,w-4);
         Ui.draw(g,textRenderer,line,x+(w-Ui.w(textRenderer,line))/2,y,c,false);
@@ -127,6 +145,7 @@ final class LabScreen extends Screen {
         if(before!=compare){compare=before;StudioScreen.preview=compare?Map.of():Map.copyOf(changes);}
         LiquidUI.panel(g,6,6,133,19,6,0xe3121628);
         label(g,compare?"До изменений":"Пробел · сравнить",6,11,133,-1);
+        if(mode.equals("studio")&&width>=310&&height>=160)forgePanel(g);
         int x=width-157,y=12;
         page=Math.min(page,pages()-1);
         LiquidUI.panel(g,x-6,y-5,156,rows()*22+67,11,0xee101528);
@@ -169,6 +188,15 @@ final class LabScreen extends Screen {
             }
             return true;
         }
+        if(mode.equals("studio")&&!compare&&width>=310&&height>=160&&x>=10&&x<137&&y>=height-112&&y<height-7){
+            int i=(y-height+112)/21;
+            if(x<28||x>=117){
+                int v=Config.setting("fxforge",PARAMS[i])+(x<28?-1:1)*(i==1||i==2?5:1);
+                Config.setSettingQuiet("fxforge",PARAMS[i],i==0||i==4?Math.floorMod(v,4):i==1?Math.clamp(v,25,350):i==2?Math.clamp(v,0,300):Math.clamp(v,1,8));
+                changes.put("fxforge",true);StudioScreen.preview=Map.copyOf(changes);
+            }
+            return true;
+        }
         x-=width-157;y-=30;
         if(x<0||x>=144||y<0)return true;
         if(y<rows()*22){
@@ -191,7 +219,7 @@ final class LabScreen extends Screen {
                     var screen=new StudioScreen(parent,true);
                     client.setScreen(screen);
                     screen.stage(changes);
-                }else{Config.applyLayers(changes);close();}
+                }else{forgeSaved=true;Config.applyLayers(changes);close();}
             }
         }
         return true;

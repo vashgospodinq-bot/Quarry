@@ -987,11 +987,17 @@ public class Hud {
       int baseWidth=width;
       boolean music=Media.showInMark();
       float song=sm("wm_song").to(music?1:0,15);
-      int songHeight=music?Math.round(34*song):0;
+      boolean morph=Config.get("hudmorph")&&Config.setting("menustyle","motion")!=3;
+      int songHeight=music||morph?Math.round(34*song):0;
 
       int extra=Math.round(17*progress)+songHeight;
       if(music)width=Math.max(width,Math.round(204*song));
       width+=Math.round(Math.max(0,Ui.w(TR,islandLine)+32-width)*progress);
+      if(morph){
+         Smooth size=sm("morph_width");
+         if(size.v<width||edit)size.snap(width);
+         width=Math.max(width,Math.round(size.to(width,10)));
+      }
       float sc = Math.min(scaleOf("wm"), (SW - 4F) / width);
       int w = Math.round(width * sc), h = Math.round((22+extra) * sc);
       double[] saved = Config.HUD_POS.get("wm");
@@ -999,7 +1005,7 @@ public class Hud {
       int top = clamp(saved == null ? Math.round(y) : (int)Math.round(saved[1]), 0, SH-h);
       hits.add(new Box("wm", x, top, w, h));
       begin(x, top, sc);
-      card(x, top, width, 22+extra, 10);
+      card(x, top, width, 22+extra, morph?11-Math.round(5*Math.max(progress,song)):10);
 
       if(progress>.1F || music) Ui.rrect(G,x+10,top+21,width-20,1,0,0x33000000|(ACC&0xffffff));
       if (saved==null) shift+=h-22;

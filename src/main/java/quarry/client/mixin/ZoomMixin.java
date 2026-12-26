@@ -15,6 +15,7 @@ import quarry.client.QuarryClient;
 public abstract class ZoomMixin {
    @Inject(method = {"getFov"}, at = {@At("RETURN")}, cancellable = true, require = 0)
    private void quarry$zoom(Camera camera, float tickDelta, boolean changingFov, CallbackInfoReturnable<Float> cir) {
+      if(changingFov&&QuarryClient.photoFov>0){QuarryClient.worldFov=QuarryClient.photoFov;cir.setReturnValue((float)QuarryClient.photoFov);return;}
       if (changingFov) {
          if(quarry.client.Config.get("fixedfov"))cir.setReturnValue((float)quarry.client.Config.setting("fixedfov","fov"));
          float boost = quarry.client.CamFx.fovBoost();

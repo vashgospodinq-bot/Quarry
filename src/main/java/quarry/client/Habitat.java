@@ -23,7 +23,12 @@ final class Habitat {
     private static volatile int season;
     static int season(){return season;}
     private static boolean prints(){return season==4 && Config.setting("yearcycle","traces")==1;}
-    static int tint(String id){return (id.equals("grasstint")?GRASS:LEAVES)[season];}
+    private static volatile int blend;
+    static int tint(String id){
+        int[] colors=id.equals("grasstint")?GRASS:LEAVES;
+        int current=season,step=blend;
+        return current==0||step==0?colors[current]:Ui.lerp(colors[current],colors[current%4+1],step/8F)&0xffffff;
+    }
     private record Watch(BlockPos pos,BlockState before,int kind,long until){}
     private record Pulse(int kind,double x,double y,double z,long born,int ink,double angle){}
     private static final List<Watch> watches=new ArrayList<>();
@@ -184,7 +189,12 @@ final class Habitat {
             next=Config.setting("yearcycle","season");
             if(next==0)next=1+floorMod(level.getTimeOfDay()/(24000L*max(1,Config.setting("yearcycle","days"))),4);
         }
-        if(season!=next){season=next;mc.worldRenderer.reload();}
+        int step=0;
+        if(next>0&&Config.setting("yearcycle","season")==0){
+            long span=24000L*max(1,Config.setting("yearcycle","days"));
+            step=(int)clamp(32*floorMod(level.getTimeOfDay(),span)/span-24,0,7);
+        }
+        if(season!=next||blend!=step){season=next;blend=step;mc.worldRenderer.reload();}
         pulses.removeIf(p->tick-p.born>(p.kind==4?105:35)||(!Config.get(EVENTS[p.kind]) && !(p.kind==4 && prints())));
         actions(mc);scan(mc);
         boolean exposed=Config.get("lensrain")&&!mc.player.isSubmergedInWater()&&
@@ -192,6 +202,46 @@ final class Habitat {
         drops=clamp(drops+(exposed?.08F:-.034F),0F,1F);
     }
 
+    // Connected height samples in block space. Tracks compress the mesh locally.
+    private static final int GRID=49;
+    private static final float[] depths=new float[GRID*GRID];
+    private static final int[] shades=new int[GRID*GRID];
+    private static void drifts(Vec3d eye){
+        double depth=Rain.snow()*Config.setting("yearcycle","drifts")*.01;
+        int ox=(int)floor(eye.x)-6,oz=(int)floor(eye.z)-6;
+        var pos=new BlockPos.Mutable();
+        for(int x=0;x<GRID;x++)for(int z=0;z<GRID;z++){
+            double a=ox+x*.25,b=oz+z*.25;
+            double wave=.61+.16*sin(a*1.8+b)+.14*cos(b*1.6-a*.4)+.08*sin(a*4.2+b*2);
+            int i=x*GRID+z;
+            depths[i]=(float)(depth*wave*min(1.,min(min(x,z),48-max(x,z))*.18));
+            shades[i]=Ui.lerp(0xa4bde1,0xf4fcff,(float)wave);
+        }
+        if(prints())for(Pulse p:pulses)if(p.kind==4&&abs(p.y-eye.y)<5){
+            int x=(int)round((p.x-ox)*4),z=(int)round((p.z-oz)*4);
+            float pressure=clamp((105-tick+p.born)/22F,0F,1F);
+            for(int a=max(0,x-1);a<=min(48,x+1);a++)for(int b=max(0,z-1);b<=min(48,z+1);b++){
+                int i=a*GRID+b;
+                float k=pressure*(a==x&&b==z?.94F:.15F);
+                depths[i]*=1-k;
+                shades[i]=Ui.lerp(shades[i],0x587498,k);
+            }
+        }
+        for(int x=0;x<12;x++)for(int z=0;z<12;z++){
+            if(!level.isChunkLoaded((ox+x)>>4,(oz+z)>>4))continue;
+            int h=level.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE,ox+x,oz+z);
+            if(abs(h-eye.y)>7)continue;
+            pos.set(ox+x,h-1,oz+z);
+            if(!level.getBlockState(pos).isSideSolidFullSquare(level,pos,Direction.UP))continue;
+            double y=h-eye.y+.008;
+            for(int u=0;u<4;u++)for(int v=0;v<4;v++){
+                int i=(x*4+u)*GRID+z*4+v,j=i+GRID;
+                double a=ox+x+u*.25-eye.x,b=oz+z+v*.25-eye.z;
+                quad(a,y+depths[i],b,shades[i],.97F,a+.25,y+depths[j],b,shades[j],.97F,
+                     a+.25,y+depths[j+1],b+.25,shades[j+1],.97F,a,y+depths[i+1],b+.25,shades[i+1],.97F);
+            }
+        }
+    }
     private static void event(Pulse p,Vec3d cam,double time){
         double x=p.x-cam.x,y=p.y-cam.y,z=p.z-cam.z,u=(time-p.born)/(p.kind==4?105.:p.kind==3?26.:20.);
         if(u<0||u>=1)return;
@@ -204,6 +254,9 @@ final class Habitat {
                     double yy=y-.46+(u<.58?.46*(1-b):0)+4*b*(1-b)*(u<.58?.24+.44*rnd(i,5):.14);
                     double w=.045+.055*rnd(i,4),q=a+u*11,dx=w*cos(q),dy=w*sin(q);
                     int c=Ui.lerp(p.ink,0x35271e,(float)rnd(i,7)*.52F);
+                    double tip=zz+w*(1.2+.6*cos(q));
+                    quad(xx-dx,yy-dy,zz,c,fade,xx-dy,yy+dx,zz,p.ink,fade,xx,yy,tip,c,fade,xx-dx,yy-dy,zz,c,fade);
+                    quad(xx-dy,yy+dx,zz,p.ink,fade,xx+dx,yy+dy,zz,c,fade,xx,yy,tip,c,fade,xx-dy,yy+dx,zz,p.ink,fade);
                     quad(xx-dx,yy-dy,zz,c,fade,xx-dy,yy+dx,zz,p.ink,fade,xx+dx,yy+dy,zz,c,fade,xx+dy,yy-dx,zz+.08,p.ink,fade);
                 }
             }
@@ -272,6 +325,7 @@ final class Habitat {
     static void draw(MinecraftClient mc,Vec3d cam,float partial){
         if(mc.world!=level||level==null)return;
         double time=tick+partial,t=time*.05;
+        if(season==4&&Rain.snow()>.01F&&Config.setting("yearcycle","drifts")>0)drifts(cam);
         for(Pulse p:pulses)event(p,cam,time);
         if(enabled==0)return;
         boolean gust=Config.get("gusts"),night=!mc.world.isDay(),flame=Config.get("firetongues"),smoke=Config.get("smokeplume");
@@ -336,9 +390,10 @@ final class Habitat {
         double t=(tick+mc.getRenderTickCounter().getTickProgress(false))*.05;
         for(int i=0;i<Config.setting("lensrain","amount");i++){
             double f=cycle(t*(.079+.13*rnd(i,7))+rnd(i,2));
-            int x=(int)(rnd(i,5)*w+3*sin(i+t)),y=(int)((.12*f+.88*f*f)*(h+24))-12;
+            int x=(int)(rnd(i,5)*w+3*sin(i+t)+(Config.get("rain")?Rain.windX*58*(f-.5):0)),y=(int)((.12*f+.88*f*f)*(h+24))-12;
             int d=3+(int)(rnd(i,3)*6),a=(int)(drops*104*sin(f*PI));
             if(abs(x-w/2)<24 && abs(y-h/2)<24)continue;
+            if(d>5)g.fillGradient(x+d/2-1,y-d*3,x+d/2+1,y,0x00d4faff,(a/2<<24)|0xd4faff);
             Ui.rrect(g,x,y-d,d,d*2,d/2,(a/4<<24)|0xcdeaff);
             Ui.ring(g,x,y,d,d,d/2,(a<<24)|0xd5efff);
             g.fill(x+1,y+1,x+3,y+2,(a*2<<24)|0xffffff);

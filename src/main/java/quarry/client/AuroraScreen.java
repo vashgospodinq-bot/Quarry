@@ -8,6 +8,12 @@ import net.minecraft.client.util.ScreenshotRecorder;
 import net.minecraft.text.Text;
 
 final class AuroraScreen extends Screen {
+   static boolean requestPhoto;
+   static void tickPhoto(net.minecraft.client.MinecraftClient mc){
+      if(!requestPhoto)return;
+      requestPhoto=false;
+      if(mc.player!=null)mc.setScreen(new Photo(null));
+   }
    private final Screen parent;
    private record Action(String name,int icon,String id,Runnable run){
       Action(String name,int icon,Runnable run){this(name,icon,null,run);}
@@ -111,11 +117,12 @@ final class AuroraScreen extends Screen {
    private static final class Photo extends Screen {
       private final Screen parent;
       private final String[] names={"Clean","Sunset","Glacier","Cinema"};
-      private boolean hidden;
+      private boolean hidden,ready,grid=true;
       private int mode,capture;
       Photo(Screen parent){super(Text.literal("Screenshot Studio"));this.parent=parent;}
-      @Override protected void init(){hidden=client.options.hudHidden;client.options.hudHidden=true;}
-      @Override public void removed(){client.options.hudHidden=hidden;}
+      @Override protected void init(){if(!ready){hidden=client.options.hudHidden;ready=true;QuarryClient.photoFov=client.options.getFov().getValue();}
+         client.options.hudHidden=true;}
+      @Override public void removed(){client.options.hudHidden=hidden;QuarryClient.photoFov=0;}
       @Override public void close(){client.setScreen(parent);}
       @Override public boolean shouldPause(){return false;}
       @Override public void renderBackground(DrawContext g,int x,int y,float d){}
@@ -133,6 +140,11 @@ final class AuroraScreen extends Screen {
             }));
             return;
          }
+         if(grid)for(int i=1;i<=2;i++){
+            g.fill(width*i/3,0,width*i/3+1,height,0x58ffffff);
+            g.fill(0,height*i/3,width,height*i/3+1,0x58ffffff);
+         }
+         Ui.draw(g,textRenderer,"G · Сетка    ↑ ↓ · FOV "+QuarryClient.photoFov+"°",width/2-60,height-49,-1,false);
          LiquidUI.panel(g,width/2-135,height-35,270,24,10,0xed101425);
          Ui.draw(g,textRenderer,"<   "+names[mode]+"   >       Enter   Capture       Esc   Back",width/2-125,height-27,-1,false);
       }
@@ -140,6 +152,8 @@ final class AuroraScreen extends Screen {
          switch(k.key()){
             case 256 -> close();
             case 257,335 -> capture=3;
+            case 71 -> grid=!grid;
+            case 264,265 -> QuarryClient.photoFov=Math.clamp(QuarryClient.photoFov+(k.key()==264?-3:3),30,110);
             case 262,263 -> mode=(mode+(k.key()==262?1:3))%4;
          }
          return true;
