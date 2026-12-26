@@ -153,7 +153,7 @@ public class MenuScreen extends Screen {
       Ui.GA = p;
 
       try {
-         Ui.minimalMenu= minimalStyle() && !cosmeticsTab;
+         Ui.minimalMenu=false;
          this.renderMenu(ctx, mouseX, mouseY, delta, p);
       } finally {
          Ui.minimalMenu=false;
@@ -175,7 +175,7 @@ public class MenuScreen extends Screen {
       Ui.ring(ctx, x, y, w, h, r, 0x30FFFFFF);
    }
 
-   private boolean splitLayout(){return minimalStyle() && !cosmeticsTab && !home && settingsFor!=null && (!themes || !query.isEmpty());}
+   private boolean splitLayout(){return !cosmeticsTab && !home && settingsFor!=null && (!themes || !query.isEmpty());}
 
    private void renderMenu(DrawContext ctx, int mouseX, int mouseY, float delta, float prog) {
       this.hits.clear();
@@ -215,10 +215,7 @@ public class MenuScreen extends Screen {
       int px = (this.width - (splitLayout()?700:W)) / 2;
       int py = (this.height - H) / 2;
       if(!minimalStyle() && Config.get("dynamicmenu") && motion!=3)Beyond.dust(ctx,width,height,mx,my);
-      frost(ctx, px, py, W, H, 20);
-      if(!minimalStyle()) Polish.menu(ctx,px,py,W,H);
-      if(!minimalStyle()) Ui.themeBand(ctx,px+35,py,W-70,1,0,Config.theme(),.65F);
-      else {Ui.rrect(ctx,px+SIDE_W+4,py+7,W-SIDE_W-11,H-14,9,Look.surface(0xff181626));Ui.fill(ctx,px+SIDE_W+4,py+43,px+W-8,py+44,0x12ffffff);}
+      if(themes && !home && query.isEmpty())Petal.shell(ctx,px+SIDE_W+6,py+5,W-SIDE_W-7,H-10,21,acc,230);
       java.util.Arrays.fill(enabledCounts,0);
       for(String[] feature:Config.FEATURES)if(Config.get(feature[1])){
          for(int n=0;n<CATS.length;n++)if(CATS[n].equals(ShaderShelf.category(feature))){enabledCounts[n]++;break;}
@@ -482,29 +479,17 @@ public class MenuScreen extends Screen {
       int x = px + 7;
       int w = SIDE_W - 6;
       int panelAlpha=Config.get("menustyle")?65+Config.setting("menustyle","opacity")*17/10:224;
-      if(minimalStyle()) Ui.rrect(ctx,x,py+7,w,H-14,9,Look.surface(0xff111113));
-      else LiquidUI.panel(ctx,x,py+7,w,H-14,15,0x0b0c17 | panelAlpha<<24);
-      if(!minimalStyle()) Ui.ring(ctx,x,py+7,w,H-14,15,0x1effffff);
-      if(!minimalStyle()) LiquidUI.surface(ctx,x+6,py+10,w-12,39,11,0x99090910);
-      if(!minimalStyle()) Ui.ring(ctx,x+6,py+10,w-12,39,11,0x42000000|(acc&0xffffff));
-      double phase=Config.setting("menustyle","motion")==3?0:Config.themePhase();
-      for(int j=0;!minimalStyle() && j<24;j++){
-         int stripe=x+47+3*j;
-         int len=3+(int)(13*(.5+.5*Math.sin(j*.32+phase))*(.6+.4*Math.cos(j*.51-phase)));
-         LiquidUI.surface(ctx,stripe,py+48-len,2,len,1,0x45000000|(Config.themeColor(Config.theme(),phase+j*.15)&0xffffff));
-      }
-      if(!minimalStyle()) LiquidUI.surface(ctx,x+9,py+12,35,35,11,0x44000000|(acc&0xffffff));
-      if(minimalStyle()){Ui.symbol(ctx,17,x+15,py+19,20,acc);}else Ui.tex(ctx,"quarry_mark",x+11,py+13,32,32,128,-1);
+      Petal.shell(ctx,x,py+4,w,42,21,acc,235);
+      Petal.shell(ctx,x,py+50,w,208,18,acc,panelAlpha);
+      Petal.shell(ctx,x,py+263,w,127,18,acc,panelAlpha);
+      Ui.tex(ctx,"quarry_mark",x+11,py+9,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.16 RC";
-      int badge=x+49;
-      if(!minimalStyle()) Ui.themeBand(ctx,badge,py+31,48,14,5,Config.theme(),.53F);
-      Ui.text(ctx,textRenderer,ver,badge+6,py+34,-1,.84F,true,false);
-      Ui.symbol(ctx,17,badge+34,py+34,8,-1);
+      String ver=BetaSystem.safe?"SAFE":"1.16 RC2";
+      Ui.text(ctx,textRenderer,ver,x+49,py+32,Ui.lerp(acc,-1,.65F),.79F,true,false);
       hits.add(new Hit(x+7,py+10,w-14,39,()->{home=true;themes=stars=onlyActive=false;query="";settingsFor=null;},()->client.setScreen(new BetaScreen(this))));
       Ui.symbol(ctx,17,x+w-21,py+22,10,home?acc:0xffa2abc4);
-      LiquidUI.surface(ctx,x+8,py+53,w-16,23,7,0xC40A0B13);
-      Ui.ring(ctx,x+8,py+53,w-16,23,7,searching?acc:0x28FFFFFF);
+      LiquidUI.surface(ctx,x+8,py+53,w-16,23,11,0xC40A0B13);
+      Ui.ring(ctx,x+8,py+53,w-16,23,11,searching?acc:0x28FFFFFF);
       Ui.symbol(ctx,13,x+15,py+59,11,0xFFC0CADE);
       if (!query.isEmpty()) {
          Ui.symbol(ctx,15,x+w-24,py+59,10,-1);
@@ -523,12 +508,8 @@ public class MenuScreen extends Screen {
          }
 
          int navY=Math.round(navAnim.to(target,18F));
-         if(minimalStyle()) Ui.rrect(ctx,x+7,navY,w-14,24,6,Ui.lerp(0xff222225,acc,.14F));
-         else {LiquidUI.surface(ctx,x+7,navY,w-14,24,8,0x2affffff);
-         Ui.themeBand(ctx,x+7,navY,w-14,24,8,Config.theme(),.24F);
-         Ui.ring(ctx,x+7,navY,w-14,24,8,0x40000000|(acc&0xffffff));
-         LiquidUI.surface(ctx,x+7,navY+6,2,12,1,Ui.lerp(acc,-1,.55F));}
-         if(minimalStyle()) Ui.rrect(ctx,x+8,navY+5,2,14,1,acc);
+         Ui.themeBand(ctx,x+7,navY,w-14,24,12,Config.theme(),.34F);
+         Ui.ring(ctx,x+7,navY,w-14,24,12,0x58000000|(acc&0xffffff));
       }
 
       for (int i = 0; i < CATS.length; i++) {
@@ -570,7 +551,6 @@ public class MenuScreen extends Screen {
          this.query = "";
          this.settingsFor = null;
       }, null));
-      Ui.fill(ctx,x+14,py+259,x+w-14,py+260,0x24ffffff);
       boolean dock=Config.get("glassdock");
       if(dock){
          LiquidUI.lens(ctx,x+5,py+264,w-10,89,12,0xd60b0e1d);
@@ -620,7 +600,7 @@ public class MenuScreen extends Screen {
    private void navItem(DrawContext ctx, int x, int y, int w, String name, String icon, boolean selected, int acc) {
       boolean hover=hoverX>=x && hoverX<x+w && hoverY>=y && hoverY<y+24;
       float f=ease("nav_"+icon,hover && !selected,18);
-      if (f>.01F) LiquidUI.surface(ctx,x,y,w,24,7,0xFFFFFF | (int)(24*f)<<24);
+      if (f>.01F) LiquidUI.surface(ctx,x,y,w,24,12,0xFFFFFF | (int)(24*f)<<24);
       int ink=selected || hover ? -1 : 0xFFBDC8DE;
       if(icon.equals("shaders")){
          for(int i=0;i<3;i++){
@@ -1052,6 +1032,7 @@ public class MenuScreen extends Screen {
          if (on || !onlyActive) found.add(f);
       }
       String title=stars?"Favorites":q.isEmpty()?CAT_NAMES[tab]:"Search";
+      Petal.shell(ctx,x-6,y-5,354,34,17,acc,236);
       Ui.text(ctx,textRenderer,title,x+2,y+7,-1,1.25F,true,false);
       int tx=x+12+Math.round(1.25F*Ui.width(textRenderer,title,true));
       String count=active+" / "+total;
@@ -1070,11 +1051,11 @@ public class MenuScreen extends Screen {
       LiquidUI.surface(ctx,tx,y+4,badge,17,8,0x26000000|(acc&0xffffff));
       Ui.draw(ctx,textRenderer,count,tx+7,y+9,Ui.lerp(acc,-1,.71F),false);
       }
-      LiquidUI.surface(ctx,x+1,y+26,338,2,1,0x20ffffff);
-      if(total>0 && active>0)Ui.themeBand(ctx,x+1,y+26,Math.max(2,338*active/total),2,1,Config.theme(),.85F);
-      boolean wide=minimalStyle() || Config.setting("menustyle","layout")==1;
-      if(!minimalStyle()) LiquidUI.surface(ctx,x+161,y+2,50,20,7,0x99080911);
-      for(int n=0;!minimalStyle() && n<2;n++){
+      LiquidUI.surface(ctx,x+22,y+27,298,1,1,0x20ffffff);
+      if(total>0 && active>0)Ui.themeBand(ctx,x+22,y+27,Math.max(2,298*active/total),1,1,Config.theme(),.85F);
+      boolean wide=Config.setting("menustyle","layout")==1;
+      LiquidUI.surface(ctx,x+161,y+2,50,20,7,0x99080911);
+      for(int n=0;n<2;n++){
          int mode=n,slot=x+162+n*24;
          boolean chosen=(mode==1)==wide;
          if(chosen)LiquidUI.surface(ctx,slot,y+3,24,18,6,0x46000000|(acc&0xffffff));
@@ -1295,50 +1276,24 @@ public class MenuScreen extends Screen {
 
    private void card(DrawContext ctx, String[] f, int bx, int by, int mx, int my, float delta, int acc,boolean wide) {
       int cw=wide?342:168;
-      boolean hov=mx>=bx && mx<bx+cw && my>=by && my<by+37 && !inSettings(mx,my);
+      boolean hov=Petal.inside(mx-bx,my-by,cw,37,Petal.radius()) && !inSettings(mx,my);
       boolean on=Config.get(f[1]);
       float a=ease("t_"+f[1],on,17);
       float hv=ease("h_"+f[1],hov,14);
       int tint=Ui.lerp(acc,Config.uiAccent2(),(float)(.5+.5*Math.cos(Config.themePhase()+by*.018+bx*.01)));
-      int bg=Ui.lerp(0xFF0b0e1b,Ui.lerp(0xFF121320,tint,.32F),a);
       int opacity=Config.get("menustyle")?Config.setting("menustyle","opacity"):100;
-      int plate=(Ui.lerp(bg,0xFF73778F,hv*.24F)&0xFFFFFF) | ((80+175*opacity/100)<<24);
-      if(minimalStyle()) {Ui.rrect(ctx,bx,by,cw,37,6,Ui.lerp(Ui.lerp(Look.surface(0xff181626),Look.accent(0xff7656ed),a*.16F),0xff36304b,hv)); Ui.fill(ctx,bx+8,by+36,bx+cw-8,by+37,0x16ffffff); if(f[1].equals(settingsFor)) Ui.ring(ctx,bx,by,cw,37,6,0x80000000|(acc&0xffffff));}
-      else LiquidUI.panel(ctx,bx,by,cw,37,9,plate);
-      if(!minimalStyle()) Ui.rrect(ctx,bx+1,by+1,cw-2,35,8,0x49050915);
-      if(on && !minimalStyle())Ui.rrect(ctx,bx+6,by+32,19,2,1,tint);
-      if(!minimalStyle()) Ui.ring(ctx,bx,by,cw,37,9,Ui.lerp(Look.glass()?0x00ffffff:0x18FFFFFF,Ui.lerp(tint,-1,.22F),.31F*a+.36F*hv));
-      if(a>.01F){
-         int edge=Ui.lerp(tint,-1,.36F);
-         LiquidUI.surface(ctx,bx+1,by+11,2,15,1,Math.round(210*a)<<24|(edge&0xffffff));
-         Ui.fill(ctx,bx+11,by,bx+cw-11,by+1,Math.round(45*a)<<24|(edge&0xffffff));
-      }
-      if(!minimalStyle() && hv>.01F){
-         int focus=Math.clamp(mx-bx,23,cw-23);
-         for(int j=-4;j<=4;j++){
-            int left=bx+focus+j*5-2;
-            Ui.fill(ctx,left,by+36,left+5,by+37,Math.round(180*hv*(1-Math.abs(j)*.21F))<<24|(tint&0xffffff));
-         }
-      }
+      Petal.tile(ctx,bx,by,cw,tint,100+155*opacity/100,a,hv,f[1].equals(settingsFor));
       if(hov)underCursor=f[1];
-      if(!minimalStyle() && hv>.01F && Look.glass()){
-         int glint=bx+12+Math.round((cw-44)*hv);
-         Ui.fill(ctx,glint,by,glint+20,by+1,Math.round(hv*124)<<24|0xffffff);
-      }
-      if(Profiles.heavy.contains(f[1]))for(int i=0;i<3;i++)ctx.fill(bx+cw-27+i*4,by+33-i*2,bx+cw-25+i*4,by+35,on?0xffffc874:0x829aa7bc);
       boolean favorite=Config.favorites.contains(f[1]);
       boolean pin=hov && mx<bx+25;
-      int iconColor=pin||favorite?0xffffce65:tint;
-      if(!minimalStyle()) LiquidUI.surface(ctx,bx+5,by+8,21,21,7,((int)(20+72*a+20*hv)<<24)|(iconColor&0xffffff));
       Ui.symbol(ctx,pin || favorite?22:ModuleIcon.forId(f[1]),bx+9,by+12,13,
          pin || favorite?0xFFFFD36B:Ui.lerp(tint,-1,on?.49F:.72F));
       hits.add(new Hit(bx,by,24,37,()->Config.favorite(f[1]),null));
-      if(!minimalStyle()) Ui.ring(ctx,bx+5,by+8,21,21,7,Math.round(26+46*a)<<24|(iconColor&0xffffff));
       boolean options=wide && !f[1].equals("configs");
       if(options){
          boolean hot=hov && mx>=bx+cw-63 && mx<bx+cw-37;
          int ox=bx+cw-62;
-         LiquidUI.surface(ctx,ox,by+7,23,23,7,hot?0x3affffff:0x10ffffff);
+         LiquidUI.surface(ctx,ox,by+7,23,23,11,hot?0x3affffff:0x10ffffff);
          for(int line=0;line<3;line++){
             int y=by+14+line*4;
             Ui.fill(ctx,ox+5,y,ox+18,y+1,0xffc2c8db);
@@ -1347,9 +1302,9 @@ public class MenuScreen extends Screen {
          Runnable settings=()->{settingsFor=f[1];setScroll=MenuMemory.get("settings."+f[1]);dropKey=null;};
          hits.add(new Hit(ox,by+7,23,23,settings,settings));
       }
-      int textW=cw-(options?99:66);
+      int textW=cw-(options?102:69);
       float font=Math.min(.98F,textW/(float)Math.max(1,Ui.width(textRenderer,f[2],true)));
-      Ui.text(ctx,textRenderer,f[2],bx+31,by+8,-1,font,true,false);
+      Ui.text(ctx,textRenderer,f[2],bx+34,by+8,-1,font,true,false);
       String desc=wide?f[3]:caption(f);
       if(!wide && ShaderShelf.group(f[1])!=0 && shelf==0 && !stars && query.isBlank()){
          int group=ShaderShelf.group(f[1]);
@@ -1357,14 +1312,14 @@ public class MenuScreen extends Screen {
       }
       desc=Ui.trim(textRenderer,desc,(int)(textW/.70F));
       float small=Math.min(.80F,textW/(float)Math.max(1,Ui.w(textRenderer,desc)));
-      Ui.text(ctx,textRenderer,desc,bx+31,by+22,Ui.lerp(0xffa8aec6,0xffe3e5f2,a*.6F+hv*.4F),small,false,false);
+      Ui.text(ctx,textRenderer,desc,bx+34,by+22,Ui.lerp(0xffa8aec6,0xffe3e5f2,a*.6F+hv*.4F),small,false,false);
       int tx = bx + cw - 32;
       int ty = by + 11;
       if (f[1].equals("configs")) {
          Ui.themeBand(ctx,tx,ty,26,14,7,Config.theme(),.75F);
          Ui.draw(ctx,textRenderer,">",tx+10,ty+3,-1,false);
          Runnable open=()->client.setScreen(new Hub(this,1));
-         hits.add(new Hit(bx,by,cw,36,open,open));
+         hits.add(new Hit(bx,by,cw,37,open,open));
          return;
       }
       LiquidUI.surface(ctx,tx,ty,26,14,7,minimalStyle()?0xff38383d:0xcc080a13);
@@ -1437,10 +1392,7 @@ public class MenuScreen extends Screen {
       int screenRight = (int)this.localX(this.width);
       this.sx = splitLayout()?px+W+8: px + W + 8 + this.sw <= screenRight - 4 ? px + W + 8 : px + W - this.sw - 8;
       this.sy = splitLayout()?py+10:py + (H - this.sh) / 2;
-      if(minimalStyle()) LiquidUI.panel(ctx,sx,sy,sw,sh,10,Look.surface(0xff211e34));
-      else LiquidUI.panel(ctx, this.sx, this.sy, this.sw, this.sh, 18, 0xfc101322);
-      Ui.ring(ctx,sx,sy,sw,sh,minimalStyle()?10:18,minimalStyle()?0x30ffffff:Ui.lerp(0x34ffffff,acc,.34F));
-      Ui.themeBand(ctx,sx+19,sy,sw-38,1,0,Config.theme(),.9F);
+      Petal.shell(ctx,sx,sy,sw,sh,20,acc,246);
       LiquidUI.surface(ctx,sx+sw-27,sy+7,21,21,8,0x15ffffff);
       Ui.text(ctx, this.textRenderer, Ui.trim(this.textRenderer, feat[2], this.sw - 40), this.sx + 14, this.sy + 13, -1, 1.1F, true, true);
       Ui.symbol(ctx,15,sx+sw-23,sy+11,13,-1);
@@ -1461,7 +1413,7 @@ public class MenuScreen extends Screen {
 
          int v = Config.setting(this.settingsFor, s.key());
          boolean hotRow=hoverX>=sx+6 && hoverX<sx+sw-6 && hoverY>=ry && hoverY<ry+rh;
-         LiquidUI.surface(ctx,sx+6,ry,sw-12,rh-2,8,hotRow?0x15ffffff:0x08ffffff);
+         LiquidUI.surface(ctx,sx+6,ry,sw-12,rh-2,13,hotRow?0x15ffffff:0x08ffffff);
          Ui.draw(ctx, this.textRenderer, Ui.trim(textRenderer,s.label(),binary(s)?129:s.choices()!=null?69:121), this.sx + 14, ry + (s.choices() != null ? 9 : 4), -1, false);
          if(binary(s)){
             int rail=sx+sw-40;
@@ -1811,6 +1763,7 @@ public class MenuScreen extends Screen {
    @Environment(EnvType.CLIENT)
    private static record Hit(int x, int y, int w, int h, Runnable action, Runnable alt) {
       boolean in(double mx, double my) {
+         if(h==37&&(w==342||w==168||w==24))return mx<x+w && Petal.inside(mx-x,my-y,w==24?168:w,h,Petal.radius());
          return mx >= (double)this.x && mx < (double)(this.x + this.w) && my >= (double)this.y && my < (double)(this.y + this.h);
       }
    }

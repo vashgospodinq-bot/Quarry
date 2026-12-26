@@ -57,21 +57,27 @@ final class BeyondFx {
         if(events.size()>=16)events.removeFirst();
         events.add(new Event(type,at,System.nanoTime(),h,w,yaw));
     }
+    static void burst(LivingEntity e,int type){
+        emit(type,new Vec3d(e.getX(),e.getY()+e.getHeight()*.56,e.getZ()),e.getHeight(),e.getWidth(),min(8,Combat.combo));
+    }
     static void hit(LivingEntity e){
+        if(Config.get("gravityhit"))burst(e,3);
+        if(Config.get("comboprism"))burst(e,4);
         if(Config.get("refracthit"))hitTime=System.nanoTime();
         if(Config.get("voidslash"))emit(0,new Vec3d(e.getX(),e.getY()+e.getHeight()*.55,e.getZ()),1,1,0);
     }
     static float pulse(){return hitTime==0?0:clamp(1-(System.nanoTime()-hitTime)/440000000F,0F,1F);}
     static void kill(LivingEntity e){
         int style=Config.setting("killfx","style");
-        if(style==35||style==36)emit(style,new Vec3d(e.getX(),e.getY(),e.getZ()),e.getHeight(),e.getWidth(),toRadians(e.getYaw()));
+        if(style>=35&&style<=42)emit(style,new Vec3d(e.getX(),e.getY(),e.getZ()),e.getHeight(),e.getWidth(),toRadians(e.getYaw()));
     }
     static void tick(MinecraftClient mc){
         var p=mc.player;
         if(p!=player||mc.world==null){
-            events.clear();last=null;falling=false;player=p;hitTime=0;
+            events.clear();last=null;falling=false;player=p;hitTime=0;Radiance.clear();
         }
         if(p==null||mc.world==null||mc.isPaused())return;
+        Radiance.tick(mc);
         Vec3d here=new Vec3d(p.getX(),p.getY(),p.getZ());
         if(last!=null&&last.squaredDistanceTo(here)>49){
             if(Config.get("enderrift")){emit(2,here,0,0,0);emit(2,last,0,0,0);}
@@ -87,6 +93,7 @@ final class BeyondFx {
     }
     static void draw(MinecraftClient mc,Vec3d cam,double time,double x,double y,double z,boolean third){
         int c=Config.uiAccent(),d=Config.accent2();
+        if(third&&!mc.player.isInvisible())Radiance.wear(mc,time,x,y,z,c,d);
         if(third&&Config.get("dragonflight")&&!mc.player.isInvisible()){
             double a=toRadians(mc.player.bodyYaw),flap=sin(time*(mc.player.isGliding()?3:6));
             for(int side=-1;side<=1;side+=2){
@@ -107,12 +114,14 @@ final class BeyondFx {
         long now=System.nanoTime();
         events.removeIf(e->now-e.born>1800000000L);
         for(Event e:events){
-            double u=(now-e.born)*1e-9/(e.type==0?.36:e.type==1?1.28:1.8);
+            double u=(now-e.born)*1e-9/(e.type==0?.36:e.type==1?1.28:e.type>=3&&e.type<=5?.54:1.8);
             if(u<0||u>=1)continue;
             double X=e.pos.x-cam.x,Y=e.pos.y-cam.y,Z=e.pos.z-cam.z;
             if(abs(X)+abs(Z)>96)continue;
             float f=(float)(1-u*u);
-            if(e.type==0){
+            if(e.type>=37||e.type>=3&&e.type<=6){
+                Radiance.burst(e.type,X,Y,Z,u,e.h,e.yaw,c,d);
+            }else if(e.type==0){
                 for(int i=0;i<30;i++){
                     double a=i/30.,v=2.6*(a-.5),k=sin(a*PI)*sin(PI*u);
                     double xx=X+rx*v,yy=Y+v*.54+.29*sin(PI*a)+.32*u,zz=Z+rz*v;

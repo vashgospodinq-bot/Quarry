@@ -5,6 +5,12 @@ import java.util.*;
 
 final class LegacyCheck {
     static void check(){
+        for(int w:new int[]{168,342})for(int r:new int[]{10,15,18}){
+            assert !Petal.inside(1,1,w,37,r)&&!Petal.inside(w-1,36,w,37,r);
+            assert Petal.inside(1,18,w,37,r)&&Petal.inside(w-4,18,w,37,r);
+            assert !Petal.inside(w,18,w,37,r)&&!Petal.inside(18,37,w,37,r);
+        }
+        assert Config.SETTINGS.get("killfx").stream().anyMatch(v->v.key().equals("style")&&v.choices()[42].equals("Orbital Blade"));
         var before=Config.snapshot();
         var ids=new HashSet<String>();
         assert Config.SETTINGS.get("target_esp").getFirst().choices()[42].equals("Pendulum");

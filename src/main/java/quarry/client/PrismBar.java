@@ -13,6 +13,26 @@ public final class PrismBar {
    static final String[] STYLES={"Prism","Islands","Pulse","Minimal","Arcade"};
    private static final Smooth slide=new Smooth();
    private static Object owner;
+   private static double cursor,velocity;
+   private static long sample;
+   private static float position(int target,int motion,boolean reset){
+      long now=System.nanoTime();
+      double dt=(now-sample)*1e-9;
+      sample=now;
+      if(reset||dt>.22||motion==0){
+         cursor=target;velocity=0;slide.snap(target);
+      }else if(motion!=3){
+         velocity=0;cursor=slide.to(target,motion==1?21:36);
+      }else{
+         // Exact damped spring, independent of frame rate.
+         double offset=cursor-target,b=(velocity+21*offset)/19;
+         double f=exp(-21*dt),cosine=cos(19*dt),sine=sin(19*dt);
+         cursor=target+f*(offset*cosine+b*sine);
+         velocity=f*19*(b*cosine-offset*sine)-21*(cursor-target);
+         slide.snap((float)cursor);
+      }
+      return (float)clamp(cursor,0.,8.);
+   }
    private static int option(String key){return Config.setting("hotbarplus",key);}
    static boolean enabled(){return Config.get("hotbarplus");}
 
@@ -27,9 +47,9 @@ public final class PrismBar {
          case "hud/hotbar" -> {
             if(w!=182||h!=22)return false;
             int selected=p.getInventory().getSelectedSlot();
-            if(owner!=p || option("motion")==0 || Config.setting("menustyle","motion")==3)slide.snap(selected);
+            float pos=position(selected,option("motion"),owner!=p||Config.setting("menustyle","motion")==3);
             owner=p;
-            paint(g,x,y,style,slide.to(selected,option("motion")==1?21:36),selected);
+            paint(g,x,y,style,pos,selected);
             for(int i=0;i<9;i++){
                var item=p.getInventory().getStack(i);
                if(!item.isDamageable())continue;

@@ -141,6 +141,15 @@ public class Config {
       {"Visuals","chestfx","Chest Animation","Золотые искры при открытии сундука"},
       {"Visuals","firetongues","Realistic Fire","Языки пламени и угли над огнём"},
       {"Visuals","smokeplume","Dynamic Smoke","Дым от костров и огня"},
+      {"Visuals","gravityhit","Gravity Hit","Искры стягиваются в точку удара"},
+      {"Visuals","comboprism","Combo Evolution","Больше дуг и ярче цвет с каждым комбо"},
+      {"Visuals","shieldglass","Shield Shatter","Осколки при разрушении своего щита"},
+      {"Visuals","wetcoat","Wet Player","Капли стекают с плеч после дождя и купания"},
+      {"Visuals","frostcoat","Snow Mantle","Снег на плечах и голове зимой"},
+      {"Visuals","holodiadem","Holo Crown","Парящая корона из световых граней"},
+      {"Visuals","runearms","Living Ink","Бегущая вязь светящихся рун на руках"},
+      {"Visuals","orbitpet","Pocket Comet","Спутник на плече реагирует на прыжки и приседания"},
+      {"Visuals","totemwings","Totem Ascension","Золотые крылья при активации тотема"},
       {"Visuals","voidslash","Void Slash","Разрез пространства при ударе"},
       {"Visuals","refracthit","Hit Refraction","Волна преломления при ударе"},
       {"Visuals","liquidfire","Liquid Fire","Текучее пламя на краях экрана при горении"},
@@ -804,7 +813,7 @@ public class Config {
       Map.entry("hotbarplus",List.of(
          new Setting("style","Style",PrismBar.STYLES,0,0,0),
          new Setting("opacity","Opacity %",null,20,100,86),
-         new Setting("motion","Motion",new String[]{"Off","Smooth","Quick"},0,0,1),
+         new Setting("motion","Motion",new String[]{"Off","Smooth","Quick","Spring"},0,0,1),
          new Setting("keys","Slot numbers",onOff(),0,0,0),
          new Setting("wheel","Item wheel",onOff(),0,0,1))),
       Map.entry("musicaura",List.of(new Setting("bpm","BPM",null,60,200,120),new Setting("pulse","HUD pulse",onOff(),0,0,1))),
@@ -879,7 +888,8 @@ public class Config {
          new Setting("ssr","Puddle reflections",onOff(),0,0,0),new Setting("dry","Dry after rain",onOff(),0,0,1))),
       Map.entry("liquidui",List.of(new Setting("bend","Refraction",null,0,100,68),new Setting("shade","Shade %",null,15,95,56))),
       Map.entry("menustyle",List.of(new Setting("scale","Menu scale %",null,65,180,122),new Setting("motion","Animation",new String[]{"Float","Slide","Zoom","Instant"},0,0,0),new Setting("opacity","Opacity %",null,30,100,95),
-         new Setting("speed","Animation %",null,50,200,100),new Setting("layout","Layout",new String[]{"Grid","List"},0,0,0))),
+         new Setting("speed","Animation %",null,50,200,100),new Setting("layout","Layout",new String[]{"Grid","List"},0,0,0),
+         new Setting("curve","Card shape",new String[]{"Soft","Pill","Compact"},0,0,0))),
       Map.entry("fireaura",List.of(new Setting("color","Color",fxColors(),0,0,4))),
       Map.entry("snowstorm",List.of(new Setting("amount","Snowflakes",null,40,380,175))),
       Map.entry("orbs", List.of(new Config.Setting("color", "Color", fxColors(), 0, 0, 0), new Config.Setting("count", "Amount", null, 1, 8, 3))),
@@ -1011,7 +1021,7 @@ public class Config {
       Map.entry(
          "killfx",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death", "Бусик ТЦК", "UFO", "Piano", "Train", "Angel", "Rocket", "Supercell", "Execution Sword", "Glass Break", "Chess Checkmate", "Slot Machine", "Nuclear Blast", "Train Express", "Soul Butterfly", "Sand Collapse", "Coffin Dance", "Quarry Finisher", "Kraken", "Cinema", "Judgement", "Infinity Mirror", "Kill Fracture", "Soul Extraction"}, 0, 0, 0),
+            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death", "Бусик ТЦК", "UFO", "Piano", "Train", "Angel", "Rocket", "Supercell", "Execution Sword", "Glass Break", "Chess Checkmate", "Slot Machine", "Nuclear Blast", "Train Express", "Soul Butterfly", "Sand Collapse", "Coffin Dance", "Quarry Finisher", "Kraken", "Cinema", "Judgement", "Infinity Mirror", "Kill Fracture", "Soul Extraction", "Clock Stop", "Prism Rupture", "Black Flash", "Death Bloom", "Pixel Storm", "Orbital Blade"}, 0, 0, 0),
             new Config.Setting("color", "Color", fxColors(), 0, 0, 0),
             new Setting("radius","Hole radius %",null,60,180,110),
             new Setting("realitybreak","+ Reality Break",onOff(),0,0,0),
@@ -1311,7 +1321,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-rc.1";
+   public static final String VERSION = "1.16.0-rc.2";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
