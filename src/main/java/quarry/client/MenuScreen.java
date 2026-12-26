@@ -500,7 +500,7 @@ public class MenuScreen extends Screen {
       Petal.shell(ctx,x,py+263,w,127,18,acc,panelAlpha);
       Ui.tex(ctx,"quarry_mark",x+11,py+9,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.16 RC2";
+      String ver=BetaSystem.safe?"SAFE":"1.16 RC3";
       Ui.text(ctx,textRenderer,ver,x+49,py+32,Ui.lerp(acc,-1,.65F),.79F,true,false);
       hits.add(new Hit(x+7,py+10,w-14,39,()->{home=true;themes=stars=onlyActive=false;query="";settingsFor=null;},()->client.setScreen(new BetaScreen(this))));
       Ui.symbol(ctx,17,x+w-21,py+22,10,home?acc:0xffa2abc4);

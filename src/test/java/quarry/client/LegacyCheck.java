@@ -16,6 +16,18 @@ final class LegacyCheck {
         assert ColorInput.parseColor("299 80 12")==-1;
         assert ColorInput.parseColor("not a color")==-1;
         assert FrameTest.summary(new long[]{10000000,10000000,10000000}).contains("100.0 FPS · 1% low 100.0 FPS");
+        for(int width:new int[]{240,320,399,400,480,640,960,1920})
+            for(int height:new int[]{135,180,240,270,360,540,1080}){
+                var layout=PauseLayout.fit(width,height);
+                for(int i:PauseLayout.ORDER){
+                    double x=layout.x()+layout.left(i)*layout.scale();
+                    double y=layout.y()+layout.top(i)*layout.scale();
+                    double w=layout.width(i)*layout.scale(),h=layout.height(i)*layout.scale();
+                    assert x>=0&&y>=0&&x+w<=width&&y+h<=height;
+                    assert layout.hit(x+w/2,y+h/2)==i;
+                    assert layout.hit(x+.01,y+.01)==-1;
+                }
+            }
         var before=Config.snapshot();
         var ids=new HashSet<String>();
         assert Config.SETTINGS.get("target_esp").getFirst().choices()[42].equals("Pendulum");
