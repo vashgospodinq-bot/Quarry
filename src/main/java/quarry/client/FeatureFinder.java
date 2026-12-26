@@ -7,9 +7,10 @@ import java.util.function.Predicate;
 final class FeatureFinder {
     private static final Map<String,String> aliases=Map.ofEntries(
         Map.entry("rain","мокрый пол вода лужи рябь капли земле дождь"),
+        Map.entry("yearcycle","снег сугробы метель хлопья весна осень зима зиму снежинки"),
         Map.entry("lensrain","капли стекло экран камера дождик"),
         Map.entry("jumpcircles","круги кольца прыгаю прыжке прыжка ногами"),
-        Map.entry("target_esp","цель противник враг обводка кружится карты скан игрока"),
+        Map.entry("target_esp","цель противник враг обводка кружится карты скан игрока ромб уголки маятник вращается pendulum"),
         Map.entry("hands","рука руки руке размер положение предметов"),
         Map.entry("weaponglow","меч светится светятся свечение контур оружие"),
         Map.entry("trail","след шлейф бегу спиной персонажем"),

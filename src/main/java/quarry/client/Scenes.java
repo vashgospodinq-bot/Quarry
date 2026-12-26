@@ -36,7 +36,7 @@ final class Scenes {
 
    static void init() {
       ClientTickEvents.END_CLIENT_TICK.register(Scenes::tick);
-      ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
+      ScreenEvents.AFTER_INIT.register((client, screen, initialWidth, initialHeight) -> {
          if(screen instanceof net.minecraft.client.gui.screen.DisconnectedScreen){
             ScreenEvents.afterRender(screen).register((s,g,mx,my,delta)->{
                if(!Config.get("disconnectui"))return;

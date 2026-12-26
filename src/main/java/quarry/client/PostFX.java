@@ -41,7 +41,7 @@ final class PostFX extends Screen {
             on|=values[i]>0;
         }
         float fog=Config.get("volfog")?Config.setting("volfog","power")*.01F:0;
-        if(Config.get("rain")&&Config.setting("rain","ssr")==1&&mc.world.getDimension().hasSkyLight()
+        if(Config.get("rain")&&(Habitat.season()!=4||Config.setting("yearcycle","replace")==0)&&Config.setting("rain","ssr")==1&&mc.world.getDimension().hasSkyLight()
             &&mc.world.isSkyVisible(mc.player.getBlockPos().up()))values[12]=max(values[12],Config.setting("rain","wet")*.008F);
         int flags=Scenes.air();
         if(Config.get("liquidfire")&&mc.player.isOnFire())flags|=8;

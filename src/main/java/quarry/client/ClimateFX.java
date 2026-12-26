@@ -81,7 +81,6 @@ final class ClimateFX {
                 x=wrap(span*X[i]-eye.x+snowX*(.8+Z[i]*.4)+.35*sin(a*.77),span);
                 z=wrap(span*Z[i]-eye.z+snowZ*(.8+Z[i]*.4)+.26*cos(a*.94),span);
                 y=wrap(13*Y[i]-eye.y-snowFall*(.87+1.43*X[i])+.13*sin(a),13);
-                if(abs(x)>span*.49||abs(z)>span*.49)continue;
             }
             double d=x*x+z*z+y*y;
             if(d>140||d<.1)continue;

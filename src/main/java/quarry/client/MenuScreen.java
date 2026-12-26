@@ -289,20 +289,22 @@ public class MenuScreen extends Screen {
       Ui.ring(g,mx-5,my-5,10,10,5,0x96000000|(color&0xffffff));
    }
    private void miniature(DrawContext g,int x,int y,int acc){
-      String key=underCursor;
+      String key=settingsFor==null?underCursor:settingsFor;
       if(key==null || !Config.get("menupreview"))return;
       if(key.equals("yearcycle")||key.equals("impactcracks")||key.equals("voidslash")){
          LiquidUI.lens(g,x-57,y-24,114,48,10,0xee0a0d19);
          double t=System.nanoTime()*1e-9;
          for(int i=0;i<38;i++){
             double a=t+i*2.4;
-            int xx=(int)(x+45*Math.sin(i*5.7)+4*Math.cos(a)),yy=(int)(y-20+(i*7+t*(9+i%9))%40);
+            boolean winter=key.equals("yearcycle");
+            double fall=winter?Config.setting(key,"snowfall")*.01:1;
+            int xx=(int)(x+43*Math.sin(i*5.7)+8*Math.cos(a)*(winter?Config.setting(key,"wind")*.01:1)),yy=(int)(y-20+(i*7+t*(9+i%9)*fall)%40);
             if(!key.equals("yearcycle")){
                boolean slash=key.equals("voidslash");
                xx=slash?x+i*2-38:x+(int)((i%7)*6*Math.cos(i/7));
                yy=slash?y+13-(int)(i*.69+4*Math.sin(i*.09+t)):y+(int)((i%7)*3*Math.sin(i/7));
             }
-            int d=i%3==0?3:2;
+            int d=winter?Math.max(1,Math.round((i%3==0?3:2)*Config.setting(key,"flakes")*.01F)):2;
             Ui.rrect(g,xx,yy,d,d,1,key.equals("yearcycle")?0xdde1efff:acc);
          }
          return;
@@ -1409,7 +1411,20 @@ public class MenuScreen extends Screen {
 
       List<Config.Setting> list = Config.SETTINGS.getOrDefault(this.settingsFor, List.of());
       if("blockoutline".equals(settingsFor))list=list.stream().filter(o->BlockAura.visible(o.key())).toList();
-      int full = 46 + 40;
+      boolean pend="target_esp".equals(settingsFor)&&Config.setting(settingsFor,"style")==42;
+      if("target_esp".equals(settingsFor))list=list.stream().filter(o->{
+         int mode=Config.setting("target_esp","style");
+         return switch(o.key()){
+            case "thickness","bloom","arc" -> mode==42;
+            case "scanwidth" -> mode==21||mode==32;
+            case "cards" -> mode==20;
+            case "dust" -> mode!=42;
+            case "dash" -> mode==5;
+            default -> true;
+         };
+      }).toList();
+      boolean demo=Config.get("menupreview")&&(pend||"yearcycle".equals(settingsFor)||"rain".equals(settingsFor));
+      int full = 46 + 40+(demo?52:0);
 
       for (Config.Setting s : list) {
          full += s.choices() != null ? 30 : 44;
@@ -1433,6 +1448,7 @@ public class MenuScreen extends Screen {
       int ry = this.sy + 34;
       this.toggleRow(ctx, ry, acc);
       ry += 28;
+      if(demo){miniature(ctx,sx+sw/2,ry+25,acc);ry+=52;}
       this.setScroll = Math.max(0, Math.min(this.setScroll, list.size()));
       int i = this.setScroll;
 

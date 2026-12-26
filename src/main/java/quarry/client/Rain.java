@@ -69,7 +69,7 @@ public final class Rain {
          angle+=.23*Math.sin(stormTime*.75);
       }
       windX=force*Math.cos(angle);windZ=force*Math.sin(angle);
-      boolean soak=rain||mc.world!=null&&mc.world.isRaining();
+      boolean soak=rain||(Habitat.season()!=4&&mc.world!=null&&mc.world.isRaining());
       film=clampFilm(film+(float)(soak?dt/4:-dt/14));
       wetness=Habitat.season()==4&&!rain?0:rain?1:Config.setting("rain","dry")==1?Math.max(0,wetness-dt/10):0;
       boolean winter=Habitat.season()==4 && Config.setting("yearcycle","cover")==1;

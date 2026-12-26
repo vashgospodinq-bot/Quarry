@@ -306,7 +306,10 @@ public class Hitbox {
       if(style>=12 && style!=ScanLayer.STYLE){
          Gfx.begin(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()),ps.peek().getPositionMatrix(),Math.toDegrees(yaw),Math.toDegrees(pitch));
          if(style==42){
-            BeyondFx.pendulum(x,y+h*.55,z,ts,sc,fade,espColor(choice,0),choice==0?Config.accent2():espColor(choice,.55),t.hurtTime);
+            // Shift the billboard towards the eye so the model does not hide its corners.
+            double depth=x*lx+(y+h*.55)*ly+z*lz;
+            double front=Math.clamp(depth-.23,0.,Math.min(w*.72+h*.5*Math.abs(ly),depth>0?depth*.46:0));
+            BeyondFx.pendulum(x-front*lx,y+h*.55-front*ly,z-front*lz,ts,sc,fade,espColor(choice,0),choice==0?Config.accent2():espColor(choice,.55),t.hurtTime);
             return;
          }
          if(style==37) OrbitFX.healthRing(t.getId(),x,y,z,w,sc,fade,t.getHealth()/Math.max(1.0F,t.getMaxHealth()),espColor(choice,0));
