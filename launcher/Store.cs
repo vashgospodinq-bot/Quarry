@@ -1,0 +1,89 @@
+using System;
+using System.IO;
+using System.IO.Compression;
+using System.Collections.Generic;
+using System.Reflection;
+using System.Security.Cryptography;
+using System.Web.Script.Serialization;
+
+static class Store {
+    public static readonly string[] Version={"1.16.0-pre.1","1.15.0"};
+    public static readonly string[] FileName={"QUARRY-MEGAUPDATE-PRED-RELEASE.jar","quarry-client-1.15.0.jar"};
+    static readonly string[] Hash={"cf6db9b5d11333ba91166e631f5a75e9aa3c4dadafe911f448fff524cdb3777e","5bc98da3bb16e6920b5e400341cd5bc6e19f0d94016e5e34f752b900ee9e90bd"};
+    const int First=10207175, Second=10188262;
+    public static string Digest(byte[] data) {
+        using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(data)).Replace("-","").ToLowerInvariant();
+    }
+    public static byte[] Read(int idx){
+        using(var f=File.OpenRead(Assembly.GetExecutingAssembly().Location))
+        using(var reader=new BinaryReader(f)){
+            if(f.Length<=First+Second)throw new IOException("Нет встроенных сборок. Используйте полный выпуск лаунчера.");
+            f.Position=f.Length-Second-(idx==0?First:0);
+            byte[] b=reader.ReadBytes(idx==0?First:Second);
+            if(Digest(b)!=Hash[idx])throw new InvalidDataException("Нарушена целостность сборки. Установка отменена.");
+            using(var s=new MemoryStream(b))if(Identify(s)!=Version[idx])throw new InvalidDataException("Неверная версия.");
+            return b;
+        }
+    }
+    static string Identify(Stream stream){
+        using(var jar=new ZipArchive(stream,ZipArchiveMode.Read,true)){
+            var entry=jar.GetEntry("fabric.mod.json");
+            if(entry==null||entry.Length>524288)return null;
+            using(var text=new StreamReader(entry.Open())){
+                var d=new JavaScriptSerializer().Deserialize<Dictionary<string,object>>(text.ReadToEnd());
+                object id,v;
+                if(d!=null&&d.TryGetValue("id",out id)&&"quarry_client".Equals(id)&&d.TryGetValue("version",out v))return v as string;
+            }
+        }
+        return null;
+    }
+    public static List<string> Existing(string folder){
+        var list=new List<string>();
+        if(Directory.Exists(folder))foreach(string path in Directory.EnumerateFiles(folder,"*.jar")){
+            if(!Path.GetExtension(path).Equals(".jar",StringComparison.OrdinalIgnoreCase))continue;
+            try{using(var s=File.OpenRead(path))if(Identify(s)!=null)list.Add(path);}
+            catch(InvalidDataException){}catch(ArgumentException){}catch(InvalidOperationException){}
+        }
+        return list;
+    }
+    public static string Install(string folder,string name,byte[] data,List<string> old){
+        Directory.CreateDirectory(folder);
+        string dest=Path.Combine(folder,name), tmp=Path.Combine(folder,".quarry-"+Guid.NewGuid().ToString("N")+".tmp");
+        string backup=Path.Combine(folder,".quarry-backup",DateTime.Now.ToString("yyyyMMdd-HHmmss")+"-"+Guid.NewGuid().ToString("N").Substring(0,6));
+        var moved=new List<string>();
+        try{
+            using(var f=new FileStream(tmp,FileMode.CreateNew,FileAccess.Write,FileShare.None)){f.Write(data,0,data.Length);f.Flush(true);}
+            if(Digest(File.ReadAllBytes(tmp))!=Digest(data))throw new IOException("Ошибка записи JAR");
+            if(old.Count>0)Directory.CreateDirectory(backup);
+            foreach(string p in old){
+                using(var s=File.OpenRead(p))if(Identify(s)==null)throw new IOException("Список модов изменился.");
+                File.Move(p,Path.Combine(backup,Path.GetFileName(p)+".bak"));
+                moved.Add(p);
+            }
+            File.Move(tmp,dest);
+            return old.Count==0?null:backup;
+        }catch{
+            bool failed=false;
+            foreach(string p in moved)try{File.Move(Path.Combine(backup,Path.GetFileName(p)+".bak"),p);}catch{failed=true;}
+            if(failed)throw new IOException("Проверьте резервные копии в "+backup);
+            throw;
+        }finally{if(File.Exists(tmp))File.Delete(tmp);}
+    }
+    public static void Test(){
+        string dir=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try{
+            string old=Path.Combine(dir,"old.jar");
+            using(var f=File.Create(old))using(var z=new ZipArchive(f,ZipArchiveMode.Create))
+            using(var w=new StreamWriter(z.CreateEntry("fabric.mod.json").Open()))w.Write("{\"id\":\"quarry_client\",\"version\":\"1\"}");
+            byte[] data=File.ReadAllBytes(old);
+            File.WriteAllText(Path.Combine(dir,"other.jar"),"keep");
+            var found=Existing(dir);
+            if(found.Count!=1)throw new Exception("detect");
+            try{Install(dir,"other.jar",data,found);throw new Exception("overwrite");}catch(IOException){}
+            if(!File.Exists(old)||File.ReadAllText(Path.Combine(dir,"other.jar"))!="keep")throw new Exception("rollback");
+            string backup=Install(dir,"new.jar",data,found);
+            if(Existing(dir).Count!=1||File.Exists(old)||!File.Exists(Path.Combine(backup,"old.jar.bak")))throw new Exception("backup");
+        }finally{Directory.Delete(dir,true);}
+    }
+}
