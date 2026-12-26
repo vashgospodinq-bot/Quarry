@@ -343,7 +343,7 @@ public class Config {
       {"New","fireaura","Fire Aura","Языки пламени вокруг персонажа"},
       {"New","ghostdash","Ghost Dash","Призрачные силуэты при спринте в F5"},
       {"New","snowstorm","Snowstorm","Метель с порывами ветра"},
-      {"Interface","menustyle","Menu Style","Прозрачность и скорость анимации меню"},
+      {"Interface","menustyle","Menu Style","Форма карточек, сетка, прозрачность и анимация"},
       {"New", "freelook", "Freelook", "Зажмите Alt: камера уходит в F5 и вы осматриваетесь, а персонаж идёт прямо"},
       {"New", "cinematic", "Cinematic Camera", "Плавная камера для красивых кадров (короткое нажатие V)"},
       {"New", "camdist", "Third Person Distance", "Своя дистанция камеры в третьем лице"},
@@ -617,7 +617,7 @@ public class Config {
             "Visuals",
             "killfx",
             "Kill Animation",
-            "35 стилей победы, размер чёрной дыры и звук"
+            "43 стиля победы, размер чёрной дыры и звук"
       },
       {
             "Visuals",

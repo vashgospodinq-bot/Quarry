@@ -280,6 +280,18 @@ public class MenuScreen extends Screen {
    private void miniature(DrawContext g,int x,int y,int acc){
       String key=settingsFor==null?underCursor:settingsFor;
       if(key==null || !Config.get("menupreview"))return;
+      if(key.equals("menustyle")){
+         int r=Petal.radius();
+         for(int i=0;i<2;i++){
+            int left=x-57+i*59;
+            LiquidUI.panel(g,left,y-18,55,37,r,Ui.lerp(0xff11131f,acc,i*.27F));
+            Ui.ring(g,left,y-18,55,37,r,i==0?0x48ffffff:acc);
+            Ui.rrect(g,left+6,y-10,20,20,10,i==0?0x2affffff:acc);
+            Ui.rrect(g,left+30,y-4,17,3,1,0xd0ffffff);
+            Ui.rrect(g,left+30,y+2,12,2,1,0x88ffffff);
+         }
+         return;
+      }
       if(key.equals("yearcycle")||key.equals("impactcracks")||key.equals("voidslash")){
          LiquidUI.lens(g,x-57,y-24,114,48,10,0xee0a0d19);
          double t=System.nanoTime()*1e-9;
@@ -313,9 +325,21 @@ public class MenuScreen extends Screen {
          BeyondFx.preview(g,x,y,time,acc);return;
       }
       if(water){
+         boolean rain=key.equals("rain");
+         double slope=rain?Math.clamp(Rain.windX+Rain.windZ*.6,-1.,1.):.22;
+         if(rain)for(int i=0;i<3;i++){
+            double age=(time*1.3+i*.37)%1;
+            int r=2+(int)(age*10),cx=x-31+31*i;
+            int color=(int)(180*(1-age))<<24|0x9adbff;
+            Ui.ring(g,cx-r,y+14+i%2*3,2*r,4,2,color);
+         }
          for(int i=0;i<20;i++){
             int dy=(int)((time*(key.equals("rain")?60:21)+i*81)%33);
-            LiquidUI.surface(g,x-47+(i*37)%94,y-19+dy,2,key.equals("rain")?6:2,1,0xffbceaff);
+            int u=x-40+(i*37)%80+(int)((dy-16)*slope*.6);
+            if(rain)for(int j=0;j<6;j++){
+               int xx=u+(int)Math.round(j*slope);
+               g.fill(xx,y-20+dy+j,xx+1,y-19+dy+j,(65+j*35)<<24|0xbceaff);
+            }else Ui.rrect(g,u,y-19+dy,3,3,1,0xffbceaff);
          }
       }else{
          if(key.equals("target_esp") && mode==ScanLayer.STYLE){
@@ -1370,7 +1394,7 @@ public class MenuScreen extends Screen {
             default -> true;
          };
       }).toList();
-      boolean demo=Config.get("menupreview")&&(pend||"yearcycle".equals(settingsFor)||"rain".equals(settingsFor));
+      boolean demo=Config.get("menupreview")&&(pend||"menustyle".equals(settingsFor)||"yearcycle".equals(settingsFor)||"rain".equals(settingsFor));
       int full = 46 + 40+(demo?52:0);
 
       for (Config.Setting s : list) {

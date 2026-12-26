@@ -41,7 +41,7 @@ final class Radiance {
             }
         }
         if(Config.get("runearms")&&p.isOnGround()&&!p.isSneaking()&&!p.isUsingItem()&&p.getVelocity().horizontalLengthSquared()<.001){
-            for(int side:new int[]{-1,1})for(int i=0;i<24;i++){
+            for(int side=-1;side<=1;side+=2)for(int i=0;i<24;i++){
                 double b=i*PI/6+t*2,r=.39*side+.16*cos(b),s=.16*sin(b);
                 glow(x+dx*r-dz*s,head-.66-i*.024,z+dz*r+dx*s,.035,i%4==0?-1:c,(float)(.55+.42*sin(t*4+i*.3)));
             }
