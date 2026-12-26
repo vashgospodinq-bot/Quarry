@@ -14,7 +14,7 @@ final class ModuleIcon {
          case "grasstint","foliagetint","chinahat","itemphysics" -> 7;
          case "fullbright","hud_fps","aurora","glitter","fireflies" -> 8;
          case "hud_keys","hud_cps","wheelbind","autoswap","hands" -> 9;
-         case "pvppace","pvpwindow","pvpbest","pvpburst","hud_combo","crit","hitslash","swordslash","weaponglow","bladetrail","attackind" -> 10;
+         case "pvppace","pvpwindow","pvpbest","pvpburst","hud_combo","hitslash","swordslash","weaponglow","bladetrail","attackind" -> 10;
          case "pvpsupply","hud_inventory","hud_items","blockoutline","hitbox","lootbeams","crystalweapons" -> 11;
          case "dmgtracker","lowhp","camshake","cambreath","hud_warn","shockwave","dmgnum" -> 12;
          case "zoom","hud_reach" -> 13;

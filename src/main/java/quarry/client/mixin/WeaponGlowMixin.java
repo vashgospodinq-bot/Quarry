@@ -9,6 +9,10 @@ import quarry.client.WeaponGlow;
 
 @Mixin(GameRenderer.class)
 abstract class WeaponGlowMixin {
+   @Inject(method="shouldRenderBlockOutline",at=@At("HEAD"),cancellable=true,require=0)
+   private void quarry$replaceOutline(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> cir){
+      if(quarry.client.Config.get("blockoutline")&&!quarry.client.BlockAura.fallback())cir.setReturnValue(false);
+   }
    @Inject(method = "renderWorld", at = @At("HEAD"), require = 1)
    private void quarry$resetHand(CallbackInfo ci) {
       WeaponGlow.beginFrame();
@@ -19,7 +23,7 @@ abstract class WeaponGlowMixin {
 
    @Inject(method = "renderHand", at = @At("HEAD"), require = 1)
    private void quarry$beforeHand(CallbackInfo ci) {
-      quarry.client.BlockAura.render();
+
       WeaponGlow.captureBackground();
    }
 
@@ -34,6 +38,7 @@ abstract class WeaponGlowMixin {
    private void quarry$freeGlow(CallbackInfo ci) {
       quarry.client.LiquidUI.close();
       quarry.client.Rain.close();
+      quarry.client.BlockAura.close();
       WeaponGlow.close();
    }
 }

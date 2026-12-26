@@ -37,8 +37,45 @@ final class OrbitFX {
          }
       }
    }
+   static void healthRing(double x,double y,double z,double w,double size,float a,float health,int color){
+      double r=(w*.6+.48)*size;
+      int n=64;
+      for(int i=0;i<n;i++){
+         double q=TAU*i/n,l=TAU*(i+1)/n;
+         boolean active=i/(float)n<Math.max(0,Math.min(1,health));
+         line(x+r*cos(q),y+.06,z+r*sin(q),x+r*cos(l),y+.06,z+r*sin(l),.035,.035,active?color:0x444444,a,a);
+      }
+   }
    static void render(int mode,double x,double y,double z,double w,double h,double t,float a,double size,int color,int edge){
       double r=(w*.6+.48)*size,mid=y+.55*h;
+      if(mode==36){
+         for(int j=0;j<6;j++){
+            double q=t+j*TAU/6, X=x+r*cos(q), Z=z+r*sin(q), Y=mid+h*.22*sin(q*2);
+            double d=.12*size;
+            for(int i=0;i<4;i++){
+               double b=q+i*TAU/4,e=b+TAU/4;
+               double X1=X+d*cos(b),Z1=Z+d*sin(b),X2=X+d*cos(e),Z2=Z+d*sin(e);
+               line(X1,Y,Z1,X2,Y,Z2,.014,.014,color,a,a);
+               line(X1,Y,Z1,X,Y+d*2,Z,.014,.008,edge,a,a);
+               line(X1,Y,Z1,X,Y-d*2,Z,.014,.008,edge,a,a);
+            }
+         }
+         return;
+      }
+      if(mode>=33 && mode<=35){
+         int n=Math.max(12,Config.budget(64));
+         for(int i=0;i<n;i++){
+            double q=TAU*i/n,l=TAU*(i+1)/n;
+            for(int j=0;j<3;j++){
+               double k=r*(.85+j*.15), b=q+t*(j%2==0?1:-1),e=l+t*(j%2==0?1:-1);
+               double Y=mode==34?y+.035*j:mid+h*(mode==33?.36*sin(b*3+j):.22*sin(b*5+t+j));
+               double Z=mode==34?y+.035*j:mid+h*(mode==33?.36*sin(e*3+j):.22*sin(e*5+t+j));
+               int ink=Ui.lerp(color,edge,(float)(.5+.5*sin(b*2+t+j)));
+               line(x+k*cos(b),Y,z+k*sin(b),x+k*cos(e),Z,z+k*sin(e),.018,.018,ink,a*.8F,a*.8F);
+            }
+         }
+         return;
+      }
       if(mode>ScanLayer.STYLE){new Arcana(x,mid,z,r,h,t,a,color,edge).draw(mode);return;}
       int bright=Ui.lerp(color,-1,.7F);
       if(mode>=15){Eclipse.orbit(mode,x,mid,z,r,h,t,a,color,edge);return;}

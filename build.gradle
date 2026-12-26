@@ -48,6 +48,13 @@ tasks.register('verifyGuiApi') {
         def code = new ProcessBuilder('javap','-private','-c','-classpath',game.absolutePath,'net.minecraft.client.gui.hud.InGameHud').start().inputStream.text
         def renderer = new ProcessBuilder('javap','-private','-c','-classpath',game.absolutePath,'net.minecraft.client.render.GameRenderer').start().inputStream.text
         renderer.readLines().findAll { it.contains('clearDepthTexture') || it.contains('renderHand:') || it.contains('WorldRenderer.render:') || it.contains('FloatingItem') }.each {println it}
+        // Verify the exact owner of model submissions and vanilla block outline on this mapping.
+        renderer.readLines().findAll { it.contains('BlockOutline') }.each { println it }
+        ['command.BatchingRenderCommandQueue','command.OrderedRenderCommandQueueImpl','entity.equipment.EquipmentRenderer','WorldRenderer'].each { type ->
+            def api = new ProcessBuilder('javap','-private','-c','-classpath',game.absolutePath,'net.minecraft.client.render.'+type).redirectErrorStream(true).start().inputStream.text
+            println type
+            api.readLines().findAll { it.contains('submitModel(') || it.contains('BlockOutline') || it.contains('invokeinterface') && it.contains('submitModel:') }.take(12).each { println it }
+        }
         def hotbar = code.split('private void renderHotbar')[1].split('\n  (public|private|protected) ')[0]
         def draws = hotbar.readLines().findAll { it.contains('drawGuiTexture:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/util/Identifier;IIII)V') || it.contains('HOTBAR_') }
         if (draws.size()<4 || !draws[2].contains('HOTBAR_SELECTION_TEXTURE') || !draws[3].contains('drawGuiTexture'))

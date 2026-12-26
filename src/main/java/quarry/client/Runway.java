@@ -31,16 +31,16 @@ final class Runway {
          }
       }
       if(!liquid)return;
-      time*=Config.setting("liquidarmor","speed")*.01F;
-      if(Config.setting("liquidarmor","head")==1 && !player.getEquippedStack(EquipmentSlot.HEAD).isEmpty())
+      time*=Config.setting("auroraarmor","speed")*.01F;
+      if(Config.setting("auroraarmor","head")==1 && !player.getEquippedStack(EquipmentSlot.HEAD).isEmpty())
          film(stack,q,model.head,0,5.07F,5.07F,-9.08F,.5F,time);
-      if(chest && Config.setting("liquidarmor","chest")==1){
+      if(chest && Config.setting("auroraarmor","chest")==1){
          film(stack,q,model.body,0,5.08F,3.08F,-.95F,12.86F,time);
          film(stack,q,model.leftArm,1,3.08F,3.08F,-3.05F,4.65F,time);
          film(stack,q,model.rightArm,-1,3.08F,3.08F,-3.05F,4.65F,time);
       }
-      boolean pants=Config.setting("liquidarmor","legs")==1 && !player.getEquippedStack(EquipmentSlot.LEGS).isEmpty();
-      boolean boots=Config.setting("liquidarmor","feet")==1 && !player.getEquippedStack(EquipmentSlot.FEET).isEmpty();
+      boolean pants=Config.setting("auroraarmor","legs")==1 && !player.getEquippedStack(EquipmentSlot.LEGS).isEmpty();
+      boolean boots=Config.setting("auroraarmor","feet")==1 && !player.getEquippedStack(EquipmentSlot.FEET).isEmpty();
       for(ModelPart leg:new ModelPart[]{model.leftLeg,model.rightLeg}){
          if(pants)film(stack,q,leg,0,2.58F,2.58F,0,boots?6:10,time);
          if(boots)film(stack,q,leg,0,3.08F,3.08F,6,12.8F,time);
@@ -99,11 +99,12 @@ final class Runway {
       s.push();
       part.applyTransform(s);
       s.translate(offset/16F,0,0);
-      int a=Gfx.color("liquidarmor",0),b=Config.setting("liquidarmor","color")==0?Config.uiAccent2():Ui.lerp(a,-1,.55F);
-      int mode=Config.setting("liquidarmor","style");
-      boolean custom=Config.setting("liquidarmor","color")!=0;
-      float opacity=Config.setting("liquidarmor","alpha")*.01F;
-      float strength=Config.setting("liquidarmor","strength")*.01F;
+      int a=Gfx.color("auroraarmor",0),b=Config.setting("auroraarmor","color")==0?Config.uiAccent2():Ui.lerp(a,-1,.55F);
+      int mode=Config.setting("auroraarmor","style");
+      int detail=Math.max(4,Math.min(14,Config.setting("auroraarmor","detail")));
+      boolean custom=Config.setting("auroraarmor","color")!=0;
+      float opacity=Config.setting("auroraarmor","alpha")*.01F;
+      float strength=Config.setting("auroraarmor","strength")*.01F;
       q.submitCustom(s,RenderLayers.entityTranslucent(WHITE),(entry,v)->{
          Matrix4f m=entry.getPositionMatrix();
          for(int side=0;side<4;side++){
@@ -115,12 +116,12 @@ final class Runway {
                point(m,v,w,top,d,0,0,cap,opacityByte,BodyCosmetics.FULL);
                point(m,v,-w,top,d,0,0,cap,opacityByte,BodyCosmetics.FULL);
             }
-            int previous=0;
-            for(int j=0;j<=14;j++){
+            int previous=round(255*opacity);
+            for(int j=0;j<=detail;j++){
                double phase=t*3.1+j*.52+sin(t*2+side*1.57)+offset;
                double ripple=.5+.5*sin(phase);
                double shine=switch(mode){
-                  case 1 -> .45+.22*sin(t*2)+.28*pow(abs(j/7.-1),4);
+                  case 1 -> .45+.22*sin(t*2)+.28*pow(abs(2.0*j/detail-1),4);
                   case 2 -> .75+.19*sin(phase*.63);
                   case 3 -> abs(sin(floor(j/3.)*1.7+side+t));
                   case 4 -> pow(ripple,4);
@@ -129,8 +130,8 @@ final class Runway {
                   default -> .13+.76*pow(ripple,5);
                };
                // Preserve body coverage even at a trough in the animated highlight.
-               int alpha=round(255*opacity);
-               if(top < -8 && side==0 && j>4)continue;
+               int alpha=round(255*opacity*(float)(.25+.75*shine));
+
                if(j>0){
                   int col=Ui.lerp(Ui.lerp(a,b,(float)ripple),-1,(float)(.74*pow(ripple,8)));
                   col=switch(mode){
@@ -147,10 +148,10 @@ final class Runway {
                   else col=Ui.lerp(Ui.lerp(0x080715,col,.69F),col,highlight);
                   if(mode==0)col=Ui.lerp(col,-1,highlight*highlight*.43F);
                   if(mode>=2 && mode<=5 && custom)col=Ui.lerp(col,a,.42F);
-                  strip(m,v,side,w,d,top+(bottom-top)*(j-1)/14,top+(bottom-top)*j/14,col,previous,alpha,BodyCosmetics.FULL,0,16,0);
+                  strip(m,v,side,w,d,top+(bottom-top)*(j-1)/detail,top+(bottom-top)*j/detail,col,previous,alpha,BodyCosmetics.FULL,0,16,0);
                }
                if(mode==2 && j%3==1){
-                  float px=(float)((Gfx.rnd(j,side)*1.8-.9)*w),py=top+(bottom-top)*(j+.4F)/15;
+                  float px=(float)((Gfx.rnd(j,side)*1.8-.9)*w),py=top+(bottom-top)*(j+.4F)/(detail+1);
 
                   Matrix4f star=new Matrix4f(m).rotateY((float)(side*PI/2));
                   float radius=.045F+.075F*(float)(.5+.5*sin(phase*2));

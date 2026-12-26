@@ -25,7 +25,7 @@ final class Modern {
             case "activebinds"->"keybinds";
             case "armor"->"armor";
             case "combat","clock","afktimer","tnttimer"->"clock";
-            case "acc","reach","combo","crits"->"target";
+            case "acc","reach","combo"->"target";
             case "totemstock","dmg","dps"->"heart";
             default->null;
         };

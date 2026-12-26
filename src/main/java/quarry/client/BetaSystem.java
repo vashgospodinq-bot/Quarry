@@ -13,6 +13,7 @@ final class BetaSystem {
    private static final Path SAFE=ROOT.resolve("safe-mode");
    private static final Path WELCOME=ROOT.resolve("welcome-v1");
    private static final Path UNDO=ROOT.resolve("previous.json");
+   private static final Path LAST_GOOD=ROOT.resolve("last-good.json");
    private static final Set<String> BASIC=Set.of("hud_watermark","hud_fps","hud_armor","hud_coords","hudscale","configs","pvpsafe");
    static boolean safe=Boolean.getBoolean("quarry.safe") || Files.exists(SAFE);
    static boolean welcome=safe || !Files.exists(WELCOME);
@@ -28,7 +29,18 @@ final class BetaSystem {
          Files.copy(Config.file(),ROOT.resolve("invalid-"+System.currentTimeMillis()+".json"));
       } catch (IOException ignored) { /* Keep the original intact if no backup can be made. */
          locked=true;
+         return;
       }
+      try {
+         JsonObject restored=Config.read(LAST_GOOD);
+         Config.apply(restored);
+         write(Config.file(),Config.snapshot().toString());
+         damaged=false;
+      } catch (IOException | RuntimeException ignored) { /* Stay in safe mode. */ }
+   }
+
+   static void checkpoint(JsonObject data) throws IOException {
+      write(LAST_GOOD,data.toString());
    }
 
    private static boolean locked;
@@ -110,6 +122,7 @@ final class BetaSystem {
       try {
          write(UNDO,previous.toString());
          var saved=Config.snapshot();write(Config.file(),saved.toString());ConfigHistory.remember(saved);
+         try { checkpoint(saved); } catch (IOException ignored) { /* Primary config already committed. */ }
       } catch (IOException | RuntimeException failure) {
          Config.apply(previous);
          throw failure;

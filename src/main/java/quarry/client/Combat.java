@@ -102,9 +102,6 @@ public class Combat {
       OrbitFX.hit(mc.world,e,crit);WeaponGlow.impact();Nova.strike(e,false);
       if (crit) {
          crits++;
-         if (Config.get("crit")) {
-            Nametags.addFloater("CRIT", e, -11930);
-         }
       }
 
       Vec3d eye = p.getEyePos();

@@ -43,7 +43,7 @@ final class BodyCosmetics {
             int color=look.color(3,Ui.lerp(look.wing(k),0x85eaff,.53F));
             for(int f=0;f<4;f++){
                Matrix4f edge=new Matrix4f(shard).rotateY(f*1.570796F);
-               int shade=Ui.lerp(color,-1,.38F+.34F*sin(t*3+i+f));
+               int shade=Ui.lerp(color,0xffffff,.42F+.30F*sin(t*2.2+i*.45+f*1.57));
                HatLayer.vert(edge,v,0,-len*.068F,0,0xffffff,FULL);
                HatLayer.vert(edge,v,.063F,0,0,shade,FULL);
                HatLayer.vert(edge,v,0,len*.09F,0,color,FULL);
@@ -117,7 +117,7 @@ final class BodyCosmetics {
             Matrix4f base = i < 5 ? arm : tip;
             Matrix4f feather = joint(base, i < 5 ? i*1.68F : (i-5)*1.64F, .35F, i*.035F);
             float length = 7 + 6*sin(k*3.14) - k*3;
-            float sway = .065F*sin(t*3.1 - k*2);
+            float sway = .09F*sin(t*3.1 - k*2.8F)+.025F*sin(t*5.2-k*4);
             feather.rotateZ((i < 5 ? .26F : -.27F) - k*.16F + sway);
             if (model==3) {
                boolean rib=i%3==0 || i==11;
@@ -150,11 +150,11 @@ final class BodyCosmetics {
                   box(feather,v,-.26F,len,-.26F,.26F,len+1.4F,.26F,accent,FULL);
                }
             } else if (model == 1) {
-               int pearl = Ui.lerp(0xFFFAFF,accent,.12F+.16F*k);
+               int pearl = Ui.lerp(0xFFFAFF,accent,.10F+.22F*k+.04F*sin(t*2-k*3));
                box(feather,v,-1,0,-.42F,1,length-1,.42F,pearl,light);
                box(feather,v,-.62F,length-1,-.31F,.62F,length,.31F,pearl,light);
                box(feather,v,-.38F,length,-.25F,.38F,length+1,.25F,accent,FULL);
-               box(feather,v,-.14F,.2F,.43F,.14F,length*.64F,.51F,0xFFFFFF,FULL);
+               box(feather,v,-.14F,.2F,.43F,.14F,length*.64F,.51F,Ui.lerp(0xffffff,accent,.12F+.10F*sin(t*2-k*4)),FULL);
             } else {
                int glow = look.color(3, look.wing(k));
                box(feather,v,-.35F,0,-.32F,.35F,length,.32F,glow,FULL);
@@ -208,7 +208,14 @@ final class BodyCosmetics {
       box(m,v,-1,-12,-.8F,1,-10.5F,.8F,c,FULL);
       box(m,v,-3.8F,-6,-.7F,3.8F,-5,.7F,0xEFB761,light);
       box(m,v,-1.5F,-5,-.42F,1.5F,9,.42F,c,FULL);
-      box(m,v,-.44F,-5,-.5F,.44F,10,.5F,0xEFFAFF,FULL);
+      int core=Ui.lerp(0xEFFAFF,c,.10F+.09F*sin(t*2.4));
+      box(m,v,-.44F,-5,-.5F,.44F,10,.5F,core,FULL);
+      for(int i=0;i<7;i++){
+         float y=-4.6F+i*1.9F;
+         int facet=Ui.lerp(c,0xffffff,.30F+.24F*sin(t*3-i*.65F));
+         box(m,v,-1.32F,y,-.48F,-1.04F,y+1.3F,.48F,facet,FULL);
+         box(m,v,1.04F,y,-.48F,1.32F,y+1.3F,.48F,facet,FULL);
+      }
       box(m,v,-.87F,9,-.38F,.87F,11,.38F,c,FULL);
       box(m,v,-.42F,11,-.32F,.42F,12,.32F,-1,FULL);
    }
@@ -225,7 +232,9 @@ final class BodyCosmetics {
             box(page,v,0,-2.7F,-.24F,3.84F,2.7F,.24F,0xffe6aa,light);
             for(int i=0;i<5;i++)box(page,v,.45F,i-2,-.34F,3.2F,i-1.78F,-.24F,0x996546,light);
          }
-         Matrix4f leaf=new Matrix4f(book).rotateY(.4F+(float)Math.PI*.73F*(t%1));
+         float phase=(float)(t-Math.floor(t));
+         float turn=phase*phase*(3F-2F*phase);
+         Matrix4f leaf=new Matrix4f(book).rotateY(.4F+(float)Math.PI*.73F*turn);
          box(leaf,v,0,-2.65F,-.08F,3.7F,2.65F,.08F,0xfff6d6,FULL);
          return;
       }

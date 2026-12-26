@@ -29,18 +29,6 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = Nova.modules(new String[][]{
-      {"Visuals","scene_loading","Loading Scene","Свой экран загрузки мира"},
-      {"Visuals","scene_death","Death Scene","Пепел и затемнение на экране смерти"},
-      {"Visuals","scene_wake","World Fade-In","Плавное открытие мира при входе"},
-      {"Visuals","scene_biome","Biome Titles","Крупное название нового биома"},
-      {"Visuals","scene_frost","Screen Frost","Иней по краям в снежных биомах"},
-      {"Visuals","scene_nether","Nether Embers","Искры и жар по краям в Незере"},
-      {"Visuals","scene_sleep","Starry Sleep","Звёздное небо во сне"},
-      {"Visuals","scene_water","Water Drops","Капли после выхода из воды"},
-      {"Visuals","scene_respawn","Respawn Wave","Звёздная волна после возрождения"},
-      {"Visuals","surprise_salute","Level Salute","Сюрприз за новый уровень"},
-      {"Visuals","surprise_constellation","Quiet Sky","Сюрприз, если постоять спокойно"},
-      {"Visuals","surprise_garland","Holiday Garland","Праздничный сюрприз"},
       {"Visuals","liquidworld","Liquid World","Лёгкая волна преломления по краям экрана"},
       {"Visuals","portalhands","Portal Hands","Вращающийся звёздный портал на руках"},
       {"Visuals","crystalsteps","Crystal Steps","Кристаллы вырастают вдоль пути"},
@@ -274,7 +262,19 @@ public class Config {
       {"New","leafdrift","Leaf Drift","Падающие с кромки крон золотые листья"},
       {"New","cloudshade","Cloud Shadows","Скользящие тени облаков на открытой земле"},
       {"New","rain","Rain","Шейдерный дождь, мокрые поверхности, лужи и круги от капель"},
-      {"New","liquidarmor","Armor FX","Liquid, Glow, Galaxy и ещё 4 материала"},
+      {"Visuals","scene_loading","Loading Scene","Свой экран загрузки мира"},
+      {"Visuals","scene_death","Death Scene","Пепел и затемнение на экране смерти"},
+      {"Visuals","scene_wake","World Fade-In","Плавное открытие мира при входе"},
+      {"Visuals","scene_biome","Biome Titles","Крупное название нового биома"},
+      {"Visuals","scene_frost","Screen Frost","Иней по краям в снежных биомах"},
+      {"Visuals","scene_nether","Nether Embers","Искры и жар по краям в Незере"},
+      {"Visuals","scene_sleep","Starry Sleep","Звёздное небо во сне"},
+      {"Visuals","scene_water","Water Drops","Капли после выхода из воды"},
+      {"Visuals","scene_respawn","Respawn Wave","Звёздная волна после возрождения"},
+      {"Visuals","surprise_salute","Level Salute","Сюрприз за новый уровень"},
+      {"Visuals","surprise_constellation","Quiet Sky","Сюрприз, если постоять спокойно"},
+      {"Visuals","surprise_garland","Holiday Garland","Праздничный сюрприз"},
+      {"New","auroraarmor","Aurora Armor","Animated aurora armor"},
       {"New","crystalwings","Crystal Wings","Крылья из вращающихся кристаллов"},
       {"New","celestialdragon","Celestial Dragon","Звёздный дракон облетает игрока в F5"},
       {"New","blacksun","Black Sun","Затмение с огненной короной"},
@@ -580,12 +580,6 @@ public class Config {
       },
       {
             "Visuals",
-            "crit",
-            "Crit Indicator",
-            "\u041f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442 \u00abCRIT\u00bb \u043f\u0440\u0438 \u043a\u0440\u0438\u0442\u0438\u0447\u0435\u0441\u043a\u043e\u043c \u0443\u0434\u0430\u0440\u0435 \u0438 \u0441\u0447\u0438\u0442\u0430\u0435\u0442 \u043a\u0440\u0438\u0442\u044b"
-      },
-      {
-            "Visuals",
             "attackind",
             "Attack Indicator",
             "\u041a\u043e\u043b\u044c\u0446\u043e \u0438\u043b\u0438 \u043f\u043e\u043b\u043e\u0441\u043a\u0430 \u0443 \u043f\u0440\u0438\u0446\u0435\u043b\u0430 \u043f\u043e\u043a\u0430\u0437\u044b\u0432\u0430\u0435\u0442, \u043a\u043e\u0433\u0434\u0430 \u0443\u0434\u0430\u0440 \u0437\u0430\u0440\u044f\u0436\u0435\u043d"
@@ -605,8 +599,8 @@ public class Config {
       {
             "Visuals",
             "nametags",
-            "NameTags",
-            "Компактный ник, здоровье и экипировка над игроком"
+            "Entity ESP",
+            "Рамки, здоровье, имена и экипировка сущностей"
       },
       {
             "Visuals",
@@ -936,7 +930,7 @@ public class Config {
          )
       ),
       Map.entry("hudscale", List.of(new Config.Setting("global", "Size %", null, 60, 160, 100),
-         new Setting("edition","HUD",new String[]{"OLD","NEW"},0,0,0),
+         new Setting("edition","HUD",new String[]{"OLD","NEW","MINIMALISM"},0,0,0),
          new Setting("layout","Layout",new String[]{"Nova","Classic"},0,0,0),
          new Setting("opacity","Panel opacity %",null,20,100,82),
          new Setting("radius","Corners",null,2,10,7),
@@ -1042,14 +1036,32 @@ public class Config {
       Map.entry(
          "hitcolor",
          List.of(
-            new Config.Setting("color", "Color", new String[]{"Red", "Theme", "White", "Rainbow"}, 0, 0, 0),
-            new Config.Setting("strength", "Strength", null, 10, 100, 60),
+            new Setting("fullbody", "Full body + armor", onOff(), 0, 0, 1),
+            new Config.Setting("color", "Color", new String[]{"Red", "Theme", "White", "Rainbow", "Custom", "Gradient"}, 0, 0, 0),
+            new Setting("red", "Red", null, 0, 255, 255),
+            new Setting("green", "Green", null, 0, 255, 0),
+            new Setting("blue", "Blue", null, 0, 255, 0),
+            new Setting("fade", "Fade", onOff(), 0, 0, 1),
+            new Config.Setting("strength", "Strength", null, 10, 100, 100),
             new Config.Setting("duration", "Duration", null, 100, 800, 350)
          )
       ),
       Map.entry(
          "nametags",
          List.of(
+            new Setting("players", "Players", onOff(), 0, 0, 1),
+            new Setting("mobs", "Mobs", onOff(), 0, 0, 0),
+            new Setting("animals", "Animals", onOff(), 0, 0, 0),
+            new Setting("tags", "Nametags", onOff(), 0, 0, 1),
+            new Setting("box", "Box", new String[]{"Off", "Full", "Corners"}, 0, 0, 0),
+            new Setting("espcolor", "Box color", new String[]{"Theme", "RGB", "Rainbow"}, 0, 0, 0),
+            new Setting("espred", "Red", null, 0, 255, 255),
+            new Setting("espgreen", "Green", null, 0, 255, 255),
+            new Setting("espblue", "Blue", null, 0, 255, 255),
+            new Setting("fill", "Fill %", null, 0, 80, 0),
+            new Setting("line", "Line width", null, 1, 4, 1),
+            new Setting("bar", "Health bar", onOff(), 0, 0, 1),
+            new Setting("distance", "Distance", onOff(), 0, 0, 0),
             new Config.Setting("health", "Health", onOff(), 0, 0, 1),
             new Config.Setting("items", "Armor & Items", onOff(), 0, 0, 1),
             new Config.Setting("scaling", "Distance Scale", onOff(), 0, 0, 1),
@@ -1082,7 +1094,16 @@ public class Config {
       ),
       Map.entry(
          "blockoutline",
-         List.of(new Config.Setting("color", "Color", new String[]{"Theme", "Rainbow"}, 0, 0, 0), new Config.Setting("fill", "Fill", new String[]{"Off", "Soft", "Full"}, 0, 0, 1), new Config.Setting("pattern", "Pattern", new String[]{"Stars", "Cobweb", "Nebula", "Hex", "Circuit", "Plasma"}, 0, 0, 0))
+         List.of(new Setting("color","Color",new String[]{"Theme","Rainbow","Custom","Gradient","Sunset"},0,0,0), new Setting("mode","Mode",new String[]{"Classic","Solid","Plasma","Cobweb","Aurora","Rainbow","Galaxy","Liquid","Pulse","Hologram","Crystal","Matrix","Stars","Nebula","Hex","Circuit","Black Hole","Lava","Lightning","Water","Noise","Fractal","Scan","Ripple","Void"},0,0,0), new Setting("fill","Fill",onOff(),0,0,1), new Setting("red","Red",null,0,255,120), new Setting("green","Green",null,0,255,180), new Setting("blue","Blue",null,0,255,255), new Setting("fillcolor","Fill Color",new String[]{"Match","Custom"},0,0,0), new Setting("fr","Fill Red",null,0,255,0), new Setting("fg","Fill Green",null,0,255,0), new Setting("fb","Fill Blue",null,0,255,0), new Setting("opacity","Fill Opacity",null,0,100,18), new Setting("speed","Speed",null,0,300,100), new Setting("r2","Gradient Red",null,0,255,170), new Setting("g2","Gradient Green",null,0,255,80), new Setting("b2","Gradient Blue",null,0,255,255), new Setting("detail","Detail",null,1,32,12), new Setting("stops","Gradient Colors",null,2,7,2), new Setting("r3","Color 3 Red",null,0,255,120), new Setting("g3","Color 3 Green",null,0,255,180), new Setting("b3","Color 3 Blue",null,0,255,255), new Setting("r4","Color 4 Red",null,0,255,120), new Setting("g4","Color 4 Green",null,0,255,180), new Setting("b4","Color 4 Blue",null,0,255,255), new Setting("r5","Color 5 Red",null,0,255,120), new Setting("g5","Color 5 Green",null,0,255,180), new Setting("b5","Color 5 Blue",null,0,255,255), new Setting("r6","Color 6 Red",null,0,255,120), new Setting("g6","Color 6 Green",null,0,255,180), new Setting("b6","Color 6 Blue",null,0,255,255), new Setting("r7","Color 7 Red",null,0,255,120), new Setting("g7","Color 7 Green",null,0,255,180), new Setting("b7","Color 7 Blue",null,0,255,255),
+            new Setting("full","Full",onOff(),0,0,0),
+            new Setting("edge","Outline opacity",null,0,100,100),
+            new Setting("width","Thickness × 0.1",null,5,50,15),
+            new Setting("glow","Glow",onOff(),0,0,1),
+            new Setting("power","Glow strength",null,0,200,95),
+            new Setting("brightness","Brightness",null,0,200,100),
+            new Setting("scale","Scale × 0.1",null,1,50,10),
+            new Setting("smooth","Smooth transition",onOff(),0,0,1),
+            new Setting("quality","Quality",new String[]{"Low","Medium","High","Ultra"},0,0,2))
       ),
       Map.entry("customtime", List.of(new Config.Setting("hour", "Hour", null, 0, 23, 12))),
       Map.entry("customweather", List.of(new Config.Setting("type", "Weather", new String[]{"Clear", "Rain", "Thunder"}, 0, 0, 0))),
@@ -1101,8 +1122,9 @@ public class Config {
          new Setting("color","Palette",new String[]{"Aurora","Theme","Ice","Rose","Solar"},0,0,0))),
       Map.entry("shulkerpeek",List.of(new Setting("trigger","Show",new String[]{"Hover","Shift"},0,0,0))),
       Map.entry("glintfx",material(58,50)),
-      Map.entry("liquidarmor",List.of(
-         new Setting("style","Material",new String[]{"Liquid","Glow","Galaxy","Crystal","Lava","Void","Hologram"},0,0,0),
+      Map.entry("auroraarmor",List.of(
+         new Setting("style","Style",new String[]{"Aurora","Pulse","Galaxy","Crystal","Ember","Void","Scan"},0,0,0),
+         new Setting("detail","Detail",null,4,14,10),
          new Setting("color","Color",fxColors(),0,0,0),
          new Setting("alpha","Opacity",null,5,100,98),new Setting("speed","Speed",null,0,200,100),
          new Setting("strength","Intensity",null,10,150,100),
@@ -1156,7 +1178,7 @@ public class Config {
       Map.entry(
          "target_esp",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains", "Saturn", "Butterflies", "Dragon", "Shards", "Singularity", "Playing Cards", "Scan", "Casino", "Clockwork", "Nine Tails", "Paper Storm", "Samurai Seal", "Cyber Snake", "Fallen Angel", "Rose Garden", "Golden Chains", "Mirror Fragments", "Hologram"}, 0, 0, 8),
+            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains", "Saturn", "Butterflies", "Dragon", "Shards", "Singularity", "Playing Cards", "Scan", "Casino", "Clockwork", "Nine Tails", "Paper Storm", "Samurai Seal", "Cyber Snake", "Fallen Angel", "Rose Garden", "Golden Chains", "Mirror Fragments", "Hologram", "Aurora Veil", "Combat Portal", "Plasma Orbit", "Crystal Orbit", "Health Ring"}, 0, 0, 8),
             new Config.Setting("color", "Color", espColors(), 0, 0, 0),
             new Setting("cards","Card count",null,4,20,10),
             new Setting("scanwidth","Scan width %",null,3,30,12),
@@ -1169,7 +1191,7 @@ public class Config {
       Map.entry(
          "hit_fx",
          List.of(
-            new Config.Setting("type", "Style", new String[]{"Sparks", "Ring Pop", "Embers"}, 0, 0, 0),
+            new Config.Setting("type", "Style", new String[]{"Sparks", "Ring Pop", "Embers", "Shockwave", "Lightning", "Crescent Slash", "Cross Slash"}, 0, 0, 0),
             new Config.Setting("color", "Color", new String[]{"Theme", "Rainbow", "White", "Red"}, 0, 0, 0),
             new Config.Setting("count", "Amount", null, 1, 12, 6)
          )
@@ -1188,7 +1210,7 @@ public class Config {
       Map.entry("hud_keys", List.of(new Config.Setting("extra", "Mouse & Space", onOff(), 0, 0, 1))),
       Map.entry("scorestyle",List.of(new Setting("mode","Style",new String[]{"Glass","Compact","Stripe"},0,0,0),
          new Setting("scores","Scores",onOff(),0,0,1),new Setting("width","Width",null,120,260,180))),
-      Map.entry("hud_watermark", List.of(new Setting("ping","Show Ping",onOff(),0,0,0),new Setting("music","Music HUD",onOff(),0,0,0),new Setting("portrait","Avatar",onOff(),0,0,1), new Config.Setting("name", "Show Nickname", onOff(), 0, 0, 1))),
+      Map.entry("hud_watermark", List.of(new Setting("ping","Show Ping",onOff(),0,0,0),new Setting("music","Music HUD",onOff(),0,0,0),new Setting("logo","Watermark Icon",onOff(),0,0,1), new Config.Setting("name", "Show Nickname", onOff(), 0, 0, 1))),
       Map.entry(
          "hud_arraylist", List.of(new Config.Setting("gradient", "Gradient", onOff(), 0, 0, 1), new Config.Setting("bg", "Background", onOff(), 0, 0, 1))
       ),
@@ -1211,7 +1233,6 @@ public class Config {
       )
    ));
    private static final Set<String> DEFAULT_ON = Set.of(
-      "scene_loading","scene_death","scene_wake","scene_biome","scene_frost","scene_nether","scene_sleep","scene_water","scene_respawn","surprise_salute","surprise_constellation","surprise_garland",
       "emotes","dancecam","dancequeue","dancetimer","beatrings","dancefloor","musicorbit",
       "deathmarker","dynamicmenu","friendalerts","fightsummary","beyond",
       "invsearch","shulkerpeek","toolsaver","invfull","slotlock","calculator","chatcopy","chatsearch","portalcalc","quickbind","smartprofiles","gallery","spotlight",
@@ -1237,7 +1258,7 @@ public class Config {
       "configs",
       "alerts",
       "seeinblocks",
-      "crit",
+      "scene_loading","scene_death","scene_wake","scene_biome","scene_frost","scene_nether","scene_sleep","scene_water","scene_respawn","surprise_salute","surprise_constellation","surprise_garland",
       "dmgtracker",
       "wheelbind",
       "totempops",
@@ -1254,7 +1275,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.13.1";
+   public static final String VERSION = "1.14.0";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1473,6 +1494,7 @@ public class Config {
          }
 
          apply(read(file()));
+         try { BetaSystem.checkpoint(snapshot()); } catch (java.io.IOException ignored) { /* Read-only storage. */ }
       } catch (Exception invalid) {
          BetaSystem.recover();
       }
@@ -1488,6 +1510,13 @@ public class Config {
    static void apply(JsonObject o) {
       Map<String,Boolean> flags = new HashMap<>();
       Map<String,Integer> values = new HashMap<>();
+      if(o.has("s_blockoutline.pattern")&&!o.has("s_blockoutline.mode")){
+         int i=Math.clamp(o.get("s_blockoutline.pattern").getAsInt(),0,5);
+         int fill=o.has("s_blockoutline.fill")?o.get("s_blockoutline.fill").getAsInt():1;
+         values.put("blockoutline.mode",new int[]{12,3,13,14,15,2}[i]);
+         values.put("blockoutline.full",fill==2?1:0);
+         values.put("blockoutline.opacity",fill==2?100:25);
+      }
       Map<String,double[]> positions = new HashMap<>();
       Map<String,Float> scales = new HashMap<>();
 
@@ -1623,6 +1652,7 @@ public class Config {
    public static void save() {
       try {
          var next=snapshot();BetaSystem.write(file(),next.toString());ConfigHistory.remember(next);
+         try { BetaSystem.checkpoint(next); } catch (java.io.IOException ignored) { /* Primary config already saved. */ }
       } catch (java.io.IOException error) {
          Hud.notice("Cannot save Quarry settings");
       }

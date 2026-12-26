@@ -3,6 +3,40 @@
   "minVersion": "0.8",
   "package": "quarry.client.mixin",
   "compatibilityLevel": "JAVA_21",
-  "client": ["BladeModelMixin", "BladeRenderMixin", "CastMixin", "EmoteMixin", "FogMixin", "ZoomMixin", "NameTagMixin", "HitTintMixin", "CrosshairMixin", "ExperienceMixin", "HandsMixin", "WeaponGlowMixin", "TabMixin", "WallOverlayMixin", "BossBarAccessor", "BossPlusMixin", "PickupMixin", "UserAccessor", "ItemPhysicsMixin", "FreelookMixin", "CameraMixin", "ScrollMixin", "WaterTintMixin", "ChatHudMixin", "UtilityKeysMixin", "InventoryMixin", "PackScreenMixin", "DropMixin", "ThrowMixin", "MixerMixin"],
-  "injectors": { "defaultRequire": 0 }
+  "client": [
+    "BladeModelMixin",
+    "BladeRenderMixin",
+    "CastMixin",
+    "EmoteMixin",
+    "FogMixin",
+    "ZoomMixin",
+    "HitTintMixin",
+    "FullBodyHitMixin",
+    "CrosshairMixin",
+    "ExperienceMixin",
+    "HandsMixin",
+    "WeaponGlowMixin",
+    "TabMixin",
+    "WallOverlayMixin",
+    "BossBarAccessor",
+    "BossPlusMixin",
+    "PickupMixin",
+    "UserAccessor",
+    "ItemPhysicsMixin",
+    "FreelookMixin",
+    "CameraMixin",
+    "ScrollMixin",
+    "WaterTintMixin",
+    "ChatHudMixin",
+    "UtilityKeysMixin",
+    "InventoryMixin",
+    "PackScreenMixin",
+    "DropMixin",
+    "ThrowMixin",
+    "MixerMixin",
+    "PotionHudMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 0
+  }
 }

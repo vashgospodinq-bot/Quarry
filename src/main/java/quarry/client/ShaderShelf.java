@@ -9,7 +9,7 @@ final class ShaderShelf {
    private static final String[] GROUPS={
       "",
       "liquidui liquidglass invglass glassdock",
-      "bladeaura glovepulse arcsword mercury dissolve liquidarmor prismforge glintfx weaponglow galaxyhand crystalweapons",
+      "bladeaura glovepulse arcsword mercury dissolve auroraarmor prismforge glintfx weaponglow galaxyhand crystalweapons",
       "shaderdesk bloomfx motionblur rgbshift focusblur screenreflect ambientshade lensstar heatwave exposure filmgrade shafts saturation fullbright godrays softshadows torchlight sunflare cinelight vignette edge_glow impactlens",
       "skyfx dynamicsky silksky nebula volclouds blackholesky oceansky polarveil horizonfire dustlane blacksun shootingstars",
       "dynamicwind meadowwind morningdew wildflowers canopywind leaflight leafdrift cloudshade grasstint foliagetint customfog mistbanks snowphysics groundveil gusts yearcycle sandgale",
