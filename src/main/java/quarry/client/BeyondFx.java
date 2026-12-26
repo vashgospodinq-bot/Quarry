@@ -31,12 +31,16 @@ final class BeyondFx {
                 double u=.36*radius*(cos(a+side*PI/2)-cos(a));
                 double v=.36*radius*(sin(a+side*PI/2)-sin(a));
                 double U=X+rx*u+ux*v,V=Y+ry*u+uy*v,W=Z+rz*u+uz*v;
-                line(X,Y,Z,U,V,W,width*3,width*3,tint,fade*light*.5F,fade*light*.5F);
+                for(int k=0;k<=7;k++){
+                    double t=k/7.;
+                    glow(X+(U-X)*t,Y+(V-Y)*t,Z+(W-Z)*t,width*3.45,tint,fade*light*.115F);
+                }
                 line(X,Y,Z,U,V,W,width,width,tint,fade,fade);
                 line(X,Y,Z,U,V,W,width*.46,width*.46,Ui.lerp(tint,-1,(float)(.36+.5*hit)),fade,fade);
                 glow(U,V,W,width,tint,fade);
+                glow(U,V,W,width*.59,Ui.lerp(tint,-1,.48F),fade);
             }
-            glow(X,Y,Z,width*1.25,tint,fade);
+            glow(X,Y,Z,width*1.04,Ui.lerp(tint,-1,.29F),fade);
         }
     }
     static void preview(DrawContext g,int x,int y,double time,int ink){

@@ -20,16 +20,25 @@ final class ClimateFX {
     private static long last;
     private static double time,windX,windZ,fall,snowX,snowZ,snowFall;
     private static void flake(double x,double y,double z,double r,double a,float alpha,boolean crystal){
-        double c=cos(a),s=sin(a),k=.52+.43*cos(a*2.36);
+        double c=cos(a),s=sin(a),k=.61+.29*cos(a*2.36);
+        double base=r;
+        if(crystal)r*=.48;
         double ax=r*(rx*c+ux*s),ay=r*(ry*c+uy*s),az=r*(rz*c+uz*s);
         double bx=r*k*(ux*c-rx*s),by=r*k*(uy*c-ry*s),bz=r*k*(uz*c-rz*s);
         quad(x-ax,y-ay,z-az,0xc4dcff,alpha,x-bx,y-by,z-bz,0xf2faff,alpha,
              x+ax,y+ay,z+az,0xffffff,alpha,x+bx,y+by,z+bz,0xdcefff,alpha);
         if(!crystal)return;
+        r=base;
         for(int j=0;j<3;j++){
             double phase=a+j*PI/3,l=r*1.74*cos(phase),m=r*1.74*sin(phase);
             double dx=l*rx+m*ux,dy=l*ry+m*uy,dz=l*rz+m*uz;
-            line(x-dx,y-dy,z-dz,x+dx,y+dy,z+dz,r*.21,r*.21,-1,alpha,alpha);
+            line(x-dx,y-dy,z-dz,x+dx,y+dy,z+dz,r*.16,r*.16,-1,alpha,alpha);
+            if(r>.025)for(int end=-1;end<=1;end+=2)for(int sign=-1;sign<=1;sign+=2){
+                double px=x+dx*.58*end,py=y+dy*.58*end,pz=z+dz*.58*end;
+                double p=phase+sign*.88;
+                double du=r*.5*cos(p)*end,dv=r*.5*sin(p)*end;
+                line(px,py,pz,px+rx*du+ux*dv,py+ry*du+uy*dv,pz+rz*du+uz*dv,r*.11,r*.05,0xf4faff,alpha,alpha*.76F);
+            }
         }
     }
     static void draw(MinecraftClient mc,Vec3d eye){
@@ -92,7 +101,7 @@ final class ClimateFX {
                 double edge=(i%3==0?11:6)-max(abs(x),abs(z));
                 alpha*=clamp(min(edge,6.5-abs(y)),0.,1.)*min(1.,(d-.1)*1.4);
                 if(alpha<.015F)continue;
-                r=(.012+.032*Z[i])*size;
+                r=(.011+.026*Z[i])*size*min(1.,.52+.23*sqrt(d));
                 flake(x,y,z,r,a*(.41+X[i]),alpha,crystals&&i%4==0&&d<30);
             }else if(summer){
                 glow(x,y,z,r*1.4,0xffda60,alpha*(float)(.48+.32*sin(a)));
