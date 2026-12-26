@@ -13,7 +13,7 @@ using System.Net.Http;
 using System.Web.Script.Serialization;
 using System.Collections.Generic;
 
-static class Launcher {
+static partial class Launcher {
     static Window window;
     static string folder=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),".minecraft","mods");
     static int index;
@@ -34,10 +34,13 @@ static class Launcher {
             var b=Btn(j==0?"Current":"Older");
             b.Background=ColorOf(i==j?"#291D42":"#181721");
             b.BorderBrush=ColorOf(i==j?"#A16BFF":"#2C283B");
-            Label("Tick"+j).Text=i==j?"✓":"○";
+            Label("Tick"+j).Text=i==j?"✓":"";
+            var mark=Find<Border>("Choice"+j);
+            mark.Background=ColorOf(i==j?"#9453F8":"Transparent");
+            mark.BorderBrush=ColorOf(i==j?"#AD83FF":"#554F68");
         }
-        Label("Meta").Text=Store.Version[i]+"     •     Minecraft 1.21.11     •     Fabric";
-        Label("Channel").Text=i==0?"MEGAUPDATE    /    PRE-RELEASE":"ORBIT    /    ПРЕДЫДУЩАЯ ВЕРСИЯ";
+        Label("Meta").Text=Store.Version[i];
+        Label("Channel").Text=i==0?"PRE-RELEASE":"ORBIT";
         Status("Обе версии доступны без интернета");
     }
     static void PathLabel(){Label("Folder").Text=folder;Label("Folder").ToolTip=folder;}
@@ -113,7 +116,7 @@ static class Launcher {
     static void Init(){
         using(var s=Asset("Layout"))window=(Window)XamlReader.Load(s);
         window.Icon=Find<Image>("Logo").Source=Picture("Mark");
-        var planet=Find<Image>("Planet");planet.Source=Picture("Orbit");
+        var planet=Find<Image>("Planet");Controls();
         var offset=new TranslateTransform();planet.RenderTransform=offset;
         if(SystemParameters.ClientAreaAnimation)
             offset.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(-5,5,TimeSpan.FromSeconds(4)){
@@ -136,10 +139,16 @@ static class Launcher {
             var app=new Application();Init();
             if(!test)return app.Run(window);
             Store.Test();Choose(1);Choose(0);
+            for(int k=0;k<4;k++)SwitchPlanet(selectedPlanet+1);
+            foreach(string id in new[]{"Notes","Keys","Help"}){
+                Btn(id).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                if(Find<Grid>("Overlay").Visibility!=Visibility.Visible||Label("Body").Text.Length<20)throw new Exception(id);
+                Hide();
+            }
             folder=@"C:\Users\Player\AppData\Roaming\.minecraft\mods";PathLabel();
             var ui=(FrameworkElement)window.Content;
-            ui.Measure(new Size(940,630));ui.Arrange(new Rect(0,0,940,630));ui.UpdateLayout();
-            var bmp=new RenderTargetBitmap(940,630,96,96,PixelFormats.Pbgra32);
+            ui.Measure(new Size(1040,710));ui.Arrange(new Rect(0,0,1040,710));ui.UpdateLayout();
+            var bmp=new RenderTargetBitmap(1040,710,96,96,PixelFormats.Pbgra32);
             bmp.Render(ui);
             var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));
             using(var f=File.Create(Path.Combine(root,"preview.png")))png.Save(f);
