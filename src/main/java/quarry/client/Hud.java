@@ -197,7 +197,7 @@ public class Hud {
          int tint=Look.surface(Ui.lerp(0xff0d0c1d,ACC,.085F));
          if(opacity==0 && Look.id()>2)minimalAlpha=tint>>>24;
          if(Config.get("musicaura") && Media.playing() && !Config.get("streamer") && Config.setting("musicaura","pulse")==1){
-            double phase=Media.elapsed()*Config.setting("musicaura","bpm")/60000.;
+            double phase=BeatClock.phase();
             tint=Ui.lerp(tint,ACC,(float)(.22*Math.exp(-6*(phase-Math.floor(phase)))));
          }
          if(Look.id()==6)minimalRadius=1;

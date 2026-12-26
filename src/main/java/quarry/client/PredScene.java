@@ -40,11 +40,11 @@ final class PredScene {
                 int y=horizon+(int)((h-horizon)*pow((i+t*2)%20/20.,2));
                 g.fill(0,y,w,y+1,0x9ef766ff);
             }
-            for(int j=0;j<80;j++){
-                int y=horizon+(h-horizon)*j/80;
+            for(int j=0;j<h-horizon;j++){
+                int y=horizon+j;
                 for(int i=-7;i<=7;i++){
-                    int x=w/2+w*i*(j+3)/640;
-                    g.fill(x,y,x+2,y+max(1,h/180),0x90568aff);
+                    int span=max(1,8*(h-horizon)),x=w/2+w*i*j/span,next=w/2+w*i*(j+1)/span;
+                    if(x>=0&&x<w)g.fill(min(x,next),y,max(x,next)+1,y+1,0x90568aff);
                 }
             }
         }else for(int j=0;j<124;j++){

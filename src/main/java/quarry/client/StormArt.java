@@ -16,8 +16,8 @@ final class StormArt {
         if(age>.84)return;
         float fade=(float)(exp(-age*5)+.48*exp(-abs(age-.29)*18));
         double angle=TAU*rnd(seed,22);
-        double sx=floor(mc.player.getX()/128)*128+64+cos(angle)*48;
-        double sz=floor(mc.player.getZ()/128)*128+64+sin(angle)*48;
+        double sx=floor(mc.player.getX()/32)*32+16+cos(angle)*38;
+        double sz=floor(mc.player.getZ()/32)*32+16+sin(angle)*38;
         if(!mc.world.isChunkLoaded((int)sx>>4,(int)sz>>4))return;
         double sy=mc.world.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE,(int)sx,(int)sz);
         int branches=Config.setting("branchstorm","forks");

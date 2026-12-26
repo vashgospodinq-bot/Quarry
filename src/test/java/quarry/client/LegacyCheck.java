@@ -9,6 +9,22 @@ final class LegacyCheck {
         var ids=new HashSet<String>();
         for(String[] module:Config.FEATURES)assert ids.add(module[1]):module[1];
         for(String id:List.of("rain","yearcycle","windtrail","hud_flight","planetary","meteorfall","orelight"))assert ids.contains(id);
+        for(String id:List.of("branchstorm","fxforge","volfog","hudmorph"))assert ids.contains(id);
+        assert Config.setting("rain","ssr")==0;
+        Config.setSettingQuiet("mainmenu","wall",100);
+        assert Config.setting("mainmenu","wall")==6;
+        Config.setSettingQuiet("yearcycle","drifts",-1);
+        assert Config.setting("yearcycle","drifts")==0;
+        assert BeatClock.supported("Stereo Mix (Realtek)")&&!BeatClock.supported("Microphone Array");
+        for(int step:new int[]{400,500,750}){
+            BeatClock.Tempo tempo=new BeatClock.Tempo();
+            double bpm=0;
+            for(int t=0;t<step*10;t+=10){
+                double v=tempo.accept(t%step==0?.25:0,t);
+                if(v>0)bpm=v;
+            }
+            assert Math.abs(bpm-60000./step)<.1;
+        }
         for(int i=0;i<Look.NAMES.length;i++){
             Config.setSettingQuiet("hudscale","edition",i);
             assert Look.id()==i && Look.compact()==(i>=2);

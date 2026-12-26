@@ -20,7 +20,7 @@ final class WeatherFX {
    }
    static void draw(MinecraftClient mc,Vec3d cam,double t,double x,double y,double z,boolean third){
       if(Config.get("musicaura") && Media.playing() && !Config.get("streamer")){
-         double beat=Media.elapsed()*Config.setting("musicaura","bpm")/60000.;
+         double beat=BeatClock.phase();
          for(int j=0;j<3;j++){
             double u=(beat/3+j/3.)%1;
             ring(x,y+.04+.25*u,z,.36+1.49*u,.048,Config.themeColor(Config.theme(),u*TAU),(float)(.86*(1-u)));

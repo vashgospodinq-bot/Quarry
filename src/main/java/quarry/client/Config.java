@@ -187,7 +187,7 @@ public class Config {
       {"Visuals","cinelight","Cinematic Lighting","Тонировка и мягкое затемнение краёв"},
       {"Visuals","flightpet","Companion Dragon","Дракон с плеча отправляется в полёт"},
       {"Visuals","reactwings","Reactive Wings","Крылья реагируют на прыжок и посадку"},
-      {"Visuals","musicaura","Music Aura","Ритм HUD и кольца по заданному BPM"},
+      {"Visuals","musicaura","Music Aura","Ритм HUD · .beat on для Stereo Mix"},
       {"Visuals","footprints","Footprints","Отпечатки на земле, снегу и песке"},
       {"Visuals","cinema","Quarry Cinema","Камера · .cine point / mark / play / save / load"},
       {"Visuals","emotestudio","Emote Studio","Своя хореография вместо Диско в колесе V"},

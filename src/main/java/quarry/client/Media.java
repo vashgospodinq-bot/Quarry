@@ -64,7 +64,7 @@ public final class Media {
    public static void tick(MinecraftClient mc) {
       if (!WINDOWS) return;
       int source=Config.setting("hud_media","source");
-      boolean enabled=Config.get("hud_media") || integrated() || Config.get("visualizer") || WorldLyrics.enabled();
+      boolean enabled=Config.get("hud_media") || integrated() || Config.get("visualizer") || Config.get("musicaura") || WorldLyrics.enabled();
       long now=System.currentTimeMillis();
       if (!enabled || mode!=source || (worker!=null && (!worker.isAlive() || now-heartbeat>20000))) {
          if (worker!=null) {

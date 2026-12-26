@@ -325,7 +325,7 @@ final class Habitat {
     static void draw(MinecraftClient mc,Vec3d cam,float partial){
         if(mc.world!=level||level==null)return;
         double time=tick+partial,t=time*.05;
-        if(season==4&&Rain.snow()>.01F&&Config.setting("yearcycle","drifts")>0)drifts(cam);
+        if(season==4&&Rain.snow()>.01F&&Config.setting("yearcycle","cover")==1&&Config.setting("yearcycle","drifts")>0)drifts(cam);
         for(Pulse p:pulses)event(p,cam,time);
         if(enabled==0)return;
         boolean gust=Config.get("gusts"),night=!mc.world.isDay(),flame=Config.get("firetongues"),smoke=Config.get("smokeplume");

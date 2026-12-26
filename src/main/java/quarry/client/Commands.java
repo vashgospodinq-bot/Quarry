@@ -87,6 +87,7 @@ public class Commands {
             case "quick" -> say(Quick.configure(args));
             case "replay" -> say(Replay.play(args));
             case "photo" -> AuroraScreen.requestPhoto=true;
+            case "beat" -> say(BeatClock.command(args));
             case "cine" -> say(Cinema.command(mc,args));
             case "history" -> say(ConfigHistory.command(args));
             case "layout" -> {
@@ -135,7 +136,7 @@ public class Commands {
       say("Команды (через точку):\n"
          + ".jingle · .shader · .react · .aim · .fights · .buildhud · .studio\n"
          + ".kit · новые команды Helper\n"
-         + ".photo · .replay [1–30]  ·  .quick 1 /spawn  ·  .party add/remove Ник / mark / clear\n"
+         + ".beat on/off · .photo · .replay [1–30]  ·  .quick 1 /spawn  ·  .party add/remove Ник / mark / clear\n"
          + ".cine free / orbit / mark / play / stop / save / load   ·   .layout minimal / premium / pvp / streamer / undo\n"
          + ".show bus / ufo / piano / train / angel / rocket / supercell / sword / glass / chess / slots / nuke / express / butterfly / sand / coffin / quarry\n"
          + ".calc (32+16)*2  /  .portal [x z]  /  .lock\n"
