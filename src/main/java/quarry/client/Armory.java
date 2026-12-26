@@ -137,6 +137,16 @@ public final class Armory {
             int r=18+(int)(42*sqrt(f));
             Ui.ring(g,x-r,y-r,2*r,2*r,r,(int)(210*(1-f))<<24|0x8beaff);
         }
+        if(Config.get("eclipsetotem")&&age(totem)<1.7){
+            double f=age(totem)/1.7;
+            int a=(int)(sin(PI*f)*195),r=(int)(min(w,h)*(.08+.14*f));
+            g.fillGradient(0,0,w,h,(a/2<<24)|0x0d0032,(a/4<<24)|0x912059);
+            for(int i=6;i>=1;i--){
+                int d=r+i*2;
+                Ui.ring(g,x-d,y-d,d*2,d*2,d,(a/i<<24)|0xffc676);
+            }
+            Ui.rrect(g,x-r,y-r,r*2,r*2,r,(a<<24)|0x150d2b);
+        }
         if(Config.get("totemedit")&&age(totem)<1.6){
             double f=age(totem)/1.6;
             for(int i=0;i<24;i++){

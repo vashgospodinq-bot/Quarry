@@ -81,7 +81,7 @@ public class Config {
       {"Visuals","filmgrade","Color Grading","Цветовой баланс и контраст"},
       {"Visuals","underlens","Underwater Refraction","Искажение при погружении"},
       {"Visuals","shafts","Light Shafts","Радиальные лучи, закрываемые блоками"},
-      {"Visuals","wetworld","Wet World","Мокрый блеск на поверхностях под дождём"},
+      {"Visuals","wetworld","Wet Blocks","Мокрый блеск на поверхностях под дождём"},
       {"Visuals","shaderdesk","Shader Editor",".shader · настройка фильтров в мире"},
       {"Visuals","inspectitem","Weapon Inspect","Зажми I для осмотра предмета"},
       {"Visuals","bladeaura","Sword Aura","Пульсирующая аура меча"},
@@ -132,8 +132,8 @@ public class Config {
       {"Helper","srvnotes","Server Notes",".note текст · .note для просмотра"},
       {"Helper","brewcalc","Potion Calculator",".brew speed 6 · список зелий .brew"},
       {"Helper","analytics","Session Analytics",".stats · время, путь и бои"},
-      {"Helper","profiler","FPS Profiler",".perf · FPS за минуту, память и пинг"},
-      {"Helper","adaptivegfx","Adaptive Graphics","Автоподбор плотности эффектов по FPS"},
+      {"Helper","profiler","FPS Doctor",".perf · FPS за минуту, память и пинг"},
+      {"Helper","adaptivegfx","Performance Guard","Автоподбор плотности эффектов по FPS"},
       {"Visuals","waterwake","Interactive Water","Волны от шагов и входа в воду"},
       {"Visuals","fallmist","Waterfall Mist","Водяная пыль у подножия потоков"},
       {"Visuals","breakphysics","Block Break Physics","Осколки блока с отскоком"},
@@ -141,6 +141,17 @@ public class Config {
       {"Visuals","chestfx","Chest Animation","Золотые искры при открытии сундука"},
       {"Visuals","firetongues","Realistic Fire","Языки пламени и угли над огнём"},
       {"Visuals","smokeplume","Dynamic Smoke","Дым от костров и огня"},
+      {"Visuals","voidslash","Void Slash","Разрез пространства при ударе"},
+      {"Visuals","refracthit","Hit Refraction","Волна преломления при ударе"},
+      {"Visuals","liquidfire","Liquid Fire","Текучее пламя на краях экрана при горении"},
+      {"Visuals","dragonflight","Dragon Wings","Энергетические крылья в третьем лице"},
+      {"Visuals","impactcracks","Impact Cracks","Трещины после приземления"},
+      {"Visuals","eclipsetotem","Totem Eclipse","Затмение при спасении тотемом"},
+      {"Visuals","enderrift","Ender Rift","Разлом при резком перемещении"},
+      {"Visuals","biomeair","Biome Atmosphere","Освещение и дымка по биому"},
+      {"Visuals","dynsun","Dynamic Sun","Солнечный диск и оптические блики"},
+      {"Visuals","lavashader","Lava Shader","Текучая раскалённая корка лавы"},
+      {"Interface","disconnectui","Disconnect UI","Панель при отключении от сервера"},
       {"Visuals","volfog","Volumetric Fog","Объёмный туман по глубине сцены"},
       {"Visuals","branchstorm","Lightning Storm","Ветвящиеся молнии в дождь или постоянно"},
       {"Interface","hudmorph","HUD Morph","Плавное изменение размеров и формы острова"},
@@ -953,7 +964,7 @@ public class Config {
          new Setting("edition","HUD",new String[]{"OLD","NEW","MINIMALISM","Liquid","Obsidian","Frost","OLED"},0,0,0),
          new Setting("layout","Layout",new String[]{"Nova","Classic"},0,0,0),
          new Setting("opacity","Panel opacity %",null,20,100,82),
-         new Setting("radius","Corners",null,2,10,7),new Setting("snap","Snap radius",null,0,12,4),
+         new Setting("radius","Corners",null,2,10,7),new Setting("gap","Snap spacing",null,0,16,3),new Setting("snap","Snap radius",null,0,12,4),
          new Setting("icons","HUD icons",onOff(),0,0,1))),
       Map.entry(
          "autoswap",
@@ -998,7 +1009,7 @@ public class Config {
       Map.entry(
          "killfx",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death", "Бусик ТЦК", "UFO", "Piano", "Train", "Angel", "Rocket", "Supercell", "Execution Sword", "Glass Break", "Chess Checkmate", "Slot Machine", "Nuclear Blast", "Train Express", "Soul Butterfly", "Sand Collapse", "Coffin Dance", "Quarry Finisher", "Kraken", "Cinema", "Judgement", "Infinity Mirror"}, 0, 0, 0),
+            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death", "Бусик ТЦК", "UFO", "Piano", "Train", "Angel", "Rocket", "Supercell", "Execution Sword", "Glass Break", "Chess Checkmate", "Slot Machine", "Nuclear Blast", "Train Express", "Soul Butterfly", "Sand Collapse", "Coffin Dance", "Quarry Finisher", "Kraken", "Cinema", "Judgement", "Infinity Mirror", "Kill Fracture", "Soul Extraction"}, 0, 0, 0),
             new Config.Setting("color", "Color", fxColors(), 0, 0, 0),
             new Setting("radius","Hole radius %",null,60,180,110),
             new Setting("realitybreak","+ Reality Break",onOff(),0,0,0),
@@ -1198,8 +1209,11 @@ public class Config {
       Map.entry(
          "target_esp",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains", "Saturn", "Butterflies", "Dragon", "Shards", "Singularity", "Playing Cards", "Scan", "Casino", "Clockwork", "Nine Tails", "Paper Storm", "Samurai Seal", "Cyber Snake", "Fallen Angel", "Rose Garden", "Golden Chains", "Mirror Fragments", "Hologram", "Aurora Veil", "Combat Portal", "Plasma Orbit", "Crystal Orbit", "Health Ring", "Neon Cage", "Lightning Prison", "DNA", "Rune Circle"}, 0, 0, 8),
+            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains", "Saturn", "Butterflies", "Dragon", "Shards", "Singularity", "Playing Cards", "Scan", "Casino", "Clockwork", "Nine Tails", "Paper Storm", "Samurai Seal", "Cyber Snake", "Fallen Angel", "Rose Garden", "Golden Chains", "Mirror Fragments", "Hologram", "Aurora Veil", "Combat Portal", "Plasma Orbit", "Crystal Orbit", "Health Ring", "Neon Cage", "Lightning Prison", "DNA", "Rune Circle", "Pendulum"}, 0, 0, 8),
             new Config.Setting("color", "Color", espColors(), 0, 0, 0),
+            new Setting("thickness","Pendulum thickness",null,1,10,5),
+            new Setting("bloom","Pendulum glow %",null,0,100,78),
+            new Setting("arc","Pendulum angle",null,15,180,74),
             new Setting("cards","Card count",null,4,20,10),
             new Setting("scanwidth","Scan width %",null,3,40,18),
             new Config.Setting("dust", "Floating Dots", onOff(), 0, 0, 1),
@@ -1295,7 +1309,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-pre.1";
+   public static final String VERSION = "1.16.0-rc.1";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

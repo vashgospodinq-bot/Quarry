@@ -356,10 +356,14 @@ final class Habitat {
                 if(night&&Config.get("woodlights")){
                     double u=x+sin(t*.73+seed),v=y-1.1+.68*sin(t+seed),w=z+cos(t*.56+seed);
                     float a=(float)(.54+.44*sin(t*2+seed));
+                    for(int k=1;k<=4;k++){
+                        double q=t-.065*k;
+                        glow(x+sin(q*.73+seed),y-1.1+.68*sin(q+seed),z+cos(q*.56+seed),.054,0xeaff64,a*(5-k)*.12F);
+                    }
                     glow(u,v,w,.29,0xd1ff4c,a*.48F);glow(u,v,w,.061,0xfffcc3,a);
                 }
                 if(gust){
-                    double f=cycle(t*.29+seed*.13),u=x+wind*f*2.4,v=y-2.7*f,w=z+.48*sin(f*7+seed);
+                    double f=cycle(t*.29+seed*.13),u=x+Rain.windX*wind*f*6,v=y-2.7*f,w=z+Rain.windZ*wind*f*6+.28*sin(f*7+seed);
                     float a=(float)sin(f*PI);
                     line(u,v,w,u+.13*cos(t*4+seed),v+.08,w+.1,.06,.01,season==3?0xffab42:0xa9dc68,a,a);
                 }

@@ -148,6 +148,14 @@ void main(){
         return;
     }
     vec2 p=relative.xz+bounds.xy;
+    if(material==5){
+        vec2 warp=vec2(noise(p*1.5+t*.19),noise(p*2.-t*.24));
+        float stone=silk(2.1*p+warp*1.36);
+        float fissure=1.-smoothstep(.008,.103,abs(stone-.52));
+        vec3 magma=mix(vec3(.29,.035,.009),vec3(1.,.29,.018),stone);
+        magma+=vec3(.98,.49,.08)*pow(fissure,1.8);
+        fragColor=vec4(magma,.86*opacity);return;
+    }
     float rings=controls.w*(wave(impacts.xy,phase.x)+wave(impacts.zw,phase.y));
     if(material==2){
         fragColor=ocean(p,normalize(relative),t);
@@ -155,7 +163,7 @@ void main(){
         fragColor.a=opacity*min(.96,fragColor.a+rings*.71);
         return;
     }
-    float shade=Tree.z*smoothstep(.39,.73,noise(p*.091+vec2(t*.08,.01*t)))*.34;
+    float shade=Tree.z*smoothstep(.39,.73,silk(p*.074-t*(.025+Climate.xy*.17)))*.34;
     float highlight=0.;
     if(material==3 && Field.y>0.){
         vec2 dew=p*9.;

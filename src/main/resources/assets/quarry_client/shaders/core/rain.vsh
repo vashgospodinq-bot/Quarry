@@ -45,7 +45,7 @@ void main(){
     float dist=length(tile.xz+.5);
     opacity=1.-smoothstep(Region.z*.8,Region.z,dist);
     if(opacity<.001)return;
-    if(layer>=3 && (dist>24. || material<3))return;
+    if(layer>=3 && (dist>24. || material<3 || material==5))return;
     int ix=gl_VertexID%6;
     uv=vec2(ix==1 || ix==2 || ix==4?1.:0.,ix==2 || ix==4 || ix==5?1.:0.);
     vec2 cell=mod(floor(tile.xz+Region.xy+.5),4096.);
@@ -85,12 +85,13 @@ void main(){
         vec2 center=tile.xz+(layer==3?a.xy:b.xy)*.6+.2;
         float y=tile.y+uv.y*(layer==3?.19+.18*b.y:.42);
         float gust=sin(dot(cell,vec2(.13,.06))-Weather.x*1.45);
-        center.x+=(wind*.12+Detail.z*gust*.21)*uv.y*uv.y;
-        center.y+=Detail.z*.10*gust*uv.y;
+        center.x+=wind*.1*uv.y*uv.y;
+        center+=Detail.z*Climate.xy*(.56+.24*gust)*uv.y*uv.y;
         float width=layer==3?.55:.25;
         if(!grass && layer==4){
             float age=fract(Weather.x*.25+a.y);
             center=tile.xz+.5+vec2(cos(a.x*6.28),sin(a.x*6.28))*(.6+age)+.16*wind;
+            center+=Detail.z*Climate.xy*age*4.;
             y=tile.y+.18-age*4.+uv.y*.16;
             opacity*=sin(age*3.14159);
             width=.18;

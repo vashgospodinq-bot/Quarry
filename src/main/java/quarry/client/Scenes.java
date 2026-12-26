@@ -18,6 +18,14 @@ import net.minecraft.world.World;
 final class Scenes {
    private static Object world;
    private static long joinedAt, biomeAt, waterAt, respawnAt, saluteAt, stillSince;
+   static int air(){
+      if(!Config.get("biomeair"))return 0;
+      if(biomeKey.matches(".*(snow|ice|frozen|peak|taiga).*"))return 1;
+      if(biomeKey.matches(".*(desert|badlands|savanna|nether|basalt).*"))return 2;
+      if(biomeKey.matches(".*(swamp|forest|jungle|grove).*"))return 3;
+      if(biomeKey.matches(".*(ocean|beach|river).*"))return 4;
+      return 5;
+   }
    private static String biome = "", biomeKey = "";
    private static boolean wet, dead;
    private static int level = -1;

@@ -101,6 +101,7 @@ final class FieldKit {
             if(high>=100){quality=Math.min(100,quality+5);high=0;}
         }
     }
+    static int quality(){return quality;}
     static int budget(int n){return Math.min(n,Math.max(4,n*quality/100));}
     private static String perf(){
         int n=BetaMonitor.count;

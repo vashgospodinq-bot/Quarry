@@ -134,7 +134,7 @@ public class QuarryClient implements ClientModInitializer {
       Wheel.tick(mc);
       if(mc.world==null||!Config.get("musicaura")||Config.get("streamer"))BeatClock.stop();
       Media.tick(mc);
-      Cinema.tick(mc);
+      Cinema.tick(mc);BeyondFx.tick(mc);
       WorldLyrics.tick(mc);
 
       while (menuKey.wasPressed()) {

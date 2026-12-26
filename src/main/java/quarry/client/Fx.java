@@ -182,6 +182,7 @@ public class Fx {
       if(Config.get("beyond"))Beyond.launch();
       streak++;
       if(!Config.get("killfx"))return;
+      BeyondFx.kill(tracked);
       Singularity.spawn(tracked);
       BusScene.spawn(mc,tracked);
       AuroraEffects.kill(tracked);

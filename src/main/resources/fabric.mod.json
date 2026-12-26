@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "quarry_client",
   "version": "${version}",
-  "name": "Quarry Visuals · MegaUpdate Pre-Release",
+  "name": "Quarry Visuals · Beyond the Limits RC 1",
   "description": "Quarry client: меню на правый Shift, HUD, NoRender, FullBright, оптимизация и новогодний вайб.",
   "authors": [
     "Quarry"

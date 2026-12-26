@@ -90,7 +90,7 @@ public class Combat {
       lastHitMs = now;
       Fx.trackHit(e);
       AuroraEffects.hit(e);
-      Fx.hitFlash(e);
+      Fx.hitFlash(e);BeyondFx.hit(e);
       hits++;
       boolean crit = p.fallDistance > 0.0F
          && !p.isOnGround()

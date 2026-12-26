@@ -145,7 +145,15 @@ vec3 sceneFilters(vec2 uv,vec2 size){
     vec2 px=1./size;
     vec2 proj=vec2(size.x/size.y,1.)*extra.w;
     float z=zAt(uv),t=material.y;
+    float encoded=-material.x-2.;
+    int flags=int(floor(encoded+.001));
+    float impact=fract(encoded)*2.;
     vec2 p=uv;
+    vec2 radial=(uv-.5)*proj;
+    if(impact>.001){
+        float wave=length(radial)-(.05+.67*(1.-impact));
+        p+=radial*(.11*impact*sin(wave*49.)*exp(-abs(wave)*18.));
+    }
     if(effect.w>0.)p.x+=effect.w*.007*(noise(vec2(p.x*25.,p.y*11.-t*2.))-.5);
     if(palette.z>0.)p+=.005*palette.z*vec2(sin(uv.y*27.+t*2.),cos(uv.x*19.+t*1.7));
     vec3 rgb=sampleScene(p);
@@ -208,7 +216,24 @@ vec3 sceneFilters(vec2 uv,vec2 size){
 
         rgb=mix(rgb,rgb*.77+vec3(.17,.23,.32)*grazing,wet);
     }
+    int air=flags&7;
+    if(air!=0){
+        vec3 haze=air==1?vec3(.68,.84,1.):air==2?vec3(1.,.61,.3):air==3?vec3(.38,.79,.58):air==4?vec3(.25,.62,.9):vec3(.85,.72,1.);
+        rgb=mix(rgb,haze*(.31+.69*jewel.w),.32*smoothstep(2.,88.,z));
+    }
     vec2 sun=extra.yz;
+    if((flags&16)!=0&&sun.x>0.&&sun.x<1.&&sun.y>0.&&sun.y<1.&&z>180.&&zAt(sun)>220.){
+        vec2 delta=(uv-sun)*proj;
+        float d=length(delta);
+        rgb+=mix(vec3(1.,.46,.18),vec3(1.,.94,.75),jewel.w)*
+            (1.-smoothstep(.069,.075,d)+.53*exp(-d*7.)+.1*exp(-abs(d-.124)*88.));
+    }
+    if((flags&32)!=0&&z<45.){
+        vec3 q=fromDepth(uv,proj);
+        vec2 cell=vec2(q.x,q.z*cos(jewel.z)+q.y*sin(jewel.z))*.96;
+        float lace=abs(noise(cell*2.+.29*t)-noise(cell.yx*1.5-.22*t));
+        rgb+=vec3(.16,.44,.51)*(1.-smoothstep(.003,.091,lace))*exp(-z*.09);
+    }
     if(all(lessThan(abs(sun-.5),vec2(.5)))&&(effect.z+palette.w)>0.){
         vec2 delta=sun-uv;
         if(palette.w>0.){
@@ -252,6 +277,12 @@ vec3 sceneFilters(vec2 uv,vec2 size){
         }
         vec3 mist=mix(vec3(.26,.27,.49),vec3(.81,.89,1.),jewel.w);
         rgb=mix(rgb,mist,1.-exp(-haze*stride*.088*jewel.x));
+    }
+    if((flags&8)!=0){
+        vec2 fire=vec2(uv.x*9.,uv.y*5.-t*1.45);
+        float flames=noise(fire+noise(fire*1.52))*.7+.3*noise(fire*2.75);
+        float f=flames-uv.y*2.8+.28*abs(uv.x-.5);
+        rgb=mix(rgb,mix(vec3(1.,.16,.02),vec3(1.,.87,.28),smoothstep(.36,.78,f)),.72*smoothstep(.09,.38,f));
     }
     return clamp(rgb,0.,1.);
 }

@@ -46,15 +46,18 @@ public final class Rain {
    private static long last=Long.MIN_VALUE;
    private static long retryAt;
    private static double wetness,snow,stormTime;
+   private static float film;
+   static float film(){return film;}
    private static long frameTime;
    private static Object climate;
    static double windX,windZ;
    static boolean fallback(){return retryAt!=0;}
+   private static float clampFilm(float f){return Math.clamp(f,0F,1F);}
    static float snow(){return (float)snow;}
    private static void update(MinecraftClient mc,boolean rain){
       long now=System.nanoTime();
       if(climate!=mc.world){
-         wetness=0;snow=0;climate=mc.world;retryAt=frameTime=0;
+         film=0;wetness=0;snow=0;climate=mc.world;retryAt=frameTime=0;
       }
       double dt=frameTime==0||mc.isPaused()?0:Math.clamp((now-frameTime)*1e-9,0.,.12);
       frameTime=now;
@@ -66,6 +69,8 @@ public final class Rain {
          angle+=.23*Math.sin(stormTime*.75);
       }
       windX=force*Math.cos(angle);windZ=force*Math.sin(angle);
+      boolean soak=rain||mc.world!=null&&mc.world.isRaining();
+      film=clampFilm(film+(float)(soak?dt/4:-dt/14));
       wetness=rain?1:Config.setting("rain","dry")==1?Math.max(0,wetness-dt/10):0;
       boolean winter=Habitat.season()==4 && Config.setting("yearcycle","cover")==1;
       snow=winter?Math.min(1,Math.max(.18,snow)+dt/22):Math.max(0,snow-dt/5);
@@ -99,14 +104,15 @@ public final class Rain {
                }while(state.isOf(net.minecraft.block.Blocks.TALL_GRASS));
             }
             height[i]=h;
-            if(state.isOf(net.minecraft.block.Blocks.WATER) && state.getFluidState().isStill())type[i]=2;
+            if(state.isOf(net.minecraft.block.Blocks.LAVA)&&state.getFluidState().isStill())type[i]=5;
+            else if(state.isOf(net.minecraft.block.Blocks.WATER) && state.getFluidState().isStill())type[i]=2;
             else if(state.isOf(net.minecraft.block.Blocks.GRASS_BLOCK))type[i]=3;
             else if(state.isIn(net.minecraft.registry.tag.BlockTags.LEAVES))type[i]=4;
             else type[i]=state.getFluidState().isEmpty() && state.isSideSolidFullSquare(mc.world,pos,Direction.UP)?1:0;
          }
          int kind=type[i];
          if(kind<0)continue;
-         int match=switch(kind){case 2->WATER;case 3->GRASS|SHADE;case 4->LEAVES;case 1->SHADE;default->0;};
+         int match=switch(kind){case 5->65536;case 2->WATER;case 3->GRASS|SHADE;case 4->LEAVES;case 1->SHADE;default->0;};
          if((enabled&(match|32768))!=0)visible[total++]=i;
       }
    }
@@ -117,7 +123,8 @@ public final class Rain {
       boolean surface=wetness>0||snow>0;
       int flags=surface?32768:0;
       for(int i=0;i<effects.length;i++)if(Config.get(effects[i]))flags|=1<<i;
-      boolean clouds=Config.get("volclouds"),shore=Config.get("reflections"),wind=Config.get("dynamicwind");
+      boolean clouds=Config.get("volclouds"),shore=Config.get("reflections"),wind=Config.get("dynamicwind")||Config.get("gusts");
+      if(Config.get("lavashader"))flags|=65536;
       if(clouds)flags|=16;
       if(shore)flags|=1;
       if(wind)flags|=(1<<8)|(1<<11);
@@ -129,6 +136,7 @@ public final class Rain {
       var depth=fb.getDepthAttachmentView();
       if(color==null || depth==null)return;
       int range=surface?Config.setting("rain","distance"):40;
+      if(FieldKit.quality()<65)range=Math.min(range,25);
       if(Config.get("optimize"))range=Math.min(range,32);
       long tick=mc.world.getTime();
       boolean terrain=(flags&~SKY)!=0;
@@ -164,6 +172,7 @@ public final class Rain {
             float x=(float)(xs[i]-cam.x),z=(float)(zs[i]-cam.z),y=(float)(height[i]-cam.y);
             if(y>range || (!rain && y < -range))continue;
             int kind=type[i];
+            if(kind==5){if(!Config.get("lavashader"))continue;y-=.111F;}
             if(kind==2){
                y-=.111F;
                if(shore && y<0){
