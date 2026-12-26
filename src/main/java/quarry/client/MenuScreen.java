@@ -167,14 +167,6 @@ public class MenuScreen extends Screen {
 
    static boolean minimalStyle(){return Look.compact();}
 
-   private static void frost(DrawContext ctx, int x, int y, int w, int h, int r) {
-      if(minimalStyle()){LiquidUI.panel(ctx,x,y,w,h,12,Look.surface(0xfa100f1b));Ui.ring(ctx,x,y,w,h,12,0x22ffffff);return;}
-      Ui.rrectLow(ctx, x - 2, y + 4, w + 4, h + 1, r + 2, 0x30000000);
-      int alpha=Config.get("menustyle")?Config.setting("menustyle","opacity")*255/100:243;
-      LiquidUI.panel(ctx,x,y,w,h,r,alpha<<24 | (Look.glass()?0x14182B:PANEL_TINT&0xFFFFFF));
-      Ui.ring(ctx, x, y, w, h, r, 0x30FFFFFF);
-   }
-
    private boolean splitLayout(){return !cosmeticsTab && !home && settingsFor!=null && (!themes || !query.isEmpty());}
 
    private void renderMenu(DrawContext ctx, int mouseX, int mouseY, float delta, float prog) {
@@ -516,7 +508,7 @@ public class MenuScreen extends Screen {
          this.navItem(ctx, x + 7, y, w - 14, CAT_NAMES[i], CAT_ICONS[i], !home && !themes && !cosmeticsTab && !stars && this.query.isEmpty() && tab == i, acc);
          String number=Integer.toString(enabledCounts[i]);
          int activeInk=selected==i?-1:0xffa7acc4;
-         if(!minimalStyle()) LiquidUI.surface(ctx,x+w-33,y+5,21,14,6,selected==i?0x24ffffff:0x0effffff);
+         if(!minimalStyle()) LiquidUI.surface(ctx,x+w-33,y+5,21,14,7,selected==i?0x24ffffff:0x0effffff);
          Ui.text(ctx,textRenderer,number,x+w-22-Math.round(.4F*Ui.w(textRenderer,number)),y+9,activeInk,.8F,false,false);
          int idx = i;
          this.hits.add(new MenuScreen.Hit(x + 7, y, w - 14, 24, () -> {
@@ -559,7 +551,7 @@ public class MenuScreen extends Screen {
             boolean hot=hoverX>=dx && hoverX<dx+36 && hoverY>=dy && hoverY<dy+39;
             float hover=ease("dock"+i,hot,17);
             int top=dy-Math.round(hover*2);
-            LiquidUI.surface(ctx,dx,top,35,37,8,Math.round(31+65*hover)<<24|(acc&0xffffff));
+            LiquidUI.surface(ctx,dx,top,35,37,14,Math.round(31+65*hover)<<24|(acc&0xffffff));
             Ui.symbol(ctx,i<3?HUB_ICONS[i]:i==3?28:i==4?20:30,dx+10,top+4,15,Ui.lerp(acc,-1,.63F));
             String label=i<3?HubLabel[i]:i==3?"Chat":i==4?"Gallery":"Profile";
             float f=Math.min(.76F,32F/Math.max(1,Ui.w(textRenderer,label)));
@@ -574,8 +566,8 @@ public class MenuScreen extends Screen {
          boolean inRow=hoverY>=by && hoverY<by+25;
          float a=ease("hub"+j,inRow && hoverX>=bx && hoverX<bx+69,16);
          float b=ease("link"+j,inRow && hoverX>=bx+72 && hoverX<bx+116,16);
-         LiquidUI.surface(ctx,bx,by,69,25,7,Ui.lerp(0x88192339,0xda374057,a));
-         LiquidUI.surface(ctx,bx+72,by,44,25,7,Ui.lerp(0x63192339,0xda374057,b));
+         LiquidUI.surface(ctx,bx,by,69,25,12,Ui.lerp(0x88192339,0xda374057,a));
+         LiquidUI.surface(ctx,bx+72,by,44,25,12,Ui.lerp(0x63192339,0xda374057,b));
          Ui.symbol(ctx,HUB_ICONS[j],bx+5,by+6,13,Ui.lerp(acc,-1,.32F+.5F*a));
          Ui.text(ctx,textRenderer,HubLabel[j],bx+21,by+8,-1,Math.min(.95F,45F/Ui.width(textRenderer,HubLabel[j],true)),true,false);
          float scale=Math.min(.88F,39F/Ui.width(textRenderer,shortcut,false));
@@ -588,9 +580,9 @@ public class MenuScreen extends Screen {
          boolean editor=i==0;
          String label=editor ? "HUD Editor" : "Preview";
          boolean hot=hoverX>=bx && hoverX<bx+56 && hoverY>=by && hoverY<by+22;
-         LiquidUI.surface(ctx,bx,by,56,22,7,hot?0xFF384563:0xFF101728);
-         if(editor)Ui.themeBand(ctx,bx,by,56,22,7,Config.theme(),hot?.86F:.56F);
-         Ui.ring(ctx,bx,by,56,22,7,0x35FFFFFF);
+         LiquidUI.surface(ctx,bx,by,56,22,11,hot?0xFF384563:0xFF101728);
+         if(editor)Ui.themeBand(ctx,bx,by,56,22,11,Config.theme(),hot?.86F:.56F);
+         Ui.ring(ctx,bx,by,56,22,11,0x35FFFFFF);
          float size=Math.min(.9F,48F/Ui.width(textRenderer,label,true));
          Ui.text(ctx,textRenderer,label,bx+28-Math.round(Ui.width(textRenderer,label,true)*size/2),by+7,-1,size,true,false);
          hits.add(new Hit(bx,by,56,22,()->client.setScreen(Config.get(editor?"hudbuilder":"visualstudio")?new LabScreen(this,editor?"buildhud":"studio"):new StudioScreen(this,editor)),null));

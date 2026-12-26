@@ -25,6 +25,13 @@ final class PaletteScreen extends Screen {
       for(int i=0;i<count;i++)colors[i]=hsv(values[i]);
    }
    private int selected,drag;
+   private final java.util.ArrayDeque<Integer> undo=new java.util.ArrayDeque<>();
+   private String status="";
+   private void remember(){
+      int v=rgb(selected);
+      if(undo.isEmpty()||undo.peek()!=v)undo.push(v);
+      if(undo.size()>16)undo.removeLast();
+   }
    private boolean registered;
 
    PaletteScreen(Screen parent) {
@@ -89,7 +96,7 @@ final class PaletteScreen extends Screen {
          if(i==count)Ui.draw(ctx,textRenderer,"+",left+11,by+5,-1,false);
       }
       Ui.draw(ctx,textRenderer,String.format("#%06X   %d/7",rgb(selected)&0xffffff,count),x+156,y+84,-1,false);
-      Ui.text(ctx,textRenderer,"ПКМ · удалить цвет",x+156,y+95,0xffb8bad9,.78F,false,false);
+      Ui.text(ctx,textRenderer,status.isEmpty()?"ЛКМ копия · ПКМ вставка · СКМ ↶":status,x+156,y+95,0xffb8bad9,.64F,false,false);
       Ui.draw(ctx,textRenderer,"Brightness   "+Math.round(c[2]*100)+"%",x+156,y+107,0xFFE3EAFF,false);
       for (int i=0;i<128;i++) ctx.fill(x+156+i,y+122,x+157+i,y+131,Color.HSBtoRGB(c[0],c[1],i/127F));
       int thumb=x+156+Math.round(127*c[2]);
@@ -120,6 +127,21 @@ final class PaletteScreen extends Screen {
    }
    @Override public boolean mouseClicked(Click click,boolean twice) {
       double x=click.x()-width/2+150,y=click.y()-height/2+108;
+      status="";
+      if(x>=156&&x<284&&y>=80&&y<104){
+         if(click.button()==0){
+            client.keyboard.setClipboard(String.format("#%06X",rgb(selected)&0xffffff));
+            status="HEX скопирован";
+         }else if(click.button()==1){
+            int value=ColorInput.parseColor(client.keyboard.getClipboard());
+            if(value<0)status="Нужен #RRGGBB или R,G,B";
+            else{remember();colors[selected]=hsv(value);status="Цвет вставлен";}
+         }else if(click.button()==2){
+            if(!undo.isEmpty())colors[selected]=hsv(undo.pop());
+            else status="История пуста";
+         }
+         return true;
+      }
       if(x>=156&&x<284&&y>=7&&y<29){
          int index=(int)((x-156)/44)*2;
          if(click.button()==1){
@@ -143,8 +165,8 @@ final class PaletteScreen extends Screen {
          return true;
       }
       if (click.button()!=0) return false;
-      if (Math.hypot(x-78,y-98)<=65) drag=1;
-      else if (x>=152 && x<=288 && y>=116 && y<=136) drag=2;
+      if (Math.hypot(x-78,y-98)<=65){remember();drag=1;}
+      else if (x>=152 && x<=288 && y>=116 && y<=136){remember();drag=2;}
 
       else if (y>=176 && y<202 && (x>=14 && x<142 || x>=156 && x<284)) {
          if (x>=156) {

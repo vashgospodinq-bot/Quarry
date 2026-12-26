@@ -48,7 +48,7 @@ public class Commands {
       ClientSendMessageEvents.ALLOW_CHAT.register(message -> !run(message));
    }
 
-   private static void say(String text) {
+   static void say(String text) {
       MinecraftClient mc = MinecraftClient.getInstance();
       if (mc.player != null) {
          for (String line : text.split("\n")) {
@@ -91,6 +91,7 @@ public class Commands {
             case "cine" -> say(Cinema.command(mc,args));
             case "compare" -> say(ReleaseTools.compare(args));
             case "recover" -> say(ReleaseTools.recover(args));
+            case "bench" -> say(FrameTest.command(args));
             case "vibe" -> say(LabScreen.vibe(args));
             case "history" -> say(ConfigHistory.command(args));
             case "layout" -> {
@@ -137,7 +138,7 @@ public class Commands {
 
    private static void help() {
       say("Команды (через точку):\n"
-         + ".compare · .recover · .vibe · .jingle · .shader · .react · .aim · .fights · .buildhud · .studio\n"
+         + ".compare · .recover · .bench · .vibe · .jingle · .shader · .react · .aim · .fights · .buildhud · .studio\n"
          + ".kit · новые команды Helper\n"
          + ".beat on/off · .photo · .replay [1–30]  ·  .quick 1 /spawn  ·  .party add/remove Ник / mark / clear\n"
          + ".cine free / orbit / mark / play / stop / save / load   ·   .layout minimal / premium / pvp / streamer / undo\n"

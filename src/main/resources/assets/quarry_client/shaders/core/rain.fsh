@@ -92,7 +92,11 @@ vec4 skyLight(vec3 ray,float t){
 vec4 ocean(vec2 p,vec3 eye,float t){
     vec2 v=p*2.8+vec2(.5*t,-.27*t);
     float n=noise(v)+.48*noise(v*2.6+.8*t);
-    vec3 normal=normalize(vec3((noise(v+.17)-noise(v))*.55,1.,.1*(n-.73)));
+    vec2 drift=p-Climate.xy*t*.65;
+    vec2 swell=vec2(.83,.55)*cos(dot(drift,vec2(1.23,.81))-t*1.47)
+             +vec2(-.36,.61)*cos(dot(drift,vec2(-1.91,3.23))-t*2.3);
+    vec2 slope=.067*swell+.31*vec2(noise(v+vec2(.17,0.))-noise(v),noise(v+vec2(0.,.17))-noise(v));
+    vec3 normal=normalize(vec3(slope.x,1.,slope.y));
     vec3 r=reflect(eye,normal);
     float fresnel=pow(1.-clamp(dot(-eye,normal),0.,1.),3.);
     vec3 color=vec3(0.);
@@ -144,8 +148,18 @@ void main(){
     if(layer>=3){fragColor=plant(t);fragColor.a*=opacity;return;}
     if(layer!=0){
         if(Detail.w>0.){
-            float d=length(uv-.5);
-            fragColor=vec4(.79,.89,1.,opacity*(1.-smoothstep(.09,.49,d))*.93);
+            vec2 v=uv-.5;
+            float d=length(v);
+            float spin=impacts.z*43.+t*(.5+impacts.y);
+            float angle=atan(v.y,v.x+.00001)+spin;
+            float arm=abs(mod(angle+.523599,1.047198)-.523599);
+            vec2 local=d*vec2(cos(arm),sin(arm));
+            float branch=min(local.y,abs(local.y-abs(local.x-.246)*.72)+max(.24-local.x,0.));
+            float aa=clamp(fwidth(d),.013,.2);
+            float core=(1.-smoothstep(.008,.02+aa,branch))*(1.-smoothstep(.34,.484,d));
+            float mist=1.-smoothstep(.02,.49,d);
+            float alpha=mix(.95*mist,.38*mist+.78*core,1.-smoothstep(.07,.17,aa));
+            fragColor=vec4(mix(vec3(.67,.81,1.),vec3(1.),core),opacity*alpha);
             return;
         }
         float light=(1.-smoothstep(.04,.5,abs(uv.x-.5)))*pow(max(0.,1.-uv.y),1.4);
@@ -177,10 +191,12 @@ void main(){
     if(material==4)highlight=Tree.x*smoothstep(.52,.9,silk(p*3.+.43*t))*.66;
     vec3 sun=vec3(1.,.95,.57)*Region.w;
     if(Climate.w>0. && Weather.z==0.){
-        float cover=smoothstep(.12,.72,Climate.w+.45*noise(p*1.6)-.24);
+        vec2 dune=p+vec2(.28,-.21)*noise(p*.8);
+        float drift=.5+.5*sin(dot(dune,vec2(2.,4.))+3.5*noise(p*.65));
+        float cover=smoothstep(.12,.72,Climate.w+.45*noise(p*1.6)-.24+.14*(drift-.5));
         vec3 frost=mix(vec3(.66,.78,.95),vec3(.99,1.,1.),silk(p*.87)+.08*noise(p*22.));
         float sparkle=step(.937,noise(p*19.))*pow(max(0.,sin(t*2.+p.x*7.)),3.);
-        fragColor=vec4(frost*(.65+.35*Region.w)+sparkle,opacity*cover*.88);
+        fragColor=vec4(frost*(.57+.34*Region.w+.1*drift)+sparkle,opacity*cover*.88);
         return;
     }
     if(Weather.z==0. || material==4){
@@ -191,16 +207,21 @@ void main(){
     if(controls.z<0.)p*=.43;
     float basin=.68*noise(p*1.27)+.25*noise(p*3.21)+.07*noise(p*11.);
     if(controls.z<0.)basin+=.056;
-    float puddle=smoothstep(.68-.31*wet,.746-.31*wet,basin);
+    float edge=basin-(.686-.335*wet);
+    float puddle=smoothstep(-.033,.034,edge);
+    float lip=1.-smoothstep(.002,.039,abs(edge));
     vec3 eye=normalize(relative);
     float fresnel=pow(1.-clamp(-eye.y,0.,1.),3.);
-    float cloud=noise(eye.xz*6.+p*.13+vec2(controls.x*.052,0.));
+    vec2 ripple=vec2(dFdx(rings),dFdy(rings))*.16;
+    vec2 flow=.027*Climate.xy*t;
+    float cloud=noise(eye.xz*6.+p*.13+vec2(controls.x*.052,0.)+ripple-flow);
     float grain=noise(p*27.);
     float glint=smoothstep(.84,.99,dot(normalize(vec3(.5,-.47,.76)),eye)+.056*(grain-.5));
     vec3 sky=mix(vec3(.14,.25,.42),vec3(.69,.85,.98),cloud)*bounds.w;
     vec3 film=mix(vec3(.032,.055,.08),sky,.19+.58*fresnel+.17*grain);
     vec3 result=mix(film,sky*(.57+.66*fresnel)+vec3(.36,.39,.43)*glint,puddle);
-    result+=vec3(.56,.79,1.)*rings;
+    result+=vec3(.56,.79,1.)*rings*mix(.25,1.,puddle);
+    result+=lip*(.08+.19*fresnel)*sky;
     float spec=pow(max(0.,dot(reflect(eye,vec3(0.,1.,0.)),normalize(vec3(.52,.34,.77)))),28.);
     result+=puddle*(spec*vec3(.82,.73,.58)+.09*vec3(.24,.43,.74));
     float alpha=wet*(.22+.19*fresnel+.41*puddle+.56*rings);

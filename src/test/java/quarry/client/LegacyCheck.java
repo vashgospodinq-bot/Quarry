@@ -11,6 +11,11 @@ final class LegacyCheck {
             assert !Petal.inside(w,18,w,37,r)&&!Petal.inside(18,37,w,37,r);
         }
         assert Config.SETTINGS.get("killfx").stream().anyMatch(v->v.key().equals("style")&&v.choices()[42].equals("Orbital Blade"));
+        assert ColorInput.parseColor("#8030FF")==0x8030ff;
+        assert ColorInput.parseColor("128, 48, 255")==0x8030ff;
+        assert ColorInput.parseColor("299 80 12")==-1;
+        assert ColorInput.parseColor("not a color")==-1;
+        assert FrameTest.summary(new long[]{10000000,10000000,10000000}).contains("100.0 FPS · 1% low 100.0 FPS");
         var before=Config.snapshot();
         var ids=new HashSet<String>();
         assert Config.SETTINGS.get("target_esp").getFirst().choices()[42].equals("Pendulum");

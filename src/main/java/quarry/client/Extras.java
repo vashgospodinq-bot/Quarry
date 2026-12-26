@@ -120,6 +120,7 @@ public class Extras {
 
    private static void render(WorldRenderContext ctx) {
       MinecraftClient mc = MinecraftClient.getInstance();
+      FrameTest.frame(mc);
       VertexConsumerProvider consumers = ctx.consumers();
       MatrixStack ps = ctx.matrices();
       if (mc.world == null || mc.player == null || consumers == null || ps == null) {

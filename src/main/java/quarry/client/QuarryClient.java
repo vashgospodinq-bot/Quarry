@@ -124,6 +124,7 @@ public class QuarryClient implements ClientModInitializer {
       Pack.tick(mc);
       if(mc.player!=null&&mc.currentScreen==null)ReleaseTools.notifyRecovery();
       Quick.tick(mc);AuroraScreen.tickPhoto(mc);Replay.tick(mc);Atmosphere.tick(mc);
+      FrameTest.tick(mc);
       BetaMonitor.tick(mc);
       AuroraHud.tick(mc);
       if (mc.currentScreen instanceof TitleScreen title) {
