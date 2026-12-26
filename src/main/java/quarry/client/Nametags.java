@@ -227,23 +227,31 @@ public class Nametags {
          if(a==null)return;
          l=Math.min(l,a[0]); rr=Math.max(rr,a[0]); t=Math.min(t,a[1]); b=Math.max(b,a[1]);
       }
-      int x=Math.round(l), y=Math.round(t), w=Math.round(rr)-x,h=Math.round(b)-y;
+      int x=0,y=0,w=Math.round(rr-l),h=Math.round(b-t);
       if(w<4||h<4)return;
-      int c=switch(Config.setting("nametags","espcolor")){
-         case 1 -> 0xff000000 | (Config.setting("nametags","espred")<<16) | (Config.setting("nametags","espgreen")<<8) | Config.setting("nametags","espblue");
-         case 2 -> java.awt.Color.HSBtoRGB((System.currentTimeMillis()%5000L)/5000F,0.85F,1F);
-         default -> Config.uiAccent()|0xff000000;
-      };
-      int n=Math.min(Config.setting("nametags","line"),Math.min(w,h)/2);
-      int a=Config.setting("nametags","fill")*255/100;
-      if(a>0)Ui.fill(ctx,x,y,x+w,y+h,(a<<24)|(c&0xffffff));
-      int dx=mode==1?w:Math.max(n,w/4),dy=mode==1?h:Math.max(n,h/4);
-      for(int xx:new int[]{x,x+w-dx})for(int yy:new int[]{y,y+h-n})Ui.fill(ctx,xx,yy,xx+dx,yy+n,c);
-      for(int xx:new int[]{x,x+w-n})for(int yy:new int[]{y,y+h-dy})Ui.fill(ctx,xx,yy,xx+n,yy+dy,c);
-      if(Config.setting("nametags","bar")==1){
-         float hp=Math.max(0,Math.min(1,p.getHealth()/Math.max(1,p.getMaxHealth())));
-         Ui.fill(ctx,x-5,y,x-3,y+h,0xcc141414);
-         Ui.fill(ctx,x-5,y+h-Math.round(h*hp),x-3,y+h,c);
+      var matrices=ctx.getMatrices();
+      matrices.pushMatrix();
+      try {
+         matrices.translate(l,t);
+         matrices.scale((rr-l)/w,(b-t)/h);
+         int c=switch(Config.setting("nametags","espcolor")){
+            case 1 -> 0xff000000 | (Config.setting("nametags","espred")<<16) | (Config.setting("nametags","espgreen")<<8) | Config.setting("nametags","espblue");
+            case 2 -> java.awt.Color.HSBtoRGB((System.currentTimeMillis()%5000L)/5000F,0.85F,1F);
+            default -> Config.uiAccent()|0xff000000;
+         };
+         int n=Math.min(Config.setting("nametags","line"),Math.min(w,h)/2);
+         int a=Config.setting("nametags","fill")*255/100;
+         if(a>0)Ui.fill(ctx,x,y,x+w,y+h,(a<<24)|(c&0xffffff));
+         int dx=mode==1?w:Math.max(n,w/4),dy=mode==1?h:Math.max(n,h/4);
+         for(int xx:new int[]{x,x+w-dx})for(int yy:new int[]{y,y+h-n})Ui.fill(ctx,xx,yy,xx+dx,yy+n,c);
+         for(int xx:new int[]{x,x+w-n})for(int yy:new int[]{y,y+h-dy})Ui.fill(ctx,xx,yy,xx+n,yy+dy,c);
+         if(Config.setting("nametags","bar")==1){
+            float hp=Math.max(0,Math.min(1,p.getHealth()/Math.max(1,p.getMaxHealth())));
+            Ui.fill(ctx,x-5,y,x-3,y+h,0xcc141414);
+            Ui.fill(ctx,x-5,y+h-Math.round(h*hp),x-3,y+h,c);
+         }
+      } finally {
+         matrices.popMatrix();
       }
    }
 

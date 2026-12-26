@@ -143,6 +143,7 @@ public class Hitbox {
                      float fadeOut = gone < 900L ? 1.0F : Math.max(0.0F, 1.0F - (float)(gone - 900L) / 600.0F);
                      float fadeIn = Math.min(1.0F, (float)(now - since) / 250.0F);
                      fade = fadeOut * fadeIn;
+                     fade = fade * fade * (3 - 2 * fade);
                      target = c;
                   } else {
                      lastId = -1;

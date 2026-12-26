@@ -93,7 +93,9 @@ public class Fx {
             if (f.e() == target) {
                float age = (float)(now - f.at()) / (float)dur;
                if (!(age >= 1.0F)) {
-                  float s = (Config.setting("hitcolor", "fade") == 1 ? (float)Math.pow((double)(1.0F - age), 1.2) : 1.0F) * (float)Config.setting("hitcolor", "strength") / 100.0F;
+                  float progress=Math.clamp((age-.22F)/.78F,0F,1F);
+                  float fade=Config.setting("hitcolor","fade")==1 ? 1-progress*progress*(3-2*progress) : 1;
+                  float s=fade*Config.setting("hitcolor","strength")/100F;
                   int cm = Config.setting("hitcolor", "color");
                   int c = cm == 0 ? -53200 : (cm == 1 ? Config.accent() : (cm == 2 ? -1 : hsv((float)((double)(now % 2000L) / 2000.0), 0.7F, 1.0F)));
                   if (cm == 4) c = (Config.setting("hitcolor","red") << 16) | (Config.setting("hitcolor","green") << 8) | Config.setting("hitcolor","blue");

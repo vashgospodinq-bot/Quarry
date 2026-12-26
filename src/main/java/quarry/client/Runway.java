@@ -116,7 +116,7 @@ final class Runway {
                point(m,v,w,top,d,0,0,cap,opacityByte,BodyCosmetics.FULL);
                point(m,v,-w,top,d,0,0,cap,opacityByte,BodyCosmetics.FULL);
             }
-            int previous=round(255*opacity);
+            int previous=round(255*opacity),previousColor=a;
             for(int j=0;j<=detail;j++){
                double phase=t*3.1+j*.52+sin(t*2+side*1.57)+offset;
                double ripple=.5+.5*sin(phase);
@@ -132,7 +132,7 @@ final class Runway {
                // Preserve body coverage even at a trough in the animated highlight.
                int alpha=round(255*opacity*(float)(.25+.75*shine));
 
-               if(j>0){
+               {
                   int col=Ui.lerp(Ui.lerp(a,b,(float)ripple),-1,(float)(.74*pow(ripple,8)));
                   col=switch(mode){
                      case 2 -> Ui.lerp(0x130738,Ui.lerp(0x435bfb,0xe658fa,(float)ripple),(float)pow(ripple,2));
@@ -148,7 +148,8 @@ final class Runway {
                   else col=Ui.lerp(Ui.lerp(0x080715,col,.69F),col,highlight);
                   if(mode==0)col=Ui.lerp(col,-1,highlight*highlight*.43F);
                   if(mode>=2 && mode<=5 && custom)col=Ui.lerp(col,a,.42F);
-                  strip(m,v,side,w,d,top+(bottom-top)*(j-1)/detail,top+(bottom-top)*j/detail,col,previous,alpha,BodyCosmetics.FULL,0,16,0);
+                  if(j>0)gradient(m,v,side,w,d,top+(bottom-top)*(j-1)/detail,top+(bottom-top)*j/detail,previousColor,col,previous,alpha,BodyCosmetics.FULL,0,16,0);
+                  previousColor=col;
                }
                if(mode==2 && j%3==1){
                   float px=(float)((Gfx.rnd(j,side)*1.8-.9)*w),py=top+(bottom-top)*(j+.4F)/(detail+1);
@@ -171,11 +172,14 @@ final class Runway {
    }
 
    private static void strip(Matrix4f m,VertexConsumer v,int side,float w,float d,float y,float end,int color,int a,int b,int light,int u,int span,int row){
+      gradient(m,v,side,w,d,y,end,color,color,a,b,light,u,span,row);
+   }
+   private static void gradient(Matrix4f m,VertexConsumer v,int side,float w,float d,float y,float end,int color,int lower,int a,int b,int light,int u,int span,int row){
       float x0=side==0||side==3?-w:w,x1=side==0||side==1?w:-w;
       float z0=side<2?-d:d,z1=side==1||side==2?d:-d;
       float lo=(u+.5F)/96,hi=(u+span-.5F)/96,top=(row+.5F)/480,bottom=(row+47.5F)/480;
       point(m,v,x0,y,z0,lo,top,color,a,light);point(m,v,x1,y,z1,hi,top,color,a,light);
-      point(m,v,x1,end,z1,hi,bottom,color,b,light);point(m,v,x0,end,z0,lo,bottom,color,b,light);
+      point(m,v,x1,end,z1,hi,bottom,lower,b,light);point(m,v,x0,end,z0,lo,bottom,lower,b,light);
    }
    private static void point(Matrix4f m,VertexConsumer v,float x,float y,float z,float u,float f,int c,int a,int light){
       v.vertex(m,x/16,y/16,z/16).color(c>>16&255,c>>8&255,c&255,a).texture(u,f)
