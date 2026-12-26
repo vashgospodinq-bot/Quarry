@@ -108,7 +108,7 @@ final class FieldKit {
         if(n==0)return "Сбор данных FPS…";
         int[] samples=Arrays.copyOf(BetaMonitor.fps,n);Arrays.sort(samples);
         return "FPS · "+n+" замеров · мин "+samples[0]+" · P10 "+samples[n/10]+" · медиана "+samples[n/2]+" · макс "+samples[n-1]+
-            "\nПамять "+BetaMonitor.heap()+" · "+BetaMonitor.latency()+" · эффекты "+quality+"%";
+            "\nПамять "+BetaMonitor.heap()+" · "+BetaMonitor.latency()+" · эффекты "+quality+"%\n"+ReleaseTools.doctor();
     }
     private static String stats(){
         long seconds=(System.nanoTime()-started)/1_000_000_000L;

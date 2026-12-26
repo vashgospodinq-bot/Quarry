@@ -89,6 +89,9 @@ public class Commands {
             case "photo" -> AuroraScreen.requestPhoto=true;
             case "beat" -> say(BeatClock.command(args));
             case "cine" -> say(Cinema.command(mc,args));
+            case "compare" -> say(ReleaseTools.compare(args));
+            case "recover" -> say(ReleaseTools.recover(args));
+            case "vibe" -> say(LabScreen.vibe(args));
             case "history" -> say(ConfigHistory.command(args));
             case "layout" -> {
                if(args.length==1 && java.util.Set.of("minimal","premium","pvp","streamer","undo").contains(args[0])){
@@ -134,7 +137,7 @@ public class Commands {
 
    private static void help() {
       say("Команды (через точку):\n"
-         + ".jingle · .shader · .react · .aim · .fights · .buildhud · .studio\n"
+         + ".compare · .recover · .vibe · .jingle · .shader · .react · .aim · .fights · .buildhud · .studio\n"
          + ".kit · новые команды Helper\n"
          + ".beat on/off · .photo · .replay [1–30]  ·  .quick 1 /spawn  ·  .party add/remove Ник / mark / clear\n"
          + ".cine free / orbit / mark / play / stop / save / load   ·   .layout minimal / premium / pvp / streamer / undo\n"

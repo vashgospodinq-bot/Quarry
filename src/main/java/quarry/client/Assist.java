@@ -39,7 +39,20 @@ final class Assist {
       if(text.isEmpty())return;
       line(true,text);
       String q=text.toLowerCase(Locale.ROOT).replace('ё','е');
-      results=List.of();
+      results=List.of();pending=null;
+      if(hit(q,"почему лагает|что грузит|просадк|нагрузк|что тормозит")){
+         reply(ReleaseTools.doctor());
+         var active=Arrays.stream(Config.FEATURES).filter(f->Profiles.heavy.contains(f[1])&&Config.get(f[1])).limit(4).map(f->f[2]).toList();
+         if(!active.isEmpty())reply("Для сравнения попробуй по очереди выключить "+String.join(", ",active)+". Performance Guard может снижать плотность эффектов автоматически.");
+         return;
+      }
+      if(hit(q,"как сравнить|сравни конфиг")){reply("Напиши .compare имя1 имя2 в чате игры. С одним именем сравню профиль с текущими настройками.");return;}
+      if(hit(q,"хочу снег|как включить снег|сделай зиму|хочу зиму")){
+         pending=Config.snapshot();pending.addProperty("yearcycle",true);
+         pending.addProperty("s_yearcycle.season",4);pending.addProperty("s_yearcycle.cover",1);
+         pending.addProperty("s_yearcycle.replace",1);pending.addProperty("s_yearcycle.crystals",1);
+         request="";reply("Подготовил зиму с кристаллами и снегом вместо дождя. Подтверди применение.");return;
+      }
       if(hit(q,"отключ|выкл|убер|убрать|найди|найти|не помню|что за функ|мешает|скрой|как называется|отруб|выруб|спряч")){
          request="";
          results=FeatureFinder.find(q,id->Config.saved(id)&&Config.get(id));

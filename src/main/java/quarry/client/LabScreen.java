@@ -54,11 +54,32 @@ final class LabScreen extends Screen {
     private long when;
     private boolean signal;
     private String feedback="Нажми, когда круг станет зелёным";
-    static void request(String mode){pending=mode;}
+    private static Map<String,Boolean> draft=Map.of();
+    static String vibe(String[] args){
+        String preset=args.length==0?"":args[0].toLowerCase(Locale.ROOT);
+        String keys=switch(preset){
+            case "polar" -> "polarveil dustlane volfog planetary";
+            case "storm" -> "rain branchstorm wetworld lensrain cloudshade";
+            case "reef" -> "glasswater waterlace sunpaths underlens moonplankton";
+            case "dawn" -> "dynsun shafts morningdew woodlights meadowwind";
+            case "ember" -> "lavashader heatwave liquidfire bloomfx";
+            default -> "";
+        };
+        if(keys.isEmpty())return ".vibe polar / storm / reef / dawn / ember";
+        var map=new HashMap<String,Boolean>();
+        for(String id:keys.split(" "))map.put(id,true);
+        request("studio");draft=Map.copyOf(map);return "Предпросмотр · "+preset+" · Esc для отмены";
+    }
+    static void request(String mode){draft=Map.of();pending=mode;}
     static void tick(MinecraftClient mc){
         if(pending==null)return;
         String key=pending;pending=null;
-        if(mc.player!=null)mc.setScreen(new LabScreen(null,key));
+        if(mc.player!=null){
+            var lab=new LabScreen(null,key);
+            mc.setScreen(lab);
+            if(!draft.isEmpty()){lab.changes.putAll(draft);StudioScreen.preview=draft;}
+        }
+        draft=Map.of();
     }
     LabScreen(Screen parent,String mode){
         super(Text.literal("Quarry Studio"));

@@ -37,7 +37,16 @@ final class Scenes {
    static void init() {
       ClientTickEvents.END_CLIENT_TICK.register(Scenes::tick);
       ScreenEvents.AFTER_INIT.register((client, screen, w, h) -> {
-         if (screen instanceof LevelLoadingScreen) {
+         if(screen instanceof net.minecraft.client.gui.screen.DisconnectedScreen){
+            ScreenEvents.afterRender(screen).register((s,g,mx,my,delta)->{
+               if(!Config.get("disconnectui"))return;
+               int w=s.width,h=s.height;
+               g.fillGradient(0,0,w,Math.min(44,h/6),0xbe381854,0x00381854);
+               OrbitScene.stars(g,0,0,w,Math.max(1,h/8),System.nanoTime()*1e-9,36);
+               if(h>170)g.drawCenteredTextWithShadow(client.textRenderer,"QUARRY   /   Отключение",w/2,8,0xffe3cbff);
+               Ui.themeBand(g,0,h-3,w,3,0,Config.theme(),.9F);
+            });
+         }else if (screen instanceof LevelLoadingScreen) {
             long start = System.nanoTime();
             ScreenEvents.afterRender(screen).register((s, g, mx, my, delta) -> {
                if (Config.get("scene_loading")) loading(g, client.textRenderer, s.width, s.height, start);
@@ -240,12 +249,7 @@ final class Scenes {
          star(g, (float)((rnd(i) * w + t * (2 + i % 6)) % w), rnd(i + 17) * h, i % 13 == 0 ? 3 : 1, i % 3 == 0 ? a : 0xFFFFFF,
             .35F + .35F * (float)Math.sin(t * 2 + i));
       float cx = w / 2F, cy = h / 2F - 22;
-      for (int ring = 0; ring < 3; ring++)
-         for (int i = 0; i < 40; i++) {
-            double q = i / 40.0 * Math.PI * 2 + t * (ring == 1 ? -1.1 : .8) + ring;
-            float r = 24 + ring * 9;
-            dot(g, cx + (float)Math.cos(q) * r, cy + (float)Math.sin(q) * r, ring == 1 ? b : a, i / 40F);
-         }
+      OrbitScene.draw(g,(int)cx,(int)cy,Math.min(210,h*2/3),t);
       g.getMatrices().pushMatrix();
       g.getMatrices().translate(cx, cy + 56);
       g.getMatrices().scale(2F, 2F);

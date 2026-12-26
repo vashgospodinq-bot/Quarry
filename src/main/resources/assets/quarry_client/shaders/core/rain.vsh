@@ -41,7 +41,7 @@ void main(){
     material=shore>=6?2:shore;
     gl_Position=vec4(2.,2.,2.,1.);
     if(layer==0 && material==0)return;
-    if((layer==1 || layer==2) && Weather.y<=0.)return;
+    if((layer==1 || layer==2) && Weather.y<=0. && Detail.w<=0.)return;
     float dist=length(tile.xz+.5);
     opacity=1.-smoothstep(Region.z*.8,Region.z,dist);
     if(opacity<.001)return;
@@ -52,8 +52,8 @@ void main(){
     vec3 a=hash(cell),b=hash(cell+vec2(31.7,7.1));
     impacts=.25+.5*vec4(a.xy,b.xy);
     phase=fract(Weather.x*Climate.z*vec2(1.125,1.375)+vec2(a.z,b.z));
-    if(a.z>Weather.y)phase.x=-1.;
-    if(b.z>Weather.y)phase.y=-1.;
+    if(a.z>max(Weather.y,Detail.w))phase.x=-1.;
+    if(b.z>max(Weather.y,Detail.w))phase.y=-1.;
     controls=Weather;
     bounds=Region;
     if(layer==0){
@@ -70,11 +70,22 @@ void main(){
         vec2 center=tile.xz+(layer==1?impacts.xy:impacts.zw);
         vec2 across=normalize(vec2(-center.y,center.x)+vec2(.0001));
         float base=max(tile.y,-6.);
+        if(Detail.w>0.){
+            float seed=layer==1?a.x:b.z;
+            float t=Weather.x;
+            float h=fract(seed-t*(.056+.057*a.y)*Climate.z)*16.;
+            float r=.063+.094*seed+.0018*dist;
+            center+=vec2(.52*sin(t*.73+seed*47.),.33*cos(t+seed*32.))-Climate.xy*h*.23;
+            center+=across*(uv.x-.5)*r;
+            relative=vec3(center.x,base+h+(uv.y-.5)*r,center.y);
+            opacity*=smoothstep(4.,10.,dist)*smoothstep(.0,1.,h)*(1.-smoothstep(13.,16.,h));
+        }else{
         float h=(1.-p)*15.;
         float rise=h+uv.y*(.54+.32*a.z+.009*dist);
         vec2 xz=center-Climate.xy*rise+across*(uv.x-.5)*(.041+dist*.0021);
         relative=vec3(xz.x,base+rise,xz.y);
         opacity*=smoothstep(.22,1.4,length(xz))*(1.-smoothstep(11.,15.,h));
+        }
     }else{
         opacity*=1.-smoothstep(15.,24.,dist);
         bool grass=material==3;

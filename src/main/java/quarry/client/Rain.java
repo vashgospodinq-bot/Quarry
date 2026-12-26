@@ -71,7 +71,7 @@ public final class Rain {
       windX=force*Math.cos(angle);windZ=force*Math.sin(angle);
       boolean soak=rain||mc.world!=null&&mc.world.isRaining();
       film=clampFilm(film+(float)(soak?dt/4:-dt/14));
-      wetness=rain?1:Config.setting("rain","dry")==1?Math.max(0,wetness-dt/10):0;
+      wetness=Habitat.season()==4&&!rain?0:rain?1:Config.setting("rain","dry")==1?Math.max(0,wetness-dt/10):0;
       boolean winter=Habitat.season()==4 && Config.setting("yearcycle","cover")==1;
       snow=winter?Math.min(1,Math.max(.18,snow)+dt/22):Math.max(0,snow-dt/5);
    }
@@ -118,9 +118,11 @@ public final class Rain {
    }
 
    static void draw(MinecraftClient mc,Vec3d cam,Matrix4f pose,float partial){
-      boolean rain=Config.get("rain");
+      boolean winter=Habitat.season()==4;
+      boolean rain=Config.get("rain")&&(!winter||Config.setting("yearcycle","replace")==0);
+      float flurry=winter&&!rain?Config.setting("yearcycle","power")*.01F:0;
       update(mc,rain);
-      boolean surface=wetness>0||snow>0;
+      boolean surface=wetness>0||snow>0||flurry>0;
       int flags=surface?32768:0;
       for(int i=0;i<effects.length;i++)if(Config.get(effects[i]))flags|=1<<i;
       boolean clouds=Config.get("volclouds"),shore=Config.get("reflections"),wind=Config.get("dynamicwind")||Config.get("gusts");
@@ -156,11 +158,11 @@ public final class Rain {
          data.putFloat(weight);
       }
       // Skip four invisible quads per tile when only ground/water shaders are active.
-      int stride=rain || (flags&((1<<8)|(1<<10)|(1<<11)|(1<<13)))!=0?STRIDE:6;
-      data.putFloat(stride).putFloat(clouds?(Config.get("optimize")?4:8):0).putFloat(shore?1:0).putFloat(wind?1:0).putFloat(0);
+      int stride=flurry>0 || rain || (flags&((1<<8)|(1<<10)|(1<<11)|(1<<13)))!=0?STRIDE:6;
+      data.putFloat(stride).putFloat(clouds?(Config.get("optimize")?4:8):0).putFloat(shore?1:0).putFloat(wind?1:0).putFloat(flurry);
       mc.gameRenderer.getBasicProjectionMatrix(QuarryClient.worldFov).get(176,data);
       data.position(240);
-      data.putFloat((float)windX).putFloat((float)windZ).putFloat(Config.setting("rain","fall")*.01F).putFloat((float)snow);
+      data.putFloat((float)windX).putFloat((float)windZ).putFloat(flurry>0?Config.setting("yearcycle","snowfall")*.01F:Config.setting("rain","fall")*.01F).putFloat((float)snow);
       if(data.position()!=HEADER)throw new IllegalStateException("Storm layout");
       try{
          retryAt=0;
@@ -170,7 +172,7 @@ public final class Rain {
          for(int j=0;j<total;j++){
             int i=visible[j];
             float x=(float)(xs[i]-cam.x),z=(float)(zs[i]-cam.z),y=(float)(height[i]-cam.y);
-            if(y>range || (!rain && y < -range))continue;
+            if(y>range || (!rain && flurry==0 && y < -range))continue;
             int kind=type[i];
             if(kind==5){if(!Config.get("lavashader"))continue;y-=.111F;}
             if(kind==2){

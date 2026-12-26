@@ -195,16 +195,17 @@ final class Habitat {
             step=(int)clamp(32*floorMod(level.getTimeOfDay(),span)/span-24,0,7);
         }
         if(season!=next||blend!=step){season=next;blend=step;mc.worldRenderer.reload();}
-        pulses.removeIf(p->tick-p.born>(p.kind==4?105:35)||(!Config.get(EVENTS[p.kind]) && !(p.kind==4 && prints())));
+        pulses.removeIf(p->tick-p.born>(p.kind==4?210:35)||(!Config.get(EVENTS[p.kind]) && !(p.kind==4 && prints())));
         actions(mc);scan(mc);
         boolean exposed=Config.get("lensrain")&&!mc.player.isSubmergedInWater()&&
-            (Config.get("rain")||level.isRaining())&&level.isSkyVisible(mc.player.getBlockPos().up());
+            (season!=4||Config.setting("yearcycle","replace")==0)&&(Config.get("rain")||level.isRaining())&&level.isSkyVisible(mc.player.getBlockPos().up());
         drops=clamp(drops+(exposed?.08F:-.034F),0F,1F);
     }
 
     // Connected height samples in block space. Tracks compress the mesh locally.
     private static final int GRID=49;
     private static final float[] depths=new float[GRID*GRID];
+    private static final float[] coverage=new float[GRID*GRID];
     private static final int[] shades=new int[GRID*GRID];
     private static void drifts(Vec3d eye){
         double depth=Rain.snow()*Config.setting("yearcycle","drifts")*.01;
@@ -214,12 +215,14 @@ final class Habitat {
             double a=ox+x*.25,b=oz+z*.25;
             double wave=.61+.16*sin(a*1.8+b)+.14*cos(b*1.6-a*.4)+.08*sin(a*4.2+b*2);
             int i=x*GRID+z;
-            depths[i]=(float)(depth*wave*min(1.,min(min(x,z),48-max(x,z))*.18));
+            double edge=clamp((5.9-hypot(a-eye.x,b-eye.z))*.5,0.,1.);
+            coverage[i]=(float)(edge*edge*(3-2*edge)*min(1.,Rain.snow()*2));
+            depths[i]=(float)(depth*wave*coverage[i]);
             shades[i]=Ui.lerp(0xa4bde1,0xf4fcff,(float)wave);
         }
         if(prints())for(Pulse p:pulses)if(p.kind==4&&abs(p.y-eye.y)<5){
             int x=(int)round((p.x-ox)*4),z=(int)round((p.z-oz)*4);
-            float pressure=clamp((105-tick+p.born)/22F,0F,1F);
+            float pressure=clamp((210-tick+p.born)/22F,0F,1F);
             for(int a=max(0,x-1);a<=min(48,x+1);a++)for(int b=max(0,z-1);b<=min(48,z+1);b++){
                 int i=a*GRID+b;
                 float k=pressure*(a==x&&b==z?.94F:.15F);
@@ -230,20 +233,20 @@ final class Habitat {
         for(int x=0;x<12;x++)for(int z=0;z<12;z++){
             if(!level.isChunkLoaded((ox+x)>>4,(oz+z)>>4))continue;
             int h=level.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE,ox+x,oz+z);
-            if(abs(h-eye.y)>7)continue;
+            if(abs(h-eye.y)>7||hypot(ox+x+.5-eye.x,oz+z+.5-eye.z)>6.7)continue;
             pos.set(ox+x,h-1,oz+z);
             if(!level.getBlockState(pos).isSideSolidFullSquare(level,pos,Direction.UP))continue;
             double y=h-eye.y+.008;
             for(int u=0;u<4;u++)for(int v=0;v<4;v++){
                 int i=(x*4+u)*GRID+z*4+v,j=i+GRID;
                 double a=ox+x+u*.25-eye.x,b=oz+z+v*.25-eye.z;
-                quad(a,y+depths[i],b,shades[i],.97F,a+.25,y+depths[j],b,shades[j],.97F,
-                     a+.25,y+depths[j+1],b+.25,shades[j+1],.97F,a,y+depths[i+1],b+.25,shades[i+1],.97F);
+                quad(a,y+depths[i],b,shades[i],coverage[i],a+.25,y+depths[j],b,shades[j],coverage[j],
+                     a+.25,y+depths[j+1],b+.25,shades[j+1],coverage[j+1],a,y+depths[i+1],b+.25,shades[i+1],coverage[i+1]);
             }
         }
     }
     private static void event(Pulse p,Vec3d cam,double time){
-        double x=p.x-cam.x,y=p.y-cam.y,z=p.z-cam.z,u=(time-p.born)/(p.kind==4?105.:p.kind==3?26.:20.);
+        double x=p.x-cam.x,y=p.y-cam.y,z=p.z-cam.z,u=(time-p.born)/(p.kind==4?210.:p.kind==3?26.:20.);
         if(u<0||u>=1)return;
         float fade=(float)(1-u);
         switch(p.kind){

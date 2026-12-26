@@ -138,15 +138,17 @@ public class Extras {
 
       ps.push();
       // картинка неба рисуется первой (обычное смешивание), остальное свечение поверх
-      Rain.draw(mc,cam,ps.peek().getPositionMatrix(),pt);
+      long measure=ReleaseTools.sample();
+      Rain.draw(mc,cam,ps.peek().getPositionMatrix(),pt);ReleaseTools.finish(0,measure);
       Sky.dome(mc, consumers, ps.peek().getPositionMatrix(), net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getYaw(), net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getPitch(), pt, t);
       Gfx.begin(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()), ps.peek().getPositionMatrix(),
             net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getYaw(), net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getPitch());
 
       Horizon.draw(mc,cam,t);
-      ClimateFX.draw(mc,cam);
+      measure=ReleaseTools.sample();
+      ClimateFX.draw(mc,cam);ReleaseTools.finish(1,measure);measure=ReleaseTools.sample();
       StormArt.draw(mc,cam,t,px,py,pz,third);
-      BeyondFx.draw(mc,cam,t,px,py,pz,third);
+      BeyondFx.draw(mc,cam,t,px,py,pz,third);ReleaseTools.finish(2,measure);
       ClimateFX.flight(mc,px,py,pz,third);
       Sky.render(mc, pt, t);
       EclipseWorld.draw(mc,cam,t);FieldVisuals.draw(mc,cam);
@@ -157,7 +159,7 @@ public class Extras {
       OrbitFX.impacts(cam,mc.world);Atmosphere.draw(cam,t);
       Nova.draw(cam,px,py,pz,third,t);
       WeatherFX.draw(mc,cam,t,px,py,pz,third);
-      Habitat.draw(mc,cam,pt);
+      measure=ReleaseTools.sample();Habitat.draw(mc,cam,pt);ReleaseTools.finish(3,measure);
       Armory.trail(mc,px,py,pz,pt,third);
       Flair.world(cam, mc, pt, t, px, py, pz, p.getHeight(), third);
       if (Config.get("footsteps") || Config.get("footprints")) {

@@ -193,7 +193,7 @@ public class Hud {
       int bg=alpha<<24|(Ui.lerp(0xff080914,ACC,.073F)&0xffffff);
       if(minimal() || style==5){
          int minimalAlpha=opacity>0?alpha:218;
-         int minimalRadius=Math.min(radius,5);
+         int minimalRadius=HudMenu.value(currentWidget,"shape")==0?Math.min(radius,5):radius;
          int tint=Look.surface(Ui.lerp(0xff0d0c1d,ACC,.085F));
          if(opacity==0 && Look.id()>2)minimalAlpha=tint>>>24;
          if(Config.get("musicaura") && Media.playing() && !Config.get("streamer") && Config.setting("musicaura","pulse")==1){
@@ -352,11 +352,12 @@ public class Hud {
          int anchor=axis==0 && id.equals("al")?length:0;
          double origin=pos[axis]-anchor;
          double nearest=origin;
+         int gap=Config.setting("hudscale","gap");
          double threshold=Config.setting("hudscale","snap")+.1;
          for (Box b:prevHits) {
             if (b.id.equals(id)) continue;
             int start=axis==0?b.x:b.y, size=axis==0?b.w:b.h;
-            for (int target:new int[]{start,start+size-length,start-length-3,start+size+3,(limit-length)/2}) {
+            for (int target:new int[]{start,start+size-length,start-length-gap,start+size+gap,start+(size-length)/2,(limit-length)/2}) {
                double delta=Math.abs(origin-target);
                if (delta<threshold) {threshold=delta;nearest=target;}
             }
@@ -867,7 +868,24 @@ public class Hud {
                Ui.symbol(ctx,28,tx+12,ty+12,18,ACC);
             }
 
-            if(modern){
+            if(Config.setting("hud_target","layout")==1){
+               int rightX=tx+wx-8;
+               String pct=Math.round(frac*100)+"%";
+               int pctWidth=Ui.w(tr,pct);
+               Ui.text(ctx,tr,Ui.trim(tr,tgtName,wx-58-pctWidth),tx+44,ty+5,-1,1F,true,false);
+               Ui.draw(ctx,tr,pct,rightX-pctWidth,ty+6,hc,false);
+               Ui.text(ctx,tr,Ui.trim(tr,hs+" HP   ·   "+ds,wx-43),tx+44,ty+18,0xffd9d7ec,.82F,false,false);
+               float trailing=sm("loss").to(frac,3.2F);
+               for(int i=0;i<12;i++){
+                  int xx=tx+44+10*i;
+                  Ui.rrect(ctx,xx,ty+31,8,5,2,0x40ffffff);
+                  int ghost=Math.round(8*Math.clamp(12*trailing-i,0F,1F));
+                  int solid=Math.round(8*Math.clamp(12*frac-i,0F,1F));
+                  if(ghost>solid)Ui.rrect(ctx,xx,ty+31,ghost,5,1,0xc5ffbb92);
+                  if(solid>0)Ui.rrect(ctx,xx,ty+31,solid,5,1,Ui.lerp(frac<.3F?0xffff415e:ACC,hc,i/11F));
+               }
+               if(absorption>0)Ui.rrect(ctx,tx+44,ty+38,Math.max(1,Math.round(118*Math.min(1,absorption/tgtMax))),2,1,0xffffd873);
+            }else if(modern){
                Ui.text(ctx,tr,Ui.trim(tr,tgtName,wx-80),tx+43,ty+7,-1,.98F,true,false);
                Modern.icon(ctx,"hud/heart",tx+43,ty+19,9,0xffff7595,28);
                Ui.text(ctx,tr,Ui.trim(tr,hs,wx-69),tx+56,ty+20,0xfff9d6e3,.87F,true,false);

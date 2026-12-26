@@ -69,7 +69,7 @@ public class QuarryClient implements ClientModInitializer {
    }
 
    public void onInitializeClient() {
-      Config.load();ConfigHistory.remember(Config.snapshot());
+      Config.load();ReleaseTools.startup();ConfigHistory.remember(Config.snapshot());
       LocalActions.load();
       barKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("Quarry · Hotbar",Type.KEYSYM,66,CATEGORY));
       menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.menu", Type.KEYSYM, 344, CATEGORY));
@@ -78,7 +78,7 @@ public class QuarryClient implements ClientModInitializer {
       cinematicKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.cinematic", Type.KEYSYM, 86, CATEGORY));
       ClientTickEvents.END_CLIENT_TICK.register(QuarryClient::tick);
       ClientLifecycleEvents.CLIENT_STOPPING.register(Media::stop);
-      ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {OrbitScene.release();BlockAura.close();Rain.close();Replay.clear();BeatClock.stop();});
+      ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {ReleaseTools.clean();OrbitScene.release();BlockAura.close();Rain.close();Replay.clear();BeatClock.stop();});
       ClientLifecycleEvents.CLIENT_STOPPING.register(Optimizer::restore);
       ClientLifecycleEvents.CLIENT_STOPPING.register(QuarryClient::restoreFov);
       HudRenderCallback.EVENT.register(Hud::render);
@@ -122,6 +122,7 @@ public class QuarryClient implements ClientModInitializer {
       PostFX.tick(mc);
       Armory.tick(mc);
       Pack.tick(mc);
+      if(mc.player!=null&&mc.currentScreen==null)ReleaseTools.notifyRecovery();
       Quick.tick(mc);AuroraScreen.tickPhoto(mc);Replay.tick(mc);Atmosphere.tick(mc);
       BetaMonitor.tick(mc);
       AuroraHud.tick(mc);

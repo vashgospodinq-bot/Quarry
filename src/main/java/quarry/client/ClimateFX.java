@@ -18,13 +18,26 @@ final class ClimateFX {
         return value-span*floor(value/span+.5);
     }
     private static long last;
-    private static double time,windX,windZ,fall;
+    private static double time,windX,windZ,fall,snowX,snowZ,snowFall;
+    private static void flake(double x,double y,double z,double r,double a,float alpha,boolean crystal){
+        double c=cos(a),s=sin(a),k=.52+.43*cos(a*2.36);
+        double ax=r*(rx*c+ux*s),ay=r*(ry*c+uy*s),az=r*(rz*c+uz*s);
+        double bx=r*k*(ux*c-rx*s),by=r*k*(uy*c-ry*s),bz=r*k*(uz*c-rz*s);
+        quad(x-ax,y-ay,z-az,0xc4dcff,alpha,x-bx,y-by,z-bz,0xf2faff,alpha,
+             x+ax,y+ay,z+az,0xffffff,alpha,x+bx,y+by,z+bz,0xdcefff,alpha);
+        if(!crystal)return;
+        for(int j=0;j<3;j++){
+            double phase=a+j*PI/3,l=r*1.74*cos(phase),m=r*1.74*sin(phase);
+            double dx=l*rx+m*ux,dy=l*ry+m*uy,dz=l*rz+m*uz;
+            line(x-dx,y-dy,z-dz,x+dx,y+dy,z+dz,r*.21,r*.21,-1,alpha,alpha);
+        }
+    }
     static void draw(MinecraftClient mc,Vec3d eye){
         long now=System.nanoTime();
         double dt=mc.isPaused()||last==0?0:min(.08,(now-last)*1e-9);
         last=now;time+=dt;
         if(!mc.world.getDimension().hasSkyLight()||mc.player.isSubmergedInWater())return;
-        boolean rain=Config.get("rain");
+        boolean rain=Config.get("rain")&&(Habitat.season()!=4||Config.setting("yearcycle","replace")==0);
         int season=Habitat.season();
         if(!rain && season==0)return;
         var pos=new BlockPos.Mutable();
@@ -50,11 +63,26 @@ final class ClimateFX {
         int count=Config.budget((180+190*Config.setting("yearcycle","quality"))*Config.setting("yearcycle","power")/100);
         boolean winter=season==4,summer=season==2;
         double drift=Config.setting("yearcycle","wind")*.01;
+        boolean crystals=Config.setting("yearcycle","crystals")==1;
+        double size=Config.setting("yearcycle","flakes")*.01;
+        if(winter){
+            double dir=toRadians(Config.setting("rain","bearing"))+.26*sin(time*.57);
+            double gust=drift*(2.14+.83*sin(time*.83)+.44*cos(time*1.67));
+            snowX+=dt*gust*cos(dir);snowZ+=dt*gust*sin(dir);
+            snowFall+=dt*Config.setting("yearcycle","snowfall")*.01;
+        }
         for(int i=0;i<count;i++){
             double a=time*(1+Y[i])+i;
             double x=wrap(24*X[i]-eye.x+time*drift*2+.42*sin(a),24);
             double z=wrap(24*Z[i]-eye.z+time*drift+.26*cos(a),24);
             double y=wrap(14*Y[i]-eye.y+time*(summer?.18:winter?-2.1:-.91)+.13*sin(a*1.7),14);
+            if(winter){
+                double span=i%3==0?22:12;
+                x=wrap(span*X[i]-eye.x+snowX*(.8+Z[i]*.4)+.35*sin(a*.77),span);
+                z=wrap(span*Z[i]-eye.z+snowZ*(.8+Z[i]*.4)+.26*cos(a*.94),span);
+                y=wrap(13*Y[i]-eye.y-snowFall*(.87+1.43*X[i])+.13*sin(a),13);
+                if(abs(x)>span*.49||abs(z)>span*.49)continue;
+            }
             double d=x*x+z*z+y*y;
             if(d>140||d<.1)continue;
             pos.set((int)floor(x+eye.x),(int)floor(y+eye.y),(int)floor(z+eye.z));
@@ -62,8 +90,11 @@ final class ClimateFX {
             float alpha=(float)(min(1,(140-d)*.03)*min(1,d*2));
             double r=.023+.042*X[i];
             if(winter){
-                glow(x,y,z,r*1.7,0xd5f4ff,alpha*.79F);
-                line(x-r*.51,y,z,x+r*.51,y,z,r*.35,r*.35,-1,alpha,alpha);
+                double edge=(i%3==0?11:6)-max(abs(x),abs(z));
+                alpha*=clamp(min(edge,6.5-abs(y)),0.,1.)*min(1.,(d-.1)*1.4);
+                if(alpha<.015F)continue;
+                r=(.012+.032*Z[i])*size;
+                flake(x,y,z,r,a*(.41+X[i]),alpha,crystals&&i%4==0&&d<30);
             }else if(summer){
                 glow(x,y,z,r*1.4,0xffda60,alpha*(float)(.48+.32*sin(a)));
             }else{

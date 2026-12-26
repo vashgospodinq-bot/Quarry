@@ -143,6 +143,11 @@ void main(){
     if(layer==5){fragColor=skyLight(normalize(relative),t);return;}
     if(layer>=3){fragColor=plant(t);fragColor.a*=opacity;return;}
     if(layer!=0){
+        if(Detail.w>0.){
+            float d=length(uv-.5);
+            fragColor=vec4(.79,.89,1.,opacity*(1.-smoothstep(.09,.49,d))*.93);
+            return;
+        }
         float light=(1.-smoothstep(.04,.5,abs(uv.x-.5)))*pow(max(0.,1.-uv.y),1.4);
         fragColor=vec4(.68,.85,1.,opacity*light*.91);
         return;
@@ -173,8 +178,8 @@ void main(){
     vec3 sun=vec3(1.,.95,.57)*Region.w;
     if(Climate.w>0. && Weather.z==0.){
         float cover=smoothstep(.12,.72,Climate.w+.45*noise(p*1.6)-.24);
-        vec3 frost=mix(vec3(.59,.74,.97),vec3(.98,1.,1.),noise(p*3.5));
-        float sparkle=step(.984,noise(p*31.))*pow(max(0.,sin(t*2.+p.x*7.)),3.);
+        vec3 frost=mix(vec3(.66,.78,.95),vec3(.99,1.,1.),silk(p*.87)+.08*noise(p*22.));
+        float sparkle=step(.937,noise(p*19.))*pow(max(0.,sin(t*2.+p.x*7.)),3.);
         fragColor=vec4(frost*(.65+.35*Region.w)+sparkle,opacity*cover*.88);
         return;
     }

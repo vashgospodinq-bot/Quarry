@@ -67,6 +67,7 @@ public class MenuScreen extends Screen {
    private boolean onlyActive=MenuMemory.active,stars=MenuMemory.stars,wardrobe;
    private int overwrite=-1;
    private int hoverX,hoverY;
+   private long switchedAt;
    private String bindTarget,underCursor,notice="";
    private long changed;
    private void toast(String text){notice=text;changed=System.nanoTime();}
@@ -228,7 +229,9 @@ public class MenuScreen extends Screen {
       else if (themes && this.query.isEmpty()) {
          this.themeGrid(ctx, px + SIDE_W + 12, py + 14);
       } else {
-         this.featureList(ctx, px + SIDE_W + 12, py + 12, H - 24, mx, my, delta, acc);
+         double u=Config.setting("menustyle","motion")==3?1:Math.clamp((System.nanoTime()-switchedAt)/180000000.,0.,1.);
+         int slide=(int)Math.round(11*Math.pow(1-u,3));
+         this.featureList(ctx, px + SIDE_W + 12, py + 12+slide, H - 24-slide, mx, my, delta, acc);
       }
 
       float sa = this.settingsAnim.to(this.settingsFor != null ? 1.0F : 0.0F, 16.0F);
@@ -288,6 +291,22 @@ public class MenuScreen extends Screen {
    private void miniature(DrawContext g,int x,int y,int acc){
       String key=underCursor;
       if(key==null || !Config.get("menupreview"))return;
+      if(key.equals("yearcycle")||key.equals("impactcracks")||key.equals("voidslash")){
+         LiquidUI.lens(g,x-57,y-24,114,48,10,0xee0a0d19);
+         double t=System.nanoTime()*1e-9;
+         for(int i=0;i<38;i++){
+            double a=t+i*2.4;
+            int xx=(int)(x+45*Math.sin(i*5.7)+4*Math.cos(a)),yy=(int)(y-20+(i*7+t*(9+i%9))%40);
+            if(!key.equals("yearcycle")){
+               boolean slash=key.equals("voidslash");
+               xx=slash?x+i*2-38:x+(int)((i%7)*6*Math.cos(i/7));
+               yy=slash?y+13-(int)(i*.69+4*Math.sin(i*.09+t)):y+(int)((i%7)*3*Math.sin(i/7));
+            }
+            int d=i%3==0?3:2;
+            Ui.rrect(g,xx,yy,d,d,1,key.equals("yearcycle")?0xdde1efff:acc);
+         }
+         return;
+      }
       boolean water=key.equals("rain") || key.equals("crystalsnow");
       boolean tag=key.equals("nametags");
       boolean kill=key.equals("killfx");
@@ -519,6 +538,7 @@ public class MenuScreen extends Screen {
          int idx = i;
          this.hits.add(new MenuScreen.Hit(x + 7, y, w - 14, 24, () -> {
             stars=false;
+            if(tab!=idx||home||themes)switchedAt=System.nanoTime();
             home=false;tab = idx;
             themes = false;
             cosmeticsTab = false;
