@@ -111,12 +111,13 @@ final class Habitat {
     }
 
     // Probe one horizontal layer per tick. Cache only useful, loaded cells.
-    private static final int FIRE=1,FALL=2,TREE=4,FLOOR=8,SEA=16,DUNE=32;
+    private static final int FIRE=1,FALL=2,TREE=4,FLOOR=8,SEA=16,DUNE=32,ORE=64;
     private record Source(BlockPos pos,int type,long expires){}
     private static final LinkedHashMap<BlockPos,Source> sites=new LinkedHashMap<>();
     private static int enabled;
     private static void scan(MinecraftClient mc){
         int mask=0;
+        if(Config.get("orelight"))mask|=ORE;
         if(Config.get("firetongues")||Config.get("smokeplume"))mask|=FIRE;
         if(Config.get("fallmist"))mask|=FALL;
         if(Config.get("woodlights")||Config.get("gusts"))mask|=TREE;
@@ -136,6 +137,7 @@ final class Habitat {
             BlockState s=level.getBlockState(pos);
             if(s.isAir())continue;
             int type=0,seed=x*73471^z*91283^y*1217;
+            if((mask&ORE)!=0 && ore(s)!=0)type|=ORE;
             if((mask&FIRE)!=0 && burning(s))type|=FIRE;
             if((mask&TREE)!=0 && (seed&3)==0 && s.isIn(BlockTags.LEAVES)&&level.getBlockState(pos.down()).isAir())type|=TREE;
             if(s.isOf(Blocks.WATER)){
@@ -155,6 +157,14 @@ final class Habitat {
                 if(sites.size()>240)sites.remove(sites.keySet().iterator().next());
             }else sites.remove(pos);
         }
+    }
+    private static int ore(BlockState s){
+        if(s.isIn(BlockTags.DIAMOND_ORES))return 0x53edff;
+        if(s.isIn(BlockTags.EMERALD_ORES))return 0x39ff91;
+        if(s.isIn(BlockTags.GOLD_ORES))return 0xffcd58;
+        if(s.isIn(BlockTags.REDSTONE_ORES))return 0xff3d51;
+        if(s.isIn(BlockTags.LAPIS_ORES))return 0x528bff;
+        return 0;
     }
     private static boolean burning(BlockState s){
         return s.isOf(Blocks.FIRE)||s.isOf(Blocks.SOUL_FIRE)||
@@ -272,6 +282,14 @@ final class Habitat {
             if(!level.isChunkLoaded(b.getX()>>4,b.getZ()>>4))continue;
             double x=b.getX()+.5-cam.x,y=b.getY()-cam.y,z=b.getZ()+.5-cam.z;
             int seed=b.hashCode()&65535,mask=s.type&enabled;
+            if((mask&ORE)!=0){
+                int color=ore(level.getBlockState(b));
+                if(color!=0)for(Direction side:Direction.values()){
+                    int dx=side.getOffsetX(),dy=side.getOffsetY(),dz=side.getOffsetZ();
+                    if(x*dx+y*dy+z*dz>=-.5||!level.getBlockState(b.offset(side)).isAir())continue;
+                    glow(x+.516*dx,y+.516*dy,z+.516*dz,.43,color,(float)(.21+.08*sin(seed+t*2)));
+                }
+            }
             if((mask&FIRE)!=0){
                 BlockState block=level.getBlockState(b);
                 if(burning(block))plume(x,y+(block.getBlock() instanceof CampfireBlock?.43:.03),z,t+seed,wind,block.isOf(Blocks.SOUL_FIRE)||block.isOf(Blocks.SOUL_CAMPFIRE),flame,smoke);

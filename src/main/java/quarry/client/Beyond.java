@@ -117,6 +117,15 @@ final class Beyond {
             for(int j=0;j<5;j++)ring(x-.12*cos(sun),y,z,.06+j*.105,.064,0x0a0820,.28F-j*.05F);
          }
       }
+      if(Config.get("softshadows")){
+         int remaining=Config.budget(28);
+         var bounds=mc.player.getBoundingBox().expand(12);
+         for(var item:mc.world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class,bounds,e->e.isOnGround())){
+            if(remaining--<=0)break;
+            double x=item.getX()-cam.x,y=item.getY()-cam.y+.012,z=item.getZ()-cam.z;
+            for(int i=0;i<3;i++)ring(x,y,z,.032+i*.061,.034,0x060515,.23F-i*.056F);
+         }
+      }
       boolean fog=Config.get("mistbanks"),snow=Config.get("snowphysics");
       if(!snow&&!fog)return;
       More.cells(cam,0,0,snow?3.4:5.8,19,snow?Config.budget(150)/100+1:1,91,(wx,wz,i,fade)->{

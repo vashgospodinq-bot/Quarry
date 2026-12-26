@@ -36,6 +36,10 @@ final class WeatherFX {
             if(!mc.world.isChunkLoaded(bx>>4,bz>>4) || !mc.world.isSkyVisible(new BlockPos(bx,by+1,bz)))continue;
             if(mc.world.isSkyVisible(new BlockPos(bx+1,by+1,bz)) && mc.world.isSkyVisible(new BlockPos(bx-1,by+1,bz)))continue;
             double px=bx+.5-cam.x,pz=bz+.5-cam.z;
+            for(int j=0;j<5;j++){
+               double a=(rnd(k,j+10)+t*.08)%1;
+               glow(px+cos(day)*5*a+.38*sin(j+t),by-cam.y+10*a,pz+.35*cos(j+t*.51),.036,0xffe8a8,(float)(sin(a*PI)*.79));
+            }
             line(px,by-cam.y,pz,px+cos(day)*5,by+10-cam.y,pz,.8,.15,0xffe5ab,.025F,(float)(.23*sin(day)));
          }
       }

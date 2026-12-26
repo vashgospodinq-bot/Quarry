@@ -289,13 +289,13 @@ public class Nametags {
          m.translate((float)t.sx(), (float)t.sy() - 2);
          m.scale(size, size);
          m.translate(-width * .5F, -14);
-         if (Config.setting("hudscale","edition")==2) Ui.panel(ctx,0,0,width,16,5,0xe6141414,0x22666666);
+         if (Look.compact()) Ui.panel(ctx,0,0,width,16,5,0xe6141414,0x22666666);
          else LiquidUI.lens(ctx, 0, 0, width, 14, 7, 0xbf090b14, true);
          Ui.draw(ctx, font, name, 5, 3, ink, false);
          if (showHealth) {
             float ratio = Math.min(1, hp / Math.max(1, p.getMaxHealth()));
             Ui.draw(ctx, font, health, nameWidth + 10, 3, Ui.lerp(0xffff738e, 0xff84f3cd, ratio), false);
-            if (Config.setting("hudscale","edition")==2) Ui.fill(ctx,5,13,5+Math.round((width-10)*ratio),14,Config.uiAccent());
+            if (Look.compact()) Ui.fill(ctx,5,13,5+Math.round((width-10)*ratio),14,Config.uiAccent());
          }
          if (items) equipment(ctx, p, width);
       } finally {

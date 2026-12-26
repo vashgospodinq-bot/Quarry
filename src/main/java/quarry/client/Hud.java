@@ -155,7 +155,28 @@ public class Hud {
       }
    }
 
-   private static boolean minimal(){return Config.setting("hudscale","edition")==2;}
+   private static Object pingSession;
+   private static double averagePing;
+   private static long pingSample,spikeUntil;
+   private static int spikeValue;
+   private static boolean pingSpike(MinecraftClient mc){
+      long now=System.nanoTime();
+      if(mc.getNetworkHandler()!=pingSession){
+         pingSession=mc.getNetworkHandler();averagePing=0;spikeUntil=0;pingSample=0;
+      }
+      if(now>=pingSample){
+         int n=Info.ping(mc);
+         pingSample=now+500_000_000L;
+         if(n>0){
+            if(averagePing>0 && n-averagePing>=Config.setting("alerts","spike")){
+               spikeValue=n;spikeUntil=now+2400_000_000L;
+            }
+            averagePing=averagePing==0?n:averagePing*.82+n*.18;
+         }
+      }
+      return now<spikeUntil;
+   }
+   private static boolean minimal(){return Look.compact();}
 
    static void card(int x, int y, int w, int h, int r) {
       cardBase(x,y,w,h,r);
@@ -173,10 +194,16 @@ public class Hud {
       if(minimal() || style==5){
          int minimalAlpha=opacity>0?alpha:218;
          int minimalRadius=Math.min(radius,5);
-         int tint=Ui.lerp(0xff0d0c1d,ACC,.085F);
-         if(Config.get("liquidui"))LiquidUI.panel(G,x,y,w,h,minimalRadius,(minimalAlpha<<24)|(tint&0xffffff));
+         int tint=Look.surface(Ui.lerp(0xff0d0c1d,ACC,.085F));
+         if(opacity==0 && Look.id()>2)minimalAlpha=tint>>>24;
+         if(Config.get("musicaura") && Media.playing() && !Config.get("streamer") && Config.setting("musicaura","pulse")==1){
+            double phase=Media.elapsed()*Config.setting("musicaura","bpm")/60000.;
+            tint=Ui.lerp(tint,ACC,(float)(.22*Math.exp(-6*(phase-Math.floor(phase)))));
+         }
+         if(Look.id()==6)minimalRadius=1;
+         if(Look.glass())LiquidUI.panel(G,x,y,w,h,minimalRadius,(minimalAlpha<<24)|(tint&0xffffff));
          else Ui.rrect(G,x,y,w,h,minimalRadius,(minimalAlpha<<24)|(tint&0xffffff));
-         Ui.ring(G,x,y,w,h,minimalRadius,((minimalAlpha/5)<<24)|(Ui.lerp(ACC,-1,.5F)&0xffffff));
+         Ui.ring(G,x,y,w,h,minimalRadius,((minimalAlpha/5)<<24)|(Ui.lerp(Look.accent(ACC),-1,.5F)&0xffffff));
          if(w>32 && h>10)Ui.rrect(G,x+5,y,Math.min(24,w/3),1,0,((minimalAlpha/2)<<24)|(ACC&0xffffff));
          return;
       }
@@ -325,7 +352,7 @@ public class Hud {
          int anchor=axis==0 && id.equals("al")?length:0;
          double origin=pos[axis]-anchor;
          double nearest=origin;
-         double threshold=4.1;
+         double threshold=Config.setting("hudscale","snap")+.1;
          for (Box b:prevHits) {
             if (b.id.equals(id)) continue;
             int start=axis==0?b.x:b.y, size=axis==0?b.w:b.h;
@@ -1234,6 +1261,8 @@ public class Hud {
             a = "No totem!";
          } else if (Config.setting("alerts", "food") == 1 && mc.player.getHungerManager().getFoodLevel() <= 6) {
             a = "Low food";
+         } else if(Config.setting("alerts","ping")==1 && pingSpike(mc)){
+            a="Скачок пинга  "+spikeValue+" мс";
          } else if (Config.setting("alerts", "ping") == 1 && Info.ping(mc) > 250) {
             a = "High ping  " + Info.ping(mc) + " ms";
          }

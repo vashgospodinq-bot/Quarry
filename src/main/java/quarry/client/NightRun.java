@@ -25,7 +25,7 @@ final class NightRun extends Screen {
         }
         lane=clamp(lane+side,-1,1);
     }
-    private int barrier(int i){return floorMod(i*31+(i*i>>2)+1,3)-1;}
+    private int barrier(int i){return floorMod(i*31+(i*i>>2)+2,3)-1;}
     private int crystal(int i){return (barrier(i)+2+(i&1))%3-1;}
     private void text(DrawContext g,String s,int y,float size,int color){
         Ui.text(g,textRenderer,s,width/2-round(size*Ui.width(textRenderer,s,true)/2),y,color,size,true,false);

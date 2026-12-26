@@ -6,6 +6,29 @@ import java.util.*;
 final class LegacyCheck {
     static void check(){
         var before=Config.snapshot();
+        var ids=new HashSet<String>();
+        for(String[] module:Config.FEATURES)assert ids.add(module[1]):module[1];
+        for(String id:List.of("rain","yearcycle","windtrail","hud_flight","planetary","meteorfall","orelight"))assert ids.contains(id);
+        for(int i=0;i<Look.NAMES.length;i++){
+            Config.setSettingQuiet("hudscale","edition",i);
+            assert Look.id()==i && Look.compact()==(i>=2);
+        }
+        Config.apply(before);
+        var storm=before.deepCopy();
+        storm.addProperty("s_rain.bearing",520);
+        storm.addProperty("s_rain.wind",-1);
+        Config.apply(storm);
+        assert Config.setting("rain","wind")==0 && Config.setting("rain","bearing")==359;
+        Config.apply(before);
+        assert Config.setting("rain","wind")==42;
+        int[] image=new int[PlanetKernel.W*PlanetKernel.H];
+        var planet=new PlanetKernel();
+        planet.frame(image,0);
+        int hash=Arrays.hashCode(image);
+        planet.frame(image,45);
+        assert Arrays.hashCode(image)!=hash;
+        assert (image[image.length/2+PlanetKernel.W/2]>>>24)==255;
+        System.out.println(ids.size()+" module IDs, orbit, UI presets and wind checks passed");
         assert EclipseIndex.all.length==41;
         for(String[] f:EclipseIndex.all){
             if(f[1].startsWith("@"))continue;

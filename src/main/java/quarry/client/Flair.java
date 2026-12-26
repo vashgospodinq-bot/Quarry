@@ -160,7 +160,7 @@ final class Flair {
 
    /** Далёкие молнии на небе. */
    static void thunder(MinecraftClient mc, double r, float pt) {
-      if (Config.setting("thunder", "rain") == 1 && mc.world.getRainGradient(pt) < 0.3F) {
+      if (Config.setting("thunder", "rain") == 1 && !Config.get("rain") && mc.world.getRainGradient(pt) < 0.3F) {
          return;
       }
 

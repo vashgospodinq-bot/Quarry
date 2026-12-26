@@ -135,7 +135,7 @@ public class Commands {
          + ".jingle · .shader · .react · .aim · .fights · .buildhud · .studio\n"
          + ".kit · новые команды Helper\n"
          + ".replay  ·  .quick 1 /spawn  ·  .party add/remove Ник / mark / clear\n"
-         + ".cine free / orbit / mark / play / stop   ·   .layout minimal / premium / pvp / streamer / undo\n"
+         + ".cine free / orbit / mark / play / stop / save / load   ·   .layout minimal / premium / pvp / streamer / undo\n"
          + ".show bus / ufo / piano / train / angel / rocket / supercell / sword / glass / chess / slots / nuke / express / butterfly / sand / coffin / quarry\n"
          + ".calc (32+16)*2  /  .portal [x z]  /  .lock\n"
          + ".<функция> [on|off]  включить/выключить, например .sky или .zoom\n"

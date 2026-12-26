@@ -144,7 +144,7 @@ public class MenuScreen extends Screen {
          p = 1.0F - (1.0F - o) * (1.0F - o) * (1.0F - o);
       }
 
-      if (!this.closing && !Config.get("liquidui") && !minimalStyle()) {
+      if (!this.closing && !Look.glass() && !minimalStyle()) {
          this.applyBlur(ctx);
       }
 
@@ -164,13 +164,13 @@ public class MenuScreen extends Screen {
       return this.smooths.computeIfAbsent(key, k -> new Smooth(on && k.startsWith("t_") ? 1.0F : 0.0F)).to(on ? 1.0F : 0.0F, speed);
    }
 
-   static boolean minimalStyle(){return Config.setting("hudscale","edition")==2;}
+   static boolean minimalStyle(){return Look.compact();}
 
    private static void frost(DrawContext ctx, int x, int y, int w, int h, int r) {
-      if(minimalStyle()){Ui.rrect(ctx,x,y,w,h,12,0xfa100f1b);Ui.ring(ctx,x,y,w,h,12,0x22ffffff);return;}
+      if(minimalStyle()){LiquidUI.panel(ctx,x,y,w,h,12,Look.surface(0xfa100f1b));Ui.ring(ctx,x,y,w,h,12,0x22ffffff);return;}
       Ui.rrectLow(ctx, x - 2, y + 4, w + 4, h + 1, r + 2, 0x30000000);
       int alpha=Config.get("menustyle")?Config.setting("menustyle","opacity")*255/100:243;
-      LiquidUI.panel(ctx,x,y,w,h,r,alpha<<24 | (Config.get("liquidui")?0x14182B:PANEL_TINT&0xFFFFFF));
+      LiquidUI.panel(ctx,x,y,w,h,r,alpha<<24 | (Look.glass()?0x14182B:PANEL_TINT&0xFFFFFF));
       Ui.ring(ctx, x, y, w, h, r, 0x30FFFFFF);
    }
 
@@ -199,7 +199,7 @@ public class MenuScreen extends Screen {
          Snow.render(ctx, this.width, this.height, Config.budget(Config.setting("christmas", "density")));
       }
 
-      this.fit = Math.min(1.22F, Math.min((this.width - 8.0F) / (splitLayout()?700:W), (this.height - 8.0F) / H));
+      this.fit = Math.min(Config.setting("menustyle","scale")*.01F, Math.min((this.width - 8.0F) / (splitLayout()?700:W), (this.height - 8.0F) / H));
       int motion=Config.setting("menustyle","motion");
       this.fit *= 1-(1-prog)*(motion==2?.22F:motion==0?.04F:0);
       lift=(1-prog)*(motion==1?52:motion==0?9:0);
@@ -217,7 +217,7 @@ public class MenuScreen extends Screen {
       frost(ctx, px, py, W, H, 20);
       if(!minimalStyle()) Polish.menu(ctx,px,py,W,H);
       if(!minimalStyle()) Ui.themeBand(ctx,px+35,py,W-70,1,0,Config.theme(),.65F);
-      else {Ui.rrect(ctx,px+SIDE_W+4,py+7,W-SIDE_W-11,H-14,9,0xff181626);Ui.fill(ctx,px+SIDE_W+4,py+43,px+W-8,py+44,0x12ffffff);}
+      else {Ui.rrect(ctx,px+SIDE_W+4,py+7,W-SIDE_W-11,H-14,9,Look.surface(0xff181626));Ui.fill(ctx,px+SIDE_W+4,py+43,px+W-8,py+44,0x12ffffff);}
       java.util.Arrays.fill(enabledCounts,0);
       for(String[] feature:Config.FEATURES)if(Config.get(feature[1])){
          for(int n=0;n<CATS.length;n++)if(CATS[n].equals(ShaderShelf.category(feature))){enabledCounts[n]++;break;}
@@ -454,7 +454,7 @@ public class MenuScreen extends Screen {
       int x = px + 7;
       int w = SIDE_W - 6;
       int panelAlpha=Config.get("menustyle")?65+Config.setting("menustyle","opacity")*17/10:224;
-      if(minimalStyle()) Ui.rrect(ctx,x,py+7,w,H-14,9,0xff111113);
+      if(minimalStyle()) Ui.rrect(ctx,x,py+7,w,H-14,9,Look.surface(0xff111113));
       else LiquidUI.panel(ctx,x,py+7,w,H-14,15,0x0b0c17 | panelAlpha<<24);
       if(!minimalStyle()) Ui.ring(ctx,x,py+7,w,H-14,15,0x1effffff);
       if(!minimalStyle()) LiquidUI.surface(ctx,x+6,py+10,w-12,39,11,0x99090910);
@@ -684,7 +684,7 @@ public class MenuScreen extends Screen {
       int rx = pad + pw + gap;
       int rw = width - pad - rx;
       int tint = acc & 0xFFFFFF;
-      if(Config.get("liquidui"))Ui.gradV(ctx,0,0,width,height,0xb913142a,0xe3090b18);
+      if(Look.glass())Ui.gradV(ctx,0,0,width,height,0xb913142a,0xe3090b18);
       else Ui.gradV(ctx, 0, 0, width, height, 0xFA18192B, 0xFE0B0D18);
       if(CollectionFX.ids[0].length==1)Ui.tex(ctx,"cat_cosmetics",pad,pad+1,16,16,64,Ui.lerp(acc,-1,.45F));
       if(CollectionFX.ids[0].length>1){
@@ -1031,9 +1031,9 @@ public class MenuScreen extends Screen {
          homeButton(ctx,x+80,y+2,76,"Eclipse · 41",true,()->client.setScreen(new EclipseScreen(this)));
       }else if(title.equals("Interface")){
          int edition=Config.setting("hudscale","edition");
-         String[] editions={"OLD","NEW","Minimalism"};
-         homeButton(ctx,x+75,y+2,84,editions[Math.clamp(edition,0,2)],edition!=0,()->{
-            int next=(edition+1)%3;
+         String[] editions=Look.NAMES;
+         homeButton(ctx,x+75,y+2,84,editions[edition],edition!=0,()->{
+            int next=(edition+1)%editions.length;
             Config.setSetting("hudscale","edition",next);
             toast("Interface / "+editions[next]);
          });
@@ -1274,11 +1274,11 @@ public class MenuScreen extends Screen {
       int bg=Ui.lerp(0xFF0b0e1b,Ui.lerp(0xFF121320,tint,.32F),a);
       int opacity=Config.get("menustyle")?Config.setting("menustyle","opacity"):100;
       int plate=(Ui.lerp(bg,0xFF73778F,hv*.24F)&0xFFFFFF) | ((80+175*opacity/100)<<24);
-      if(minimalStyle()) {Ui.rrect(ctx,bx,by,cw,37,6,Ui.lerp(Ui.lerp(0xff181626,0xff2c214c,a*.65F),0xff36304b,hv)); Ui.fill(ctx,bx+8,by+36,bx+cw-8,by+37,0x16ffffff); if(f[1].equals(settingsFor)) Ui.ring(ctx,bx,by,cw,37,6,0x80000000|(acc&0xffffff));}
+      if(minimalStyle()) {Ui.rrect(ctx,bx,by,cw,37,6,Ui.lerp(Ui.lerp(Look.surface(0xff181626),Look.accent(0xff7656ed),a*.16F),0xff36304b,hv)); Ui.fill(ctx,bx+8,by+36,bx+cw-8,by+37,0x16ffffff); if(f[1].equals(settingsFor)) Ui.ring(ctx,bx,by,cw,37,6,0x80000000|(acc&0xffffff));}
       else LiquidUI.panel(ctx,bx,by,cw,37,9,plate);
       if(!minimalStyle()) Ui.rrect(ctx,bx+1,by+1,cw-2,35,8,0x49050915);
       if(on && !minimalStyle())Ui.rrect(ctx,bx+6,by+32,19,2,1,tint);
-      if(!minimalStyle()) Ui.ring(ctx,bx,by,cw,37,9,Ui.lerp(Config.get("liquidui")?0x00ffffff:0x18FFFFFF,Ui.lerp(tint,-1,.22F),.31F*a+.36F*hv));
+      if(!minimalStyle()) Ui.ring(ctx,bx,by,cw,37,9,Ui.lerp(Look.glass()?0x00ffffff:0x18FFFFFF,Ui.lerp(tint,-1,.22F),.31F*a+.36F*hv));
       if(a>.01F){
          int edge=Ui.lerp(tint,-1,.36F);
          LiquidUI.surface(ctx,bx+1,by+11,2,15,1,Math.round(210*a)<<24|(edge&0xffffff));
@@ -1292,7 +1292,7 @@ public class MenuScreen extends Screen {
          }
       }
       if(hov)underCursor=f[1];
-      if(!minimalStyle() && hv>.01F && Config.get("liquidui")){
+      if(!minimalStyle() && hv>.01F && Look.glass()){
          int glint=bx+12+Math.round((cw-44)*hv);
          Ui.fill(ctx,glint,by,glint+20,by+1,Math.round(hv*124)<<24|0xffffff);
       }
@@ -1339,7 +1339,7 @@ public class MenuScreen extends Screen {
          return;
       }
       LiquidUI.surface(ctx,tx,ty,26,14,7,minimalStyle()?0xff38383d:0xcc080a13);
-      if(a>.01F){if(minimalStyle()) Ui.rrect(ctx,tx,ty,26,14,7,Ui.lerp(0xff38383d,Ui.lerp(0xff8654ff,acc,.42F),a));else Ui.themeBand(ctx,tx,ty,26,14,7,Config.theme(),a*.9F);}
+      if(a>.01F){if(minimalStyle()) Ui.rrect(ctx,tx,ty,26,14,7,Ui.lerp(0xff38383d,Look.accent(Ui.lerp(0xff8654ff,acc,.42F)),a));else Ui.themeBand(ctx,tx,ty,26,14,7,Config.theme(),a*.9F);}
       Ui.ring(ctx,tx,ty,26,14,7,0x2cffffff);
       int knob=tx+2+Math.round(a*12);
       LiquidUI.surface(ctx,knob,ty+2,10,10,5,Ui.lerp(0xFFA6B4CA,-1,a));
@@ -1395,7 +1395,7 @@ public class MenuScreen extends Screen {
       int screenRight = (int)this.localX(this.width);
       this.sx = splitLayout()?px+W+8: px + W + 8 + this.sw <= screenRight - 4 ? px + W + 8 : px + W - this.sw - 8;
       this.sy = splitLayout()?py+10:py + (H - this.sh) / 2;
-      if(minimalStyle()) Ui.rrect(ctx,sx,sy,sw,sh,10,0xff211e34);
+      if(minimalStyle()) LiquidUI.panel(ctx,sx,sy,sw,sh,10,Look.surface(0xff211e34));
       else LiquidUI.panel(ctx, this.sx, this.sy, this.sw, this.sh, 18, 0xfc101322);
       Ui.ring(ctx,sx,sy,sw,sh,minimalStyle()?10:18,minimalStyle()?0x30ffffff:Ui.lerp(0x34ffffff,acc,.34F));
       Ui.themeBand(ctx,sx+19,sy,sw-38,1,0,Config.theme(),.9F);

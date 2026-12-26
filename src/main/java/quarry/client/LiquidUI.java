@@ -31,7 +31,7 @@ public final class LiquidUI {
 
    public static void capture() {
       ready=false;
-      if (!Config.get("liquidtips") && !Config.get("liquidui") && !Config.get("liquidlife") && !(Config.get("liquidchat") && MinecraftClient.getInstance().currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen) && !((Config.get("invglass")||Config.get("packstyle")) && MinecraftClient.getInstance().currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen) && !Config.get("nametags") && !Config.get("cinema") && !(WorldLyrics.enabled() && Media.playing()) && !HudMenu.needsLens()) { close();failed=false;return; }
+      if (!Config.get("liquidtips") && !Look.glass() && !Config.get("liquidlife") && !(Config.get("liquidchat") && MinecraftClient.getInstance().currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen) && !((Config.get("invglass")||Config.get("packstyle")) && MinecraftClient.getInstance().currentScreen instanceof net.minecraft.client.gui.screen.ingame.HandledScreen) && !Config.get("nametags") && !Config.get("cinema") && !(WorldLyrics.enabled() && Media.playing()) && !HudMenu.needsLens()) { close();failed=false;return; }
       if (failed) return;
       MinecraftClient mc=MinecraftClient.getInstance();
       if (mc.options.hudHidden && mc.currentScreen==null) return;
@@ -63,11 +63,11 @@ public final class LiquidUI {
 
    static void surface(DrawContext c,int x,int y,int w,int h,int r,int tint){
       if(Ui.minimalMenu){Ui.rrect(c,x,y,w,h,r,tint);return;}
-      if(w>=18 && h>=14 && r>=4 && (tint>>>24)>=70 && Config.get("liquidui"))lens(c,x,y,w,h,r,tint);
+      if(w>=18 && h>=14 && r>=4 && (tint>>>24)>=70 && Look.glass())lens(c,x,y,w,h,r,tint);
       else Ui.rrect(c,x,y,w,h,r,tint);
    }
    static void panel(DrawContext c,int x,int y,int w,int h,int r,int tint) {
-      if (Ui.minimalMenu || !Config.get("liquidui")){Ui.rrect(c,x,y,w,h,r,tint);return;}
+      if (!Look.glass()){Ui.rrect(c,x,y,w,h,r,tint);return;}
       lens(c,x,y,w,h,r,tint);
    }
    static void lens(DrawContext c,int x,int y,int w,int h,int r,int tint) {

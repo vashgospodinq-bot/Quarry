@@ -19,9 +19,35 @@ public final class Cinema {
       if(previous!=null && mc.options.getPerspective()==Perspective.THIRD_PERSON_BACK)mc.options.setPerspective(previous);
       previous=null;manual=false;
    }
+   private static String route(MinecraftClient mc,String op,String[] args){
+      String name=args.length>1?args[1]:"orbit";
+      if(!name.matches("[a-zA-Z0-9_-]{1,32}"))return "Название маршрута: A–Z, 0–9, _ или -";
+      var dir=Config.file().resolveSibling("quarry-routes");
+      var file=dir.resolve(name+".json");
+      try{
+         if(op.equals("save")){
+            if(path.size()<2)return "Нужны две точки .cine mark";
+            java.nio.file.Files.createDirectories(dir);
+            var tmp=java.nio.file.Files.createTempFile(dir,"route-",".tmp");
+            try{
+               java.nio.file.Files.writeString(tmp,new com.google.gson.Gson().toJson(path));
+               java.nio.file.Files.move(tmp,file,java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }finally{java.nio.file.Files.deleteIfExists(tmp);}
+            return "Маршрут сохранён · "+name;
+         }
+         if(!java.nio.file.Files.isRegularFile(file)||java.nio.file.Files.size(file)>8192)return "Проверь файл маршрута";
+         var keys=new com.google.gson.Gson().fromJson(java.nio.file.Files.readString(file),Key[].class);
+         if(keys==null||keys.length<2||keys.length>16)return "Маршрут должен содержать от 2 до 16 точек";
+         for(Key k:keys)if(k==null||!Float.isFinite(k.yaw)||!Float.isFinite(k.pitch)||!Float.isFinite(k.distance)
+            || abs(k.pitch)>90 || k.distance<1.5 || k.distance>12)return "Некорректный ракурс";
+         stop(mc);path.clear();java.util.Collections.addAll(path,keys);
+         return "Маршрут загружен · "+name+" · .cine play";
+      }catch(java.io.IOException | com.google.gson.JsonParseException e){return "Не удалось обработать маршрут";}
+   }
    static String command(MinecraftClient mc,String[] args){
       tick(mc);
       String op=args.length==0?"orbit":args[0];
+      if(op.equals("save")||op.equals("load"))return route(mc,op,args);
       if(op.equals("stop")){stop(mc);return "Cinema · стоп";}
       if(op.equals("clear")){stop(mc);path.clear();return "Точки удалены";}
       if(op.equals("mark")){
@@ -31,7 +57,7 @@ public final class Cinema {
          d=clamp(d,1.5F,12F);path.add(new Key(manual?yaw:c.getYaw(),manual?tilt:c.getPitch(),d));
          return "Точка "+path.size()+" · "+d+" м";
       }
-      if(!op.equals("play") && !op.equals("orbit") && !op.equals("free"))return ".cine free / mark [2–12] / play / orbit / stop / clear";
+      if(!op.equals("play") && !op.equals("orbit") && !op.equals("free"))return ".cine free / mark [2–12] / play / orbit / stop / clear / save / load";
       if(op.equals("play") && path.size()<2)return "Сохрани два ракурса через .cine mark";
       if(!Config.get("cinema"))return "Включи Quarry Cinema";
       stop(mc);
