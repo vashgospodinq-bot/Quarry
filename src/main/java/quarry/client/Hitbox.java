@@ -304,7 +304,7 @@ public class Hitbox {
       ITEMS.clear();
       if(style>=12 && style!=ScanLayer.STYLE){
          Gfx.begin(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()),ps.peek().getPositionMatrix(),Math.toDegrees(yaw),Math.toDegrees(pitch));
-         if(style==37) OrbitFX.healthRing(x,y,z,w,sc,fade,t.getHealth()/Math.max(1.0F,t.getMaxHealth()),espColor(choice,0));
+         if(style==37) OrbitFX.healthRing(t.getId(),x,y,z,w,sc,fade,t.getHealth()/Math.max(1.0F,t.getMaxHealth()),espColor(choice,0));
          else OrbitFX.render(style,x,y,z,w,h,ts,fade,sc,espColor(choice,0),choice==0?Config.accent2():espColor(choice,.55));
          if(!dust)return;
       }

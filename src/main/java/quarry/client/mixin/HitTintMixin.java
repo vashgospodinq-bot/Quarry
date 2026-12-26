@@ -14,12 +14,9 @@ import quarry.client.Fx;
 @Environment(EnvType.CLIENT)
 @Mixin({LivingEntityRenderer.class})
 public abstract class HitTintMixin {
-   @org.spongepowered.asm.mixin.Unique
-   private final java.util.Map<LivingEntityRenderState, java.lang.ref.WeakReference<net.minecraft.entity.LivingEntity>> quarry$targets = new java.util.WeakHashMap<>();
    @Inject(method="updateRenderState(Lnet/minecraft/entity/LivingEntity;Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;F)V", at=@At("TAIL"))
    private void quarry$scanTarget(net.minecraft.entity.LivingEntity entity, LivingEntityRenderState state, float progress,
                                   org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
-      quarry$targets.put(state, new java.lang.ref.WeakReference<>(entity));
       Fx.trackHitState(entity, state);
       quarry.client.ScanLayer.track(entity, state);
    }
@@ -38,12 +35,9 @@ public abstract class HitTintMixin {
       require = 0
    )
    private void quarry$hitTint(LivingEntityRenderState state, CallbackInfoReturnable<Integer> cir) {
-      if (Config.get("hitcolor")) {
-         var target = quarry$targets.get(state);
-         int t = Fx.tintFor(target == null ? null : target.get());
-         if (t != 0) {
-            cir.setReturnValue(t);
-         }
+      if (Config.get("hitcolor") && Config.setting("hitcolor","fullbody")==0) {
+         int t=Fx.stateTint(state);
+         if(t!=0)cir.setReturnValue(t);
       }
    }
 }

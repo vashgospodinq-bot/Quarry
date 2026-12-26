@@ -1178,7 +1178,7 @@ public class Config {
       Map.entry(
          "target_esp",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains", "Saturn", "Butterflies", "Dragon", "Shards", "Singularity", "Playing Cards", "Scan", "Casino", "Clockwork", "Nine Tails", "Paper Storm", "Samurai Seal", "Cyber Snake", "Fallen Angel", "Rose Garden", "Golden Chains", "Mirror Fragments", "Hologram", "Aurora Veil", "Combat Portal", "Plasma Orbit", "Crystal Orbit", "Health Ring"}, 0, 0, 8),
+            new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains", "Saturn", "Butterflies", "Dragon", "Shards", "Singularity", "Playing Cards", "Scan", "Casino", "Clockwork", "Nine Tails", "Paper Storm", "Samurai Seal", "Cyber Snake", "Fallen Angel", "Rose Garden", "Golden Chains", "Mirror Fragments", "Hologram", "Aurora Veil", "Combat Portal", "Plasma Orbit", "Crystal Orbit", "Health Ring", "Neon Cage", "Lightning Prison", "DNA", "Rune Circle"}, 0, 0, 8),
             new Config.Setting("color", "Color", espColors(), 0, 0, 0),
             new Setting("cards","Card count",null,4,20,10),
             new Setting("scanwidth","Scan width %",null,3,30,12),
@@ -1191,7 +1191,7 @@ public class Config {
       Map.entry(
          "hit_fx",
          List.of(
-            new Config.Setting("type", "Style", new String[]{"Sparks", "Ring Pop", "Embers", "Shockwave", "Lightning", "Crescent Slash", "Cross Slash"}, 0, 0, 0),
+            new Config.Setting("type", "Style", new String[]{"Sparks", "Ring Pop", "Embers", "Shockwave", "Lightning", "Crescent Slash", "Cross Slash", "Glass Break", "Electric Burst", "Energy Explosion", "Sakura Slash", "Rune Impact", "Black Hole Impact", "Plasma Burst", "Crystal Break", "Star Explosion", "Pixel Dissolve"}, 0, 0, 0),
             new Config.Setting("color", "Color", new String[]{"Theme", "Rainbow", "White", "Red"}, 0, 0, 0),
             new Config.Setting("count", "Amount", null, 1, 12, 6)
          )
@@ -1510,6 +1510,14 @@ public class Config {
    static void apply(JsonObject o) {
       Map<String,Boolean> flags = new HashMap<>();
       Map<String,Integer> values = new HashMap<>();
+      if(o.has("liquidarmor") && !o.has("auroraarmor")){
+         o=o.deepCopy();
+         o.add("auroraarmor",o.get("liquidarmor"));
+         for(Setting setting:SETTINGS.get("auroraarmor")){
+            String old="s_liquidarmor."+setting.key(), key="s_auroraarmor."+setting.key();
+            if(o.has(old)&&!o.has(key))o.add(key,o.get(old));
+         }
+      }
       if(o.has("s_blockoutline.pattern")&&!o.has("s_blockoutline.mode")){
          int i=Math.clamp(o.get("s_blockoutline.pattern").getAsInt(),0,5);
          int fill=o.has("s_blockoutline.fill")?o.get("s_blockoutline.fill").getAsInt():1;

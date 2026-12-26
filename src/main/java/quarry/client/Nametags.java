@@ -204,7 +204,7 @@ public class Nametags {
                      if(!Config.get("nametags"))continue;
                   }
                   if (selected && p != mc.player) drawBox(ctx,p,q,sw,sh);
-                  if (Config.setting("nametags","tags")==1 && (selected || p==mc.player && own)) list.add(new Nametags.Tag(p, (double)s[0], (double)s[1], d));
+                  if ((p==mc.player && own) || (selected && Config.setting("nametags","tags")==1)) list.add(new Nametags.Tag(p, (double)s[0], (double)s[1], d));
                }
             }
          }

@@ -86,6 +86,16 @@ vec3 material(int m,vec3 pos,vec2 face,float aa,vec3 c,out float mask){
     vec2 uv=(face-.5)*control.y+.5;
     float energy=bright(c);
     float glow=0.; mask=1.;
+    if(m==1)return ramp(.25+.025*t);
+    if(m==6){
+        vec2 v=uv-.5;
+        float r=length(v),angle=atan(v.y,v.x+.000001);
+        float arm=pow(.5+.5*cos(3.*angle+17.*r-t+1.5*noise(p*6.)),4.);
+        float disk=exp(-4.4*r)*(.35+arm*2.4);
+        float core=exp(-16.*r),st=stars(uv,18.+density*5.,aa);
+        mask=clamp(.1+disk+core+st,0.,1.);
+        return .11*c+ramp(r-.08*t)*disk+energy*(core+st);
+    }
     if(m==2||m==7||m==17||m==19){
         // A single continuous volume, sampled on each face in block space.
         vec3 q=p*(1.28+.24*density)+vec3(.055,-.036,.048)*t;
@@ -104,7 +114,7 @@ vec3 material(int m,vec3 pos,vec2 face,float aa,vec3 c,out float mask){
     else if(m==12)glow=stars(uv,10.+density*5.,aa)+.44*stars(uv+5.,24.+density*6.,aa);
     else if(m==14)glow=hexes(uv,aa);
     else if(m==15)glow=circuit(uv,aa);
-    else if(m==6||m==13||m==24||m==4){
+    else if(m==13||m==24||m==4){
         vec3 q=p*(1.8+density*.45)+vec3(.03,.04,-.025)*t;
         float a=fbm(q),b=fbm(q*2.+a*1.8);
         if(m==24)return c*(.05+1.32*pow(1.-abs(b*2.-1.),14.));

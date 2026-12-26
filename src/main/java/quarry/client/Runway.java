@@ -126,7 +126,7 @@ final class Runway {
                   case 3 -> abs(sin(floor(j/3.)*1.7+side+t));
                   case 4 -> pow(ripple,4);
                   case 5 -> pow(1-ripple,7);
-                  case 6 -> j%2==0?.09:.48+.32*sin(phase);
+                  case 6 -> .08+.92*pow(.5+.5*cos(2*PI*j/detail-t*3.5+offset),9);
                   default -> .13+.76*pow(ripple,5);
                };
                // Preserve body coverage even at a trough in the animated highlight.

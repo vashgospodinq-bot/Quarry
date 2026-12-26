@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import quarry.client.Fx;
 
 /** Replace textured biped model submissions, including armor, with a flat-color material. */
-@Mixin(targets = {"net.minecraft.client.render.command.BatchingRenderCommandQueue", "net.minecraft.client.render.command.OrderedRenderCommandQueueImpl"})
+@Mixin(targets = {"net.minecraft.client.render.command.BatchingRenderCommandQueue"})
 abstract class FullBodyHitMixin {
     @Unique private static final Identifier quarry$flatTexture = Identifier.of("quarry_client", "textures/gui/cosmetic/white.png");
     @Unique private boolean quarry$replacing;
@@ -35,7 +35,7 @@ abstract class FullBodyHitMixin {
             ((RenderCommandQueue)(Object)this).submitModel(model, state, matrices,
                 RenderLayers.entityTranslucentEmissive(quarry$flatTexture), 0xF000F0,
                 OverlayTexture.DEFAULT_UV, color, null, outline, null);
-            ci.cancel();
+            if ((color >>> 24) == 255) ci.cancel();
         } finally {
             quarry$replacing = false;
         }

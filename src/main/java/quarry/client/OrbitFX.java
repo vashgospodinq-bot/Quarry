@@ -37,14 +37,26 @@ final class OrbitFX {
          }
       }
    }
-   static void healthRing(double x,double y,double z,double w,double size,float a,float health,int color){
+   private static int healthId;
+   private static long lastHealth;
+   private static double shown;
+   static void healthRing(int id,double x,double y,double z,double w,double size,float a,float health,int color){
+      long now=System.nanoTime();
+      double delta=(now-lastHealth)*1e-9;
+      double target=max(0,min(1,health));
+      if(id!=healthId || delta>.35)shown=target;
+      else shown+=(target-shown)*(1-exp(-delta*12));
+      healthId=id;lastHealth=now;
       double r=(w*.6+.48)*size;
-      int n=64;
+      int n=max(32,Config.budget(80));
+      int ink=Ui.lerp(0xff343d,color,(float)min(1,shown*2));
       for(int i=0;i<n;i++){
          double q=TAU*i/n,l=TAU*(i+1)/n;
-         boolean active=i/(float)n<Math.max(0,Math.min(1,health));
-         line(x+r*cos(q),y+.06,z+r*sin(q),x+r*cos(l),y+.06,z+r*sin(l),.035,.035,active?color:0x444444,a,a);
+         float active=(float)max(0,min(1,shown*n-i));
+         float alpha=a*(.38F+.62F*active);
+         line(x+r*cos(q),y+.06,z+r*sin(q),x+r*cos(l),y+.06,z+r*sin(l),.032,.032,Ui.lerp(0x444455,ink,active),alpha,alpha);
       }
+      glow(x+r*cos(TAU*shown),y+.06,z+r*sin(TAU*shown),.09*size,ink,a);
    }
    static void render(int mode,double x,double y,double z,double w,double h,double t,float a,double size,int color,int edge){
       double r=(w*.6+.48)*size,mid=y+.55*h;
@@ -62,16 +74,65 @@ final class OrbitFX {
          }
          return;
       }
-      if(mode>=33 && mode<=35){
-         int n=Math.max(12,Config.budget(64));
-         for(int i=0;i<n;i++){
-            double q=TAU*i/n,l=TAU*(i+1)/n;
-            for(int j=0;j<3;j++){
-               double k=r*(.85+j*.15), b=q+t*(j%2==0?1:-1),e=l+t*(j%2==0?1:-1);
-               double Y=mode==34?y+.035*j:mid+h*(mode==33?.36*sin(b*3+j):.22*sin(b*5+t+j));
-               double Z=mode==34?y+.035*j:mid+h*(mode==33?.36*sin(e*3+j):.22*sin(e*5+t+j));
+      if(mode==38 || mode==39){
+         boolean electric=mode==39;
+         int n=electric?5:8;
+         for(int j=0;j<n;j++){
+            double b=j*TAU/n+t*.48, X=x+cos(b)*r,Z=z+sin(b)*r;
+            double px=X,py=y+.04,pz=Z;
+            int steps=electric?12:1;
+            for(int i=1;i<=steps;i++){
+               double u=(double)i/steps,k=electric?.18*r*sin(PI*u):0;
+               double nx=X+k*sin(t*35+i*41+j),ny=y+.04+u*h,nz=Z+k*cos(t*28+j*13+i*7);
+               line(px,py,pz,nx,ny,nz,.017,.017,Ui.lerp(color,edge,(float)u),a*.86F,a*.86F);
+               px=nx;py=ny;pz=nz;
+            }
+            glow(X,y+.04,Z,.075*size,color,a);
+         }
+         ring(x,y+.04,z,r,.018,color,a);
+         ring(x,y+h+.04,z,r,.018,edge,a);
+         return;
+      }
+      if(mode==34||mode==41){
+         boolean rune=mode==41;
+         ring(x,y+.045,z,r,.018,color,a);
+         ring(x,y+.05,z,r*.72,.011,edge,a*.85F);
+         int count=rune?12:8;
+         for(int i=0;i<count;i++){
+            double b=i*TAU/count+t*(rune?.32:-.65);
+            if(rune){
+               // Rotating glyphs, kept in the plane of the seal.
+               for(int j=0;j<3;j++){
+                  double u=b+(j-1)*.095,v=b+(j==0?0:j==1?.095:-.095);
+                  double d=r*(j==1?.95:.78),e=r*(j==0?.95:.78);
+                  if(j==2 && i%2==0)continue;
+                  flat(x+d*cos(u),z+d*sin(u),x+e*cos(v),z+e*sin(v),y+.055,.011,edge,a);
+               }
+            }else{
+               double k=(t*.5+i*.125)%1;
+               glow(x+r*.86*cos(b),y+.05+k*h*.65,z+r*.86*sin(b),.096*size,edge,a*(float)(1-k));
+               flat(x+r*.78*cos(b),z+r*.78*sin(b),x+r*.96*cos(b),z+r*.96*sin(b),y+.055,.022,edge,a);
+            }
+         }
+         return;
+      }
+      if(mode==33||mode==35||mode==40){
+         int n=max(18,Config.budget(56));
+         for(int j=0;j<(mode==40?2:3);j++){
+            for(int i=0;i<n;i++){
+               double u=(double)i/n,v=(double)(i+1)/n;
+               double b=TAU*u*(mode==40?1.5:1)+t*(j==1&&mode!=40?-1:1)+j*(mode==40?PI:TAU/3);
+               double e=b+TAU*(mode==40?1.5:1)/n;
+               double k=r*(mode==40?.78:.86+j*.13);
+               double Y=mode==40?y+u*h:mid+h*(mode==33?.31*sin(b*3+j+t):.3*sin(b+j*2+t*.6));
+               double Y2=mode==40?y+v*h:mid+h*(mode==33?.31*sin(e*3+j+t):.3*sin(e+j*2+t*.6));
                int ink=Ui.lerp(color,edge,(float)(.5+.5*sin(b*2+t+j)));
-               line(x+k*cos(b),Y,z+k*sin(b),x+k*cos(e),Z,z+k*sin(e),.018,.018,ink,a*.8F,a*.8F);
+               double X=x+k*cos(b),Z=z+k*sin(b);
+               if(mode==40 && j==0 && i%4==0)line(X,Y,Z,2*x-X,Y,2*z-Z,.009,.009,ink,a*.5F,a*.5F);
+               if(mode==33)line(X,Y,Z,X,Y-.28*h,Z,.036,.025,ink,a*.59F,0);
+               if(mode==35 && i==n-1)glow(X,Y,Z,.16*size,ink,a);
+               float alpha=mode==35?a*(float)(u*u):a*.84F;
+               line(X,Y,Z,x+k*cos(e),Y2,z+k*sin(e),.021,.021,ink,alpha,alpha);
             }
          }
          return;

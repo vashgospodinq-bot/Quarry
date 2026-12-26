@@ -66,12 +66,17 @@ public class Fx {
    private static final java.util.Map<net.minecraft.client.render.entity.state.LivingEntityRenderState, java.lang.ref.WeakReference<LivingEntity>> HIT_STATES = new java.util.WeakHashMap<>();
 
    public static void trackHitState(LivingEntity entity, net.minecraft.client.render.entity.state.LivingEntityRenderState state) {
+      if (FLASHES.isEmpty() || !Config.get("hitcolor")) return;
       HIT_STATES.put(state, new java.lang.ref.WeakReference<>(entity));
    }
 
    public static int fullBodyTint(Object state) {
       if (!Config.get("hitcolor") || Config.setting("hitcolor", "fullbody") == 0
             || !(state instanceof net.minecraft.client.render.entity.state.LivingEntityRenderState living) || living.invisible) return 0;
+      return stateTint(living);
+   }
+
+   public static int stateTint(net.minecraft.client.render.entity.state.LivingEntityRenderState living) {
       var ref = HIT_STATES.get(living);
       return tintFor(ref == null ? null : ref.get());
    }
@@ -93,6 +98,10 @@ public class Fx {
                   int c = cm == 0 ? -53200 : (cm == 1 ? Config.accent() : (cm == 2 ? -1 : hsv((float)((double)(now % 2000L) / 2000.0), 0.7F, 1.0F)));
                   if (cm == 4) c = (Config.setting("hitcolor","red") << 16) | (Config.setting("hitcolor","green") << 8) | Config.setting("hitcolor","blue");
                   if (cm == 5) c = Ui.lerp(Config.accent(), Config.accent2(), age);
+                  if(Config.setting("hitcolor","fullbody")==1){
+                     int alpha=Math.round(255*Math.clamp(s,0f,1f));
+                     return alpha==0?0:(alpha<<24)|(c&0xffffff);
+                  }
                   return Ui.lerp(-1, 0xFF000000 | c & 16777215, Math.min(1.0F, s));
                }
             }
@@ -498,7 +507,9 @@ public class Fx {
                         double hy = h[1] - cam.y;
                         double hz = h[2] - cam.z;
                         disc(hx, hy, hz, 0.16 * (double)fade + 0.03, hitCol(hm, 0.5, time), fade * 0.7F);
-                        if(style==3){
+                        if(style>=7){
+                           impact(style,hx,hy,hz,age,h[6],n,hm,time);
+                        } else if(style==3){
                            for(int j=0;j<3;j++){
                               double r=.12+age*(.65+j*.27);
                               for(int i=0;i<32;i++){
@@ -696,6 +707,77 @@ public class Fx {
       v(vc, m, x2, y2, z2, c2, a2);
       v(vc, m, x1, y1, z1, c1, a1);
       v(vc, m, x0, y0, z0, c0, a0);
+   }
+
+   // Billboards share the sorted world pass and respect its depth test.
+   private static void spark(double x,double y,double z,double dx,double dy,double angle,double length,double width,int ink,float opacity){
+      if(opacity<.004F)return;
+      double X=x+RX*dx+UX*dy,Y=y+UY*dy,Z=z+RZ*dx+UZ*dy;
+      double c=Math.cos(angle),s=Math.sin(angle);
+      double lx=(RX*c+UX*s)*length,ly=UY*s*length,lz=(RZ*c+UZ*s)*length;
+      double wx=(UX*c-RX*s)*width,wy=UY*c*width,wz=(UZ*c-RZ*s)*width;
+      int a=Math.round(255*Math.min(1,opacity)),light=Ui.lerp(ink,-1,.64F);
+      ITEMS.add(new Item(X*X+Y*Y+Z*Z,(vc,m)->quad(vc,m,
+         X-lx,Y-ly,Z-lz,X-wx,Y-wy,Z-wz,X+lx,Y+ly,Z+lz,X+wx,Y+wy,Z+wz,
+         ink,ink,light,light,a/2,a,a,a)));
+   }
+
+   private static void impact(int type,double x,double y,double z,float age,double seed,int amount,int palette,double time){
+      float fade=1-age;
+      int count=Math.max(4,Config.budget(amount+5));
+      double travel=1-fade*fade*fade;
+      for(int i=0;i<count;i++){
+         double u=i/(double)count,q=6.2831853*(u+seed);
+         double noise=.5+.5*Math.sin(i*97+seed*79),r=(.45+.55*noise)*travel;
+         double dx=r*Math.cos(q),dy=r*Math.sin(q);
+         int c=hitCol(palette,u,time);
+         switch(type){
+            case 7,14 -> {
+               boolean crystal=type==14;
+               double k=q+age*(noise-.5)*11;
+               if(crystal)c=Ui.lerp(c,0x99faff,.45F);
+               spark(x,y,z,dx,dy-.54*age*age,k,(.05+.12*noise)*fade,(crystal?.056:.021)*fade,c,fade);
+               if(crystal)spark(x,y,z,dx,dy-.54*age*age,k,.08*fade,.009*fade,-1,fade);
+            }
+            case 8 -> {
+               double px=0,py=0;
+               for(int j=1;j<=5;j++){
+                  double offset=.085*Math.sin(i*13+j*8+Math.floor(age*13));
+                  double bx=dx*j/5-offset*Math.sin(q),by=dy*j/5+offset*Math.cos(q);
+                  spark(x,y,z,(px+bx)/2,(py+by)/2,Math.atan2(by-py,bx-px),.6*Math.hypot(by-py,bx-px),.019*fade,c,fade);
+                  px=bx;py=by;
+               }
+            }
+            case 9 -> {
+               spark(x,y,z,dx,dy,q,.26*fade,.04*fade,c,fade);
+               disc(x+RX*dx+UX*dy,y+UY*dy,z+RZ*dx+UZ*dy,.15*fade,c,fade*.76F);
+            }
+            case 10 -> {
+               double bx=(u-.5)*1.9,by=.32*Math.sin(4*bx)+.55*bx+age*(noise-.5);
+               spark(x,y,z,bx,by,age*6+q,.08*fade,.043*fade,Ui.lerp(c,0xff85bd,.68F),fade);
+               spark(x,y,z,bx,.32*Math.sin(4*bx)+.55*bx,.65,.15,.021*fade,-1,fade);
+            }
+            case 11 -> {
+               double b=q+age,rad=.63*travel;
+               for(int j=-1;j<=1;j++){
+                  double angle=b+j*.09;
+                  spark(x,y,z,rad*Math.cos(angle),rad*Math.sin(angle),angle+j*.84,.082*travel,.012,c,fade);
+               }
+            }
+            case 12,13 -> {
+               boolean inward=type==12;
+               double b=q+(inward?5:-3)*age,rad=inward?(.8+.2*noise)*fade:(.58+.15*Math.sin(4*q+7*age))*travel;
+               double bx=rad*Math.cos(b),by=rad*Math.sin(b)*(inward?.5:1);
+               spark(x,y,z,bx,by,b+Math.PI/2,.155*fade,.044*fade,c,fade);
+               disc(x+RX*bx+UX*by,y+UY*by,z+RZ*bx+UZ*by,.21*fade,c,fade*.7F);
+            }
+            case 15 -> {
+               for(int j=0;j<2;j++)spark(x,y,z,dx,dy,q+age+j*Math.PI/2,.11*fade,.024*fade,c,fade);
+            }
+            case 16 -> spark(x,y,z,(i%5-2)*.14,Math.floor(i/5.)*.13-.32+age*(.5+noise),Math.PI/4,.085*fade,.085*fade,c,fade);
+         }
+      }
+      if(type==12)disc(x,y,z,.47*fade,0x01000b,1);
    }
 
    private static void disc(double x, double y, double z, double rad, int rgb, float alpha) {
