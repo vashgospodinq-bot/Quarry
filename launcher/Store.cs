@@ -16,12 +16,15 @@ static class Store {
     }
     public static byte[] Read(int idx){
         using(var f=File.OpenRead(Assembly.GetExecutingAssembly().Location))
+        return FromStream(f,idx,First,Second,Hash[idx],Version[idx]);
+    }
+    static byte[] FromStream(Stream f,int idx,int first,int second,string hash,string version){
         using(var reader=new BinaryReader(f)){
-            if(f.Length<=First+Second)throw new IOException("Нет встроенных сборок. Используйте полный выпуск лаунчера.");
-            f.Position=f.Length-Second-(idx==0?First:0);
-            byte[] b=reader.ReadBytes(idx==0?First:Second);
-            if(Digest(b)!=Hash[idx])throw new InvalidDataException("Нарушена целостность сборки. Установка отменена.");
-            using(var s=new MemoryStream(b))if(Identify(s)!=Version[idx])throw new InvalidDataException("Неверная версия.");
+            if(f.Length<=first+second)throw new IOException("Нет встроенных сборок. Используйте полный выпуск лаунчера.");
+            f.Position=f.Length-second-(idx==0?first:0);
+            byte[] b=reader.ReadBytes(idx==0?first:second);
+            if(Digest(b)!=hash)throw new InvalidDataException("Нарушена целостность сборки. Установка отменена.");
+            using(var s=new MemoryStream(b))if(Identify(s)!=version)throw new InvalidDataException("Неверная версия.");
             return b;
         }
     }
@@ -77,6 +80,20 @@ static class Store {
             using(var f=File.Create(old))using(var z=new ZipArchive(f,ZipArchiveMode.Create))
             using(var w=new StreamWriter(z.CreateEntry("fabric.mod.json").Open()))w.Write("{\"id\":\"quarry_client\",\"version\":\"1\"}");
             byte[] data=File.ReadAllBytes(old);
+            byte[] second;
+            using(var archive=new MemoryStream()){
+                using(var zip=new ZipArchive(archive,ZipArchiveMode.Create,true))
+                using(var meta=new StreamWriter(zip.CreateEntry("fabric.mod.json").Open()))
+                    meta.Write("{\"id\":\"quarry_client\",\"version\":\"2-preview\"}");
+                second=archive.ToArray();
+            }
+            var test=new MemoryStream();
+            test.WriteByte(33);test.Write(data,0,data.Length);test.Write(second,0,second.Length);
+            byte[] bundle=test.ToArray();
+            FromStream(new MemoryStream(bundle),0,data.Length,second.Length,Digest(data),"1");
+            FromStream(new MemoryStream(bundle),1,data.Length,second.Length,Digest(second),"2-preview");
+            bundle[2]^=1;
+            try{FromStream(new MemoryStream(bundle),0,data.Length,second.Length,Digest(data),"1");throw new Exception("digest");}catch(InvalidDataException){}
             File.WriteAllText(Path.Combine(dir,"other.jar"),"keep");
             var found=Existing(dir);
             if(found.Count!=1)throw new Exception("detect");

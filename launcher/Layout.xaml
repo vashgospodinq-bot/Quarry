@@ -69,7 +69,7 @@
    <Grid Grid.Row="3">
     <TextBlock FontWeight="SemiBold" Margin="1,2,0,0" Foreground="#B9B3CB">Папка модов</TextBlock>
     <Border Margin="0,30,132,16" Background="#171621" CornerRadius="10" BorderBrush="#2A283A" BorderThickness="1">
-     <DockPanel Margin="16,0"><TextBlock DockPanel.Dock="Left" Foreground="#AD8DFD" Margin="0,0,12,0" FontFamily="Segoe MDL2 Assets" VerticalAlignment="Center">&#xE8B7;</TextBlock>
+     <DockPanel Margin="16,0"><Path DockPanel.Dock="Left" Stroke="#BE9AFF" StrokeThickness="1.5" StrokeLineJoin="Round" Margin="0,0,12,0" VerticalAlignment="Center" Data="M1,3 L7,3 9,5 18,5 18,16 1,16 Z M1,7 L18,7"/>
      <TextBlock Name="Folder" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/></DockPanel>
     </Border>
     <Button Name="Browse" Width="120" HorizontalAlignment="Right" Margin="0,30,0,16">Изменить</Button>
