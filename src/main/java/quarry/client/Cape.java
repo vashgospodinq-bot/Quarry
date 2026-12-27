@@ -70,12 +70,13 @@ final class Cape {
          }
 
          double k = (double)i / R;
-         double amp = (0.006 + 0.05 * speed) * k;
+         double wind=(Config.get("windcloth")||LivingYear.active())?Rain.windX*Math.cos(Math.toRadians(pl.bodyYaw))+Rain.windZ*Math.sin(Math.toRadians(pl.bodyYaw)):0;
+         double amp=(.006+.05*speed+.13*Math.abs(wind))*k;
          for (int c = 0; c <= C; c++) {
             double x = -W / 2.0 + W * c / C;
             double wave = Math.sin(s.t * (2.2 + 3.0 * speed) + i * 0.55 + c * 0.9);
             double wave2 = Math.cos(s.t * 1.7 + i * 0.4 - c * 1.2);
-            v[i][c][0] = (float)(x * (1.0 - 0.06 * speed * k) + px + wave2 * amp * 0.35);
+            v[i][c][0] = (float)(x * (1.0 - 0.06 * speed * k) + px + wave2 * amp * 0.35 + wind*k*k*.64);
             v[i][c][1] = (float)py;
             v[i][c][2] = (float)(Math.max(0.0, pz) + wave * amp);
          }
@@ -114,7 +115,11 @@ final class Cape {
             }
             if(style>=7)shaded=Yule.fabric(style-7,u,fraction,s.t);
             colors[row*(C+1)+col] = Ui.lerp(shaded, tint, tint == 0xFFFFFF ? 0F : .55F);
-            if(custom){
+            if(local&&Config.get("fluidcloth")){
+               double ripples=Math.sin(9*u+5*fraction+s.t*3+2*Math.sin(8*fraction-s.t*2));
+               int base=Config.themeColor(Config.theme(),ripples+fraction*3+s.t*.6);
+               colors[row*(C+1)+col]=Ui.lerp(base,-1,(float)(.66*Math.pow(.5+.5*ripples,6)));
+            }else if(custom){
                double phase=s.t*1.14+fraction*3.6+u;
                int color=local?Config.themeColor(Config.theme(),phase):Ui.lerp(look.accent()|0xff000000,look.secondary()|0xff000000,.5F-.5F*(float)Math.cos(phase));
                double dx=Math.abs(u-.5),dy=Math.abs(fraction-.46);
@@ -128,7 +133,7 @@ final class Cape {
             }
          }
       }
-      queue.submitCustom(ps, RenderLayers.entityCutoutNoCull(!custom&&style<7?TEXS[style]:Yule.WHITE), (entry, vc) -> {
+      queue.submitCustom(ps, RenderLayers.entityCutoutNoCull(!custom&&!(local&&Config.get("fluidcloth"))&&style<7?TEXS[style]:Yule.WHITE), (entry, vc) -> {
          Matrix4f m = entry.getPositionMatrix();
          final float T = 0.028F;
          for (int layer = 0; layer < 2; layer++) {

@@ -20,7 +20,7 @@ final class PostFX extends Screen {
     static boolean request;
     static void tick(MinecraftClient mc){
         if(request){request=false;if(mc.world!=null)mc.setScreen(new PostFX(null));}
-        if(!Config.get("heatwave")||mc.player==null||mc.world==null)return;
+        if(!(Config.get("heatwave")||Config.get("fireform"))||mc.player==null||mc.world==null)return;
         if(mc.player.age%6!=0)return;
         var pos=mc.player.getBlockPos();
         heat=mc.player.isOnFire()?1:0;
@@ -37,7 +37,8 @@ final class PostFX extends Screen {
             values[i]=Config.get(KEYS[i])?Config.setting(KEYS[i],"power")*.01F:0;
             if(Cinema.running()&&(i==3||i==9))
                 values[i]=max(values[i],Config.setting("cinema",i==3?"lens":"grading")*.01F);
-            if(i==7)values[i]*=heat;
+            if(i==7)values[i]=max(values[i],Config.get("fireform")?.44F:0)*heat;
+            if(LivingYear.active()&&i==11&&Habitat.season()!=4)values[i]=max(values[i],.38F);
             if(i==10&&!mc.player.isSubmergedInWater())values[i]=0;
             if(i==12)values[i]*=Rain.film();
             on|=values[i]>0;

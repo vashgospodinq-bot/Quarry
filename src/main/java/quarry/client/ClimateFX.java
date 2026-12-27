@@ -74,7 +74,10 @@ final class ClimateFX {
         double drift=Config.setting("yearcycle","wind")*.01;
         boolean crystals=Config.setting("yearcycle","crystals")==1;
         double size=Config.setting("yearcycle","flakes")*.01;
-        if(winter){
+        if(LivingYear.active()||Config.get("windcloth")){
+            snowX+=dt*Rain.windX*5.7;snowZ+=dt*Rain.windZ*5.7;
+            snowFall+=dt*Config.setting("yearcycle","snowfall")*.01;
+        }else if(winter){
             double dir=toRadians(Config.setting("rain","bearing"))+.26*sin(time*.57);
             double gust=drift*(2.14+.83*sin(time*.83)+.44*cos(time*1.67));
             snowX+=dt*gust*cos(dir);snowZ+=dt*gust*sin(dir);
@@ -85,6 +88,10 @@ final class ClimateFX {
             double x=wrap(24*X[i]-eye.x+time*drift*2+.42*sin(a),24);
             double z=wrap(24*Z[i]-eye.z+time*drift+.26*cos(a),24);
             double y=wrap(14*Y[i]-eye.y+time*(summer?.18:winter?-2.1:-.91)+.13*sin(a*1.7),14);
+            if(!winter&&LivingYear.active()){
+                x=wrap(24*X[i]-eye.x+snowX*(.7+.34*Y[i])+.43*sin(a),24);
+                z=wrap(24*Z[i]-eye.z+snowZ*(.7+.34*Y[i])+.35*cos(a),24);
+            }
             if(winter){
                 double span=i%3==0?22:12;
                 x=wrap(span*X[i]-eye.x+snowX*(.8+Z[i]*.4)+.35*sin(a*.77),span);
@@ -108,6 +115,10 @@ final class ClimateFX {
             }else{
                 int tint=season==1?0xffbbdc:i%2==0?0xff762a:0xffbf48;
                 double dx=r*sin(a),dz=r*cos(a);
+                if(LivingYear.active()){
+                    double h=r*.78*cos(a*1.4),u=r*.56*cos(a),v=-r*.56*sin(a);
+                    quad(x-dx,y,z-dz,tint,alpha,x+u,y+h,z+v,tint,alpha,x+dx,y+r*.3,z+dz,tint,alpha,x-u,y-h,z-v,0xffce98,alpha);
+                }
                 line(x-dx,y-r*.45,z-dz,x+dx,y+r*.45,z+dz,r*.8,r*.35,tint,alpha,alpha*.66F);
             }
         }

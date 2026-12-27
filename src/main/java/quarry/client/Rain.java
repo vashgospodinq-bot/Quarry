@@ -68,6 +68,11 @@ public final class Rain {
          force*=.82+.24*Math.sin(stormTime*1.45)+.12*Math.sin(stormTime*3.26);
          angle+=.23*Math.sin(stormTime*.75);
       }
+      if(Config.get("windcloth")||LivingYear.active()){
+         force=(Habitat.season()>0?Config.setting("yearcycle","wind"):Config.setting("rain","wind"))*.0055;
+         force*=.81+.31*Math.sin(stormTime*.77)+.13*Math.cos(stormTime*2.35);
+         angle+=.32*Math.sin(stormTime*.51);
+      }
       windX=force*Math.cos(angle);windZ=force*Math.sin(angle);
       boolean soak=rain||(Habitat.season()!=4&&mc.world!=null&&mc.world.isRaining());
       film=clampFilm(film+(float)(soak?dt/4:-dt/14));
@@ -125,7 +130,9 @@ public final class Rain {
       boolean surface=wetness>0||snow>0||flurry>0;
       int flags=surface?32768:0;
       for(int i=0;i<effects.length;i++)if(Config.get(effects[i]))flags|=1<<i;
-      boolean clouds=Config.get("volclouds"),shore=Config.get("reflections"),wind=Config.get("dynamicwind")||Config.get("gusts");
+      boolean clouds=Config.get("volclouds"),shore=Config.get("reflections"),wind=Config.get("dynamicwind")||Config.get("gusts")||Config.get("windcloth")||LivingYear.active();
+      if(Config.get("cloudplus")||LivingYear.active())flags|=SHADE;
+      if(LivingYear.active())flags|=switch(Habitat.season()){case 1->(1<<9)|(1<<10);case 2->(1<<12)|(1<<1);case 3->(1<<13);default->0;};
       if(Config.get("lavashader"))flags|=65536;
       if(clouds)flags|=16;
       if(shore)flags|=1;
@@ -154,6 +161,8 @@ public final class Rain {
       for(int i=0;i<effects.length;i++){
          float weight=Config.get(effects[i])?Config.setting(effects[i],"strength")*.01F:0;
          if(wind && (i==8||i==11))weight=Math.max(weight,.93F);
+         if(i==14&&Config.get("cloudplus"))weight=.78F+.21F*(float)Math.sin(stormTime*.31);
+         if(LivingYear.active()&&(flags&(1<<i))!=0&&(i==14||i==9||i==10||i==12||i==13||i==1))weight=Math.max(weight,.62F);
          if(shore && i==0)weight=Math.max(weight,.82F);
          data.putFloat(weight);
       }

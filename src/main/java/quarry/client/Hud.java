@@ -845,16 +845,17 @@ public class Hud {
                }
             }
 
-            float tsc = Math.min(scaleOf("tgt"),(sw-4F)/wx);
+            int targetHeight=TargetStrip.height();
+            float tsc = Math.min(scaleOf("tgt"),Math.min((sh-4F)/targetHeight,(sw-4F)/wx));
             tx = clamp(tx, 0, sw - Math.round((float)wx * tsc));
-            ty = clamp(ty, 0, sh - Math.round(42.0F * tsc));
-            Box box=place("tgt",tx,ty,Math.round(wx*tsc),Math.round(42*tsc));
+            ty = clamp(ty, 0, sh - Math.round(targetHeight * tsc));
+            Box box=place("tgt",tx,ty,Math.round(wx*tsc),Math.round(targetHeight*tsc));
             tx=box.x;ty=box.y;
             begin(tx, ty, tsc);
             float frac = sm("hp").to(Math.min(1.0F, tgtHp / tgtMax), 9.0F);
             int hc=frac<.5F?Ui.lerp(0xffff466c,0xffffc063,frac*2):Ui.lerp(0xffffc063,0xff65f4cd,frac*2-1);
             Ui.GA = pt;
-            card(tx, ty, wx, 42, 12);
+            card(tx, ty, wx, targetHeight, 12);
             Ui.rrect(ctx,tx+4,ty+4,34,34,9,0x32000000|(hc&0xffffff));
             Ui.ring(ctx,tx+4,ty+4,34,34,9,0x90000000|(hc&0xffffff));
             LivingEntity te = t;
@@ -916,6 +917,7 @@ public class Hud {
             }
             if(absorption>0)Ui.rrect(ctx,tx+41,ty+38,Math.max(1,Math.round((wx-50)*Math.min(1,absorption/tgtMax))),2,1,0xffffd873);
             }
+            if(te!=null&&te.getId()==tgtId&&pt>.23F)TargetStrip.draw(ctx,tr,te,tx,ty,ACC);
             Ui.GA = 1.0F;
             end();
          }

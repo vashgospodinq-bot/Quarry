@@ -124,7 +124,9 @@ final class Habitat {
         int mask=0;
         if(Config.get("orelight"))mask|=ORE;
         if(Config.get("firetongues")||Config.get("smokeplume"))mask|=FIRE;
-        if(Config.get("fallmist"))mask|=FALL;
+        if(Config.get("fallmist")||Config.get("falls3d"))mask|=FALL;
+        if(Config.get("fireform"))mask|=FIRE;
+        if(LivingYear.active()||Config.get("flowerwings")||Config.get("lakeice")||Config.get("gatefx"))mask|=128;
         if(Config.get("woodlights")||Config.get("gusts"))mask|=TREE;
         if(Config.get("groundveil"))mask|=FLOOR;
         if(Config.get("reef"))mask|=SEA;
@@ -155,6 +157,7 @@ final class Habitat {
                 if(sand(s)&&level.isSkyVisible(pos.up()))type|=DUNE;
                 if((seed&7)==0)type|=FLOOR;
             }
+            if((mask&128)!=0&&LivingYear.source(s,seed,level,pos))type|=128;
             type&=mask;
             if(type!=0){
                 BlockPos b=pos.toImmutable();
@@ -196,7 +199,7 @@ final class Habitat {
         }
         if(season!=next||blend!=step){season=next;blend=step;mc.worldRenderer.reload();}
         pulses.removeIf(p->tick-p.born>(p.kind==4?210:35)||(!Config.get(EVENTS[p.kind]) && !(p.kind==4 && prints())));
-        actions(mc);scan(mc);
+        LivingYear.step(mc);actions(mc);scan(mc);
         boolean exposed=Config.get("lensrain")&&!mc.player.isSubmergedInWater()&&
             (season!=4||Config.setting("yearcycle","replace")==0)&&(Config.get("rain")||level.isRaining())&&level.isSkyVisible(mc.player.getBlockPos().up());
         drops=clamp(drops+(exposed?.08F:-.034F),0F,1F);
@@ -330,8 +333,9 @@ final class Habitat {
         double time=tick+partial,t=time*.05;
         if(season==4&&Rain.snow()>.01F&&Config.setting("yearcycle","cover")==1&&Config.setting("yearcycle","drifts")>0)drifts(cam);
         for(Pulse p:pulses)event(p,cam,time);
+        LivingYear.scene(mc,cam,t);
         if(enabled==0)return;
-        boolean gust=Config.get("gusts"),night=!mc.world.isDay(),flame=Config.get("firetongues"),smoke=Config.get("smokeplume");
+        boolean gust=Config.get("gusts"),night=!mc.world.isDay(),flame=Config.get("firetongues")||Config.get("fireform"),smoke=Config.get("smokeplume");
         double wind=gust?Config.setting("gusts","force")*.01*(.68+.53*sin(t*.79)+.3*sin(t*1.7)):0;
         int budget=Config.budget(110),schools=0;
         for(Source s:sites.values()){
@@ -347,7 +351,10 @@ final class Habitat {
                     glow(x+.516*dx,y+.516*dy,z+.516*dz,.43,color,(float)(.21+.08*sin(seed+t*2)));
                 }
             }
+            if((mask&128)!=0)LivingYear.sourceDraw(level,b,x,y,z,t,seed);
+            if((mask&FALL)!=0&&Config.get("falls3d"))LivingYear.cascade(x,y,z,t);
             if((mask&FIRE)!=0){
+                if(Config.get("fireform"))LivingYear.flame(x,y,z,t,seed);
                 BlockState block=level.getBlockState(b);
                 if(burning(block))plume(x,y+(block.getBlock() instanceof CampfireBlock?.43:.03),z,t+seed,wind,block.isOf(Blocks.SOUL_FIRE)||block.isOf(Blocks.SOUL_CAMPFIRE),flame,smoke);
             }
