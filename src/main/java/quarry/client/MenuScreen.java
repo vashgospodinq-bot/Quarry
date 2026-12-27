@@ -388,7 +388,7 @@ public class MenuScreen extends Screen {
    private static final String[] scenes={"Cosmos","Kinetic","Phantom"};
    private static final String[] descriptions={"Небо и орбиты","Рывки и прыжки","Магия боя"};
    private static final int[] sceneInk={0xffa48cff,0xff55e7cf,0xffff779f};
-   private static final int[][] bundles={{0,7,11,16,24},{10,29,48,56,58},{15,17,32,39,47}};
+   private static final int[][] bundles={{3,5,8,20,24},{10,36,48,56,60},{22,38,32,39,47}};
    private static Map<String,Boolean> backup;
    private static int chosen=-1;
    private void scene(int index){

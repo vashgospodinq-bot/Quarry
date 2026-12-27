@@ -66,7 +66,7 @@ final class Habitat {
         watches.add(new Watch(pos.toImmutable(),world.getBlockState(pos),kind,tick+(kind==0?80:12)));
     }
     private static void pulse(int kind,double x,double y,double z,int color,double angle){
-        if(pulses.size()>=32)pulses.removeFirst();
+        if(pulses.size()>=56)pulses.removeFirst();
         pulses.addLast(new Pulse(kind,x,y,z,tick,color,angle));
     }
     private static boolean sand(BlockState s){return s.isOf(Blocks.SAND)||s.isOf(Blocks.RED_SAND);}
@@ -106,9 +106,9 @@ final class Habitat {
             lastX=x;lastZ=z;
         }else if(!water && dx*dx+dz*dz>.27){
             BlockPos b=p.getBlockPos();
-            if(p.isOnGround()&&((prints() && level.isSkyVisible(b))||Config.get(EVENTS[4])&&(level.getBlockState(b).isOf(Blocks.SNOW)||level.getBlockState(b.down()).isOf(Blocks.SNOW_BLOCK)||level.getBlockState(b.down()).isOf(Blocks.SNOW)))){
+            if(dx*dx+dz*dz<4&&!p.hasVehicle()&&p.isOnGround()&&((prints() && level.isSkyVisible(b))||Config.get(EVENTS[4])&&(level.getBlockState(b).isOf(Blocks.SNOW)||level.getBlockState(b.down()).isOf(Blocks.SNOW_BLOCK)||level.getBlockState(b.down()).isOf(Blocks.SNOW)))){
                 double a=atan2(dz,dx),s=(foot++%2==0?1:-1)*.12;
-                pulse(4,x-sin(a)*s,p.getY()+.019,z+cos(a)*s,0x6382a6,a);
+                pulse(4,x-sin(a)*s,p.getY()+.012,z+cos(a)*s,0x6382a6,a+copySign(.09,s));
             }
             lastX=x;lastZ=z;
         }
@@ -181,7 +181,7 @@ final class Habitat {
     static void tick(MinecraftClient mc){
         if(level!=mc.world || mc.player==null){
             watches.clear();pulses.clear();sites.clear();level=mc.world;
-            tick=0;drops=0;wet=false;season=0;
+            tick=0;foot=0;drops=0;wet=false;season=0;
             if(mc.player==null||level==null)return;
             lastX=mc.player.getX();lastZ=mc.player.getZ();
         }
@@ -198,7 +198,7 @@ final class Habitat {
             step=(int)clamp(32*floorMod(level.getTimeOfDay(),span)/span-24,0,7);
         }
         if(season!=next||blend!=step){season=next;blend=step;mc.worldRenderer.reload();}
-        pulses.removeIf(p->tick-p.born>(p.kind==4?210:35)||(!Config.get(EVENTS[p.kind]) && !(p.kind==4 && prints())));
+        pulses.removeIf(p->tick-p.born>(p.kind==4?360:35)||(!Config.get(EVENTS[p.kind]) && !(p.kind==4 && prints())));
         LivingYear.step(mc);actions(mc);scan(mc);
         boolean exposed=Config.get("lensrain")&&!mc.player.isSubmergedInWater()&&
             (season!=4||Config.setting("yearcycle","replace")==0)&&(Config.get("rain")||level.isRaining())&&level.isSkyVisible(mc.player.getBlockPos().up());
@@ -210,9 +210,47 @@ final class Habitat {
     private static final float[] depths=new float[GRID*GRID];
     private static final float[] coverage=new float[GRID*GRID];
     private static final int[] shades=new int[GRID*GRID];
+    private static boolean snowMesh;
+    private static int meshX,meshZ;
+    // Sample the same two triangles as the snow quad at each tread vertex.
+    private static double surface(double x,double z){
+        if(!snowMesh)return 0;
+        double u=(x-meshX)*4,v=(z-meshZ)*4;
+        if(u<0||v<0||u>=48||v>=48)return 0;
+        int i=(int)u*GRID+(int)v;
+        u-=floor(u);v-=floor(v);
+        return depths[i]*(1-max(u,v))+depths[i+GRID+1]*min(u,v)
+            +depths[i+GRID]*max(0,u-v)+depths[i+1]*max(0,v-u);
+    }
+    private static void tread(Pulse p,Vec3d cam,double from,double to,double w,double end,int color,float alpha,boolean raised){
+        double c=cos(p.angle),s=sin(p.angle);
+        double ax=p.x+c*from,az=p.z+s*from,bx=p.x+c*to,bz=p.z+s*to;
+        double x0=ax-s*w,z0=az+c*w,x1=bx-s*end,z1=bz+c*end,x2=bx+s*end,z2=bz-c*end,x3=ax+s*w,z3=az-c*w;
+        double y=p.y-cam.y+(raised?.013:.006);
+        quad(x0-cam.x,y+surface(x0,z0),z0-cam.z,color,alpha,x1-cam.x,y+surface(x1,z1),z1-cam.z,color,alpha,
+             x2-cam.x,y+surface(x2,z2),z2-cam.z,color,alpha,x3-cam.x,y+surface(x3,z3),z3-cam.z,color,alpha);
+    }
+    private static void boot(Pulse p,Vec3d cam,double age){
+        float f=(float)min(1,(1-age)*1.9);
+        if(f<=0)return;
+        tread(p,cam,-.191,-.081,.059,.082,0x809abd,.85F*f,false);
+        tread(p,cam,-.081,.011,.082,.068,0x93aaca,.73F*f,false);
+        tread(p,cam,.011,.142,.088,.092,0x819abd,.89F*f,false);
+        tread(p,cam,.142,.197,.092,.055,0x849ebb,.88F*f,false);
+        if(cam.squaredDistanceTo(p.x,p.y,p.z)>56)return;
+        tread(p,cam,-.204,-.19,.047,.067,0xf7fcff,.93F*f,true);
+        tread(p,cam,.196,.207,.057,.038,0xeafaff,.81F*f,true);
+        for(int i=0;i<7;i++){
+            double start=-.175+i*.051;
+            if(i==2)continue;
+            double width=i<2?.055:i==6?.06:.073;
+            tread(p,cam,start,start+.025,width,width*.87,0x405d88,.8F*f*f,true);
+        }
+    }
     private static void drifts(Vec3d eye){
         double depth=Rain.snow()*Config.setting("yearcycle","drifts")*.01;
         int ox=(int)floor(eye.x)-6,oz=(int)floor(eye.z)-6;
+        meshX=ox;meshZ=oz;
         var pos=new BlockPos.Mutable();
         for(int x=0;x<GRID;x++)for(int z=0;z<GRID;z++){
             double a=ox+x*.25,b=oz+z*.25;
@@ -225,12 +263,15 @@ final class Habitat {
         }
         if(prints())for(Pulse p:pulses)if(p.kind==4&&abs(p.y-eye.y)<5){
             int x=(int)round((p.x-ox)*4),z=(int)round((p.z-oz)*4);
-            float pressure=clamp((210-tick+p.born)/22F,0F,1F);
-            for(int a=max(0,x-1);a<=min(48,x+1);a++)for(int b=max(0,z-1);b<=min(48,z+1);b++){
+            float pressure=clamp((360-tick+p.born)/215F,0F,1F);
+            double c=cos(p.angle),s=sin(p.angle);
+            for(int a=max(0,x-2);a<=min(48,x+2);a++)for(int b=max(0,z-2);b<=min(48,z+2);b++){
                 int i=a*GRID+b;
-                float k=pressure*(a==x&&b==z?.94F:.15F);
-                depths[i]*=1-k;
-                shades[i]=Ui.lerp(shades[i],0x587498,k);
+                double dx=ox+.25*a-p.x,dz=oz+.25*b-p.z;
+                double f=(c*dx+s*dz)/.32,l=(s*dx-c*dz)/.21;
+                float k=pressure*(float)max(0,1-f*f-l*l);
+                depths[i]*=1-.73F*k;
+                shades[i]=Ui.lerp(shades[i],0x7489af,.57F*k);
             }
         }
         for(int x=0;x<12;x++)for(int z=0;z<12;z++){
@@ -240,6 +281,27 @@ final class Habitat {
             pos.set(ox+x,h-1,oz+z);
             if(!level.getBlockState(pos).isSideSolidFullSquare(level,pos,Direction.UP))continue;
             double y=h-eye.y+.008;
+            if(LivingYear.active()&&((ox+x)*31+(oz+z)*17)%5==0){
+                double t=tick*.05,seed=(ox+x)*4.73+(oz+z)*3.21;
+                double wind=hypot(Rain.windX,Rain.windZ);
+                double breeze=wind*max(0,sin(t*1.52+seed*.17));
+                double px=ox+x+.5-eye.x,pz=oz+z+.5-eye.z;
+                double top=y+depths[(x*4+2)*GRID+z*4+2];
+                float edge=coverage[(x*4+2)*GRID+z*4+2];
+                if(breeze>.025)for(int j=0;j<5;j++){
+                    double u=cycle(t*(.61+wind)+seed+j*.19);
+                    double dx=px+.22*sin(seed+j)+(u-.5)*Rain.windX*3;
+                    double dz=pz+.22*cos(seed+j)+(u-.5)*Rain.windZ*3;
+                    double dy=top+.038+(.06+.28*breeze)*sin(PI*u);
+                    line(dx,dy,dz,dx-Rain.windX*.59,dy-.016,dz-Rain.windZ*.59,.013,.004,0xe8f6ff,edge*(float)(sin(PI*u)*breeze),0);
+                }
+                double glint=pow(max(0,cos(seed+t*2.37)),20);
+                if(glint>.12&&edge>0&&level.isDay()){
+                    float light=(float)glint*edge*.84F;
+                    line(px-.048,top+.012,pz,px+.048,top+.012,pz,.006,.006,-1,light,light);
+                    line(px,top+.012,pz-.048,px,top+.012,pz+.048,.006,.006,-1,light,light);
+                }
+            }
             for(int u=0;u<4;u++)for(int v=0;v<4;v++){
                 int i=(x*4+u)*GRID+z*4+v,j=i+GRID;
                 double a=ox+x+u*.25-eye.x,b=oz+z+v*.25-eye.z;
@@ -249,7 +311,7 @@ final class Habitat {
         }
     }
     private static void event(Pulse p,Vec3d cam,double time){
-        double x=p.x-cam.x,y=p.y-cam.y,z=p.z-cam.z,u=(time-p.born)/(p.kind==4?210.:p.kind==3?26.:20.);
+        double x=p.x-cam.x,y=p.y-cam.y,z=p.z-cam.z,u=(time-p.born)/(p.kind==4?360.:p.kind==3?26.:20.);
         if(u<0||u>=1)return;
         float fade=(float)(1-u);
         switch(p.kind){
@@ -290,9 +352,11 @@ final class Habitat {
                 }
             }
             case 4 -> {
-                WeatherFX.print(x,y,z,cos(p.angle),sin(p.angle),p.ink,fade);
-                if(u<.1)for(int i=0;i<6;i++)
-                    glow(x+sin(i)*u*2,y+u*(.1-u)*68,z+cos(i)*u*2,.062,0xffffff,(float)(1-u*10));
+                boot(p,cam,u);
+                if(u<.032)for(int i=0;i<5;i++){
+                    double v=u/.032;
+                    glow(x+sin(i)*v*.23+Rain.windX*v,y+surface(p.x,p.z)+v*(1-v)*.57,z+cos(i)*v*.23+Rain.windZ*v,.042,0xeaffff,(float)(1-v));
+                }
             }
         }
     }
@@ -331,7 +395,8 @@ final class Habitat {
     static void draw(MinecraftClient mc,Vec3d cam,float partial){
         if(mc.world!=level||level==null)return;
         double time=tick+partial,t=time*.05;
-        if(season==4&&Rain.snow()>.01F&&Config.setting("yearcycle","cover")==1&&Config.setting("yearcycle","drifts")>0)drifts(cam);
+        snowMesh=season==4&&Rain.snow()>.01F&&Config.setting("yearcycle","cover")==1&&Config.setting("yearcycle","drifts")>0;
+        if(snowMesh)drifts(cam);
         for(Pulse p:pulses)event(p,cam,time);
         LivingYear.scene(mc,cam,t);
         if(enabled==0)return;

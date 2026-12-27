@@ -201,6 +201,7 @@ public class Hud {
             tint=Ui.lerp(tint,ACC,(float)(.22*Math.exp(-6*(phase-Math.floor(phase)))));
          }
          if(Look.id()==6)minimalRadius=1;
+         if("tgt".equals(currentWidget))minimalRadius=7;
          if(Look.glass())LiquidUI.panel(G,x,y,w,h,minimalRadius,(minimalAlpha<<24)|(tint&0xffffff));
          else Ui.rrect(G,x,y,w,h,minimalRadius,(minimalAlpha<<24)|(tint&0xffffff));
          Ui.ring(G,x,y,w,h,minimalRadius,((minimalAlpha/5)<<24)|(Ui.lerp(Look.accent(ACC),-1,.5F)&0xffffff));
@@ -826,7 +827,7 @@ public class Hud {
          if (pt > 0.01F) {
             String hs = String.format("%.1f / %.0f", tgtHp, tgtMax);
             String ds = String.format("%.1f m", tgtDist);
-            int wx = 172;
+            int wx = 150;
             double[] tf = Config.HUD_POS.get("tgt");
             int tx = tf != null ? (int)Math.round(tf[0]) : sw / 2 + 28 + Math.round((1.0F - pt) * 14.0F);
             int ty = tf != null ? (int)Math.round(tf[1]) : sh / 2 + 20;
@@ -845,8 +846,9 @@ public class Hud {
                }
             }
 
-            int targetHeight=TargetStrip.height();
-            float tsc = Math.min(scaleOf("tgt"),Math.min((sh-4F)/targetHeight,(sw-4F)/wx));
+            LivingEntity shown=t!=null&&t.getId()==tgtId?t:null;
+            int targetHeight=TargetStrip.height(shown);
+            float tsc = Math.min(.9F*scaleOf("tgt"),Math.min((sh-4F)/targetHeight,(sw-4F)/wx));
             tx = clamp(tx, 0, sw - Math.round((float)wx * tsc));
             ty = clamp(ty, 0, sh - Math.round(targetHeight * tsc));
             Box box=place("tgt",tx,ty,Math.round(wx*tsc),Math.round(targetHeight*tsc));
@@ -876,17 +878,17 @@ public class Hud {
                int pctWidth=Ui.w(tr,pct);
                Ui.text(ctx,tr,Ui.trim(tr,tgtName,wx-58-pctWidth),tx+44,ty+5,-1,1F,true,false);
                Ui.draw(ctx,tr,pct,rightX-pctWidth,ty+6,hc,false);
-               Ui.text(ctx,tr,Ui.trim(tr,hs+" HP   ·   "+ds,wx-43),tx+44,ty+18,0xffd9d7ec,.82F,false,false);
+               Ui.text(ctx,tr,Ui.trim(tr,hs+" HP   ·   "+ds,wx-51),tx+44,ty+18,0xffd9d7ec,.82F,false,false);
                float trailing=sm("loss").to(frac,3.2F);
                for(int i=0;i<12;i++){
-                  int xx=tx+44+10*i;
-                  Ui.rrect(ctx,xx,ty+31,8,5,2,0x40ffffff);
-                  int ghost=Math.round(8*Math.clamp(12*trailing-i,0F,1F));
-                  int solid=Math.round(8*Math.clamp(12*frac-i,0F,1F));
-                  if(ghost>solid)Ui.rrect(ctx,xx,ty+31,ghost,5,1,0xc5ffbb92);
-                  if(solid>0)Ui.rrect(ctx,xx,ty+31,solid,5,1,Ui.lerp(frac<.3F?0xffff415e:ACC,hc,i/11F));
+                  int xx=tx+44+8*i;
+                  Ui.rrect(ctx,xx,ty+31,7,3,1,0x40ffffff);
+                  int ghost=Math.round(7*Math.clamp(12*trailing-i,0F,1F));
+                  int solid=Math.round(7*Math.clamp(12*frac-i,0F,1F));
+                  if(ghost>solid)Ui.rrect(ctx,xx,ty+31,ghost,3,1,0xc5ffbb92);
+                  if(solid>0)Ui.rrect(ctx,xx,ty+31,solid,3,1,Ui.lerp(frac<.3F?0xffff415e:ACC,hc,i/11F));
                }
-               if(absorption>0)Ui.rrect(ctx,tx+44,ty+38,Math.max(1,Math.round(118*Math.min(1,absorption/tgtMax))),2,1,0xffffd873);
+               if(absorption>0)Ui.rrect(ctx,tx+44,ty+38,Math.max(1,Math.round(96*Math.min(1,absorption/tgtMax))),2,1,0xffffd873);
             }else if(modern){
                Ui.text(ctx,tr,Ui.trim(tr,tgtName,wx-80),tx+43,ty+7,-1,.98F,true,false);
                Modern.icon(ctx,"hud/heart",tx+43,ty+19,9,0xffff7595,28);

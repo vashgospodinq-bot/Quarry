@@ -25,30 +25,30 @@ final class BeyondFx {
         for(int i=0;i<4;i++){
             double a=phase+i*PI/2;
             int tint=Ui.lerp(c1,c2,(float)(.5+.5*sin(a+time)));
-            double dx=radius*cos(a),dy=radius*sin(a);
-            double X=x+rx*dx+ux*dy,Y=y+ry*dx+uy*dy,Z=z+rz*dx+uz*dy;
-            for(int side=-1;side<=1;side+=2){
-                double u=.36*radius*(cos(a+side*PI/2)-cos(a));
-                double v=.36*radius*(sin(a+side*PI/2)-sin(a));
-                double U=X+rx*u+ux*v,V=Y+ry*u+uy*v,W=Z+rz*u+uz*v;
-                for(int k=0;k<=7;k++){
-                    double t=k/7.;
-                    glow(X+(U-X)*t,Y+(V-Y)*t,Z+(W-Z)*t,width*3.45,tint,fade*light*.115F);
+            double ca=cos(a),sa=sin(a);
+            double X=0,Y=0,Z=0;
+            int core=Ui.lerp(tint,-1,(float)(.36+.5*hit));
+            for(int j=-6;j<=6;j++){
+                double u=j*.06,bend=max(0,.12-abs(u));
+                double along=1-abs(u)-bend*bend/.24;
+                double dx=radius*(ca*along-sa*u),dy=radius*(sa*along+ca*u);
+                double U=x+rx*dx+ux*dy,V=y+ry*dx+uy*dy,W=z+rz*dx+uz*dy;
+                if(j>-6){
+                    line(X,Y,Z,U,V,W,width,width,tint,fade,fade);
+                    line(X,Y,Z,U,V,W,width*.46,width*.46,core,fade,fade);
                 }
-                line(X,Y,Z,U,V,W,width,width,tint,fade,fade);
-                line(X,Y,Z,U,V,W,width*.46,width*.46,Ui.lerp(tint,-1,(float)(.36+.5*hit)),fade,fade);
-                glow(U,V,W,width,tint,fade);
-                glow(U,V,W,width*.59,Ui.lerp(tint,-1,.48F),fade);
+                glow(U,V,W,width*3.2,tint,fade*light*.105F);
+                glow(U,V,W,width*.68,core,fade*.78F);
+                X=U;Y=V;Z=W;
             }
-            glow(X,Y,Z,width*1.04,Ui.lerp(tint,-1,.29F),fade);
         }
     }
     static void preview(DrawContext g,int x,int y,double time,int ink){
         double a=angle(time*Config.setting("target_esp","speed")/8.,Config.setting("target_esp","arc"));
         int r=clamp(Config.setting("target_esp","size")+6,10,20);
         for(int i=0;i<4;i++,a+=PI/2)for(int side=-1;side<=1;side+=2)for(int k=0;k<=9;k++){
-            double s=k*.04;
-            int u=x+(int)round(r*((1-s)*cos(a)-side*s*sin(a))),v=y+(int)round(r*((1-s)*sin(a)+side*s*cos(a)));
+            double s=k*.04,bend=max(0,.12-s),curve=1-s-bend*bend/.24;
+            int u=x+(int)round(r*(curve*cos(a)-side*s*sin(a))),v=y+(int)round(r*(curve*sin(a)+side*s*cos(a)));
             Ui.rrect(g,u-2,v-2,5,5,2,0x40000000|(ink&0xffffff));
             g.fill(u-1,v-1,u+2,v+2,ink|0xff000000);
         }

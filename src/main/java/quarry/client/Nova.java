@@ -9,24 +9,16 @@ import static quarry.client.Gfx.*;
 
 /** The index is a persistent config id. Append new families after the existing ones. */
 final class Nova {
-   static final String[] titles={
-      "Binary Suns","Crescent Arc","Sky Ladder","Comet Parade","Sky Prism","Star Vortex","Solar Spires","Orbital Map",
-      "Rain Pearls","Paper Birds","Drifting Embers","Floating Glass","Dandelions","Electric Mist","Wind Threads","Frost Crosses",
-      "Atom Heart","Crown Blades","Spirit Fans","Double DNA","Starlit Cloak","Magic Dice","Orbit Lanterns","Spine Sparks",
-      "Lotus Seal","Time Dial","Neon Grid","Compass Rose","Ripple Maze","Bass Circle","Thorn Ring","Moon Phases",
-      "Reality Crack","Impact X","Flash Iris","Shock Cubes","Hit Pulse","Ion Spray","Slash Fan","Impact Star",
-      "Soul Gate","Crystal Tomb","Star Funeral","Reverse Rain","Void Cage","Final Bell","Sky Lantern","Solar Collapse",
-      "Jump Blossom","Launch Pad","Spring Coil","Jump Wings","Jump Compass","Dust Crown","Jump Prism","Lift Jets",
-      "Ribbon Run","Speed Arrows","Spark Boots","Prism Track","Pulse Wake","Neon Skates","Wind Tunnel","Pulse Steps"
-   };
+   private static final int[] slots={3,5,8,10,12,20,22,24,31,32,36,38,39,41,44,47,48,53,56,60};
+   private static final String[] titles={"Comet Parade","Star Vortex","Rain Pearls","Drifting Embers","Dandelions","Starlit Cloak","Orbit Lanterns","Lotus Seal","Moon Phases","Reality Crack","Hit Pulse","Slash Fan","Impact Star","Crystal Tomb","Void Cage","Solar Collapse","Jump Blossom","Dust Crown","Ribbon Run","Pulse Wake"};
    private static final String[] family={"Небо","Воздух","Аура · F5","Под ногами","Попадание","Победа","Прыжок","Спринт"};
    private static final String[] ids=new String[titles.length];
    static {
-      for(int i=0;i<ids.length;i++)ids[i]="nova"+(100+i);
+      for(int i=0;i<ids.length;i++)ids[i]="nova"+(100+slots[i]);
    }
    static String[][] modules(String[][] old){
       String[][] out=new String[old.length+titles.length][];
-      for(int i=0;i<titles.length;i++)out[i]=new String[]{"Visuals",ids[i],titles[i],"Nova · "+family[i/8]};
+      for(int i=0;i<titles.length;i++)out[i]=new String[]{"Visuals",ids[i],titles[i],"Nova · "+family[slots[i]/8]};
       System.arraycopy(old,0,out,titles.length,old.length);
       return out;
    }
@@ -66,8 +58,9 @@ final class Nova {
       for(int i=0;i<ids.length;i++)if(Config.get(ids[i]))active++;
       if(active==0)return;
       int samples=max(8,min(Config.budget(40),480/active));
-      for(int id=0;id<ids.length;id++){
-         String key=ids[id];
+      for(int i=0;i<ids.length;i++){
+         int id=slots[i];
+         String key=ids[i];
          if(!Config.get(key))continue;
          int group=id/8;
          if(group==2&&!third || group==7&&path.size()<2)continue;

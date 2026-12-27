@@ -11,7 +11,7 @@ import net.minecraft.text.Text;
 final class QPauseScreen extends Screen {
    static boolean vanilla;
    private static final String[] ITEMS={"Продолжить","Визуалы Quarry","Настройки игры","Меню Minecraft","NightRun","HUD Editor"};
-   private static final String[] HINTS={"Вернуться в мир","Модули, темы и косметика","Графика, звук и управление","Выход из мира и другие действия"};
+
    private final float[] hover=new float[7];
    private int focus=-1,oldX=-1,oldY=-1;
    private final long born=System.nanoTime();
@@ -48,7 +48,7 @@ final class QPauseScreen extends Screen {
       for(int i=0;i<hover.length;i++)hover[i]+=((hot==i?1:0)-hover[i])*step;
       g.fillGradient(0,0,width,height,0xa205060b,0xde090911);
       plane(g,l);
-      Ui.rrect(g,-9,-7,244,272,19,0xd40c0d14);
+      Ui.rrect(g,-9,-7,244,272,19,0xe00d0e14);
       Ui.ring(g,-9,-7,244,272,19,0x24ffffff);
       Ui.rrect(g,2,3,27,27,9,ink);
       g.fill(11,11,14,22,0xff171323);
@@ -67,16 +67,7 @@ final class QPauseScreen extends Screen {
             clock=(hours<10?"0":"")+hours+":"+(min<10?"0":"")+min;
          }
          center(g,clock,202,14,0xffe6dfff,.96F,46);
-         stage(g,t,ink,intro);
-      }
-      Ui.text(g,textRenderer,client.getCurrentFps()+" FPS",3,38,0xffd9cff8,.80F,true,false);
-      String network=client.isInSingleplayer()?"Одиночная игра":BetaMonitor.ping<0?"Сервер":BetaMonitor.ping+" ms";
-      Ui.text(g,textRenderer,network,126,38,0xffd9cff8,.8F,false,false);
-      int peak=Math.max(1,2*BetaMonitor.average);
-      for(int j=0;j<22;j++){
-         int sample=j<22-BetaMonitor.count?0:BetaMonitor.fps[Math.floorMod(BetaMonitor.cursor-22+j,BetaMonitor.fps.length)];
-         int h=Math.clamp(Math.round(12F*sample/peak),1,10);
-         g.fill(66+j*2,46-h,67+j*2,46,Ui.lerp(ink,ice,j/21F));
+         stage(g,ink);
       }
       g.getMatrices().popMatrix();
       if(l.wide()&&client.player!=null){
@@ -107,29 +98,16 @@ final class QPauseScreen extends Screen {
       for(int i:PauseLayout.ORDER)button(g,l,i,t,ink,ice,hot==i);
       g.getMatrices().popMatrix();
    }
-   private static void stage(DrawContext g,double t,int ink,float open){
-      Ui.rrect(g,251,-7,220,272,20,0xdf101118);
+   private static void stage(DrawContext g,int ink){
+      Ui.rrect(g,251,-7,220,272,20,0xb8101118);
       Ui.ring(g,251,-7,220,272,20,0x32ffffff);
       int rgb=ink&0xffffff;
-      for(int j=0;j<15;j++){
-         int r=90-j*5;
-         Ui.rrect(g,361-r,116-r,r*2,r*2,Math.min(r,24),((int)(open*6)<<24)|rgb);
-      }
       for(int i=0;i<13;i++){
          int k=i*15;
-         g.fill(271+k,32,272+k,202,0x0effffff);
-         if(i<12)g.fill(267,34+k,455,35+k,0x0effffff);
-      }
-      for(int j=0;j<4;j++){
-         int x=j%2==0?266:455,y=j<2?33:202;
-         g.fill(x-(j%2)*8,y,x+9-(j%2)*8,y+1,ink);
-         g.fill(x,y-(j/2)*8,x+1,y+9-(j/2)*8,ink);
+         g.fill(271+k,32,272+k,202,0x13ffffff);
+         if(i<12)g.fill(267,34+k,455,35+k,0x13ffffff);
       }
       for(int j=0;j<7;j++)Ui.rrect(g,301+j*5,182+j,120-j*10,15-j*2,7-j,0x17000000|rgb);
-      for(int i=0;i<2;i++){
-         int x=i==0?274:448,y=45+(int)(69*(1+Math.sin(t*1.25)));
-         g.fill(x,y,x+2,y+12,ink);
-      }
    }
    private void button(DrawContext g,PauseLayout l,int i,double t,int ink,int ice,boolean selected){
       int x=l.left(i),y=l.top(i),w=l.width(i),h=l.height(i),r=l.radius(i);
@@ -146,12 +124,12 @@ final class QPauseScreen extends Screen {
       int cy=y+h/2,fg=i==0?0xff11111c:-1;
       icon(g,i,x+18,cy,i==0?fg:ink,t);
       int tx=x+36+Math.round(3*a);
-      Ui.text(g,textRenderer,ITEMS[i],tx,cy-(i==0?6:10),fg,i==0?1.16F:.98F,true,false);
+      Ui.text(g,textRenderer,ITEMS[i],tx,cy-(i==0?6:5),fg,i==0?1.16F:.98F,true,false);
       if(i==0){
          Ui.rrect(g,x+w-41,cy-9,31,18,5,0x23000000);
          center(g,"ESC",x+w-26,cy-3,fg,.78F,26);
       }else{
-         Ui.text(g,textRenderer,HINTS[i],tx,cy+3,0xffa7adbf,.76F,false,false);
+
          Ui.symbol(g,17,x+w-24+Math.round(3*a),cy-5,10,selected?ice:0xffaab1c2);
       }
    }

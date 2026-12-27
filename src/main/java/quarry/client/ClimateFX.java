@@ -32,7 +32,11 @@ final class ClimateFX {
         for(int j=0;j<3;j++){
             double phase=a+j*PI/3,l=r*1.74*cos(phase),m=r*1.74*sin(phase);
             double dx=l*rx+m*ux,dy=l*ry+m*uy,dz=l*rz+m*uz;
-            line(x-dx,y-dy,z-dz,x+dx,y+dy,z+dz,r*.16,r*.16,-1,alpha,alpha);
+            line(x-dx,y-dy,z-dz,x+dx,y+dy,z+dz,r*.115,r*.115,-1,alpha,alpha);
+            if(x*x+y*y+z*z<10)for(int sign=-1;sign<=1;sign+=2)for(int k2=-1;k2<=1;k2+=2){
+                double v=sign*.49,w=sign*.77,b=k2*.19;
+                line(x+dx*v,y+dy*v,z+dz*v,x+dx*w+b*(l*ux-m*rx),y+dy*w+b*(l*uy-m*ry),z+dz*w+b*(l*uz-m*rz),r*.083,r*.023,0xe3f5ff,alpha,alpha*.69F);
+            }
             if(r>.025)for(int end=-1;end<=1;end+=2)for(int sign=-1;sign<=1;sign+=2){
                 double px=x+dx*.58*end,py=y+dy*.58*end,pz=z+dz*.58*end;
                 double p=phase+sign*.88;
@@ -94,9 +98,10 @@ final class ClimateFX {
             }
             if(winter){
                 double span=i%3==0?22:12;
-                x=wrap(span*X[i]-eye.x+snowX*(.8+Z[i]*.4)+.35*sin(a*.77),span);
-                z=wrap(span*Z[i]-eye.z+snowZ*(.8+Z[i]*.4)+.26*cos(a*.94),span);
-                y=wrap(13*Y[i]-eye.y-snowFall*(.87+1.43*X[i])+.13*sin(a),13);
+                double gust=sin(time*1.31+Z[i]*5)+.45*sin(time*2.33+Y[i]*4);
+                x=wrap(span*X[i]-eye.x+snowX*(.8+Z[i]*.4)+.35*sin(a*.77)+drift*gust*.64,span);
+                z=wrap(span*Z[i]-eye.z+snowZ*(.8+Z[i]*.4)+.26*cos(a*.94)+drift*.49*sin(a+gust),span);
+                y=wrap(13*Y[i]-eye.y-snowFall*(.87+1.43*X[i])+.13*sin(a)+drift*.29*gust,13);
             }
             double d=x*x+z*z+y*y;
             if(d>140||d<.1)continue;
@@ -109,7 +114,7 @@ final class ClimateFX {
                 alpha*=clamp(min(edge,6.5-abs(y)),0.,1.)*min(1.,(d-.1)*1.4);
                 if(alpha<.015F)continue;
                 r=(.011+.026*Z[i])*size*min(1.,.52+.23*sqrt(d));
-                flake(x,y,z,r,a*(.41+X[i]),alpha,crystals&&i%4==0&&d<30);
+                flake(x,y,z,r,a*(.41+X[i]),alpha,crystals&&(i%4==0||d<6)&&d<30);
             }else if(summer){
                 glow(x,y,z,r*1.4,0xffda60,alpha*(float)(.48+.32*sin(a)));
             }else{

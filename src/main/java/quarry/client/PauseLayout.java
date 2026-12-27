@@ -7,7 +7,7 @@ record PauseLayout(boolean wide,float scale,float x,float y) {
     static PauseLayout fit(int w,int h){
         boolean wide=w>=400 && w>=h*1.18;
         int span=wide?472:226;
-        float s=Math.max(.01F,Math.min(1.65F,Math.min((w-6F)/(span+18),(h-6F)/(HEIGHT+16))));
+        float s=Math.max(.01F,Math.min(1.16F,Math.min((w-6F)/(span+18),(h-6F)/(HEIGHT+16))*.78F));
         return new PauseLayout(wide,s,(w-span*s)/2,(h-HEIGHT*s)/2);
     }
     int left(int i){return i==6?(wide?307:147):i==4?116:0;}

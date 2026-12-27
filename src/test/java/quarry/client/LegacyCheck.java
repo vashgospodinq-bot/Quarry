@@ -9,7 +9,10 @@ final class LegacyCheck {
         assert TargetStrip.activeLeft(true,true);
         assert TargetStrip.activeLeft(false,false);
         assert !TargetStrip.activeLeft(false,true);
-        assert TargetStrip.height()==85;
+        assert TargetStrip.height(null)==42;
+        assert !Config.SETTINGS.containsKey("nova101")&&!Config.SETTINGS.containsKey("nova102");
+        assert Config.SETTINGS.containsKey("nova124");
+        assert Arrays.stream(Config.FEATURES).filter(row->row[1].startsWith("nova")).count()==20;
         for(int w:new int[]{168,342})for(int r:new int[]{10,15,18}){
             assert !Petal.inside(1,1,w,37,r)&&!Petal.inside(w-1,36,w,37,r);
             assert Petal.inside(1,18,w,37,r)&&Petal.inside(w-4,18,w,37,r);
