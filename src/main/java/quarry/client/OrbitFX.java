@@ -11,7 +11,7 @@ final class OrbitFX {
    private static Object world;
    static void hit(Object level,LivingEntity e,boolean critical){
       perfect=critical && Config.get("perfecthit");
-      slash=Config.get("swordimpact");
+      slash=Config.get("swordimpact")||Config.get("freezehit");
       if(!perfect&&!slash)return;
       world=level;hitTime=System.nanoTime();
       point=new Vec3d(e.getX(),e.getY()+e.getHeight()*.57,e.getZ());
@@ -19,6 +19,7 @@ final class OrbitFX {
    static void impacts(Vec3d cam,Object level){
       if(point==null)return;
       double u=(System.nanoTime()-hitTime)*1e-9/.56;
+      if(Config.get("freezehit"))u=max(0,u-.13);
       if(world!=level || u>=1){point=null;world=null;return;}
       Vec3d p=point.subtract(cam);
       int c=Config.uiAccent();

@@ -17,7 +17,12 @@ final class ReleaseTools {
         int peak=0;
         for(int i=1;i<costs.length;i++)if(costs[i]>costs[peak])peak=i;
         return String.format(Locale.ROOT,"CPU за кадр · погода %.2f мс, хлопья %.2f, бой %.2f, ландшафт %.2f. Больше всего — %s.",
-            costs[0],costs[1],costs[2],costs[3],groups[peak]);
+            costs[0],costs[1],costs[2],costs[3],groups[peak])+" "+switch(peak){
+                case 0->"Уменьши дальность Rain и отключи отражения.";
+                case 1->"Снизь Quality в Cinematic Seasons.";
+                case 2->"Проверь Lightning Storm и объёмные косметические эффекты.";
+                default->"Снизь плотность тумана и число эффектов окружения.";
+            };
     }
     static List<String> diff(JsonObject a,JsonObject b){
         var changes=new ArrayList<String>();

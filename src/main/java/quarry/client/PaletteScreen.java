@@ -32,7 +32,11 @@ final class PaletteScreen extends Screen {
       if(undo.isEmpty()||undo.peek()!=v)undo.push(v);
       if(undo.size()>16)undo.removeLast();
    }
-   private boolean registered;
+   private boolean registered,committed;
+   private final int oldTheme=Config.theme();
+   private final int[] oldStops=Spectrum.active.clone();
+   private boolean live(){return parent==null&&Config.get("livecolor");}
+   @Override public void renderBackground(DrawContext g,int x,int y,float d){}
 
    PaletteScreen(Screen parent) {
       super(Text.literal("Color Picker"));
@@ -62,6 +66,7 @@ final class PaletteScreen extends Screen {
       registered=true;
    }
    @Override public void removed() {
+      if(parent==null&&!committed){Spectrum.apply(oldStops);Config.previewTheme(oldTheme);}
       if (registered) client.getTextureManager().destroyTexture(WHEEL);
       registered=false;
    }
@@ -70,7 +75,8 @@ final class PaletteScreen extends Screen {
 
    @Override public void render(DrawContext ctx,int mx,int my,float delta) {
       int x=width/2-150,y=height/2-108;
-      ctx.fill(0,0,width,height,0xA2080B18);
+      if(live()){Spectrum.apply(stops());Config.previewTheme(Config.CUSTOM);}
+      else ctx.fill(0,0,width,height,0xA2080B18);
       LiquidUI.panel(ctx,x,y,300,216,16,0xF3161B2D);
       Ui.ring(ctx,x,y,300,216,16,0x52CCDBFF);
       Ui.text(ctx,textRenderer,"Custom gradient",x+16,y+13,-1,1.15F,true,false);
@@ -171,7 +177,7 @@ final class PaletteScreen extends Screen {
       else if (y>=176 && y<202 && (x>=14 && x<142 || x>=156 && x<284)) {
          if (x>=156) {
             Spectrum.apply(stops());
-            Config.setTheme(Config.CUSTOM);
+            committed=true;Config.setTheme(Config.CUSTOM);
          }
          MenuAudio.play("tap");
          close();

@@ -146,7 +146,7 @@ public final class Utility {
          mc.setScreen(new Hub(mc.currentScreen,3));return true;
       }
       if(first && mc.player!=null && mc.currentScreen==null && k.modifiers()==0 && LocalActions.key(mc,key))return true;
-      if(first && mc.player!=null && mc.currentScreen==null && k.modifiers()==0 && Config.get("quickbind") && binds.containsKey(key)){
+      if(first && mc.player!=null && mc.currentScreen==null && k.modifiers()==0 && (Config.get("quickbind")||Config.get("keymap")) && binds.containsKey(key)){
          Config.toggle(binds.get(key));return true;
       }
       return false;

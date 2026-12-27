@@ -88,6 +88,8 @@ public class Commands {
             case "replay" -> say(Replay.play(args));
             case "photo" -> AuroraScreen.requestPhoto=true;
             case "beat" -> say(BeatClock.command(args));
+            case "keys","worldfx","workshop","style","tint","diff","baglog" -> say(Deck.command(head,args));
+            case "arrow" -> say(ArrowTake.play(mc));
             case "cine" -> say(Cinema.command(mc,args));
             case "compare" -> say(ReleaseTools.compare(args));
             case "recover" -> say(ReleaseTools.recover(args));
@@ -139,6 +141,7 @@ public class Commands {
    private static void help() {
       say("Команды (через точку):\n"
          + ".compare · .recover · .bench · .vibe · .jingle · .shader · .react · .aim · .fights · .buildhud · .studio\n"
+         + ".keys · .worldfx · .workshop · .style · .tint · .diff · .baglog · .arrow\n"
          + ".kit · новые команды Helper\n"
          + ".beat on/off · .photo · .replay [1–30]  ·  .quick 1 /spawn  ·  .party add/remove Ник / mark / clear\n"
          + ".cine free / orbit / mark / play / stop / save / load   ·   .layout minimal / premium / pvp / streamer / undo\n"

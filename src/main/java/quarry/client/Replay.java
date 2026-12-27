@@ -31,7 +31,38 @@ final class Replay extends Screen {
       return result.length>=2?result:frames.toArray(Frame[]::new);
    }
    private final Frame[] clip=selected();
-   private int index=-1;
+   private int index=-1,cutIn=0,cutOut=clip.length-1;
+   private static volatile boolean exporting;
+   private boolean fade=true;
+   private String status="";
+   private static boolean enabled(){return Config.get("replay")||Config.get("director");}
+   private void export(){
+      if(exporting||client==null||Config.get("streamer"))return;
+      if(cutOut<=cutIn){status="Выбери отрезок";return;}
+      var mc=client;
+      var destination=mc.runDirectory.toPath().resolve("quarry-movies");
+      var copied=new java.util.ArrayList<int[]>();
+      int span=Math.max(1,Math.min(240,(int)Math.round((clip[cutOut].stamp-clip[cutIn].stamp)/125000000.)+1));
+      int k=cutIn;
+      for(int i=0;i<span;i++){
+         long at=clip[cutIn].stamp+i*125000000L;
+         while(k<cutOut&&clip[k+1].stamp<=at)k++;
+         int[] pixels=new int[W*H];
+         int alpha=fade?Math.min(4,Math.min(i+1,span-i)):4;
+         for(int y=0;y<H;y++)for(int x=0;x<W;x++){
+            int v=clip[k].image.getColorArgb(x,y);
+            pixels[y*W+x]=alpha==4?v:((v>>16&255)*alpha/4<<16)|((v>>8&255)*alpha/4<<8)|(v&255)*alpha/4;
+         }
+         copied.add(pixels);
+      }
+      exporting=true;status="Экспорт…";int fps=(int)Math.round(8*rate);
+      java.util.concurrent.CompletableFuture.supplyAsync(()->{
+         try{return "quarry-movies/"+MovieFile.write(destination,W,H,fps,copied).getFileName();}
+         catch(Exception e){return "Ошибка экспорта · "+e.getClass().getSimpleName();}
+      }).whenComplete((msg,error)->mc.execute(()->{
+         exporting=false;status=error==null?msg:"Ошибка экспорта";Hud.notice(status);
+      }));
+   }
    private NativeImageBackedTexture texture;
    private Replay(){super(Text.literal("Quarry Replay"));}
    static void clear(){
@@ -46,11 +77,11 @@ final class Replay extends Screen {
       open=true;return "Replay · Esc для выхода";
    }
    static void tick(MinecraftClient mc){
-      if(!Config.get("replay")||mc.world==null||mc.world!=world||Config.get("streamer")){
+      if(!enabled()||mc.world==null||mc.world!=world||Config.get("streamer")){
          if(mc.currentScreen instanceof Replay)mc.setScreen(null);
          if(world!=null)clear();
-         if(!Config.get("replay"))failed=false;
-         if(mc.world==null||!Config.get("replay")||Config.get("streamer"))return;
+         if(!enabled())failed=false;
+         if(mc.world==null||!enabled()||Config.get("streamer"))return;
          world=mc.world;
       }
       if(mc.currentScreen instanceof Replay)return;
@@ -83,6 +114,12 @@ final class Replay extends Screen {
    }
    private long duration(){return clip[clip.length-1].stamp-clip[0].stamp+125_000_000L;}
    @Override public boolean keyPressed(net.minecraft.client.input.KeyInput key){
+      if(Config.get("director"))switch(key.key()){
+         case 73:cutIn=Math.clamp(index,0,clip.length-2);cutOut=Math.max(cutOut,cutIn+1);return true;
+         case 79:cutOut=Math.clamp(index,1,clip.length-1);cutIn=Math.min(cutIn,cutOut-1);return true;
+         case 70:fade=!fade;return true;
+         case 69:export();return true;
+      }
       switch(key.key()){
          case 32 -> paused=!paused;
          case 263,262 -> cursor=Math.max(0,Math.min(duration()-1,cursor+(key.key()==263?-1:1)*1_000_000_000L));
@@ -109,6 +146,13 @@ final class Replay extends Screen {
       if(index!=k){texture.getImage().copyFrom(clip[k].image);texture.upload();index=k;}
       g.fill(0,0,width,height,0xff070813);
       g.drawTexture(RenderPipelines.GUI_TEXTURED,ID,0,0,0F,0F,width,height,W,H,W,H);
+      if(Config.get("director")){
+         String tools="I / O   "+(cutIn+1)+"–"+(cutOut+1)+"   ·   F Fade "+(fade?"ON":"OFF")+"   ·   E AVI";
+         g.drawCenteredTextWithShadow(textRenderer,tools,width/2,height-43,-1);
+         if(!status.isEmpty())g.drawCenteredTextWithShadow(textRenderer,Ui.trim(textRenderer,status,width-24),width/2,14,-1);
+         g.fill(20+(int)((width-40)*(clip[cutIn].stamp-clip[0].stamp)/length),height-32,
+                20+(int)((width-40)*(clip[cutOut].stamp-clip[0].stamp+125000000L)/length),height-30,0xff79e4c7);
+      }
       Ui.rrect(g,12,height-29,width-24,23,9,0xd00a0a18);
       Ui.draw(g,textRenderer,"REPLAY   "+(t/1000000000)+" / "+Math.round(length*1e-9)+" s   "+(paused?"II":rate+"×")+"  ·  ← →  ↑ ↓  Space  Esc",20,height-24,-1,false);
       g.fill(20,height-12,20+(int)((width-40)*t/length),height-10,Config.uiAccent());

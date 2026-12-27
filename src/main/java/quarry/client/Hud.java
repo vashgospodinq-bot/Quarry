@@ -458,7 +458,7 @@ public class Hud {
                      int ink=0xb0000000|(Config.uiAccent()&0xffffff);
                      if(f[0]!=a)Ui.fill(ctx,(int)f[0],0,(int)f[0]+1,SH,ink);
                      if(f[1]!=v)Ui.fill(ctx,0,(int)f[1],SW,(int)f[1]+1,ink);
-                     f[0]=a;f[1]=v;
+                     if(!Config.get("magnet")){f[0]=a;f[1]=v;}
                   }
                   boolean al = dragId.equals("al");
                   f[0] = Math.max(al ? (double)b.w() : 0.0, Math.min(al ? (double)ctx.getScaledWindowWidth() : (double)(ctx.getScaledWindowWidth() - b.w()), f[0]));

@@ -7,7 +7,7 @@ import static quarry.client.Gfx.*;
 
 final class StormArt {
     static void draw(MinecraftClient mc,Vec3d eye,double t,double x,double y,double z,boolean third){
-        if(Config.get("fxforge")&&(third||mc.currentScreen instanceof LabScreen))forge(t,x,y,z);
+        if(Config.get("fxforge")&&(third||mc.currentScreen instanceof LabScreen||mc.currentScreen instanceof Deck))forge(t,x,y,z);
         if(!Config.get("branchstorm")||!mc.world.getDimension().hasSkyLight()
             || Config.setting("branchstorm","rain")==1&&!Config.get("rain")&&!mc.world.isRaining())return;
         double clock=mc.world.getTime()*.05+mc.getRenderTickCounter().getTickProgress(false)*.05;

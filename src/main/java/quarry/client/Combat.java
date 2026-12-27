@@ -16,6 +16,7 @@ import net.minecraft.client.network.ClientPlayerEntity;
 
 @Environment(EnvType.CLIENT)
 public class Combat {
+   private static boolean charged;
    public static int combo = 0;
    public static double reach = 0.0;
    public static int hits = 0;
@@ -46,6 +47,7 @@ public class Combat {
          long now = System.currentTimeMillis();
          boolean attack = mc.options.attackKey.isPressed();
          if (attack && !prevAttack) {
+            charged=p.getAttackCooldownProgress(0F)>=.97F;
             lastAttackMs = now;
          }
 
@@ -99,7 +101,7 @@ public class Combat {
          && !p.isSprinting()
          && !p.hasStatusEffect(StatusEffects.BLINDNESS)
          && !p.hasVehicle();
-      OrbitFX.hit(mc.world,e,crit);WeaponGlow.impact();Nova.strike(e,false);
+      OrbitFX.hit(mc.world,e,crit||charged);charged=false;WeaponGlow.impact();Nova.strike(e,false);
       if (crit) {
          crits++;
       }

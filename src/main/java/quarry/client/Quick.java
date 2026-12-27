@@ -16,6 +16,12 @@ final class Quick extends Screen {
    private static boolean loaded,held;
    private static long last;
    private int selected=-1;
+   private boolean settings;
+   private final List<String[]> favorites=new ArrayList<>();
+   private String label(int i){
+      if(settings)return i<favorites.size()?favorites.get(i)[2]:"·";
+      return commands[i].isEmpty()?Integer.toString(i+1):"/"+commands[i];
+   }
    private Quick(){super(Text.literal("Quick Commands"));}
    @Override public boolean shouldPause(){return false;}
    private static boolean valid(String s){return s.length()<=220 && s.matches("[a-zA-Z0-9_:.-]+( [^\\p{Cntrl}]+)?");}
@@ -39,15 +45,26 @@ final class Quick extends Screen {
          }catch(Exception e){Hud.notice("Не удалось прочитать quarry-wheel.txt");}
       }
       if(server!=mc.world||!Config.get("party")){server=mc.world;group.clear();}
-      boolean down=GLFW.glfwGetKey(mc.getWindow().getHandle(),GLFW.GLFW_KEY_G)==1;
-      boolean ok=mc.player!=null && mc.isWindowFocused() && Config.get("quickwheel") && !mc.player.isDead();
+      boolean h=GLFW.glfwGetKey(mc.getWindow().getHandle(),GLFW.GLFW_KEY_H)==1;
+      boolean settings=mc.currentScreen instanceof Quick q?q.settings:h&&Config.get("favwheel");
+      boolean down=settings?h:GLFW.glfwGetKey(mc.getWindow().getHandle(),GLFW.GLFW_KEY_G)==1;
+      boolean ok=mc.player!=null && mc.isWindowFocused() && Config.get(settings?"favwheel":"quickwheel") && !mc.player.isDead();
       if(mc.currentScreen instanceof Quick q){
          if(!down||!ok){
             mc.setScreen(null);
-            if(ok&&q.selected>=0&&mc.getNetworkHandler()!=null&&!commands[q.selected].isBlank())
+            if(q.settings){
+               if(ok&&q.selected>=0&&q.selected<q.favorites.size())Config.toggle(q.favorites.get(q.selected)[1]);
+            }else if(ok&&q.selected>=0&&mc.getNetworkHandler()!=null&&!commands[q.selected].isBlank())
                mc.getNetworkHandler().sendChatCommand(commands[q.selected]);
          }
-      }else if(ok&&down&&!held&&mc.currentScreen==null)mc.setScreen(new Quick());
+      }else if(ok&&down&&!held&&mc.currentScreen==null){
+         Quick wheel=new Quick();wheel.settings=settings;
+         if(settings)for(String[] row:Config.FEATURES){
+            if(Config.favorites.contains(row[1]))wheel.favorites.add(row);
+            if(wheel.favorites.size()==8)break;
+         }
+         mc.setScreen(wheel);
+      }
       held=down;
    }
    @Override public void render(DrawContext g,int mx,int my,float delta){
@@ -58,10 +75,10 @@ final class Quick extends Screen {
          int cx=x+(int)(r*Math.sin(i*Math.PI/4)),cy=y-(int)(r*Math.cos(i*Math.PI/4));
          int w=Math.min(84,r*2/3);
          LiquidUI.panel(g,cx-w/2,cy-11,w,22,9,selected==i?Config.uiAccent():0xef10172a);
-         String label=commands[i].isEmpty()?Integer.toString(i+1):Ui.trim(textRenderer,"/"+commands[i],w-6);
+         String label=Ui.trim(textRenderer,label(i),w-6);
          Ui.draw(g,textRenderer,label,cx-Ui.w(textRenderer,label)/2,cy-4,-1,false);
       }
-      String label=selected<0?"G  ·  отмена":Ui.trim(textRenderer,"/"+commands[selected],r);
+      String label=settings&&favorites.isEmpty()?"Добавь ★ в меню":selected<0?(settings?"H":"G")+"  ·  отмена":Ui.trim(textRenderer,label(selected),r);
       Ui.draw(g,textRenderer,label,x-Ui.w(textRenderer,label)/2,y-4,-1,false);
    }
    static boolean member(String name){return Friends.is(name) && group.contains(name.toLowerCase(Locale.ROOT));}

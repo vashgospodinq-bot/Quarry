@@ -89,6 +89,7 @@ public final class Armory {
     public static void status(EntityStatusS2CPacket packet){
         var mc=MinecraftClient.getInstance();
         if(mc.world==null||mc.player==null||packet.getEntity(mc.world)!=mc.player)return;
+        if(packet.getStatus()==29)MotionPack.shield();
         if(packet.getStatus()==29||packet.getStatus()==30)shield=System.nanoTime();
         if(packet.getStatus()==30 && Config.get("shieldglass"))BeyondFx.burst(mc.player,5);
         if(packet.getStatus()==35 && Config.get("totemwings"))BeyondFx.burst(mc.player,6);

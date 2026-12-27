@@ -54,7 +54,7 @@ public class MenuScreen extends Screen {
    private final int[] enabledCounts=new int[CATS.length];
    private boolean matches(String[] f,String[] terms){
       String haystack=(f[1]+" "+f[2]+" "+f[3]+" "+caption(f)+" "+ShaderShelf.keywords(f[1])+" "+FeatureFinder.searchAliases(f[1])).toLowerCase(java.util.Locale.ROOT).replace('ё','е');
-      for(String word:terms)if(!haystack.contains(word.replace('ё','е')))return false;
+      for(String word:terms)if(!haystack.contains(word.replace('ё','е'))&&!(Config.get("fuzzy")&&Deck.near(haystack,word)))return false;
       return true;
    }
    private String settingsFor = null;

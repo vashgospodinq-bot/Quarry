@@ -56,7 +56,7 @@ final class Profiles {
    }
    private static boolean local(String id){
       if(Set.of("playerutils","autoheal","autofix","autocommand","keycommand","corddropper","commandmarkers").contains(id))return true;
-      return Set.of("replay","party","quickwheel","streamer","smartprofiles","quickbind","alts","friends","quarryusers","worldlyrics","hud_media","configs","chatcopy","chatsearch","rejoin","translate","chestsort","invsort","invprofiles","photoedit","wordfilter","gallery","autoswap").contains(id);
+      return Set.of("replay","director","qmemories","party","quickwheel","streamer","smartprofiles","quickbind","alts","friends","quarryusers","worldlyrics","hud_media","configs","chatcopy","chatsearch","rejoin","translate","chestsort","invsort","invprofiles","photoedit","wordfilter","gallery","autoswap").contains(id);
    }
    private static boolean allowed(String k){
       if(k.equals("s_hud_watermark.music"))return false;

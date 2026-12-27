@@ -17,6 +17,15 @@ public final class QTitleScreen extends Screen {
    private final Smooth dx=new Smooth(),dy=new Smooth();
    private final long born=System.nanoTime();
    private int focus=-1;
+   private float planetZoom=1,spin,tilt;
+   @Override public boolean mouseDragged(Click c,double x,double y){
+      if(!Config.get("universe")||c.button()!=0)return false;
+      spin+=x*.38F;tilt=Math.clamp(tilt+(float)y,-height*.21F,height*.21F);return true;
+   }
+   @Override public boolean mouseScrolled(double x,double y,double sx,double sy){
+      if(!Config.get("universe"))return false;
+      planetZoom=Math.clamp(planetZoom+(float)sy*.11F,.45F,2.4F);return true;
+   }
    public QTitleScreen(){
       super(Text.literal("Quarry Visual"));
       for(int i=0;i<hover.length;i++)hover[i]=new Smooth();
@@ -39,7 +48,12 @@ public final class QTitleScreen extends Screen {
       m.translate(width*.5F+dx.to((width/2F-mx)*.012F,4),height*.5F+dy.to((height/2F-my)*.012F,4));
       float zoom=1.035F+.009F*(float)Math.sin(time*.4);
       m.scale(zoom,zoom);m.translate(-width*.5F,-height*.5F);
-      Wallpaper.draw(g,width,height);m.popMatrix();
+      if(Config.get("universe")){
+         g.fillGradient(0,0,width,height,0xff040413,0xff1c1031);
+         OrbitScene.stars(g,0,0,width,height,time,170);
+         OrbitScene.draw(g,width*3/4,height/2+(int)tilt,(int)(height*1.65*planetZoom),time+spin);
+      }else Wallpaper.draw(g,width,height);
+      m.popMatrix();
       g.fillGradient(0,0,width,height,0x41060b13,0x81060b11);
       boolean festive=Config.get("christmas");
       if(festive && Config.setting("christmas","menu_snow")==1)
@@ -75,6 +89,7 @@ public final class QTitleScreen extends Screen {
       }
    }
    @Override public boolean mouseClicked(Click c,boolean twice){
+      if(c.button()==1&&Config.get("universe")){OrbitScene.cycle();return true;}
       if(c.button()==0)for(int i=0;i<NAMES.length;i++)if(hit(i,c.x(),c.y())){open(i);return true;}
       return false;
    }

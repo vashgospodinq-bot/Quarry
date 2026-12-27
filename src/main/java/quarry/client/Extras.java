@@ -151,6 +151,7 @@ public class Extras {
       ClimateFX.draw(mc,cam);ReleaseTools.finish(1,measure);measure=ReleaseTools.sample();
       StormArt.draw(mc,cam,t,px,py,pz,third);
       Gfx.decoration=1;
+      MotionPack.draw(mc,cam,t,px,py,pz,third);
       FieldLife.render(mc,cam,t,px,py,pz,third);
       BeyondFx.draw(mc,cam,t,px,py,pz,third);ReleaseTools.finish(2,measure);
       ClimateFX.flight(mc,px,py,pz,third);

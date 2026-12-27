@@ -120,7 +120,8 @@ public final class WeaponGlow {
    public static void draw() {
       HandPicker.sample(hand);
       if (!hand || failed) return;
-      boolean outline = visible && Config.get("weaponglow");
+      boolean evolution=Config.get("swordlevel")&&Combat.combo>0;
+      boolean outline = visible && (Config.get("weaponglow")||evolution);
       int mode = Config.get("portalhands")? 19 : enchanted ? 20 : Config.get("prismforge") ? 4+Config.setting("prismforge","style") : visible && Config.get("crystalweapons") ? 2 : captured ? 3 : Config.get("galaxyhand") ? 1 : 0;
       int extra=Armory.flags(visible);
       if (mode == 0 && !outline && extra==0) return;
@@ -141,6 +142,7 @@ public final class WeaponGlow {
          case 5 -> Fx.hsv((System.nanoTime() % 6000000000L) / 6000000000F, .58F, 1F);
          default -> 0xFF9AF4;
       };
+      if(evolution)rgb=Ui.lerp(Config.uiAccent(),0xffffb137,Math.min(1,Combat.combo/7F));
       int palette = switch (Config.setting(feature, "color")) {
          case 1 -> Config.uiAccent();
          case 2 -> 0x61DAFF;

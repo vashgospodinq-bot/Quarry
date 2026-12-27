@@ -110,11 +110,12 @@ public final class Cinema {
          a.fixed,a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,a.z+(b.z-a.z)*f);
    }
    public static net.minecraft.util.math.Vec3d position(){
+      if(ArrowTake.active())return ArrowTake.eye();
       if(previous==null||!custom||path.isEmpty()||!path.getFirst().fixed)return null;
       Key k=sample();
       return new net.minecraft.util.math.Vec3d(k.x,k.y,k.z);
    }
-   public static float[] angles(){if(previous==null)return null;Key k=sample();return new float[]{k.yaw,k.pitch};}
+   public static float[] angles(){if(ArrowTake.active())return ArrowTake.angle();if(previous==null)return null;Key k=sample();return new float[]{k.yaw,k.pitch};}
    public static float distance(float fallback){return previous==null?fallback:sample().distance;}
    static void draw(DrawContext g,int w,int h){
       if(Config.get("cinelight")){

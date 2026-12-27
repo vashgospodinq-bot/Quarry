@@ -150,7 +150,7 @@ public class Config {
       {"Visuals","lakeice","Frozen Lakes","Иней и узоры на льду"},
       {"Visuals","gatefx","Volumetric Portals","Светящиеся слои в портале"},
       {"Visuals","solardisk","Dynamic Eclipse","Затмение с солнечной короной"},
-      {"Visuals","skycomets","Shooting Stars","Кометы в ночном небе"},
+      {"Visuals","skycomets","Shooting Stars Pro","Кометы в ночном небе"},
       {"Visuals","clash","Sword Clash","Искры при блоке"},
       {"Visuals","rhythmfight","Combat Music","Ритм в такт бою"},
       {"Visuals","freezehit","Hit Freeze","Краткая остановка анимации удара"},
@@ -175,7 +175,7 @@ public class Config {
       {"Interface","realitylab","Reality Editor",".worldfx · настройки мира"},
       {"Interface","workshop","Quarry Workshop",".workshop · слои эффекта"},
       {"Interface","universe","Quarry Universe","Перетаскивай и приближай планету в главном меню"},
-      {"Helper","director","Quarry Director",".replay · монтаж и экспорт AVI"},
+      {"Helper","director","Quarry Director",".replay · буфер кадров, I/O и E для записи AVI"},
       {"Interface","anatomy","Damage Anatomy","Направление урона на силуэте"},
       {"Interface","shieldvision","Shield Vision","Трещины на индикаторе щита"},
       {"Visuals","pearlland","Pearl Landing","Прогноз контакта жемчуга с блоком"},
@@ -1589,6 +1589,7 @@ public class Config {
       return theme;
    }
 
+   static void previewTheme(int t){theme=t;}
    public static void setTheme(int t) {
       theme = Math.max(0, Math.min(CUSTOM, t));
       save();
