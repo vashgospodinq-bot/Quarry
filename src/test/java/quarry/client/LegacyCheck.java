@@ -42,6 +42,12 @@ final class LegacyCheck {
         for(String[] module:Config.FEATURES)assert ids.add(module[1]):module[1];
         for(String id:List.of("rain","yearcycle","windtrail","hud_flight","planetary","meteorfall","orelight"))assert ids.contains(id);
         for(String id:List.of("branchstorm","fxforge","volfog","hudmorph"))assert ids.contains(id);
+        for(String key:List.of("anatomy","shieldvision","pearlland","fightline","armorfracture","sanctuary","battlecalm","impactmemory","dynprints","roofdrips","caveair","flightpad","livingwater","frostbreath","biomefade","contactshade","stormrange","airbubbles","liquidnotice","invheat","contextbar","potionaura","itemstage","exitstats","adaptiveaim","qmemories","musicworld","evooutfit")){
+            assert ids.contains(key):key;
+            assert !Config.saved(key):key;
+        }
+        assert Config.setting("cinema","lens")==28;
+        assert Config.SETTINGS.get("killfx").stream().anyMatch(v->v.key().equals("style")&&v.choices()[43].equals("Reality Collapse"));
         assert Config.setting("rain","ssr")==0;
         Config.setSettingQuiet("mainmenu","wall",100);
         assert Config.setting("mainmenu","wall")==6;

@@ -23,6 +23,22 @@ final class Ledger {
     private static final Deque<Event> history=new ArrayDeque<>();
     private static final ItemStack[] old=new ItemStack[41];
     private static final int[] heat=new int[41];
+    private static String summary="";
+    private static long summaryAt;
+    static void leaving(){
+        if(!Config.get("exitstats")||Report.time<20)return;
+        summaryAt=System.nanoTime();
+        summary=Report.time/1200+" мин  ·  Удары "+Report.hits+"  ·  Победы "+Report.kills+"  ·  Комбо ×"+Report.combo+"  ·  Тотемы "+Report.pops;
+    }
+    static void recap(MinecraftClient mc,DrawContext g,int width,int height){
+        if(summary.isEmpty()||!Config.get("exitstats")||mc.world!=null||height<135)return;
+        double age=(System.nanoTime()-summaryAt)*1e-9;
+        if(age>9){summary="";return;}
+        int w=Math.min(width-12,284),y=6-(int)(Math.max(0,age-8.65)*110);
+        Petal.shell(g,(width-w)/2,y,w,30,12,Config.uiAccent(),238);
+        g.drawCenteredTextWithShadow(mc.textRenderer,"Quarry  /  Итоги сессии",width/2,y+5,0xffd5c7ff);
+        g.drawCenteredTextWithShadow(mc.textRenderer,Ui.trim(mc.textRenderer,summary,w-16),width/2,y+17,-1);
+    }
     static boolean fighting(){return clock-last<160;}
     static float decor(){return 1-.76F*focus;}
     static double growth(){return Config.get("evooutfit")&&fighting()?min(1,Combat.combo*.15+.16):0;}
@@ -58,16 +74,29 @@ final class Ledger {
         if(clock-last==160){end=clock;FieldLife.finish();}
         focus+=((Config.get("battlecalm")&&fighting()?1:0)-focus)*.17F;
         if(blend>0)blend--;
-        if(clock==thunder&&Config.get("stormrange")){
+        if(clock==thunder&&Config.get("stormrange")&&Config.get("branchstorm")){
             mc.getSoundManager().play(PositionedSoundInstance.ui(SoundEvent.of(Identifier.of("minecraft","entity.lightning_bolt.thunder")),.94F,.32F));
         }
         if(kills<Report.kills)memory();
         kills=Report.kills;
+        if(capture>0&&(!Config.get("qmemories")||Config.get("streamer")||mc.currentScreen!=null))capture=0;
         if(clock==capture&&mc.currentScreen==null&&Config.get("qmemories")&&!Config.get("streamer")){
             shots++;ready=clock+900;
             ScreenshotRecorder.saveScreenshot(mc.runDirectory,mc.getFramebuffer(),msg->mc.execute(()->{
                 if(mc.world==world)Hud.notice(msg.getString());
             }));
+        }
+        if(Config.get("stormrange")&&mc.world.isThundering()&&clock%3==0){
+            for(var e:mc.world.getEntities())if(e instanceof net.minecraft.entity.LightningEntity){
+                if(e.age<6&&mc.world.isSkyVisible(e.getBlockPos().up())){
+                    int id=-e.getId()-2;
+                    if(id!=seed){
+                        lightning(id,e.getX()-p.getX(),e.getY()-p.getY(),e.getZ()-p.getZ());
+                        thunder=-1;
+                    }
+                }
+                break;
+            }
         }
         if(Config.get("invheat")){
             var inv=p.getInventory();
@@ -109,11 +138,13 @@ final class Ledger {
         int x=w/2,y=h/2,ink=Config.uiAccent();
         if(Config.get("biomefade")&&nextTint!=0){
             int c=Ui.lerp(nextTint,tint,blend/80F)&0xffffff;
+            int haze=(int)(26*sin(PI*blend/80.));
+            if(haze>0)g.fillGradient(0,h/4,w,h,(haze<<24)|c,c);
             g.fillGradient(0,0,w,h,0x16000000|c,0x03000000|c);
             g.fillGradient(0,h*2/3,w,h,c,0x1b000000|c);
         }
         if(Config.get("stormrange")&&clock-flash<66)
-            g.drawCenteredTextWithShadow(tr,"⚡ "+distance+" м   ·   "+(thunder>clock?"~"+(thunder-clock)*50+" мс":"Гром"),x,51,0xffd7eaff);
+            g.drawCenteredTextWithShadow(tr,"⚡ "+distance+" м   ·   "+(thunder<0?"~"+round(distance*1000/343.)+" мс":thunder>clock?"~"+(thunder-clock)*50+" мс":"Гром"),x,51,0xffd7eaff);
         if(Config.get("anatomy")&&clock-damageAt<45){
             int cx=x-58,cy=y-6;
             Ui.rrect(g,cx-4,cy-10,8,8,2,0xe0ffe4ee);

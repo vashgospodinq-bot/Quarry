@@ -19,7 +19,7 @@ final class FieldLife {
     private static final Deque<Vec3d> track=new ArrayDeque<>();
     private static Vec3d foot,landing,pearl;
     private static int tick,side,landColor,until,totem;
-    private static Object owner;
+    private static Object owner,dimension;
     private static boolean cold,cave;
     private static Vec3d ray(MinecraftClient mc,Vec3d a,Vec3d b){
         var h=mc.world.raycast(new RaycastContext(a,b,RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,mc.player));
@@ -38,7 +38,7 @@ final class FieldLife {
     }
     static void tick(MinecraftClient mc){
         var p=mc.player;var w=mc.world;
-        if(owner!=p||w==null&&owner!=null){owner=p;reset();}
+        if(owner!=p||dimension!=w){owner=p;dimension=w;reset();}
         if(p==null||w==null||mc.isPaused())return;
         tick++;
         marks.removeIf(m->tick-m.at>=m.life);
@@ -83,7 +83,7 @@ final class FieldLife {
                     Vec3d q=new Vec3d(e.getX(),e.getY(),e.getZ());
                     if(water&&e.isTouchingWater()&&(tick+e.getId()*4)%16<4){
                         var pos=e.getBlockPos();
-                        if(w.getBlockState(pos).getFluidState().isEmpty())pos=pos.down();
+                        if(w.getFluidState(pos).isEmpty())pos=pos.down();
                         for(int j=0;j<3&&!w.getBlockState(pos.up()).getFluidState().isEmpty();j++)pos=pos.up();
                         if(w.getBlockState(pos).isOf(Blocks.WATER)&&w.getBlockState(pos.up()).isAir())
                             mark(new Vec3d(q.x,pos.getY()+.902,q.z),0,0x9beaff,26,1);
@@ -176,7 +176,7 @@ final class FieldLife {
             }
             for(int i=0;i<12;i++)glow(x+r*cos(i*PI/6+t),y+.12+(1-f)*1.5,z+r*sin(i*PI/6+t),.13,0xffeeab,f);
         }
-        if(until>tick)for(var pt:track){
+        if(until>tick&&Config.get("impactmemory"))for(var pt:track){
             var q=pt.subtract(cam);float f=(until-tick)*.004F;
             glow(q.x,q.y+1.59,q.z,.26,ink,f);
             for(int i=-1;i<=1;i++)line(q.x+rx*i*.18,q.y+.1,q.z+rz*i*.18,q.x,q.y+1.38,q.z,.115,.28,ink,.1F*f,f);

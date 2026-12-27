@@ -34,7 +34,7 @@ final class BeatClock {
         if(!Config.get("musicworld")||Config.get("streamer")||Config.setting("menustyle","motion")==3)return 0;
         if(!Media.playing()&&pulse==null)return 0;
         double a=phase();
-        return (float)exp(-6*(a-floor(a)));
+        return (float)Math.exp(-6*(a-Math.floor(a)));
     }
     static double phase(){
         Pulse p=pulse;

@@ -59,6 +59,7 @@ public final class Utility {
       var p=mc.player;
       Object now=p==null?null:mc.getNetworkHandler();
       if(now!=session){
+         if(session!=null&&now==null)Ledger.leaving();
          Report.reset();Combat.reset();Pvp.reset();FightStats.reset();Beyond.reset();Roster.reset();Assist.clear();
          session=now;messages.clear();conversations.clear();unread.clear();active=System.nanoTime();full=false;lastTool="";
          String profile=servers.get(server(mc));
