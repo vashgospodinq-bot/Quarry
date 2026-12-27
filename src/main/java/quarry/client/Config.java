@@ -141,6 +141,34 @@ public class Config {
       {"Visuals","chestfx","Chest Animation","Золотые искры при открытии сундука"},
       {"Visuals","firetongues","Realistic Fire","Языки пламени и угли над огнём"},
       {"Visuals","smokeplume","Dynamic Smoke","Дым от костров и огня"},
+      {"Interface","anatomy","Damage Anatomy","Направление урона на силуэте"},
+      {"Interface","shieldvision","Shield Vision","Трещины на индикаторе щита"},
+      {"Visuals","pearlland","Pearl Landing","Прогноз контакта жемчуга с блоком"},
+      {"Interface","fightline","Fight Timeline","Хронология событий после боя"},
+      {"Visuals","armorfracture","Armor Fracture","Светящиеся трещины повреждённой брони"},
+      {"Visuals","sanctuary","Totem Sanctuary","Защитный купол после тотема"},
+      {"Visuals","battlecalm","Combat Focus","Приглушение декораций в бою"},
+      {"Visuals","impactmemory","Impact Memory","След позиций после боя"},
+      {"Visuals","dynprints","Dynamic Footprints","Следы на песке, грязи и снегу"},
+      {"Visuals","roofdrips","Rain Interaction","Струи и брызги с краёв крыш"},
+      {"Visuals","caveair","Cave Atmosphere","Пыль, туман и капли в пещере"},
+      {"Visuals","flightpad","Elytra Landing","Прогноз касания поверхности по скорости"},
+      {"Visuals","livingwater","Living Water","Круги на воде от существ и предметов"},
+      {"Visuals","frostbreath","Frost Breath","Пар при дыхании на морозе"},
+      {"Visuals","biomefade","Biome Transition","Мягкая смена цвета и дымки"},
+      {"Visuals","contactshade","Dynamic Shadows","Контактные тени предметов и существ"},
+      {"Visuals","stormrange","Storm Distance","Молнии и задержка грома"},
+      {"Interface","airbubbles","Underwater Oxygen","Пузырьки и запас воздуха"},
+      {"Interface","liquidnotice","Liquid Notifications","Общая капсула уведомлений"},
+      {"Interface","invheat","Inventory Heatmap","Недавно изменённые слоты"},
+      {"Interface","contextbar","Smart HUD","Полёт, бой и путешествия"},
+      {"Visuals","potionaura","Potion Aura","Спирали цвета эффектов"},
+      {"Interface","itemstage","Item Inspector","Обзор предмета при наведении и по I"},
+      {"Interface","exitstats","Session Recap","Итоги сессии по Esc"},
+      {"Interface","adaptiveaim","Adaptive Crosshair","Прицел под оружие"},
+      {"Helper","qmemories","Quarry Memories","Автоснимки в screenshots при победе и смене биома"},
+      {"Visuals","musicworld","Music Universe","Планета и звёзды в ритме трека"},
+      {"Visuals","evooutfit","Cosmetic Evolution","Реакция крыльев и короны на бой"},
       {"Visuals","gravityhit","Gravity Hit","Искры стягиваются в точку удара"},
       {"Visuals","comboprism","Combo Evolution","Больше дуг и ярче цвет с каждым комбо"},
       {"Visuals","shieldglass","Shield Shatter","Осколки при разрушении своего щита"},
@@ -617,7 +645,7 @@ public class Config {
             "Visuals",
             "killfx",
             "Kill Animation",
-            "43 стиля победы, размер чёрной дыры и звук"
+            "44 стиля победы, размер чёрной дыры и звук"
       },
       {
             "Visuals",
@@ -817,7 +845,7 @@ public class Config {
          new Setting("keys","Slot numbers",onOff(),0,0,0),
          new Setting("wheel","Item wheel",onOff(),0,0,1))),
       Map.entry("musicaura",List.of(new Setting("bpm","BPM",null,60,200,120),new Setting("pulse","HUD pulse",onOff(),0,0,1))),
-      Map.entry("cinema",List.of(new Setting("radius","Distance",null,2,12,5),new Setting("duration","Seconds",null,3,30,10),new Setting("bars","Letterbox",onOff(),0,0,1),new Setting("focus","Soft edges",onOff(),0,0,1))),
+      Map.entry("cinema",List.of(new Setting("radius","Distance",null,2,12,5),new Setting("duration","Seconds",null,3,30,10),new Setting("bars","Letterbox",onOff(),0,0,1),new Setting("focus","Soft edges",onOff(),0,0,1),new Setting("lens","Depth of field %",null,0,100,28),new Setting("grading","Film grade %",null,0,100,38))),
       Map.entry("autoheal",List.of(new Setting("hp","HP",null,1,19,7),new Setting("delay","Cooldown, s",null,10,600,30))),
       Map.entry("autofix",List.of(new Setting("percent","Durability %",null,1,90,15),new Setting("delay","Cooldown, s",null,10,600,60))),
       Map.entry("viewmodel",viewSettings()),
@@ -1021,7 +1049,7 @@ public class Config {
       Map.entry(
          "killfx",
          List.of(
-            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death", "Бусик ТЦК", "UFO", "Piano", "Train", "Angel", "Rocket", "Supercell", "Execution Sword", "Glass Break", "Chess Checkmate", "Slot Machine", "Nuclear Blast", "Train Express", "Soul Butterfly", "Sand Collapse", "Coffin Dance", "Quarry Finisher", "Kraken", "Cinema", "Judgement", "Infinity Mirror", "Kill Fracture", "Soul Extraction", "Clock Stop", "Prism Rupture", "Black Flash", "Death Bloom", "Pixel Storm", "Orbital Blade"}, 0, 0, 0),
+            new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death", "Бусик ТЦК", "UFO", "Piano", "Train", "Angel", "Rocket", "Supercell", "Execution Sword", "Glass Break", "Chess Checkmate", "Slot Machine", "Nuclear Blast", "Train Express", "Soul Butterfly", "Sand Collapse", "Coffin Dance", "Quarry Finisher", "Kraken", "Cinema", "Judgement", "Infinity Mirror", "Kill Fracture", "Soul Extraction", "Clock Stop", "Prism Rupture", "Black Flash", "Death Bloom", "Pixel Storm", "Orbital Blade", "Reality Collapse"}, 0, 0, 0),
             new Config.Setting("color", "Color", fxColors(), 0, 0, 0),
             new Setting("radius","Hole radius %",null,60,180,110),
             new Setting("realitybreak","+ Reality Break",onOff(),0,0,0),
@@ -1321,7 +1349,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-rc.3";
+   public static final String VERSION = "1.16.0-rc.4";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

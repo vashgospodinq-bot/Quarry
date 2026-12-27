@@ -178,6 +178,7 @@ public final class Utility {
       }
    }
    public static void slot(DrawContext g,Slot s){
+      Ledger.slot(g,s);
       if(!search.isBlank() && (Config.get("invsearch")||Config.get("finditem"))){
          boolean match=Pack.matches(s.getStack(),search.toLowerCase(Locale.ROOT))>0;
          if(match)Ui.ring(g,s.x-1,s.y-1,18,18,3,Config.uiAccent());
@@ -193,6 +194,7 @@ public final class Utility {
          Ui.draw(g,mc.textRenderer,Ui.trim(mc.textRenderer,"Ctrl+F   "+search+(typing?"_":""),169),w/2-84,6,-1,false);
       }
       if(!typing)Pack.tip(g,hovered,mx);
+      if(!typing&&hovered!=null)Ledger.inspect(g,hovered.getStack(),mx<w/2?w-110:6,Math.max(4,h/2-50));
       if(!Config.get("shulkerpeek") || hovered==null || typing)return;
       long win=mc.getWindow().getHandle();
       if(Config.setting("shulkerpeek","trigger")==1 && GLFW.glfwGetKey(win,340)!=1 && GLFW.glfwGetKey(win,344)!=1)return;

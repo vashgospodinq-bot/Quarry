@@ -21,7 +21,7 @@ public abstract class CrosshairMixin {
       require = 0
    )
    private void quarry$hideCrosshair(DrawContext graphics, RenderTickCounter delta, CallbackInfo ci) {
-      if (Config.get("crosshair") || Config.get("reticlelab")) {
+      if (Config.get("adaptiveaim") || Config.get("crosshair") || Config.get("reticlelab")) {
          ci.cancel();
       }
    }

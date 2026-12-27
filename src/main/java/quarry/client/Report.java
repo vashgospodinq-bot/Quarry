@@ -32,7 +32,7 @@ final class Report {
    static void hit(LivingEntity e){
       if(e==observed)dealt+=Math.max(0,previous-e.getHealth());
       if(count==0){start=time;swingsAtStart=Pvp.swings-1;}
-      hits++;count++;last=time;
+      Ledger.event(0);hits++;count++;last=time;
       combo=Math.max(combo,Combat.combo);best=Math.max(best,Combat.combo);
    }
    static void tick(MinecraftClient mc){
@@ -44,7 +44,7 @@ final class Report {
       float now=p.getHealth();
       if(player!=p){hp=now;player=p;}
       if(now<hp){
-         float delta=hp-now;lost+=delta;
+         Ledger.event(1);float delta=hp-now;lost+=delta;
          if(count>0)roundLoss+=delta;
          if(losses.size()==6)losses.removeLast();
          losses.addFirst(String.format(Locale.ROOT,"%02d:%02d   −%.1f HP   ·   %.1f HP осталось",time/1200,time/20%60,delta,now));

@@ -14,13 +14,18 @@ final class Horizon {
 
     static void draw(MinecraftClient mc,Vec3d cam,double t){
         if(!mc.world.getDimension().hasSkyLight())return;
-        if(Config.get("planetary")){
+        float beat=BeatClock.energy();
+        if(Config.get("planetary")||beat>0){
             double a=t*.019+Config.setting("planetary","bearing")*PI/180;
             double radius=min(60,mc.options.getClampedViewDistance()*10);
             double x=sin(a)*radius,z=cos(a)*radius,y=radius*(.47+.13*sin(a*3));
-            double size=radius*Config.setting("planetary","size")*.01;
+            double size=radius*Config.setting("planetary","size")*.01*(1+.12*beat);
             if(x*fx+y*fy+z*fz>-size*2){
                 globe(x,y,z,size,t);
+                if(beat>0)for(int j=0;j<48;j++){
+                    double q=j*2.4+t*.15;
+                    glow(x+2.3*size*cos(q),y+size*sin(j+q),z+2.3*size*sin(q),size*(.03+.06*beat),Config.uiAccent(),.45F+beat*.5F);
+                }
                 double k=t*.21;
                 glow(x+size*2*cos(k),y+size*.7*sin(k),z+size*2*sin(k),size*.16,0xe0d9ff,.96F);
             }

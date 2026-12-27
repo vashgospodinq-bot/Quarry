@@ -18,7 +18,7 @@ public class Crosshair {
 
    public static void render(DrawContext ctx, MinecraftClient mc) {
       if(Config.get("reticlelab")){LabScreen.reticle(ctx,mc);return;}
-      if (Config.get("crosshair") && mc.player != null && mc.currentScreen == null) {
+      if ((Config.get("crosshair")||Config.get("adaptiveaim")) && mc.player != null && mc.currentScreen == null) {
          if (mc.options.getPerspective().isFirstPerson() && !mc.player.isSpectator()) {
             int k = (int)Math.max(1L, Math.round(mc.getWindow().getScaleFactor()));
             int cx = ctx.getScaledWindowWidth() * k / 2;
@@ -26,6 +26,14 @@ public class Crosshair {
             int style = Config.setting("crosshair", "style");
             int len = Config.setting("crosshair", "size") * k / 2 + 2;
             int gap = Config.setting("crosshair", "gap") * k / 2;
+            if(Config.get("adaptiveaim")){
+               var item=mc.player.getMainHandStack();
+               if(item.isOf(net.minecraft.item.Items.BOW)||item.isOf(net.minecraft.item.Items.CROSSBOW)){
+                  style=2;gap=k*(10-Math.min(8,mc.player.getItemUseTime()/2));
+               }else if(item.isOf(net.minecraft.item.Items.TRIDENT)){style=3;len=6*k;gap=2*k;}
+               else if(item.isIn(net.minecraft.registry.tag.ItemTags.SWORDS)){style=0;gap=3*k;}
+               else {style=1;len=2*k;gap=k;}
+            }
             int th = Config.setting("crosshair", "thickness");
             boolean outline = Config.setting("crosshair", "outline") == 1;
             float move = 0.0F;

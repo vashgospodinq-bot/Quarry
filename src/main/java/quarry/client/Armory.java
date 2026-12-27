@@ -31,7 +31,7 @@ public final class Armory {
         swayX+=.27F*(clamp((float)IEEEremainder(p.getYaw()-yaw,360),-16F,16F)-swayX);
         swayY+=.27F*(clamp(p.getPitch()-pitch,-16F,16F)-swayY);
         yaw=p.getYaw();pitch=p.getPitch();
-        boolean key=Config.get("inspectitem")&&mc.currentScreen==null&&mc.isWindowFocused()&&!p.isUsingItem()&&
+        boolean key=(Config.get("inspectitem")||Config.get("itemstage"))&&mc.currentScreen==null&&mc.isWindowFocused()&&!p.isUsingItem()&&
             GLFW.glfwGetKey(mc.getWindow().getHandle(),GLFW.GLFW_KEY_I)==GLFW.GLFW_PRESS;
         inspect+=.32F*((key?1:0)-inspect);
     }
@@ -48,7 +48,7 @@ public final class Armory {
         m.translate(.56F*side,-.52F,-.72F);
         if(main&&inspect>.002F){
             m.translate(-.27F*inspect*side,.19F*inspect,.06F*inspect);
-            m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side*inspect*(float)(-63+12*sin((p.age+pt)*.14))));
+            m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(side*inspect*(float)(Config.get("itemstage")?87*sin((p.age+pt)*.115):-63+12*sin((p.age+pt)*.14))));
             m.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(-34*side*inspect));
         }
         if(main&&swing>0&&Config.get("swingedit")){
@@ -92,7 +92,7 @@ public final class Armory {
         if(packet.getStatus()==29||packet.getStatus()==30)shield=System.nanoTime();
         if(packet.getStatus()==30 && Config.get("shieldglass"))BeyondFx.burst(mc.player,5);
         if(packet.getStatus()==35 && Config.get("totemwings"))BeyondFx.burst(mc.player,6);
-        if(packet.getStatus()==35)totem=System.nanoTime();
+        if(packet.getStatus()==35){totem=System.nanoTime();FieldLife.sanctuary();Ledger.event(2);}
     }
     static void trail(MinecraftClient mc,double x,double y,double z,float pt,boolean third){
         if(!Config.get("trailv2"))return;

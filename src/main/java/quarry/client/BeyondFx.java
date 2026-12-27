@@ -69,7 +69,7 @@ final class BeyondFx {
     static float pulse(){return hitTime==0?0:clamp(1-(System.nanoTime()-hitTime)/440000000F,0F,1F);}
     static void kill(LivingEntity e){
         int style=Config.setting("killfx","style");
-        if(style>=35&&style<=42)emit(style,new Vec3d(e.getX(),e.getY(),e.getZ()),e.getHeight(),e.getWidth(),toRadians(e.getYaw()));
+        if(style>=35&&style<=43)emit(style,new Vec3d(e.getX(),e.getY(),e.getZ()),e.getHeight(),e.getWidth(),toRadians(e.getYaw()));
     }
     static void tick(MinecraftClient mc){
         var p=mc.player;
@@ -95,11 +95,11 @@ final class BeyondFx {
         int c=Config.uiAccent(),d=Config.accent2();
         if(third&&!mc.player.isInvisible())Radiance.wear(mc,time,x,y,z,c,d);
         if(third&&Config.get("dragonflight")&&!mc.player.isInvisible()){
-            double a=toRadians(mc.player.bodyYaw),flap=sin(time*(mc.player.isGliding()?3:6));
+            double a=toRadians(mc.player.bodyYaw),flap=sin(time*(mc.player.isGliding()?3:6)*(1+Ledger.growth()*.45));
             for(int side=-1;side<=1;side+=2){
                 double px=x,py=y+1.35,pz=z;
                 for(int i=0;i<=32;i++){
-                    double u=i/32.,r=side*(.17+1.52*u),b=.21+.48*u+.38*u*flap;
+                    double u=i/32.,r=side*(.17+(1.52+.55*Ledger.growth())*u),b=.21+.48*u+.38*u*flap;
                     double X=x+r*cos(a)+b*sin(a),Z=z+r*sin(a)-b*cos(a);
                     double Y=y+1.37+sin(u*2.35)*.83+flap*.49*u;
                     int ink=Ui.lerp(c,d,(float)u);

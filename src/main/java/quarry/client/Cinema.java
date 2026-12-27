@@ -82,6 +82,7 @@ public final class Cinema {
       manual=op.equals("free");tilt=mc.player.getPitch();range=Config.setting("cinema","radius");
       start=System.nanoTime();yaw=mc.player.getYaw();custom=op.equals("play");return "Cinema · "+op;
    }
+   static boolean running(){return previous!=null;}
    private static double progress(){return clamp((System.nanoTime()-start)*1e-9/max(1,Config.setting("cinema","duration")),0,1);}
    static void tick(MinecraftClient mc){
       if(world!=mc.world){stop(mc);world=mc.world;path.clear();}

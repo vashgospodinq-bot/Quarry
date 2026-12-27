@@ -56,9 +56,10 @@ final class OrbitScene {
         texture.upload();
     }
     static void stars(DrawContext g,int x,int y,int w,int h,double t,int n){
+        float energy=BeatClock.energy();
         for(int i=0;i<n;i++){
             int u=x+Math.floorMod(i*35479+i*i*17,w),v=y+Math.floorMod(i*9377+i*i*7,h);
-            int a=(int)(110+90*sin(t*(1+i%3)+i));
+            int a=min(255,(int)(110+90*sin(t*(1+i%3)+i)+80*energy));
             g.fill(u,v,u+1,v+1,(a<<24)|0xe4dbff);
             if(i%14==0){
                 g.fill(u-1,v,u+2,v+1,(a/2<<24)|0xe9deff);
@@ -69,6 +70,7 @@ final class OrbitScene {
     static void draw(DrawContext g,int cx,int cy,int width,double t){
         boolean motion=Config.setting("menustyle","motion")!=3;
         if(!motion)t=0;
+        width=Math.round(width*(1+.067F*BeatClock.energy()));
         prepare(t);
         int h=width*9/16;
         for(int pass=0;pass<2;pass++){

@@ -36,6 +36,7 @@ final class Gfx {
    }
 
    /** Всё рисуется чёрным (нужен обычный, не аддитивный слой). */
+   static float decoration=1;
    static boolean dark = false;
 
    static void layer(VertexConsumer consumer) {
@@ -47,7 +48,7 @@ final class Gfx {
          rgb = 0;
       }
 
-      int al = Math.max(0, Math.min(255, Math.round(a * 255.0F)));
+      int al = Math.max(0, Math.min(255, Math.round(a * 255.0F * decoration)));
       vc.vertex(m, (float)x, (float)y, (float)z).color(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, al);
    }
 

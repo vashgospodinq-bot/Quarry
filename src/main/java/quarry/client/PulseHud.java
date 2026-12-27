@@ -40,14 +40,14 @@ public final class PulseHud {
     }
     public static void damage(EntityDamageS2CPacket packet){
         var mc=MinecraftClient.getInstance();var p=mc.player;
-        if(p==null||mc.world==null||!Config.get("hitbearing")||packet.entityId()!=p.getId())return;
+        if(p==null||mc.world==null||(!Config.get("hitbearing")&&!Config.get("anatomy"))||packet.entityId()!=p.getId())return;
         var e=mc.world.getEntityById(packet.sourceCauseId());
         if(e==null)e=mc.world.getEntityById(packet.sourceDirectId());
         var pos=packet.sourcePosition().orElse(null);
         if(pos==null&&(e==null||e==p))return;
         double dx=(pos==null?e.getX():pos.x)-p.getX(),dz=(pos==null?e.getZ():pos.z)-p.getZ();
         if(dx*dx+dz*dz<.001)return;
-        bearing=atan2(-dx,dz);hitTime=System.nanoTime();
+        bearing=atan2(-dx,dz);Ledger.hit(bearing);hitTime=System.nanoTime();
     }
     public static boolean life(DrawContext g){if(!Config.get("liquidlife"))return false;hearts=g;return true;}
     public static boolean hunger(DrawContext g){if(!Config.get("foodmeter"))return false;food=g;return true;}

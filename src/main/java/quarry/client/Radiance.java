@@ -21,7 +21,8 @@ final class Radiance {
         if(p.isGliding()||p.isSwimming()||p.isSleeping())return;
         double a=toRadians(p.bodyYaw),dx=cos(a),dz=sin(a),head=y+p.getHeight()+.08;
         if(Config.get("holodiadem")){
-            double h=head+.13+.033*sin(3*t);
+            double h=head+.13+.033*sin(3*t)+.11*Ledger.growth();
+            if(Ledger.growth()>0)ring(x,h-.08,z,.36+.12*Ledger.growth(),.018,0xffdb74,(float)Ledger.growth());
             for(int i=0;i<16;i++){
                 double b=i*PI/8+t*.7,e=b+PI/8;
                 double l=x+.34*cos(b),m=z+.34*sin(b),n=x+.34*cos(e),o=z+.34*sin(e);
@@ -112,6 +113,16 @@ final class Radiance {
                 quad(l-s,m-s,n,c,f,l+s,m-s,n,d,f,l+s,m+s,n,d,f,l-s,m+s,n,c,f);
                 quad(l,m-s,n-s,d,f,l,m-s,n+s,c,f,l,m+s,n+s,c,f,l,m+s,n-s,d,f);
             }
+        }else if(type==43){
+            double r=2.25*pow(1-u,1.4),spin=u*u*11;
+            for(int i=0;i<58;i++){
+                double a=i*2.4+spin,b=i*13.,l=x+r*cos(a)*sin(b),n=z+r*sin(a)*sin(b),m=h+r*cos(b);
+                double s=.19*f,dx=cos(a)*s,dz=sin(a)*s;
+                quad(l-dx,m-s,n-dz,c,.14F*f,l+dx,m-.6*s,n+dz,d,.77F*f,l+dz,m+s,n-dx,-1,.6F*f,l-dx,m-s,n-dz,c,0);
+                line(l,m,n,x+.78*(l-x),h+.78*(m-h),z+.78*(n-z),.014,.002,c,f,.06F);
+            }
+            ring(x,h,z,r,.032,d,f);
+            glow(x,h,z,.15+1.7*exp(-pow((u-.83)*13,2)),-1,peak);
         }else if(type==42){
             double m=y+max(0,1-6*u*u)*5;
             line(x,m,z,x,m+2.2,z,.005,.13,c,f,f);

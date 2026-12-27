@@ -618,6 +618,7 @@ public class Hud {
             return;
          }
 
+         Ledger.hud(ctx,mc,sw,sh);
          Cinema.draw(ctx,sw,sh);
          Habitat.lens(ctx,mc,sw,sh);
          WorldLyrics.draw(ctx,mc,sw,sh);
@@ -957,7 +958,7 @@ public class Hud {
    }
 
    private static boolean island() {
-      return Config.get("island") && (Config.get("hud_watermark") || Config.get("hud_fps"));
+      return !Config.get("liquidnotice")&&Config.get("island") && (Config.get("hud_watermark") || Config.get("hud_fps"));
    }
 
    private static String islandLine = "";
@@ -1259,6 +1260,7 @@ public class Hud {
    }
 
    private static void notice(DrawContext ctx, int sh) {
+      if(Config.get("liquidnotice"))return;
       long age = System.currentTimeMillis() - noticeAt;
       float p = age < 1300L ? Math.min(1.0F, (float)age / 120.0F) * (age > 1000L ? 1.0F - (float)(age - 1000L) / 300.0F : 1.0F) : 0.0F;
       if (!(p <= 0.01F) && !noticeText.isEmpty()) {
@@ -1431,6 +1433,24 @@ public class Hud {
    private static void toasts() {
       long now = System.currentTimeMillis();
       TOASTS.removeIf(t -> now - t.at() > 2300L);
+      if(Config.get("liquidnotice")&&!edit){
+         var latest=TOASTS.isEmpty()?null:TOASTS.getLast();
+         long at=latest==null?noticeAt:Math.max(noticeAt,latest.at());
+         if(now-at>=2300)return;
+         String line=latest==null||noticeAt>=latest.at()?noticeText:latest.name()+(latest.on()?"   ON":"   OFF");
+         if(line.isBlank())return;
+         if(TOASTS.size()>1)line+="   +"+(TOASTS.size()-1);
+         line=Ui.trim(TR,line,Math.min(226,SW-58));
+         int w=Ui.w(TR,line)+32,x=(SW-w)/2;
+         float a=Math.clamp(Math.min((now-at)/140F,(2300-now+at)/240F),0F,1F);
+         int v=33-Math.round((1-a)*15);
+         float save=Ui.GA;Ui.GA*=a;
+         LiquidUI.panel(G,x,v,w,23,11,0xe9101122);
+         Ui.ring(G,x,v,w,23,11,0x50d3caff);
+         Ui.rrect(G,x+8,v+9,5,5,2,ACC);
+         Ui.draw(G,TR,line,x+19,v+8,-1,false);
+         Ui.GA=save;return;
+      }
       if (!Config.get("hud_notify")) return;
       List<Toast> visible=edit?List.of(new Toast("Notifications",true,now-500)):TOASTS;
       if (visible.isEmpty()) return;

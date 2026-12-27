@@ -40,19 +40,20 @@ final class QPauseScreen extends Screen {
       last=now;
       if(oldX!=mx||oldY!=my){focus=-1;oldX=mx;oldY=my;}
       int hot=focus>=0?PauseLayout.ORDER[focus]:l.hit(mx,my);
-      int ink=Ui.lerp(0xffa278ff,Config.accent(),.56F);
-      int ice=Ui.lerp(ink,0xff80eaff,.76F);
+      int ink=switch(OrbitScene.name()){
+         case "Glacier"->0xff72daee;case "Solstice"->0xffffad75;case "Eclipse"->0xffff75aa;
+         default->Ui.lerp(0xffb19aff,Config.accent(),.22F);
+      };
+      int ice=Ui.lerp(ink,-1,.55F);
       for(int i=0;i<hover.length;i++)hover[i]+=((hot==i?1:0)-hover[i])*step;
-      g.fillGradient(0,0,width,height,0xb4070715,0xe0080617);
-      OrbitScene.stars(g,0,0,width,height,t,Math.min(180,width/4));
-      int dx=moving?(int)(12*(mx/(float)Math.max(1,width)-.5)):0;
-      int dy=moving?(int)(8*(my/(float)Math.max(1,height)-.5)):0;
-      OrbitScene.draw(g,l.sx(l.wide()?362:172)+dx,l.sy(l.wide()?105:48)+dy,
-          Math.round((l.wide()?425:365)*l.scale()*(.92F+.08F*intro)),t);
-      if(!l.wide())g.fill(0,0,width,height,0x72050414);
+      g.fillGradient(0,0,width,height,0xa205060b,0xde090911);
       plane(g,l);
-      Ui.tex(g,"quarry_mark",0,2,30,30,128,-1);
-      Ui.text(g,textRenderer,"Quarry",36,5,-1,1.65F,true,false);
+      Ui.rrect(g,-9,-7,244,272,19,0xd40c0d14);
+      Ui.ring(g,-9,-7,244,272,19,0x24ffffff);
+      Ui.rrect(g,2,3,27,27,9,ink);
+      g.fill(11,11,14,22,0xff171323);
+      g.fill(17,11,20,22,0xff171323);
+      Ui.text(g,textRenderer,"Quarry",36,4,-1,1.51F,true,false);
       boolean paused=client.isInSingleplayer()&&client.isPaused();
       String state=paused?"ПАУЗА":"ИГРА ИДЁТ";
       int status=paused?0xff87f9d2:0xffffc582;
@@ -66,7 +67,7 @@ final class QPauseScreen extends Screen {
             clock=(hours<10?"0":"")+hours+":"+(min<10?"0":"")+min;
          }
          center(g,clock,202,14,0xffe6dfff,.96F,46);
-         orbit(g,t,ink,false);
+         stage(g,t,ink,intro);
       }
       Ui.text(g,textRenderer,client.getCurrentFps()+" FPS",3,38,0xffd9cff8,.80F,true,false);
       String network=client.isInSingleplayer()?"Одиночная игра":BetaMonitor.ping<0?"Сервер":BetaMonitor.ping+" ms";
@@ -84,55 +85,75 @@ final class QPauseScreen extends Screen {
       }
       plane(g,l);
       if(l.wide()&&client.player!=null){
-         orbit(g,t,ink,true);
-         Petal.shell(g,260,211,202,44,22,ink,222);
+
+         Ui.rrect(g,260,211,202,44,12,0xe213141e);
          String name=Config.get("streamer")?"Player":client.getSession().getUsername();
          center(g,name,361,219,-1,1.04F,172);
+         if(Config.get("exitstats")){
+            Ui.rrect(g,271,175,180,24,7,0xee14151e);
+            center(g,Info.session(),361,178,-1,.8F,163);
+            center(g,"Удары "+Report.hits+"  ·  Комбо ×"+Report.combo+"  ·  Тотемы "+Report.pops,361,189,ice,.72F,163);
+         }
          int hp=Math.max(0,(int)Math.ceil(client.player.getHealth()));
          int cap=Math.max(1,(int)Math.ceil(client.player.getMaxHealth()));
          Ui.rrect(g,277,238,104,5,2,0x36ffffff);
          Ui.rrect(g,277,238,Math.clamp(Math.round(104F*hp/cap),0,104),5,2,0xfffe7eab);
          center(g,hp+" / "+cap+" HP",414,237,0xffffc5d6,.76F,58);
       }
+      if(!l.wide()&&Config.get("exitstats")){
+         Ui.rrect(g,0,34,225,15,4,0xff101118);
+         center(g,Info.session()+"   ·   Удары "+Report.hits+"   ×"+Report.combo,112,37,ice,.85F,217);
+      }
       for(int i:PauseLayout.ORDER)button(g,l,i,t,ink,ice,hot==i);
       g.getMatrices().popMatrix();
    }
-   private static void orbit(DrawContext g,double t,int ink,boolean front){
-      for(int i=0;i<112;i++){
-         double a=i*Math.TAU/112+t*.44;
-         if((Math.sin(a)>0)!=front)continue;
-         int x=361+(int)Math.round(90*Math.cos(a)),y=187+(int)Math.round(12*Math.sin(a)-4*Math.cos(a));
-         int tint=Ui.lerp(ink,0xffb8f8ff,(float)(.5+.5*Math.sin(a-t)));
-         if(i%28==0){
-            Ui.rrect(g,x-4,y-4,9,9,4,0x40000000|(tint&0xffffff));
-            Ui.rrect(g,x-1,y-1,3,3,1,-1);
-         }else g.fill(x,y,x+2,y+1,(front?0xcb000000:0x65000000)|(tint&0xffffff));
+   private static void stage(DrawContext g,double t,int ink,float open){
+      Ui.rrect(g,251,-7,220,272,20,0xdf101118);
+      Ui.ring(g,251,-7,220,272,20,0x32ffffff);
+      int rgb=ink&0xffffff;
+      for(int j=0;j<15;j++){
+         int r=90-j*5;
+         Ui.rrect(g,361-r,116-r,r*2,r*2,Math.min(r,24),((int)(open*6)<<24)|rgb);
+      }
+      for(int i=0;i<13;i++){
+         int k=i*15;
+         g.fill(271+k,32,272+k,202,0x0effffff);
+         if(i<12)g.fill(267,34+k,455,35+k,0x0effffff);
+      }
+      for(int j=0;j<4;j++){
+         int x=j%2==0?266:455,y=j<2?33:202;
+         g.fill(x-(j%2)*8,y,x+9-(j%2)*8,y+1,ink);
+         g.fill(x,y-(j/2)*8,x+1,y+9-(j/2)*8,ink);
+      }
+      for(int j=0;j<7;j++)Ui.rrect(g,301+j*5,182+j,120-j*10,15-j*2,7-j,0x17000000|rgb);
+      for(int i=0;i<2;i++){
+         int x=i==0?274:448,y=45+(int)(69*(1+Math.sin(t*1.25)));
+         g.fill(x,y,x+2,y+12,ink);
       }
    }
    private void button(DrawContext g,PauseLayout l,int i,double t,int ink,int ice,boolean selected){
       int x=l.left(i),y=l.top(i),w=l.width(i),h=l.height(i),r=l.radius(i);
       float a=hover[i];
-      int col=Ui.lerp(0xf0101022,0xff372d54,a);
-      if(i==0){
-         Ui.rrect(g,x,y,w,h,r,0xff48218d);
-         Ui.themeBand(g,x,y,w,h,r,Config.theme(),.62F+.13F*a);
-         Ui.rrect(g,x,y,w,h,r,0x34090220);
-      }else LiquidUI.panel(g,x,y,w,h,r,col);
-      Ui.ring(g,x,y,w,h,r,selected?Ui.lerp(ink,-1,.58F):i==0?0x90ffffff:0x39e1daff);
+      int color=i==0?Ui.lerp(ink,-1,.14F+.25F*a):Ui.lerp(0xff1b1c25,0xff323241,a);
+      Ui.rrect(g,x,y,w,h,r,color);
+      if(selected||i==6)Ui.ring(g,x,y,w,h,r,selected?ice:0x35ffffff);
       if(i>=4){
          String label=i==6?OrbitScene.name():ITEMS[i];
-         if(i==6)Ui.ring(g,x+8,y+7,9,9,4,ice);
-         center(g,label,x+w/2+(i==6?5:0),y+h/2-4,Ui.lerp(0xffd8ccff,-1,a),.91F,w-(i==6?25:14));
+         if(i==6)Ui.rrect(g,x+8,y+8,7,7,3,ink);
+         center(g,label,x+w/2+(i==6?5:0),y+h/2-4,selected?-1:0xffd7d9e6,.9F,w-(i==6?25:14));
          return;
       }
-      int cy=y+h/2;
-      Ui.rrect(g,x+6,cy-12,24,24,12,i==0?0x39ffffff:0x22000000|(ink&0xffffff));
-      icon(g,i,x+18,cy,i==0?-1:Ui.lerp(ink,-1,.55F),t);
-      int tx=x+38+Math.round(3*a);
-      Ui.text(g,textRenderer,ITEMS[i],tx,cy-(i==0?12:10),-1,i==0?1.19F:.98F,true,false);
-      Ui.text(g,textRenderer,HINTS[i],tx,cy+3,i==0?0xfff4ecff:0xffbfbcd5,.78F,false,false);
-      if(i==0)center(g,"ESC",x+w-24,cy-3,0xffeeeaff,.74F,28);
-      else Ui.symbol(g,17,x+w-25+Math.round(4*a),cy-5,10,Ui.lerp(0xffb6add4,ice,a));
+      int cy=y+h/2,fg=i==0?0xff11111c:-1;
+      icon(g,i,x+18,cy,i==0?fg:ink,t);
+      int tx=x+36+Math.round(3*a);
+      Ui.text(g,textRenderer,ITEMS[i],tx,cy-(i==0?6:10),fg,i==0?1.16F:.98F,true,false);
+      if(i==0){
+         Ui.rrect(g,x+w-41,cy-9,31,18,5,0x23000000);
+         center(g,"ESC",x+w-26,cy-3,fg,.78F,26);
+      }else{
+         Ui.text(g,textRenderer,HINTS[i],tx,cy+3,0xffa7adbf,.76F,false,false);
+         Ui.symbol(g,17,x+w-24+Math.round(3*a),cy-5,10,selected?ice:0xffaab1c2);
+      }
    }
    private static void icon(DrawContext g, int i, int cx, int cy, int color, double t) {
       if (i == 0) {

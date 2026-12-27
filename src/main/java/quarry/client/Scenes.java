@@ -19,7 +19,10 @@ final class Scenes {
    private static Object world;
    private static long joinedAt, biomeAt, waterAt, respawnAt, saluteAt, stillSince;
    static int air(){
-      if(!Config.get("biomeair"))return 0;
+      return Config.get("biomeair")?zone():0;
+   }
+   static boolean cold(){return frost>.44F;}
+   static int zone(){
       if(biomeKey.matches(".*(snow|ice|frozen|peak|taiga).*"))return 1;
       if(biomeKey.matches(".*(desert|badlands|savanna|nether|basalt).*"))return 2;
       if(biomeKey.matches(".*(swamp|forest|jungle|grove).*"))return 3;
@@ -74,7 +77,9 @@ final class Scenes {
       var key = mc.world.getBiome(p.getBlockPos()).getKey().orElse(null);
       String next = key == null ? "" : key.getValue().getPath();
       if (!next.equals(biomeKey) && !next.isEmpty()) {
+         boolean first=biomeKey.isEmpty();
          biomeKey = next;
+         Ledger.biome(first);
          biome = Text.translatable("biome." + key.getValue().getNamespace() + "." + next).getString();
          biomeAt = now;
       }

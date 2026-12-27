@@ -22,6 +22,7 @@ final class StormArt {
         double sy=mc.world.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE,(int)sx,(int)sz);
         int branches=Config.setting("branchstorm","forks");
         double a=sx-eye.x,b=sy-eye.y,c=sz-eye.z;
+        Ledger.lightning(seed,a,b,c);
         for(int i=1;i<=27;i++){
             double u=a+(rnd(seed,i)-.5)*5,v=b+2.8,w=c+(rnd(seed+1,i)-.5)*5;
             strand(a,b,c,u,v,w,fade,.16);

@@ -30,6 +30,12 @@ final class BeatClock {
             return 60000./history[history.length/2];
         }
     }
+    static float energy(){
+        if(!Config.get("musicworld")||Config.get("streamer")||Config.setting("menustyle","motion")==3)return 0;
+        if(!Media.playing()&&pulse==null)return 0;
+        double a=phase();
+        return (float)exp(-6*(a-floor(a)));
+    }
     static double phase(){
         Pulse p=pulse;
         if(worker!=null&&p!=null){
@@ -42,7 +48,7 @@ final class BeatClock {
     static String command(String[] args){
         if(args.length==1&&args[0].equals("off")){stop();return "Music Aura · ручной BPM";}
         if(args.length!=1||!args[0].equals("on"))return ".beat on — анализ Stereo Mix до выхода из мира · .beat off";
-        if(!Config.get("musicaura")||Config.get("streamer"))return "Включи Music Aura и выключи режим стримера";
+        if((!Config.get("musicaura")&&!Config.get("musicworld"))||Config.get("streamer"))return "Включи Music Aura и выключи режим стримера";
         if(worker!=null)return pulse==null?"Ищу ритм…":Math.round(pulse.bpm)+" BPM";
         Thread t=new Thread(BeatClock::run,"Quarry Stereo Mix");
         t.setDaemon(true);worker=t;t.start();

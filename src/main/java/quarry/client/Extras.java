@@ -145,10 +145,13 @@ public class Extras {
       Gfx.begin(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()), ps.peek().getPositionMatrix(),
             net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getYaw(), net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getPitch());
 
+      Gfx.decoration=Ledger.decor();
       Horizon.draw(mc,cam,t);
       measure=ReleaseTools.sample();
       ClimateFX.draw(mc,cam);ReleaseTools.finish(1,measure);measure=ReleaseTools.sample();
       StormArt.draw(mc,cam,t,px,py,pz,third);
+      Gfx.decoration=1;
+      FieldLife.render(mc,cam,t,px,py,pz,third);
       BeyondFx.draw(mc,cam,t,px,py,pz,third);ReleaseTools.finish(2,measure);
       ClimateFX.flight(mc,px,py,pz,third);
       Sky.render(mc, pt, t);

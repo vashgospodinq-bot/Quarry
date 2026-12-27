@@ -35,12 +35,15 @@ final class PostFX extends Screen {
         boolean on=false;
         for(int i=0;i<13;i++){
             values[i]=Config.get(KEYS[i])?Config.setting(KEYS[i],"power")*.01F:0;
+            if(Cinema.running()&&(i==3||i==9))
+                values[i]=max(values[i],Config.setting("cinema",i==3?"lens":"grading")*.01F);
             if(i==7)values[i]*=heat;
             if(i==10&&!mc.player.isSubmergedInWater())values[i]=0;
             if(i==12)values[i]*=Rain.film();
             on|=values[i]>0;
         }
         float fog=Config.get("volfog")?Config.setting("volfog","power")*.01F:0;
+        if(Config.get("caveair")&&FieldLife.inCave())fog=max(.22F,fog);
         if(Config.get("rain")&&(Habitat.season()!=4||Config.setting("yearcycle","replace")==0)&&Config.setting("rain","ssr")==1&&mc.world.getDimension().hasSkyLight()
             &&mc.world.isSkyVisible(mc.player.getBlockPos().up()))values[12]=max(values[12],Config.setting("rain","wet")*.008F);
         int flags=Scenes.air();
