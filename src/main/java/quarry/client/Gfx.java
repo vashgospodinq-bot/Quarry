@@ -53,6 +53,22 @@ final class Gfx {
    }
 
    /** Двусторонний квад. */
+   static void snowFace(
+         double x0, double y0, double z0, int c0, float a0,
+         double x1, double y1, double z1, int c1, float a1,
+         double x2, double y2, double z2, int c2, float a2,
+         double x3, double y3, double z3, int c3, float a3) {
+      vtx(x0, y0, z0, c0, a0);
+      vtx(x1, y1, z1, c1, a1);
+      vtx(x2, y2, z2, c2, a2);
+      vtx(x3, y3, z3, c3, a3);
+      // Keep the same 0–2 diagonal on both sides of a non-planar snow cell.
+      vtx(x0, y0, z0, c0, a0);
+      vtx(x3, y3, z3, c3, a3);
+      vtx(x2, y2, z2, c2, a2);
+      vtx(x1, y1, z1, c1, a1);
+   }
+
    static void quad(
          double x0, double y0, double z0, int c0, float a0,
          double x1, double y1, double z1, int c1, float a1,

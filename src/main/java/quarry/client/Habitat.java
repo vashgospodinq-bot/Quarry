@@ -108,7 +108,7 @@ final class Habitat {
             BlockPos b=p.getBlockPos();
             if(dx*dx+dz*dz<4&&!p.hasVehicle()&&p.isOnGround()&&((prints() && level.isSkyVisible(b))||Config.get(EVENTS[4])&&(level.getBlockState(b).isOf(Blocks.SNOW)||level.getBlockState(b.down()).isOf(Blocks.SNOW_BLOCK)||level.getBlockState(b.down()).isOf(Blocks.SNOW)))){
                 double a=atan2(dz,dx),s=(foot++%2==0?1:-1)*.12;
-                pulse(4,x-sin(a)*s,p.getY()+.012,z+cos(a)*s,0x6382a6,a+copySign(.09,s));
+                pulse(4,x-sin(a)*s,p.getY(),z+cos(a)*s,0x6382a6,a+copySign(.09,s));
             }
             lastX=x;lastZ=z;
         }
@@ -212,27 +212,87 @@ final class Habitat {
     private static final int[] shades=new int[GRID*GRID];
     private static boolean snowMesh;
     private static int meshX,meshZ;
-    // Sample the same two triangles as the snow quad at each tread vertex.
-    private static double surface(double x,double z){
-        if(!snowMesh)return 0;
-        double u=(x-meshX)*4,v=(z-meshZ)*4;
-        if(u<0||v<0||u>=48||v>=48)return 0;
-        int i=(int)u*GRID+(int)v;
-        u-=floor(u);v-=floor(v);
-        return depths[i]*(1-max(u,v))+depths[i+GRID+1]*min(u,v)
-            +depths[i+GRID]*max(0,u-v)+depths[i+1]*max(0,v-u);
+    private static final double BASE=.001;
+    private static final int[] tops=new int[144];
+    private static int roof(int x,int z){
+        return !snowMesh||x<0||z<0||x>=12||z>=12?Integer.MIN_VALUE:tops[12*x+z];
     }
+    private static final class Sole implements SnowPatch.Face {
+        final SnowPatch polygon=new SnowPatch();
+        final double[] heights=new double[12];
+        final double[] bases=new double[4];
+        final int[] planes=new int[4];
+        int bx,bz,index,color;
+        double x,y,z;
+        float alpha;
+        // Cache support once per footprint, including when straddling a ledge.
+        void support(Pulse step){
+            bx=(int)floor(step.x-.25);bz=(int)floor(step.z-.25);
+            int h=(int)floor(step.y+.0001);
+            var pos=new BlockPos.Mutable();
+            for(int j=0;j<4;j++){
+                int wx=bx+j/2,wz=bz+j%2;
+                bases[j]=Double.NaN;planes[j]=-1;
+                if(!level.isChunkLoaded(wx>>4,wz>>4))continue;
+                pos.set(wx,h,wz);
+                BlockState state=level.getBlockState(pos);
+                if(state.isOf(Blocks.SNOW)){
+                    double top=h+state.get(SnowBlock.LAYERS)*.125;
+                    if(abs(top-.125-step.y)<.001)bases[j]=top;
+                    continue;
+                }
+                if(abs(h-step.y)>.001)continue;
+                pos.set(wx,h-1,wz);
+                if(!level.getBlockState(pos).isSideSolidFullSquare(level,pos,Direction.UP))continue;
+                bases[j]=h;
+                if(roof(wx-meshX,wz-meshZ)==h){
+                    bases[j]+=BASE;
+                    planes[j]=(wx-meshX)*4*GRID+(wz-meshZ)*4;
+                }
+            }
+        }
+        @Override public void draw(double[] u,double[] v,int n){
+            for(int k=0;k<n;k++)heights[k]=y+(index<0?0:SnowPatch.lift(u[k],v[k],
+                depths[index],depths[index+GRID],depths[index+GRID+1],depths[index+1]));
+            for(int k=1;k<n-1;k++){
+                double a=x+u[0]*.25,b=z+v[0]*.25;
+                quad(a,heights[0],b,color,alpha,x+u[k]*.25,heights[k],z+v[k]*.25,color,alpha,
+                    x+u[k+1]*.25,heights[k+1],z+v[k+1]*.25,color,alpha,a,heights[0],b,color,alpha);
+            }
+        }
+    }
+    private static final Sole sole=new Sole();
     private static void tread(Pulse p,Vec3d cam,double from,double to,double w,double end,int color,float alpha,boolean raised){
         double c=cos(p.angle),s=sin(p.angle);
         double ax=p.x+c*from,az=p.z+s*from,bx=p.x+c*to,bz=p.z+s*to;
-        double x0=ax-s*w,z0=az+c*w,x1=bx-s*end,z1=bz+c*end,x2=bx+s*end,z2=bz-c*end,x3=ax+s*w,z3=az-c*w;
-        double y=p.y-cam.y+(raised?.013:.006);
-        quad(x0-cam.x,y+surface(x0,z0),z0-cam.z,color,alpha,x1-cam.x,y+surface(x1,z1),z1-cam.z,color,alpha,
-             x2-cam.x,y+surface(x2,z2),z2-cam.z,color,alpha,x3-cam.x,y+surface(x3,z3),z3-cam.z,color,alpha);
+        double[] u=sole.polygon.x,v=sole.polygon.z;
+        u[0]=(ax-s*w)*4;v[0]=(az+c*w)*4;
+        u[1]=(bx-s*end)*4;v[1]=(bz+c*end)*4;
+        u[2]=(bx+s*end)*4;v[2]=(bz-c*end)*4;
+        u[3]=(ax+s*w)*4;v[3]=(az-c*w)*4;
+        sole.color=color;sole.alpha=alpha;
+        int x0=(int)floor(min(min(u[0],u[1]),min(u[2],u[3]))),x1=(int)floor(max(max(u[0],u[1]),max(u[2],u[3])));
+        int z0=(int)floor(min(min(v[0],v[1]),min(v[2],v[3]))),z1=(int)floor(max(max(v[0],v[1]),max(v[2],v[3])));
+        for(int x=x0;x<=x1;x++)for(int z=z0;z<=z1;z++){
+            int j=((x>>2)-sole.bx)*2+((z>>2)-sole.bz);
+            if(j<0||j>=4||Double.isNaN(sole.bases[j]))continue;
+            sole.index=sole.planes[j]<0?-1:sole.planes[j]+(x&3)*GRID+(z&3);
+            sole.x=x*.25-cam.x;sole.z=z*.25-cam.z;
+            sole.y=sole.bases[j]-cam.y+(raised?.0026:.0013);
+            sole.polygon.cut(x,z,sole);
+        }
+    }
+    private static void rim(int i,int j,double x,double y,double z,double dx,double dz){
+        if(coverage[i]+coverage[j]<.001)return;
+        double base=y-BASE-.0005;
+        int a=Ui.lerp(shades[i],0x8194bc,.36F),b=Ui.lerp(shades[j],0x8194bc,.36F);
+        quad(x,base,z,a,coverage[i],x,y+depths[i],z,shades[i],coverage[i],
+            x+dx,y+depths[j],z+dz,shades[j],coverage[j],x+dx,base,z+dz,b,coverage[j]);
     }
     private static void boot(Pulse p,Vec3d cam,double age){
         float f=(float)min(1,(1-age)*1.9);
-        if(f<=0)return;
+        if(f<=0||cam.squaredDistanceTo(p.x,p.y,p.z)>400)return;
+        sole.support(p);
         tread(p,cam,-.191,-.081,.059,.082,0x809abd,.85F*f,false);
         tread(p,cam,-.081,.011,.082,.068,0x93aaca,.73F*f,false);
         tread(p,cam,.011,.142,.088,.092,0x819abd,.89F*f,false);
@@ -249,19 +309,29 @@ final class Habitat {
     }
     private static void drifts(Vec3d eye){
         double depth=Rain.snow()*Config.setting("yearcycle","drifts")*.01;
-        int ox=(int)floor(eye.x)-6,oz=(int)floor(eye.z)-6;
+        int ox=(int)round(eye.x)-6,oz=(int)round(eye.z)-6;
         meshX=ox;meshZ=oz;
         var pos=new BlockPos.Mutable();
+        Arrays.fill(tops,Integer.MIN_VALUE);
+        for(int x=0;x<12;x++)for(int z=0;z<12;z++){
+            if(!level.isChunkLoaded((ox+x)>>4,(oz+z)>>4))continue;
+            int h=level.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE,ox+x,oz+z);
+            if(abs(h-eye.y)>7||hypot(ox+x+.5-eye.x,oz+z+.5-eye.z)>6.7)continue;
+            pos.set(ox+x,h-1,oz+z);
+            if(!level.getBlockState(pos).isSideSolidFullSquare(level,pos,Direction.UP))continue;
+            tops[x*12+z]=h;
+        }
         for(int x=0;x<GRID;x++)for(int z=0;z<GRID;z++){
             double a=ox+x*.25,b=oz+z*.25;
             double wave=.61+.16*sin(a*1.8+b)+.14*cos(b*1.6-a*.4)+.08*sin(a*4.2+b*2);
             int i=x*GRID+z;
-            double edge=clamp((5.9-hypot(a-eye.x,b-eye.z))*.5,0.,1.);
+            double edge=clamp((5.5-hypot(a-eye.x,b-eye.z))*.5,0.,1.);
             coverage[i]=(float)(edge*edge*(3-2*edge)*min(1.,Rain.snow()*2));
             depths[i]=(float)(depth*wave*coverage[i]);
             shades[i]=Ui.lerp(0xa4bde1,0xf4fcff,(float)wave);
         }
         if(prints())for(Pulse p:pulses)if(p.kind==4&&abs(p.y-eye.y)<5){
+            if(roof((int)floor(p.x)-ox,(int)floor(p.z)-oz)!=p.y)continue;
             int x=(int)round((p.x-ox)*4),z=(int)round((p.z-oz)*4);
             float pressure=clamp((360-tick+p.born)/215F,0F,1F);
             double c=cos(p.angle),s=sin(p.angle);
@@ -275,12 +345,17 @@ final class Habitat {
             }
         }
         for(int x=0;x<12;x++)for(int z=0;z<12;z++){
-            if(!level.isChunkLoaded((ox+x)>>4,(oz+z)>>4))continue;
-            int h=level.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE,ox+x,oz+z);
-            if(abs(h-eye.y)>7||hypot(ox+x+.5-eye.x,oz+z+.5-eye.z)>6.7)continue;
-            pos.set(ox+x,h-1,oz+z);
-            if(!level.getBlockState(pos).isSideSolidFullSquare(level,pos,Direction.UP))continue;
-            double y=h-eye.y+.008;
+            int h=roof(x,z);
+            if(h==Integer.MIN_VALUE)continue;
+            double y=h-eye.y+BASE;
+            double left=ox+x-eye.x,near=oz+z-eye.z;
+            for(int k=0;k<4;k++){
+                int a=x*4*GRID+z*4+k,b=(x*4+k)*GRID+z*4;
+                if(roof(x-1,z)!=h)rim(a,a+1,left,y,near+k*.25,0,.25);
+                if(roof(x+1,z)!=h)rim(a+4*GRID,a+4*GRID+1,left+1,y,near+k*.25,0,.25);
+                if(roof(x,z-1)!=h)rim(b,b+GRID,left+k*.25,y,near,.25,0);
+                if(roof(x,z+1)!=h)rim(b+4,b+4+GRID,left+k*.25,y,near+1,.25,0);
+            }
             if(LivingYear.active()&&((ox+x)*31+(oz+z)*17)%5==0){
                 double t=tick*.05,seed=(ox+x)*4.73+(oz+z)*3.21;
                 double wind=hypot(Rain.windX,Rain.windZ);
@@ -305,7 +380,7 @@ final class Habitat {
             for(int u=0;u<4;u++)for(int v=0;v<4;v++){
                 int i=(x*4+u)*GRID+z*4+v,j=i+GRID;
                 double a=ox+x+u*.25-eye.x,b=oz+z+v*.25-eye.z;
-                quad(a,y+depths[i],b,shades[i],coverage[i],a+.25,y+depths[j],b,shades[j],coverage[j],
+                Gfx.snowFace(a,y+depths[i],b,shades[i],coverage[i],a+.25,y+depths[j],b,shades[j],coverage[j],
                      a+.25,y+depths[j+1],b+.25,shades[j+1],coverage[j+1],a,y+depths[i+1],b+.25,shades[i+1],coverage[i+1]);
             }
         }
@@ -355,7 +430,7 @@ final class Habitat {
                 boot(p,cam,u);
                 if(u<.032)for(int i=0;i<5;i++){
                     double v=u/.032;
-                    glow(x+sin(i)*v*.23+Rain.windX*v,y+surface(p.x,p.z)+v*(1-v)*.57,z+cos(i)*v*.23+Rain.windZ*v,.042,0xeaffff,(float)(1-v));
+                    glow(x+sin(i)*v*.23+Rain.windX*v,y+.13+v*(1-v)*.57,z+cos(i)*v*.23+Rain.windZ*v,.042,0xeaffff,(float)(1-v));
                 }
             }
         }

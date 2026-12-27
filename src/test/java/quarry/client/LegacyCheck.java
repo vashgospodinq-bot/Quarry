@@ -5,6 +5,7 @@ import java.util.*;
 
 final class LegacyCheck {
     static void check(){
+        SnowCheck.main(new String[0]);
         assert !TargetStrip.activeLeft(true,false);
         assert TargetStrip.activeLeft(true,true);
         assert TargetStrip.activeLeft(false,false);
