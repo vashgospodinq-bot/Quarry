@@ -17,7 +17,7 @@ final class Deck extends Screen {
     private static final ArrayDeque<String> log=new ArrayDeque<>();
     private static Object owner;
     private static String request;
-    private static final String[] worldRows={"yearcycle season 0 4 Сезон","rain density 10 100 Осадки","silksky strength 1 100 Небо","volfog power 5 100 Туман","glasswater strength 1 100 Вода","saturation amount 0 200 Насыщенность","customtime hour 0 23 Время","shafts power 0 100 Лучи","exposure power 0 100 Экспозиция","meadowwind strength 1 100 Трава"};
+    private static final String[] worldRows={"yearcycle season 0 4 Сезон","rain density 10 100 Осадки","silksky strength 10 100 Небо","volfog power 5 100 Туман","glasswater strength 10 100 Вода","saturation amount 0 200 Насыщенность","customtime hour 0 23 Время","shafts power 0 100 Лучи","exposure power 0 100 Экспозиция","meadowwind strength 10 100 Трава"};
     private static final String[] craftRows={"fxforge shape 0 3 Форма","fxforge r 25 350 Радиус","fxforge speed 0 300 Скорость","fxforge count 1 8 Лучи","fxforge tone 0 3 Палитра","nova124 speed 25 200 Печать","nova127 speed 25 200 Орбита","nova128 speed 25 200 Сетка","nova130 speed 25 200 Волна","nova131 speed 25 200 Луна"};
     private static final String[] cosmeticRows={"stylelab size 60 160 Размер","stylelab up -40 40 Высота","stylelab hue 0 360 Оттенок"};
     private final String mode;

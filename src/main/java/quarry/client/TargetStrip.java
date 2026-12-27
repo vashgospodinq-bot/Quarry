@@ -12,6 +12,9 @@ import net.minecraft.util.Hand;
 
 final class TargetStrip {
     private static final EquipmentSlot[] PIECES={EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET};
+    private static java.util.UUID observed;
+    private static int totems;
+    private static long flashL,flashR,seen;
     static int height(){return 42+(Config.setting("hud_target","gear")==1?26:0)+(Config.setting("hud_target","activity")==1?17:0);}
     static boolean activeLeft(boolean rightMain,boolean off){return rightMain==off;}
     static String action(LivingEntity p){
@@ -19,7 +22,7 @@ final class TargetStrip {
             ItemStack v=p.getActiveItem();
             if(v.isOf(Items.ENCHANTED_GOLDEN_APPLE))return "Ест зачарованное яблоко";
             if(v.isOf(Items.GOLDEN_APPLE))return "Ест золотое яблоко";
-            if(v.isOf(Items.BOW))return "Натягивает лук";
+            if(v.isOf(Items.BOW))return p.getItemUseTime()>=20?"Лук натянут":"Натягивает лук";
             if(v.isOf(Items.CROSSBOW))return "Заряжает арбалет";
             if(v.isOf(Items.SHIELD))return p.isBlocking()?"Блокирует щитом":"Поднимает щит";
             if(v.isOf(Items.TRIDENT))return "Готовит бросок трезубца";
@@ -40,17 +43,25 @@ final class TargetStrip {
         int top=y+42;
         boolean right=p.getMainArm()==Arm.RIGHT;
         boolean left=activeLeft(right,p.getActiveHand()==Hand.OFF_HAND);
+        long now=System.nanoTime()/1000000L;
+        boolean ready=p.isUsingItem()&&p.getActiveItem().isOf(Items.BOW)&&p.getItemUseTime()>=20;
         if(Config.setting("hud_target","gear")==1){
+            ItemStack l=right?p.getOffHandStack():p.getMainHandStack(),r=right?p.getMainHandStack():p.getOffHandStack();
+            int mask=(l.isOf(Items.TOTEM_OF_UNDYING)?1:0)|(r.isOf(Items.TOTEM_OF_UNDYING)?2:0);
+            if(!p.getUuid().equals(observed)||now-seen>500){observed=p.getUuid();totems=mask;flashL=flashR=now;}
+            if((mask&~totems&1)!=0)flashL=now+950;
+            if((mask&~totems&2)!=0)flashR=now+950;
+            seen=now;totems=mask;
             Ui.text(g,tr,"Л",x+6,top+8,0xffcfcce3,.74F,true,false);
             Ui.text(g,tr,"П",x+161,top+8,0xffcfcce3,.74F,true,false);
-            slot(g,x+14,top,right?p.getOffHandStack():p.getMainHandStack(),p.isUsingItem()&&left,ink);
+            slot(g,x+14,top,l,p.isUsingItem()&&left||now<flashL,now<flashL?0xffffcf47:ink);
             for(int i=0;i<4;i++)slot(g,x+41+i*23,top,p.getEquippedStack(PIECES[i]),false,ink);
-            slot(g,x+137,top,right?p.getMainHandStack():p.getOffHandStack(),p.isUsingItem()&&!left,ink);
+            slot(g,x+137,top,r,p.isUsingItem()&&!left||now<flashR,now<flashR?0xffffcf47:ink);
             top+=26;
         }
         if(Config.setting("hud_target","activity")==0)return;
         ItemStack active=p.getActiveItem();
-        int color=p.isUsingItem()?active.isOf(Items.ENCHANTED_GOLDEN_APPLE)?0xffdf8bff:active.isOf(Items.GOLDEN_APPLE)?0xffffd462:Ui.lerp(ink,-1,.42F):0xffadb7ca;
+        int color=ready?Ui.lerp(0xffff715e,-1,(float)(.35+.3*Math.sin(now*.012))):p.isUsingItem()?active.isOf(Items.ENCHANTED_GOLDEN_APPLE)?0xffdf8bff:active.isOf(Items.GOLDEN_APPLE)?0xffffd462:Ui.lerp(ink,-1,.42F):0xffadb7ca;
         Ui.rrect(g,x+8,top+3,5,5,2,color);
         int duration=p.isUsingItem()?active.isOf(Items.BOW)?20:active.isOf(Items.SHIELD)?0:active.getMaxUseTime(p):0;
         boolean timed=duration>0&&duration<=100;

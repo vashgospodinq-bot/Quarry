@@ -395,6 +395,7 @@ final class Habitat {
         }
     }
     static void lens(DrawContext g,MinecraftClient mc,int w,int h){
+        LivingYear.frost(g,w,h);
         if(season==4 && Config.setting("yearcycle","lens")==1 && mc.world!=null && mc.player!=null && mc.world.isSkyVisible(mc.player.getBlockPos().up())){
             int size=Math.max(8,h/12);
             g.fillGradient(0,0,w,size,0x4db4eaff,0x00d4faff);

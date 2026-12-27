@@ -17,10 +17,27 @@ final class LivingYear {
     private static Object world;
     private static Vec3d last;
     static boolean active(){return Habitat.season()!=0&&Config.setting("yearcycle","immersive")==1;}
+    private static float chill;
+    static void frost(net.minecraft.client.gui.DrawContext g,int w,int h){
+        if(chill<=0||!active()||Habitat.season()!=4||Config.setting("yearcycle","lens")==0)return;
+        for(int i=0;i<36;i++){
+            int x=(int)(w*((i*.618034)%1)),dir=i%2==0?1:-1;
+            int n=(int)(chill*min(22,h*.076)*(.66+.33*sin(i*31.)));
+            int ink=((int)(108*chill)<<24)|0xcdefff;
+            for(int j=0;j<n;j++){
+                int y=dir>0?j:h-1-j,u=x+(int)(j*.55*cos(i));
+                g.fill(u,y,u+1,y+1,ink);
+                if(j%5==1)for(int k=1;k<=min(3,n-j);k++)for(int d=-1;d<=1;d+=2)
+                    g.fill(u+k*d,y+k*dir,u+k*d+1,y+k*dir+1,ink);
+            }
+        }
+    }
     static void step(MinecraftClient mc){
         var p=mc.player;
-        if(world!=mc.world){world=mc.world;last=null;ticks=0;puffs.clear();grounded=p.isOnGround();}
+        if(world!=mc.world){world=mc.world;last=null;chill=0;ticks=0;puffs.clear();grounded=p.isOnGround();}
         ticks++;
+        boolean cold=active()&&Habitat.season()==4&&!p.isSubmergedInWater()&&mc.world.isSkyVisible(p.getBlockPos().up());
+        chill=clamp(chill+(cold?(p.isSprinting()?.035F:.011F):-.04F),0F,1F);
         while(!puffs.isEmpty()&&ticks-puffs.peek().born>21)puffs.remove();
         if(!active()&&!Config.get("snowkick")){last=null;return;}
         var pos=p.getBlockPos();var here=new Vec3d(p.getX(),p.getY(),p.getZ());
@@ -106,6 +123,23 @@ final class LivingYear {
             double u=clamp((t*20-p.born)/21.,0.,1.);
             int c=switch(p.season){case 1->0xffb4dd;case 2->0xe4db8b;case 3->0xff9231;default->0xdeefff;};
             var q=p.p.subtract(cam);
+            if(p.season==1&&p.landing){
+                for(int j=0;j<7;j++){
+                    double a=j*TAU/7,r=.56*sqrt(u);
+                    for(int k=0;k<5;k++){
+                        double b=TAU*k/5;
+                        glow(q.x+r*cos(a)+.065*cos(b),q.y+.06,q.z+r*sin(a)+.065*sin(b),.065,0xff93cc,(float)sin(PI*u));
+                    }
+                }
+            }
+            if(p.season==3&&p.landing){
+                for(int j=0;j<24;j++){
+                    double a=j*2.4+u*7,r=.7+u*.64+.14*sin(j),x=q.x+r*cos(a),z=q.z+r*sin(a),y=q.y+.08+u*(1.3+.68*cos(j));
+                    int hue=j%2==0?0xe06721:0xffbf36;
+                    float f=(float)sin(PI*u);
+                    quad(x-.08,y,z,hue,f,x,y+.05,z+.05,hue,f,x+.09,y+.06*sin(a),z,hue,f,x,y-.04,z-.05,hue,f);
+                }
+            }
             for(int i=0;i<(p.landing?26:10);i++){
                 double a=i*2.4,r=(p.landing?1.2:.54)*sqrt(u)*(.73+.25*sin(i));
                 double h=.07+(p.landing?.58:.24)*sin(PI*u)*(.71+.26*cos(i));
