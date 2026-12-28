@@ -99,7 +99,10 @@ public class Commands {
             case "origins" -> Origins.pending=true;
             case "maneuver" -> say(Echoes.review());
             case "kit" -> say(KitCheck.report(mc,args));
-            case "patch" -> say("Quarry "+Config.VERSION+" · Iris / HUD Undo / Kit Check / Blade Temper / Outer Worlds / Water Studio");
+            case "warmup" -> {SessionTools.warm();say("Прогрев трёх шейдеров Quarry");}
+            case "recent" -> say(SessionTools.recent(args));
+            case "try" -> say(SessionTools.test(mc,args));
+            case "patch" -> say("Quarry "+Config.VERSION+" · Свет и тени · экипировка · рамка HUD · .try / .recent / .warmup");
             case "servercopy" -> {
                var server=mc.getCurrentServerEntry();
                if(server==null)say("Нет адреса сервера");

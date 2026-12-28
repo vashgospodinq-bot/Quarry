@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
 /** Color-only pass over the first-person depth mask, before HUD rendering. */
 public final class WeaponGlow {
    private static final Identifier SHADER = Identifier.of("quarry_client", "core/weapon_glow");
-   private static final RenderPipeline PIPELINE = RenderPipeline.builder()
+   static final RenderPipeline PIPELINE = RenderPipeline.builder()
       .withLocation(Identifier.of("quarry_client", "pipeline/weapon_glow"))
       .withVertexShader(SHADER).withFragmentShader(SHADER)
       .withSampler("HandDepth").withSampler("Scene").withUniform("GlowSettings", UniformType.UNIFORM_BUFFER)

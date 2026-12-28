@@ -27,7 +27,7 @@ import org.slf4j.LoggerFactory;
 /** Raycast the selected voxel shape against the world depth buffer before hand rendering. */
 public final class BlockAura {
    private static final Identifier SHADER = Identifier.of("quarry_client", "core/block_aura");
-   private static final RenderPipeline PIPELINE = RenderPipeline.builder()
+   static final RenderPipeline PIPELINE = RenderPipeline.builder()
       .withLocation(Identifier.of("quarry_client", "pipeline/block_aura"))
       .withVertexShader(SHADER).withFragmentShader(SHADER)
       .withUniform("AuraData", UniformType.UNIFORM_BUFFER)

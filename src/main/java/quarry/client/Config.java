@@ -886,6 +886,7 @@ public class Config {
       }
    });
    public static final Map<String, List<Config.Setting>> SETTINGS = Nova.settings(Map.ofEntries(
+      Map.entry("hudguard",List.of(new Setting("safe","Screen inset",null,0,32,4),new Setting("bottom","Hotbar space",null,0,80,26))),
       Map.entry("bladecraft",List.of(new Setting("style","Material",new String[]{"Heat","Rime","Runes"},0,0,0),new Setting("strength","Mix %",null,5,100,74),new Setting("speed","Speed %",null,10,180,56))),
       Map.entry("fpsbudget",List.of(new Setting("count","Detail %",null,15,100,70),new Setting("range","Range",null,4,15,10))),
       Map.entry("capedesign",List.of(new Setting("pattern","Symbol",new String[]{"Diamond","Star","Stripes","Silk"},0,0,0))),
@@ -1404,7 +1405,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-rc.9";
+   public static final String VERSION = "1.16.0-rc.10";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1455,7 +1456,7 @@ public class Config {
       if (BetaSystem.safe && !BetaSystem.allowed(id)) return false;
       Map<String,Boolean> preview = StudioScreen.preview;
       if (preview != null && preview.containsKey(id)) return preview.get(id);
-      return saved(id);
+      return SessionTools.trying(id)?SessionTools.value():saved(id);
    }
 
    static boolean saved(String id) {
@@ -1514,6 +1515,7 @@ public class Config {
       save();
    }
    public static int budget(int full) {
+      if(full<=0)return 0;
       if(get("fpsbudget"))full=Math.max(1,full*setting("fpsbudget","count")/100);
       full=FieldKit.budget(full);
       if (!get("optimize")) return full;

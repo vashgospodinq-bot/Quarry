@@ -77,7 +77,7 @@ final class StudioScreen extends Screen {
       int x=left(), y=height-45;
       LiquidUI.panel(ctx,x-4,y,308,44,10,0xED101525);
       String hint=editor ? "Drag   /   Wheel scale   /   MMB color   /   RMB settings   /   Grid "+grid : "Live Preview    /    "+NAMES[effect];
-      if(editor)hint=System.nanoTime()<until?feedback:"Ctrl+Z / Y   ·   Ctrl+C / V   ·   Ctrl+ЛКМ  ×"+selected.size()+"   ·   Grid "+grid;
+      if(editor)hint=System.nanoTime()<until?feedback:"Ctrl+Z / Y   ·   Ctrl+C / V   ·   Ctrl+рамка  ×"+selected.size()+"   ·   Grid "+grid;
       float size=Math.min(.95F,290F/Ui.width(textRenderer,hint,true));
       Ui.text(ctx,textRenderer,hint,width/2-Math.round(Ui.width(textRenderer,hint,true)*size/2),y+5,-1,size,true,false);
       String[] labels=editor ? new String[]{"Cancel","Reset","Grid -","Grid +","Save"} :
@@ -129,6 +129,7 @@ final class StudioScreen extends Screen {
          }
          return true;
       }
+      if(mirror!=null)return true;
       if(!editor||(key.modifiers()&2)==0)return super.keyPressed(key);
       int k=key.key();
       if(k==90||k==89){
@@ -176,7 +177,7 @@ final class StudioScreen extends Screen {
    }
 
    @Override public boolean mouseScrolled(double x,double y,double dx,double dy) {
-      if (editor && !toolbar(x,y) && dy!=0 && hovered!=null) {mark();Hud.scaleAt(x,y,dy>0?1:-1);}
+      if (mirror==null && editor && !toolbar(x,y) && dy!=0 && hovered!=null) {mark();Hud.scaleAt(x,y,dy>0?1:-1);}
       return true;
    }
 }

@@ -13,7 +13,7 @@ final class ConfigHistory {
             if(past.size()==20)past.removeLast();
             past.addFirst(current);
         }
-        current=next.deepCopy();
+        SessionTools.changed(current,next);current=next.deepCopy();
     }
     static int size(){return past.size();}
     static JsonObject get(int number){

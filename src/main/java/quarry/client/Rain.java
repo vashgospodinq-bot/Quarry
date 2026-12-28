@@ -24,7 +24,7 @@ import org.slf4j.LoggerFactory;
 /** Batched depth-tested overlays on exposed columns. No server weather or world changes. */
 public final class Rain {
    private static final Identifier ID=Identifier.of("quarry_client","core/rain");
-   private static final RenderPipeline PIPE=RenderPipeline.builder()
+   static final RenderPipeline PIPE=RenderPipeline.builder()
       .withLocation(Identifier.of("quarry_client","pipeline/rain"))
       .withVertexShader(ID).withFragmentShader(ID)
       .withUniform("Storm",UniformType.UNIFORM_BUFFER)

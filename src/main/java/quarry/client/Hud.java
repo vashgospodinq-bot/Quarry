@@ -307,11 +307,16 @@ public class Hud {
       int px=clamp(saved==null?x:(int)Math.round(saved[0]),0,SW-w);
       int py=clamp(saved==null?y:(int)Math.round(saved[1]),0,SH-h);
       boolean guard=Config.get("hudguard")&&!edit;
-      if(guard)py=clamp(py,0,Math.max(0,SH-h-24));
+      int inset=guard?Math.max(0,Math.min(Config.setting("hudguard","safe"),Math.min(SW-w,SH-h)/2)):0;
+      int bottom=guard?Math.max(inset,Config.setting("hudguard","bottom")):28;
+      if(guard){
+         px=clamp(px,inset,SW-w-inset);
+         py=clamp(py,inset,SH-h-bottom);
+      }
       if (((edit || AuroraHud.autoArrange(id)) && saved==null || guard) && occupied(px,py,w,h)) {
          int best=Integer.MAX_VALUE,bx=px,by=py;
-         for (int i=4;i+w<=SW;i+=Math.max(8,w/3)) {
-            for (int j=4;j+h<=SH-28;j+=10) {
+         for (int i=guard?inset:4;i+w<=SW-inset;i+=Math.max(8,w/3)) {
+            for (int j=guard?inset:4;j+h<=SH-bottom;j+=10) {
                int score=Math.abs(px-i)+Math.abs(py-j);
                if (score<best && !occupied(i,j,w,h)) {best=score;bx=i;by=j;}
             }
@@ -394,10 +399,13 @@ public class Hud {
          pos[0]+=dx;pos[1]+=dy;
       }
    }
+   private static int mx0,my0,mx1,my1;
+   private static boolean marquee;
    private static void editMouse(MinecraftClient mc, DrawContext ctx) {
       boolean previous=edit;
       edit = mc.currentScreen instanceof ChatScreen || inEditor();
       if (edit!=previous) {
+         marquee=false;
          for (var entry:SM.entrySet()) {
             String key=entry.getKey();
             if (key.startsWith("p_") || java.util.Set.of("warn","alert","potions","tgt","media").contains(key)) entry.getValue().snap(0);
@@ -443,8 +451,20 @@ public class Hud {
          if (mc.currentScreen instanceof StudioScreen studio && studio.toolbar(mx,my)) over=null;
          if(mc.currentScreen instanceof StudioScreen studio && studio.editor){
             studio.hover(over==null?null:over.id());
+            if(marquee){
+               mx1=(int)mx;my1=(int)my;
+               int left=Math.min(mx0,mx1),top=Math.min(my0,my1);
+               studio.selected.clear();
+               if(Math.abs(mx1-mx0)>3&&Math.abs(my1-my0)>3)
+                  for(Box b:prevHits)if(!HudMenu.locked(b.id())&&b.x()+b.w()>left&&b.y()+b.h()>top
+                     &&b.x()<Math.max(mx0,mx1)&&b.y()<Math.max(my0,my1))studio.selected.add(b.id());
+               marquee=down;wasDown=down;lastMx=mx;lastMy=my;return;
+            }
             if(down&&!wasDown&&!HudMenu.open()&&(GLFW.glfwGetKey(win,341)==1||GLFW.glfwGetKey(win,345)==1)){
-               if(over==null)studio.selected.clear();
+               if(over==null){
+                  studio.selected.clear();
+                  if(!studio.toolbar(mx,my)){marquee=true;mx0=mx1=(int)mx;my0=my1=(int)my;}
+               }
                else if(!HudMenu.locked(over.id())&&!studio.selected.add(over.id()))studio.selected.remove(over.id());
                wasDown=true;return;
             }
@@ -548,6 +568,13 @@ public class Hud {
 
    private static void editOverlay() {
       if (edit) {
+         if(marquee&&inEditor()){
+            int x=Math.min(mx0,mx1),y=Math.min(my0,my1),w=Math.abs(mx0-mx1),h=Math.abs(my0-my1);
+            if(w>3&&h>3){
+               Ui.fill(G,x,y,x+w,y+h,0x28000000|(ACC&0xffffff));
+               Ui.ring(G,x,y,w,h,2,0xcc000000|(ACC&0xffffff));
+            }
+         }
          for (Hud.Box b : hits) {
             boolean d = b.id().equals(dragId);
             int color=tint(b.id(),ACC);
