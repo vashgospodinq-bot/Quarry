@@ -9,7 +9,24 @@ import static quarry.client.Gfx.*;
 
 /** Live, session-local memories. No coordinates leave the client. */
 final class Echoes {
-    private static Object world;
+    private static Object world,dimension;
+    private static long jump;
+    private static boolean returning;
+    private static void crossing(DrawContext g,int w,int h){
+        double u=(System.nanoTime()-jump)*1e-9/1.32;
+        if(jump==0||u>=1||!Config.get("dimensionart")||Config.setting("menustyle","motion")==3)return;
+        int shade=returning?0x7ef5e1:dimension==net.minecraft.world.World.NETHER?0xff825d:0xb090ff;
+        for(int i=0;i<56;i++){
+            double a=i*2.39996,phase=(i*.618034+u*.91)%1;
+            double r=returning?1-phase:phase;
+            int alpha=(int)(160*sin(PI*phase)*sin(PI*u));
+            for(int j=0;j<8;j++){
+                double k=.13+.56*r*r+.002*j*(1+r*2);
+                int x=(int)(w*(.5+cos(a)*k)),y=(int)(h*(.5+sin(a)*k));
+                Ui.fill(g,x,y,x+2,y+1,shade|(alpha*(j+1)/8<<24));
+            }
+        }
+    }
     private static Vec3d grave;
     private static boolean dead;
     private static long born,fallen,glide;
@@ -20,6 +37,11 @@ final class Echoes {
     static void tick(MinecraftClient mc){
         if(Origins.pending&&mc.currentScreen==null){Origins.pending=false;mc.setScreen(new Origins(null));}
         var p=mc.player;
+        if(mc.world==null){if(mc.getNetworkHandler()==null){dimension=null;jump=0;}}
+        else if(mc.world.getRegistryKey()!=dimension){
+            if(dimension!=null)jump=System.nanoTime();
+            dimension=mc.world.getRegistryKey();returning=dimension==net.minecraft.world.World.OVERWORLD;
+        }
         if(mc.world!=world||p==null){
             trace.clear();world=mc.world;born=System.nanoTime();dead=false;grave=null;health=0;last=0;glide=0;
         }
@@ -40,7 +62,9 @@ final class Echoes {
         }
     }
     static void hud(DrawContext g,MinecraftClient mc){
-        if(!Config.get("memories9")||mc.player==null||mc.currentScreen!=null||mc.options.hudHidden)return;
+        if(mc.player==null||mc.currentScreen!=null||mc.options.hudHidden)return;
+        crossing(g,g.getScaledWindowWidth(),g.getScaledWindowHeight());
+        if(!Config.get("memories9"))return;
         double now=System.nanoTime();
         int w=g.getScaledWindowWidth(),h=g.getScaledWindowHeight();
         double age=(now-born)*1e-9;

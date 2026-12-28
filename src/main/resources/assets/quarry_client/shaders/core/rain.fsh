@@ -72,6 +72,30 @@ vec4 astronomical(vec3 ray,float t,vec4 opts){
             float age=clamp(-dot(diff,vel),0.,.09);
             col+=vec3(.69,.85,1.)*exp(-430.*length(diff+vel*age)-age*41.);
         }
+        // Ring plane and front hemisphere in a common camera-facing basis.
+        vec3 pole=normalize(vec3(.59,.52,-.83));
+        if(dot(ray,pole)>.91 && night>0.){
+            vec3 side=normalize(cross(pole,vec3(0.,1.,0.)));
+            vec2 q=vec2(dot(ray,side),dot(ray,cross(side,pole)))*mat2(.94,.342,-.342,.94)/.126;
+            float d=length(q);
+            float radial=length(q*vec2(1.,3.42));
+            float rim=exp(-11.*abs(d-1.));
+            vec3 ice=vec3(.34,.57,1.);
+            vec3 amber=vec3(1.,.58,.68);
+            col+=ice*.43*rim;
+            if(d<1.){
+                vec3 n=vec3(q,sqrt(max(0.,1.-d*d)));
+                float sun=max(0.,dot(n,normalize(vec3(-.86,.49,.19))));
+                float bands=silk(vec2(q.x*1.8+t*.042,q.y*11.));
+                vec3 gas=mix(ice,amber,smoothstep(.28,.73,bands+.08*sin(q.y*52.)));
+                col=mix(col,gas*(.055+.98*sun)+rim*ice*.63,1.-smoothstep(.974,1.,d));
+            }
+            if(radial<2.35 && (q.y<0.||d>1.)){
+                float dust=smoothstep(1.19,1.35,radial)*(1.-smoothstep(2.04,2.33,radial));
+                dust*=smoothstep(.024,.069,abs(radial-1.81))*(.64+.21*sin(radial*80.)+.14*cos(radial*34.));
+                col=mix(col,mix(amber,ice,smoothstep(1.5,2.,radial)),dust);
+            }
+        }
         col*=night*opts.x;
     }
     if(opts.y>0.){

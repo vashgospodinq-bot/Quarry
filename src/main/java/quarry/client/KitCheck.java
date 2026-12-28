@@ -82,7 +82,7 @@ final class KitCheck {
             var potion=item.get(DataComponentTypes.POTION_CONTENTS);
             if(potion!=null)for(var e:potion.getEffects()){
                 var old=p.getStatusEffect(e.getEffectType());
-                if(old!=null){Hud.notice(e.getEffectType().value().getName().getString()+" · "+(old.getAmplifier()>e.getAmplifier()?"уже сильнее":"уже действует"));alert=now+1500;break;}
+                if(old!=null){Hud.notice(e.getEffectType().value().getName().getString()+" · "+(old.getAmplifier()>e.getAmplifier()?"уже сильнее":old.getAmplifier()<e.getAmplifier()?"усиление до ур. "+(1+e.getAmplifier()):old.isInfinite()||(!e.isInfinite()&&old.getDuration()>=e.getDuration())?"не продлит":"продлит до "+(e.isInfinite()?"∞":e.getDuration()/20+" с")));alert=now+1500;break;}
             }
         }
     }
@@ -107,6 +107,26 @@ final class KitCheck {
             int[] end=counts(mc);
             for(int j=0;j<end.length;j++)s.append("\n").append(supplies[j].getName().getString()).append(" ").append(end[j]-start[j]);
             return s+"\nПоследние действия · "+String.join(" → ",keys);
+        }
+        if(mode.equals("damage")){
+            double hit=10;
+            try{if(args.length>1)hit=Double.parseDouble(args[1]);}
+            catch(NumberFormatException bad){return ".kit damage 10";}
+            if(!Double.isFinite(hit)||hit<=0||hit>10000)return "Укажи урон от 0 до 10000 HP";
+            double defense=p.getArmor(),tough=p.getAttributeValue(net.minecraft.entity.attribute.EntityAttributes.ARMOR_TOUGHNESS);
+            double reduction=min(20.,max(defense*.2,defense-hit/(2+tough*.25)))/25.;
+            return String.format(Locale.ROOT,"Обычный удар %.1f → %.2f HP · броня −%.1f%% до чар и эффектов",hit,hit*(1-reduction),100*reduction);
+        }
+        if(mode.equals("combine")){
+            var main=hand.getOrDefault(DataComponentTypes.STORED_ENCHANTMENTS,hand.getEnchantments());
+            var off=p.getOffHandStack();
+            var second=off.getOrDefault(DataComponentTypes.STORED_ENCHANTMENTS,off.getEnchantments());
+            if(main.getEnchantments().isEmpty()||second.getEnchantments().isEmpty())return "Возьми в обе руки зачарованные вещи или книги";
+            List<String> pairs=new ArrayList<>();
+            for(var a:main.getEnchantments())for(var b:second.getEnchantments())
+                if(!a.equals(b)&&!net.minecraft.enchantment.Enchantment.canBeCombined(a,b))
+                    pairs.add(a.value().description().getString()+" × "+b.value().description().getString());
+            return pairs.isEmpty()?"Между чарами конфликтов нет · применимость к предмету не проверяется":String.join(", ",pairs);
         }
         if(mode.equals("gear")){
             StringBuilder s=new StringBuilder("Броня "+p.getArmor()+" · базовая защита до "+(p.getArmor()*4)+"% без учёта силы удара");
@@ -159,6 +179,6 @@ final class KitCheck {
             }
             return out.toString();
         }
-        return ".kit bag / gear / ammo / fight / food / repair / tool";
+        return ".kit bag / gear / damage / combine / ammo / fight / food / repair / tool";
     }
 }

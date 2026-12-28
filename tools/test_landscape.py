@@ -94,3 +94,15 @@ assert day==powder(.5,1) and day!=powder(1.75,1)
 assert sum(day)>sum(powder(.5,.32)) and sum(day)>sum(powder(.5,1,compressed=True))
 assert day!=powder(.5,1,13) and max(day)-min(day)>25
 print('Snow patches and lighting passed')
+
+def orbit(tm,day,stars,hole):
+ uniforms(1,b'Storm',identity+[tm,0,0,0,0,0,48,day]+[0]*16+extra+[stars,hole,0,947]+[0]*(899*4))
+ g.glClear(0x4000);g.glDrawArrays(4,27000,3)
+ out=c.create_string_buffer(w*h*4);g.glReadPixels(0,0,w,h,6408,5121,out)
+ assert g.glGetError()==0
+ return out.raw
+night=orbit(1,0,1,0)
+assert night!=orbit(5,0,1,0) and max(night[3::4])>100
+assert orbit(1,1,1,0)==orbit(1,1,0,0)
+assert orbit(1,0,0,1)!=night and max(orbit(1,0,0,1)[3::4])>155
+print("Deep Space and Gravity Well passed")
