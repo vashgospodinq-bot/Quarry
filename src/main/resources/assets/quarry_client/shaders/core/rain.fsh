@@ -60,9 +60,17 @@ vec4 astronomical(vec3 ray,float t,vec4 opts){
     float a=t*.023,night=1.-smoothstep(.36,.95,Region.w);
     if(opts.x>0.){
         vec2 p=ray.xz/(1.+max(0.,ray.y));
-        vec2 delta=.155*vec2(cos(a),sin(a));
+        float cycle=fract(t/80.);
+        float join=1.-smoothstep(.58,.84,cycle);
+        float orbit=.31*(1.-smoothstep(.05,.66,cycle));
+        float theta=6.2831853*(cycle+cycle*cycle);
+        vec2 delta=orbit*vec2(cos(theta),sin(theta));
         vec2 base=(p-vec2(.32,-.14))*1.9;
-        col=spiral(base+delta,.3+a,vec3(.3,.48,1.))+spiral(base-delta,-.74-a,vec3(1.,.34,.77));
+        float fade=1.-smoothstep(.81,.99,cycle);
+        vec3 pair=spiral(base+delta,.3+theta,vec3(.3,.48,1.))+spiral(base-delta,-.74-theta,vec3(1.,.34,.77));
+        vec3 merged=spiral(base*.72,theta,vec3(1.,.68,.95));
+        float shock=exp(-abs(length(base)-max(0.,cycle-.56)*2.4)*52.)*smoothstep(.54,.61,cycle)*join;
+        col=mix(mix(merged,pair,join)+shock*vec3(.62,.79,1.),spiral(base+vec2(.31,0.),.3,vec3(.3,.48,1.))+spiral(base-vec2(.31,0.),-.74,vec3(1.,.34,.77)),1.-fade);
         col+=.54*starDust(p*236.);
         for(int i=0;i<3;i++){
             float ph=.092*t+2.0944*float(i);

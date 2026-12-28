@@ -12,6 +12,7 @@ layout(std140) uniform GlowSettings {
     ivec4 maskRows[6];
     vec4 immersion;
     vec4 lamps[8];
+    vec4 waveCells[144];
 };
 out vec4 fragColor;
 
@@ -145,6 +146,11 @@ vec3 forge(vec2 p,vec2 uv,vec2 px,float t,int style){
 vec3 sampleScene(vec2 p){ return textureLod(Scene,clamp(p,.001,.999),0.).rgb; }
 float zAt(vec2 p){return .05/max(.00004,1.-textureLod(HandDepth,clamp(p,.001,.999),0.).r);}
 vec3 fromDepth(vec2 uv,vec2 proj){return vec3((uv-.5)*proj,1.)*zAt(uv);}
+float waterHeight(ivec2 cell){
+    if(any(lessThan(cell,ivec2(0)))||any(greaterThanEqual(cell,ivec2(24))))return 0.;
+    int i=cell.y*24+cell.x;
+    return waveCells[i/4][i%4];
+}
 vec3 sceneFilters(vec2 uv,vec2 size){
     vec2 px=1./size;
     vec2 proj=vec2(size.x/size.y,1.)*extra.w;
@@ -235,7 +241,7 @@ vec3 sceneFilters(vec2 uv,vec2 size){
         rgb=mix(rgb,rgb*.77+vec3(.17,.23,.32)*grazing,wet);
     }
     // Ray-plane hit, then test the exact footprint of uncovered source blocks.
-    if((flags&256)!=0 && lake.y>0. && lake.w>0.){
+    if((flags&256)!=0 && lake.y>0.){
         vec3 ray=vec3((uv-.5)*proj,1.);
         float c=cos(jewel.z),s=sin(jewel.z);
         vec3 up=vec3(0.,c,-s);
@@ -250,10 +256,18 @@ vec3 sceneFilters(vec2 uv,vec2 size){
                 ivec2 cell=ivec2(tile);
                 if((maskRows[cell.y/4][cell.y%4]&(1<<cell.x))!=0){
                     vec3 normal=normalize(up+vec3(.013*sin(floorPos.x*6.+t*1.8),0.,.018*sin(floorPos.y*4.-t*2.1)));
+                    ivec2 grid=ivec2(floor(tile-.5));
+                    vec2 f=fract(tile-.5);
+                    float h00=waterHeight(grid),h10=waterHeight(grid+ivec2(1,0));
+                    float h01=waterHeight(grid+ivec2(0,1)),h11=waterHeight(grid+ivec2(1,1));
+                    vec2 gradient=vec2(mix(h10-h00,h11-h01,f.y),mix(h01-h00,h11-h10,f.x));
+                    gradient=mat2(cos(jewel.y),-sin(jewel.y),sin(jewel.y),cos(jewel.y))*gradient;
+                    normal=normalize(normal+vec3(gradient.x,-s*gradient.y,-c*gradient.y));
+                    rgb+=vec3(.48,.83,1.)*min(.4,length(gradient)*2.);
                     vec3 stepDir=reflect(normalize(ray),normal);
                     vec3 q=local;
                     float weight=lake.w*(.18+.68*pow(1.-clamp(slope/length(ray),0.,1.),3.))*(1.-smoothstep(8.,12.,length(floorPos)));
-                    for(int j=0;j<23;j++){
+                    for(int j=0;j<23 && weight>.001;j++){
                         float stride=.085+.039*float(j);
                         q+=stepDir*stride;
                         if(q.z<=.05)break;

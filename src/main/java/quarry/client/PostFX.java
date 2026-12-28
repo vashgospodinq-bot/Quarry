@@ -97,7 +97,8 @@ final class PostFX extends Screen {
         MirrorPool.write(data,mc);
         data.putFloat(mist).putFloat(0).putFloat(0).putFloat(0);
         if((flags&1024)!=0)data.putFloat(212,LivingProps.lights(mc,data));
-        while(data.hasRemaining())data.putFloat(0);
+        while(data.position()<352)data.putFloat(0);
+        MirrorPool.waves(data);
         return true;
     }
     private final Screen parent;

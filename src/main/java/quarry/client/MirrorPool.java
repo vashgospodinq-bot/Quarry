@@ -15,8 +15,25 @@ final class MirrorPool {
     private static float height;
     private static Object world;
     private static boolean found;
+    private static final PoolWave field=new PoolWave();
     static void update(MinecraftClient mc){
-        if(mc.world==null||mc.player==null||!Config.get("surfacefx")||Config.setting("surfacefx","mirror")==0){
+        int oldX=x,oldZ=z;
+        float prev=height;
+        Object before=world;
+        scan(mc);
+        if(!found||world!=before||Math.abs(prev-height)>.1)field.clear();
+        if(!found)return;
+        field.shift(x-oldX,z-oldZ);
+        var p=mc.player.hasVehicle()?mc.player.getVehicle():mc.player;
+        double rate=Math.sqrt(p.getVelocity().horizontalLengthSquared());
+        float push=p.isTouchingWater()&&Math.abs(p.getY()-height)<1.9?(float)Math.min(.14,rate*.51):0;
+        field.step(rows,p.getBlockX()-x,p.getBlockZ()-z,push);
+    }
+    static void waves(ByteBuffer data){
+        for(float h:field.height)data.putFloat(h);
+    }
+    private static void scan(MinecraftClient mc){
+        if(mc.world==null||mc.player==null||!Config.get("surfacefx")){
             found=false;world=null;return;
         }
         var p=mc.player.getBlockPos();

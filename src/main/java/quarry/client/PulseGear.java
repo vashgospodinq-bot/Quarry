@@ -18,9 +18,6 @@ final class PulseGear {
     private static long release,shatter,clash;
     private static int broken;
     private static Vec3d front,origin,aim,collision;
-    private static final Deque<Wave> wakes=new ArrayDeque<>();
-    private record Wave(Vec3d point,long born){}
-    private static int tick;
     private static long shotDeadline,duel;
     private static Vec3d crossing;
     private static final ArrayList<Vec3d> arc=new ArrayList<>(62);
@@ -33,10 +30,9 @@ final class PulseGear {
         var p=mc.player;
         if(owner!=p){
             owner=p;bow=armed=false;aim=front=collision=null;
-            shotDeadline=duel=0;crossing=null;arc.clear();Arrays.fill(remaining,0);wakes.clear();shatter=release=0;
+            shotDeadline=duel=0;crossing=null;arc.clear();Arrays.fill(remaining,0);shatter=release=0;
         }
         if(p==null||mc.world==null)return;
-        tick++;
         long now=System.nanoTime();
         var item=p.getActiveItem();
         boolean enabled=Config.get("gearfx");
@@ -58,18 +54,6 @@ final class PulseGear {
             }
             remaining[i]=piece.isDamageable()?piece.getMaxDamage()-piece.getDamage():0;
         }
-        if(Config.get("surfacefx")&&tick%5==0&&(p.isTouchingWater()||p.hasVehicle()&&p.getVehicle().isTouchingWater())&&
-            (p.hasVehicle()?p.getVehicle():p).getVelocity().horizontalLengthSquared()>.002){
-            var b=p.getBlockPos();
-            if(!mc.world.getFluidState(b).isEmpty()&&!mc.world.getFluidState(b.up()).isEmpty())b=b.up();
-            if(mc.world.getFluidState(b).isEmpty())b=b.down();
-            var water=mc.world.getFluidState(b);
-            if(water.isIn(net.minecraft.registry.tag.FluidTags.WATER)&&mc.world.getFluidState(b.up()).isEmpty()){
-                wakes.add(new Wave(new Vec3d(p.getX(),b.getY()+water.getHeight(mc.world,b)+.03,p.getZ()),now));
-                if(wakes.size()>12)wakes.removeFirst();
-            }
-        }
-        while(!wakes.isEmpty()&&now-wakes.peekFirst().born>2100000000L)wakes.removeFirst();
         aim=null;arc.clear();
         if(Config.get("kitcheck")&&(p.getMainHandStack().isOf(Items.SPLASH_POTION)||p.getMainHandStack().isOf(Items.LINGERING_POTION))){
             double yaw=toRadians(p.getYaw()),pitch=toRadians(p.getPitch());
@@ -109,10 +93,6 @@ final class PulseGear {
             }
             var a=aim.subtract(eye);ring(a.x,a.y+.025,a.z,4,.018,0x82e4ff,.55F);
             glow(a.x,a.y+.027,a.z,.12,0xe4fcff,.86F);
-        }
-        if(Config.get("surfacefx"))for(var w:wakes){
-            double u=(now-w.born)*1e-9/2.1;var a=w.point.subtract(eye);
-            if(u>=0&&u<1)ring(a.x,a.y,a.z,.17+u*1.21,.025*(1-u),0xcafcff,(float)(.38*(1-u)));
         }
         if(!Config.get("gearfx"))return;
         double spark=(now-duel)*1.e-9/.42;
