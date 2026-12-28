@@ -100,7 +100,7 @@ final class StudioScreen extends Screen {
          return new State(xy,new HashMap<>(Config.HUD_SCALE),new HashMap<>(Config.inks),HudMenu.snapshot());
       }
       void restore(){
-         Config.HUD_POS.clear();Config.HUD_POS.putAll(xy);
+         Config.HUD_POS.clear();xy.forEach((k,v)->Config.HUD_POS.put(k,v.clone()));
          Config.HUD_SCALE.clear();Config.HUD_SCALE.putAll(sizes);
          Config.inks.clear();Config.inks.putAll(styles);HudMenu.restore(options);
       }
@@ -108,6 +108,11 @@ final class StudioScreen extends Screen {
    void mark(){
       if(undo.size()>=32)undo.removeLast();
       undo.push(State.take());redo.clear();
+   }
+   private State mirror;
+   @Override public boolean keyReleased(net.minecraft.client.input.KeyInput key){
+      if(key.key()==77&&mirror!=null){mirror.restore();mirror=null;return true;}
+      return super.keyReleased(key);
    }
    private String hovered,feedback;
    private long until;
@@ -117,6 +122,13 @@ final class StudioScreen extends Screen {
    void hover(String id){hovered=id;}
    void feedback(String text){feedback=text;until=System.nanoTime()+1600000000L;}
    @Override public boolean keyPressed(net.minecraft.client.input.KeyInput key){
+      if(editor&&key.key()==77){
+         if(mirror==null){
+            mirror=State.take();new State(positions,scales,originalInk,originalOptions).restore();
+            feedback("Исходный HUD · отпусти M");
+         }
+         return true;
+      }
       if(!editor||(key.modifiers()&2)==0)return super.keyPressed(key);
       int k=key.key();
       if(k==90||k==89){
@@ -141,6 +153,7 @@ final class StudioScreen extends Screen {
       return super.keyPressed(key);
    }
    @Override public boolean mouseClicked(Click click,boolean twice) {
+      if(mirror!=null)return true;
       int i=button(click.x(),click.y());
       if (i<0 || click.button()!=0) return true;
       MenuAudio.play("tap");

@@ -136,6 +136,7 @@ public final class Utility {
    public static boolean key(KeyInput k,boolean first){
       active=System.nanoTime();
       var mc=MinecraftClient.getInstance();
+      if(first&&mc.options.screenshotKey.matchesKey(k)&&LocalDesk.cleanShot(mc))return true;
       int key=k.key();boolean ctrl=(k.modifiers()&2)!=0;
       if(mc.currentScreen instanceof HandledScreen){
          if(!typing && first && ctrl && Pack.key(mc,key,(k.modifiers()&1)!=0))return true;

@@ -607,7 +607,7 @@ public class Hud {
          TextRenderer tr = mc.textRenderer;
          G = ctx;
          TR = tr;
-         Scenes.hud(ctx);
+         Scenes.hud(ctx);Echoes.hud(ctx,mc);
          if (lastFont != Ui.face()) {
             lastFont = Ui.face();
             WIDTHS.clear();

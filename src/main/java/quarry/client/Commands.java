@@ -75,7 +75,7 @@ public class Commands {
 
       try {
          if(head.equals("localcmd")){say(LocalActions.configure(mc,args));return true;}
-         String answer=FieldKit.command(mc,head,args);
+         String answer=head.equals("kit")&&args.length>0?null:FieldKit.command(mc,head,args);
          if(answer!=null){say(answer);return true;}
          switch (head) {
             case "aim","react","buildhud","studio" -> LabScreen.request(head);
@@ -95,6 +95,9 @@ public class Commands {
             case "recover" -> say(ReleaseTools.recover(args));
             case "bench" -> say(FrameTest.command(args));
             case "vibe" -> say(LabScreen.vibe(args));
+            case "layout","boxes","audit","stock","undo" -> say(LocalDesk.command(mc,head,args));
+            case "origins" -> Origins.pending=true;
+            case "maneuver" -> say(Echoes.review());
             case "kit" -> say(KitCheck.report(mc,args));
             case "patch" -> say("Quarry "+Config.VERSION+" · Iris / HUD Undo / Kit Check / Blade Temper / Outer Worlds / Water Studio");
             case "servercopy" -> {

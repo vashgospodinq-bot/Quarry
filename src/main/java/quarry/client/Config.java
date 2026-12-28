@@ -29,7 +29,10 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = Nova.modules(new String[][]{
+      {"Visuals","memories9","Echoes","Кристалл, след боя, полёт и память места"},
       {"Interface","hudguard","HUD Guard","Свободное место без пересечений панелей"},
+      {"Helper","stockbook","Storage Journal","Открытые сундуки сеанса · .stock"},
+      {"Helper","cleanshot","Clean Screenshot","F2 без интерфейса в мире"},
       {"Helper","kitcheck","Kit Check","Проверка экипировки и расходников · .kit"},
       {"Helper","droplock","Drop Confirm","Двойное Q для ценных вещей"},
       {"Helper","economyfps","Idle FPS","Лимит кадров в меню и фоне"},

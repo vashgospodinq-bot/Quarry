@@ -113,7 +113,7 @@ public class QuarryClient implements ClientModInitializer {
       if (mc.currentScreen == null) QPauseScreen.vanilla = false;
       else if (!QPauseScreen.vanilla && mc.currentScreen instanceof net.minecraft.client.gui.screen.GameMenuScreen g && g.children().size() > 2) mc.setScreen(new QPauseScreen());
       PrismBar.tick(mc,barKey);
-      Utility.tick(mc);KitCheck.tick(mc);
+      Utility.tick(mc);KitCheck.tick(mc);LocalDesk.tick(mc);Echoes.tick(mc);
       Near.tick(mc);
       FieldVisuals.tick(mc);
       LocalActions.tick(mc);

@@ -501,9 +501,9 @@ public class MenuScreen extends Screen {
       Petal.shell(ctx,x,py+263,w,127,18,acc,panelAlpha);
       Ui.tex(ctx,"quarry_mark",x+11,py+9,32,32,128,-1);
       Ui.text(ctx,textRenderer,"Quarry",x+49,py+15,-1,1.38F,true,false);
-      String ver=BetaSystem.safe?"SAFE":"1.16 RC5";
+      String ver=BetaSystem.safe?"SAFE":"1.16 RC9";
       Ui.text(ctx,textRenderer,ver,x+49,py+32,Ui.lerp(acc,-1,.65F),.79F,true,false);
-      hits.add(new Hit(x+7,py+10,w-14,39,()->{home=true;themes=stars=onlyActive=false;query="";settingsFor=null;},()->client.setScreen(new BetaScreen(this))));
+      hits.add(new Hit(x+7,py+10,w-14,39,()->{if(hoverX<x+45&&home){client.setScreen(new Origins(this));return;}home=true;themes=stars=onlyActive=false;query="";settingsFor=null;},()->client.setScreen(new BetaScreen(this))));
       Ui.symbol(ctx,17,x+w-21,py+22,10,home?acc:0xffa2abc4);
       LiquidUI.surface(ctx,x+8,py+53,w-16,23,11,0xC40A0B13);
       Ui.ring(ctx,x+8,py+53,w-16,23,11,searching?acc:0x28FFFFFF);
