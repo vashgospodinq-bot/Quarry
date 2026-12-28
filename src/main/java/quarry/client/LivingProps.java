@@ -31,6 +31,7 @@ final class LivingProps {
         var p=drops.computeIfAbsent(pos.toImmutable(),k->new Pendant());
         p.last=mc.player.age;
         float partial=Math.clamp(mc.getRenderTickCounter().getTickProgress(false),0f,1f);
+        x+=p.x[7]*.34;y+=.105;z+=p.z[7]*.34;
         double X=x,Y=y,Z=z;
         for(int i=1;i<8;i++){
             double u=x+p.x[i]+(p.ox[i]-p.x[i])*(1-partial);
@@ -48,6 +49,26 @@ final class LivingProps {
         glow(X,Y,Z,.14,color,.51F);
         glow(X,Y,Z,.049,0xfffaf3,.96F);
     }
+    static int lights(MinecraftClient mc,java.nio.ByteBuffer data){
+        if(!Config.get("habitatfx")||drops.isEmpty())return 0;
+        var camera=mc.gameRenderer.getCamera();
+        var eye=camera.getCameraPos();
+        var inv=camera.getRotation().conjugate(new org.joml.Quaternionf());
+        int used=0;
+        for(var e:drops.entrySet()){
+            var b=e.getKey();var p=e.getValue();
+            var delta=b.toCenterPos().subtract(eye);
+            if(delta.lengthSquared()>81||mc.player.age-p.last>2)continue;
+            var v=new org.joml.Vector3f((float)delta.x,(float)delta.y,(float)delta.z).rotate(inv);
+            if(v.z>-.65F)continue;
+            var motion=new org.joml.Vector3f((float)(p.x[7]*.34),0,(float)(p.z[7]*.34)).rotate(inv);
+            data.putFloat(v.x).putFloat(v.y).putFloat(-v.z).putFloat(1);
+            data.putFloat(motion.x).putFloat(motion.y).putFloat(-motion.z).putFloat(0);
+            if(++used>=4)break;
+        }
+        return used;
+    }
+    static boolean hanging(){return !drops.isEmpty()&&Config.get("habitatfx");}
     static void trim(BlockState s,double x,double y,double z,double t,int seed,int color){
         double dx,dz,top;
         if(s.getBlock() instanceof WallBannerBlock){
@@ -76,6 +97,7 @@ final class LivingProps {
         boolean home=w.getRegistryKey()==World.NETHER;
         double horizontal=across?x:z,normal=across?z:x;
         double d=normal-copySign(.135,normal);
+        if(GateMemory.draw(pos,horizontal,y,d,across))return;
         int row=0;
         while(row<12&&w.getBlockState(pos.down(row+1)).isOf(Blocks.NETHER_PORTAL))row++;
         int axis=across?pos.getX():pos.getZ();

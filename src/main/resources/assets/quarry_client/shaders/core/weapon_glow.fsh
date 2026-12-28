@@ -11,6 +11,7 @@ layout(std140) uniform GlowSettings {
     vec4 lake;
     ivec4 maskRows[6];
     vec4 immersion;
+    vec4 lamps[8];
 };
 out vec4 fragColor;
 
@@ -153,6 +154,20 @@ vec3 sceneFilters(vec2 uv,vec2 size){
     float impact=fract(encoded)*2.;
     vec2 p=uv;
     vec2 radial=(uv-.5)*proj;
+    if((flags&1024)!=0){
+        for(int j=0;j<int(immersion.y);j++){
+            vec3 center=lamps[2*j].xyz;
+            vec3 shift=lamps[2*j+1].xyz;
+            vec2 offset=(radial*center.z-center.xy);
+            if(max(abs(offset.x),abs(offset.y))>.65 || z<center.z-.66)continue;
+            float pin=1.-smoothstep(-.25,.51,offset.y);
+            vec2 delta=pin*(shift.xy-radial*shift.z)/(center.z*proj);
+            vec2 displaced=uv-delta;
+            float target=zAt(displaced);
+            if(abs(target-center.z)<.53 && length(offset-delta*center.z*proj)<.52)p=displaced;
+            else if(abs(z-center.z)<.53 && length(offset)<.48)p=uv-delta*1.3;
+        }
+    }
     if(impact>.001){
         float wave=length(radial)-(.05+.67*(1.-impact));
         p+=radial*(.11*impact*sin(wave*49.)*exp(-abs(wave)*18.));

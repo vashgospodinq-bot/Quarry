@@ -29,7 +29,7 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = Nova.modules(new String[][]{
-      {"Visuals","gearfx","Gear Motion","Лук, щит, яблоко и разрушение брони"},
+      {"Visuals","gearfx","Gear Motion","Столкновения клинков, лук, щит, зелья и броня"},
       {"Visuals","memories9","Echoes","Кристалл, след боя, полёт и память места"},
       {"Interface","hudguard","HUD Guard","Свободное место без пересечений панелей"},
       {"Helper","stockbook","Storage Journal","Открытые сундуки сеанса · .stock"},
@@ -43,7 +43,7 @@ public class Config {
       {"Visuals","nightscape","Deep Space","Спутники, галактики и солнечные вспышки"},
       {"Visuals","accretion","Gravity Well","Линзирование звёзд и диск аккреции"},
       {"Visuals","dimensionart","Outer Worlds","Своя атмосфера Края и Нижнего мира"},
-      {"Visuals","surfacefx","Water Studio","Пена, берега, волны и преломления"},
+      {"Visuals","surfacefx","Water Studio","Волны, пена и отражения видимой сцены"},
       {"Visuals","bladecraft","Blade Temper","Нагрев, иней или руны на клинке"},
       {"Visuals","liquidworld","Liquid World","Лёгкая волна преломления по краям экрана"},
       {"Visuals","portalhands","Portal Hands","Вращающийся звёздный портал на руках"},
@@ -164,7 +164,7 @@ public class Config {
       {"Visuals","windcloth","Wind Physics","Общие порывы ветра для мира и плаща"},
       {"Visuals","snowkick","Interactive Snow","Снежные брызги при движении"},
       {"Visuals","lakeice","Frozen Lakes","Иней и узоры на льду"},
-      {"Visuals","gatefx","Volumetric Portals","Светящиеся слои в портале"},
+      {"Visuals","gatefx","Volumetric Portals","Пейзаж и память о последнем выходе"},
       {"Visuals","solardisk","Dynamic Eclipse","Затмение с солнечной короной"},
       {"Visuals","skycomets","Shooting Stars Pro","Кометы в ночном небе"},
       {"Visuals","clash","Sword Clash","Искры при блоке"},
@@ -382,7 +382,7 @@ public class Config {
       {"Visuals","surprise_salute","Level Salute","Сюрприз за новый уровень"},
       {"Visuals","surprise_constellation","Quiet Sky","Сюрприз, если постоять спокойно"},
       {"Visuals","surprise_garland","Holiday Garland","Праздничный сюрприз"},
-      {"New","auroraarmor","Aurora Armor","Animated aurora armor"},
+      {"New","auroraarmor","Aurora Armor","Переливы, сканирование и отражение окружения"},
       {"New","crystalwings","Crystal Wings","Крылья из вращающихся кристаллов"},
       {"New","celestialdragon","Celestial Dragon","Звёздный дракон облетает игрока в F5"},
       {"New","blacksun","Black Sun","Затмение с огненной короной"},

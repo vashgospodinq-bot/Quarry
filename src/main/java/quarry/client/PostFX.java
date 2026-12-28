@@ -51,6 +51,7 @@ final class PostFX extends Screen {
             &&mc.world.isSkyVisible(mc.player.getBlockPos().up()))values[12]=max(values[12],Config.setting("rain","wet")*.008F);
         int flags=Scenes.air();
         if(MirrorPool.active(mc))flags|=256;
+        if(LivingProps.hanging())flags|=1024;
         float mist=0;
         if(Config.get("volclouds")&&mc.world.getDimension().hasSkyLight()){
             var eye=mc.gameRenderer.getCamera().getCameraPos();
@@ -95,6 +96,8 @@ final class PostFX extends Screen {
         data.putFloat(fog).putFloat((float)a).putFloat((float)b).putFloat((float)clamp(sy+.35,.18,1));
         MirrorPool.write(data,mc);
         data.putFloat(mist).putFloat(0).putFloat(0).putFloat(0);
+        if((flags&1024)!=0)data.putFloat(212,LivingProps.lights(mc,data));
+        while(data.hasRemaining())data.putFloat(0);
         return true;
     }
     private final Screen parent;

@@ -34,8 +34,19 @@ final class DetailPass {
                          u+dx*(1.1+d)+dz*.54,y-.5,v+dz*(1.1+d)-dx*.54,color,.004F,
                          u+dx*(1.1+d)-dz*.54,y-.5,v+dz*(1.1+d)+dx*.54,color,.004F);
                 }
-                if(w.getBlockState(b.offset(side).down()).isSideSolidFullSquare(w,b.offset(side).down(),Direction.UP))
-                    flat(u+.06*dx,v+.06*dz,u+.93*dx,v+.93*dz,y+.008,.39,color,.28F);
+                double sun=TAU*floorMod(w.getTimeOfDay(),24000)/24000.;
+                double drop=cos(sun)/max(.16,sin(sun));
+                // Clip the projection on each receiver, stop at solid obstacles.
+                if(dx!=0&&drop*dx>0&&abs(drop)>.18){
+                    for(int step=1;step<=5;step++){
+                        var receiver=b.offset(side,step);
+                        if(!w.getBlockState(receiver).isAir())break;
+                        if(!w.getBlockState(receiver.down()).isSideSolidFullSquare(w,receiver.down(),Direction.UP))continue;
+                        double start=max(step-1,abs(drop)*.04),end=min(step,abs(drop)*.98);
+                        if(end<=start)continue;
+                        flat(u+start*dx,v,u+end*dx,v,y+.005,.48,color,(float)(.46/(1+.12*step)));
+                    }
+                }
             }
             if(drops&&w.isSkyVisible(b.offset(side).up()))for(int k=0;k<6;k++){
                 double q=rnd(seed,k)-.5,phase=t*(.24+rnd(seed,k+33)*.29)+rnd(seed,k+9),f=phase-floor(phase);

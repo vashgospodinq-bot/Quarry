@@ -184,6 +184,7 @@ final class Habitat {
     }
     static void tick(MinecraftClient mc){
         if(!mc.isPaused())LivingProps.tick(mc);
+        if(!mc.isPaused())GateMemory.tick(mc);
         if(level!=mc.world || mc.player==null){
             watches.clear();pulses.clear();sites.clear();level=mc.world;
             tick=0;foot=0;drops=0;wet=false;season=0;
