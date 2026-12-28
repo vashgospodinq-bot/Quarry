@@ -8,6 +8,8 @@ layout(std140) uniform GlowSettings {
     vec4 palette;
     vec4 extra;
     vec4 jewel;
+    vec4 lake;
+    ivec4 maskRows[6];
 };
 out vec4 fragColor;
 
@@ -216,6 +218,65 @@ vec3 sceneFilters(vec2 uv,vec2 size){
 
         rgb=mix(rgb,rgb*.77+vec3(.17,.23,.32)*grazing,wet);
     }
+    // Ray-plane hit, then test the exact footprint of uncovered source blocks.
+    if((flags&256)!=0 && lake.y>0. && lake.w>0.){
+        vec3 ray=vec3((uv-.5)*proj,1.);
+        float c=cos(jewel.z),s=sin(jewel.z);
+        vec3 up=vec3(0.,c,-s);
+        float slope=-dot(ray,up);
+        if(slope>.025){
+            float d=lake.y/slope;
+            vec3 local=ray*d;
+            vec2 floorPos=vec2(-local.x,s*local.y+c*local.z);
+            floorPos=mat2(cos(jewel.y),sin(jewel.y),-sin(jewel.y),cos(jewel.y))*floorPos;
+            vec2 tile=lake.xz+floorPos;
+            if(d<z+.09 && all(greaterThanEqual(tile,vec2(0.))) && all(lessThan(tile,vec2(24.)))){
+                ivec2 cell=ivec2(tile);
+                if((maskRows[cell.y/4][cell.y%4]&(1<<cell.x))!=0){
+                    vec3 normal=normalize(up+vec3(.013*sin(floorPos.x*6.+t*1.8),0.,.018*sin(floorPos.y*4.-t*2.1)));
+                    vec3 stepDir=reflect(normalize(ray),normal);
+                    vec3 q=local;
+                    float weight=lake.w*(.18+.68*pow(1.-clamp(slope/length(ray),0.,1.),3.))*(1.-smoothstep(8.,12.,length(floorPos)));
+                    for(int j=0;j<23;j++){
+                        float stride=.085+.039*float(j);
+                        q+=stepDir*stride;
+                        if(q.z<=.05)break;
+                        vec2 dest=.5+q.xy/(q.z*proj);
+                        float edge=max(abs(dest.x-.5),abs(dest.y-.5));
+                        if(edge>.499)break;
+                        float delta=q.z-zAt(dest);
+                        if(delta>=0. && delta<stride*1.9 && length(dest-uv)>.009){
+                            rgb=mix(rgb,sampleScene(dest)*vec3(.86,.96,1.),weight*(1.-smoothstep(.425,.499,edge)));
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    int lamp=flags&192;
+    if(lamp!=0 && z<9.){
+        vec3 pos=fromDepth(uv,proj);
+        vec3 source=vec3(.29,-.28,.48);
+        vec3 toward=source-pos;
+        float dist=max(length(toward),.001);
+        vec3 dx=fromDepth(uv+vec2(px.x,0.),proj)-pos;
+        vec3 dy=fromDepth(uv+vec2(0.,px.y),proj)-pos;
+        vec3 n=cross(dx,dy);
+        n/=max(length(n),.000001);
+        float lambert=abs(dot(n,toward/dist));
+        float visibility=1.;
+        for(int i=1;i<7;i++){
+            vec3 q=mix(pos,source,float(i)/7.);
+            vec2 at=.5+q.xy/(max(.05,q.z)*proj);
+            if(any(greaterThan(abs(at-.5),vec2(.498))))break;
+            float behind=q.z-zAt(at);
+            visibility*=1.-.65*smoothstep(.035,.24,behind);
+        }
+        vec3 hue=lamp==128?vec3(.2,.78,1.):lamp==192?vec3(1.,.11,.045):vec3(1.,.53,.19);
+        float flux=(1.-smoothstep(5.,8.,dist))*(.96+.04*sin(t*11.))/(1.+.20*dist*dist);
+        rgb+=hue*(.16+.64*rgb)*(1.-rgb)*flux*(.14+.86*lambert*visibility);
+    }
     int air=flags&7;
     if(air!=0){
         vec3 haze=air==1?vec3(.68,.84,1.):air==2?vec3(1.,.61,.3):air==3?vec3(.38,.79,.58):air==4?vec3(.25,.62,.9):vec3(.85,.72,1.);
@@ -377,6 +438,15 @@ void main() {
             float d=noise(p*49.)-extra.z;
             if(d<0.){base=sampleScene(uv);opacity=1.;}
             else if(d<.048){base=vec3(1.,.53,.11);opacity=1.;}
+        }
+        if((bits&64)!=0){
+            float level=.62-.58*extra.w+.023*sin(p.x*25.+clock*7.);
+            float edge=exp(-80.*abs(uv.y-level));
+            vec2 dots=fract(p*vec2(37.,19.)-vec2(.0,clock*1.6))-.5;
+            float bubble=exp(-58.*abs(length(dots)-.12));
+            float volume=(1.-smoothstep(level-.015,level+.015,uv.y))*(1.-extra.w);
+            base=mix(base,mix(jewel.rgb,vec3(1.),min(1.,edge+bubble)),.84);
+            opacity=max(opacity,.41*volume+.33*edge+.21*bubble*volume);
         }
         if((bits&32)!=0){
             float band=abs(uv.y-.19-.031*sin(p.x*8.+clock));

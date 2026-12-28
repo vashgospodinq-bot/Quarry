@@ -19,6 +19,7 @@ final class PostFX extends Screen {
     private static long stamp;
     static boolean request;
     static void tick(MinecraftClient mc){
+        MirrorPool.update(mc);
         if(request){request=false;if(mc.world!=null)mc.setScreen(new PostFX(null));}
         if(!(Config.get("heatwave")||Config.get("fireform"))||mc.player==null||mc.world==null)return;
         if(mc.player.age%6!=0)return;
@@ -48,6 +49,9 @@ final class PostFX extends Screen {
         if(Config.get("rain")&&(Habitat.season()!=4||Config.setting("yearcycle","replace")==0)&&Config.setting("rain","ssr")==1&&mc.world.getDimension().hasSkyLight()
             &&mc.world.isSkyVisible(mc.player.getBlockPos().up()))values[12]=max(values[12],Config.setting("rain","wet")*.008F);
         int flags=Scenes.air();
+        if(MirrorPool.active(mc))flags|=256;
+        if(Atmosphere.light!=0&&mc.options.getPerspective().isFirstPerson())
+            flags|=Atmosphere.light==0x49dcff?128:Atmosphere.light==0xff3530?192:64;
         if(Config.get("liquidfire")&&mc.player.isOnFire())flags|=8;
         if(Config.get("dynsun")&&mc.world.getDimension().hasSkyLight())flags|=16;
         if(Config.get("waterlace")&&mc.player.isSubmergedInWater())flags|=32;
@@ -77,6 +81,7 @@ final class PostFX extends Screen {
         for(int i=8;i<13;i++)data.putFloat(values[i]);
         data.putFloat(sunX).putFloat(sunY).putFloat((float)(2*tan(toRadians(mc.options.getFov().getValue())*.5)));
         data.putFloat(fog).putFloat((float)a).putFloat((float)b).putFloat((float)clamp(sy+.35,.18,1));
+        MirrorPool.write(data,mc);
         return true;
     }
     private final Screen parent;

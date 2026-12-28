@@ -886,6 +886,7 @@ public class Config {
       }
    });
    public static final Map<String, List<Config.Setting>> SETTINGS = Nova.settings(Map.ofEntries(
+      Map.entry("surfacefx",List.of(new Setting("mirror","Local reflections %",null,0,100,64))),
       Map.entry("hudguard",List.of(new Setting("safe","Screen inset",null,0,32,4),new Setting("bottom","Hotbar space",null,0,80,26))),
       Map.entry("bladecraft",List.of(new Setting("style","Material",new String[]{"Heat","Rime","Runes"},0,0,0),new Setting("strength","Mix %",null,5,100,74),new Setting("speed","Speed %",null,10,180,56))),
       Map.entry("fpsbudget",List.of(new Setting("count","Detail %",null,15,100,70),new Setting("range","Range",null,4,15,10))),
@@ -1250,7 +1251,7 @@ public class Config {
       Map.entry("shulkerpeek",List.of(new Setting("trigger","Show",new String[]{"Hover","Shift"},0,0,0))),
       Map.entry("glintfx",material(58,50)),
       Map.entry("auroraarmor",List.of(
-         new Setting("style","Style",new String[]{"Aurora","Pulse","Galaxy","Crystal","Ember","Void","Scan"},0,0,0),
+         new Setting("style","Style",new String[]{"Aurora","Pulse","Galaxy","Crystal","Ember","Void","Scan","Reflection"},0,0,0),
          new Setting("detail","Detail",null,4,14,10),
          new Setting("color","Color",fxColors(),0,0,0),
          new Setting("alpha","Opacity",null,5,100,98),new Setting("speed","Speed",null,0,200,100),

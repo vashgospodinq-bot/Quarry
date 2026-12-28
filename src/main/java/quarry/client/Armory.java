@@ -75,6 +75,7 @@ public final class Armory {
             if(Config.get("arcsword"))bits|=4;
         }
         if(stack.isEmpty()&&Config.get("glovepulse"))bits|=2;
+        if(Config.get("gearfx")&&mc.player.isUsingItem()&&mc.player.getActiveItem().isOf(Items.POTION))bits|=64;
         if(visible&&Config.get("mercury"))bits|=8;
         if(visible&&dissolving())bits|=16;
         if(Config.get("handjewels")&&Outfit.local().wrist()>0)bits|=32;
@@ -83,7 +84,12 @@ public final class Armory {
     static void write(ByteBuffer buf,int bits){
         var o=Outfit.local();int k=o.wrist();
         int c=o.color(7,Yule.DYE[max(0,k-1)]);
-        buf.putFloat(bits).putFloat((System.nanoTime()%1000000000000L)*1e-9F).putFloat((float)max(0,1-age(swap)/.73)).putFloat(0);
+        var p=MinecraftClient.getInstance().player;
+        if((bits&64)!=0&&p!=null){
+            var potion=p.getActiveItem().get(net.minecraft.component.DataComponentTypes.POTION_CONTENTS);
+            if(potion!=null)c=potion.getColor();
+        }
+        buf.putFloat(bits).putFloat((System.nanoTime()%1000000000000L)*1e-9F).putFloat((float)max(0,1-age(swap)/.73)).putFloat((bits&64)!=0&&p!=null?min(1f,p.getItemUseTime()/32f):0);
         buf.putFloat((c>>16&255)/255F).putFloat((c>>8&255)/255F).putFloat((c&255)/255F).putFloat(k);
     }
     private static double age(long at){return at==0?99:(System.nanoTime()-at)*1e-9;}

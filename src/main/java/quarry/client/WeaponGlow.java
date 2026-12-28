@@ -31,7 +31,7 @@ public final class WeaponGlow {
       .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
       .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withDepthWrite(false)
       .withCull(false).withBlend(BlendFunction.TRANSLUCENT).build();
-   private static final ByteBuffer DATA = ByteBuffer.allocateDirect(96).order(ByteOrder.nativeOrder());
+   private static final ByteBuffer DATA = ByteBuffer.allocateDirect(208).order(ByteOrder.nativeOrder());
    private static GpuBuffer settings;
    private static GpuTexture scene;
    private static GpuTextureView sceneView;
@@ -42,7 +42,7 @@ public final class WeaponGlow {
    static void impact(){if(Config.get("impactlens"))impactAt=System.nanoTime();}
    private static boolean grade(){
       return Config.get("liquidworld") || Config.get("saturation") && Config.setting("saturation","amount")!=100 ||
-         Atmosphere.light!=0 || impactAt!=0 && System.nanoTime()-impactAt<530_000_000L;
+         impactAt!=0 && System.nanoTime()-impactAt<530_000_000L;
    }
    private static boolean failed;
 
@@ -92,7 +92,7 @@ public final class WeaponGlow {
          captured=Config.get("liquidglass");
          if(grade){
             DATA.clear();
-            int lamp=Atmosphere.light;
+            int lamp=0;
             DATA.putFloat((lamp>>16&255)/255F).putFloat((lamp>>8&255)/255F).putFloat((lamp&255)/255F).putFloat(0);
             DATA.putFloat(Config.get("liquidworld")?Config.setting("liquidworld","power")*.01F:0).putFloat((System.nanoTime()%62831853072L)*1e-9F).putFloat(0).putFloat(0);
             DATA.putFloat(-1F).putFloat(Config.get("saturation")?Config.setting("saturation","amount")*.01F:1F);
@@ -162,6 +162,7 @@ public final class WeaponGlow {
       DATA.putFloat((palette >> 16 & 255)/255F).putFloat((palette >> 8 & 255)/255F)
          .putFloat((palette & 255)/255F).putFloat(1F);
       Armory.write(DATA,extra);
+      while(DATA.hasRemaining())DATA.putFloat(0);
       DATA.flip();
       submit(color,depth,captured||(extra&16)!=0);
    }

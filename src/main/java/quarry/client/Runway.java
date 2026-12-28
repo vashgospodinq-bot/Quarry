@@ -17,6 +17,35 @@ final class Runway {
    private static final Identifier CLOTH=Identifier.of("quarry_client","textures/gui/cosmetic/runway.png");
    private static final Identifier WHITE=Identifier.of("quarry_client","textures/gui/cosmetic/white.png");
 
+   private static final int[] skyBand=new int[12],groundBand=new int[12];
+   private static int stamp=-1;
+   private static double bearing;
+   private static Object source;
+   private static void probe(PlayerEntity player){
+      var mc=net.minecraft.client.MinecraftClient.getInstance();
+      bearing=toRadians(player.bodyYaw-mc.gameRenderer.getCamera().getYaw());
+      if(source==mc.world&&player.age-stamp>=0&&player.age-stamp<5)return;
+      source=mc.world;stamp=player.age;
+      var eye=player.getEyePos();
+      for(int i=0;i<12;i++)for(int layer=0;layer<2;layer++){
+         double a=i*PI/6;
+         var target=eye.add(-sin(a)*8,layer==0?4:-5,cos(a)*8);
+         var ray=mc.world.raycast(new net.minecraft.world.RaycastContext(eye,target,
+            net.minecraft.world.RaycastContext.ShapeType.COLLIDER,net.minecraft.world.RaycastContext.FluidHandling.ANY,player));
+         int color=mc.world.isDay()?(mc.world.isRaining()?0x8794a5:0x91cdff):0x202451;
+         if(ray.getType()==net.minecraft.util.hit.HitResult.Type.BLOCK){
+            var pos=ray.getBlockPos();
+            int albedo=mc.world.getBlockState(pos).getMapColor(mc.world,pos).color;
+            if(albedo!=0)color=Ui.lerp(0x050613,albedo,.21F+.79F*mc.world.getLightLevel(pos.offset(ray.getSide()))/15F);
+         }
+         (layer==0?skyBand:groundBand)[i]=color;
+      }
+   }
+   private static int reflected(int[] band,double angle){
+      double q=angle*6/PI;
+      int i=Math.floorMod((int)floor(q),12);
+      return Ui.lerp(band[i],band[(i+1)%12],(float)(q-floor(q)));
+   }
    static void draw(MatrixStack stack,OrderedRenderCommandQueue q,PlayerEntityModel model,PlayerEntity player,
                     Outfit look,int light,float time,boolean chest,boolean liquid){
       if(look.wear()>=15)Yule.suit(stack,q,model,look,time,chest);
@@ -31,6 +60,7 @@ final class Runway {
          }
       }
       if(!liquid)return;
+      if(Config.setting("auroraarmor","style")==7)probe(player);
       time*=Config.setting("auroraarmor","speed")*.01F;
       if(Config.setting("auroraarmor","head")==1 && !player.getEquippedStack(EquipmentSlot.HEAD).isEmpty())
          film(stack,q,model.head,0,5.07F,5.07F,-9.08F,.5F,time);
@@ -109,13 +139,15 @@ final class Runway {
          Matrix4f m=entry.getPositionMatrix();
          for(int side=0;side<4;side++){
             if(top < -8 && side==0){
-               int cap=Ui.lerp(a,b,(float)(.5+.5*sin(t*2)));
+               int cap=mode==7?reflected(skyBand,bearing):Ui.lerp(a,b,(float)(.5+.5*sin(t*2)));
                int opacityByte=round(255*opacity);
                point(m,v,-w,top,-d,0,0,cap,opacityByte,BodyCosmetics.FULL);
                point(m,v,w,top,-d,0,0,cap,opacityByte,BodyCosmetics.FULL);
                point(m,v,w,top,d,0,0,cap,opacityByte,BodyCosmetics.FULL);
                point(m,v,-w,top,d,0,0,cap,opacityByte,BodyCosmetics.FULL);
             }
+            double angle=bearing*2+side*PI/2+toRadians(net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getYaw());
+            int upper=mode==7?reflected(skyBand,angle):a,lower=mode==7?reflected(groundBand,angle):b;
             int previous=round(255*opacity),previousColor=a;
             for(int j=0;j<=detail;j++){
                double phase=t*3.1+j*.52+sin(t*2+side*1.57)+offset;
@@ -126,6 +158,7 @@ final class Runway {
                   case 3 -> abs(sin(floor(j/3.)*1.7+side+t));
                   case 4 -> pow(ripple,4);
                   case 5 -> pow(1-ripple,7);
+                  case 7 -> .53+.46*pow(.5+.5*cos(bearing*2+side*1.57+5.*j/detail),7);
                   case 6 -> .08+.92*pow(.5+.5*cos(2*PI*j/detail-t*3.5+offset),9);
                   default -> .13+.76*pow(ripple,5);
                };
@@ -140,6 +173,7 @@ final class Runway {
                      case 4 -> Ui.lerp(0xe52501,0xffee70,(float)shine);
                      case 5 -> Ui.lerp(0x080416,0xc391ff,(float)shine);
                      case 6 -> Ui.lerp(a,0x75ffff,(float)shine);
+                     case 7 -> Ui.lerp(Ui.lerp(upper,lower,(float)max(0,min(1,((double)j/detail-.4)*6))),0xfaffff,(float)pow(shine,7));
                      default -> col;
                   };
                   float highlight=(float)min(1,shine*strength);

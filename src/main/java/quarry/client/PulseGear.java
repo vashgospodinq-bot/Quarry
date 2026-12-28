@@ -21,11 +21,19 @@ final class PulseGear {
     private static final Deque<Wave> wakes=new ArrayDeque<>();
     private record Wave(Vec3d point,long born){}
     private static int tick;
+    private static long shotDeadline,duel;
+    private static Vec3d crossing;
+    private static final ArrayList<Vec3d> arc=new ArrayList<>(62);
+    static void contact(net.minecraft.entity.LivingEntity p,net.minecraft.entity.LivingEntity e){
+        if(!Config.get("gearfx")||!p.getMainHandStack().isIn(net.minecraft.registry.tag.ItemTags.SWORDS)
+            ||!e.getMainHandStack().isIn(net.minecraft.registry.tag.ItemTags.SWORDS)||e.getHandSwingProgress(.5F)<=0)return;
+        duel=System.nanoTime();crossing=p.getEyePos().lerp(e.getEyePos(),.66).add(0,-.28,0);
+    }
     static void tick(MinecraftClient mc){
         var p=mc.player;
         if(owner!=p){
             owner=p;bow=armed=false;aim=front=collision=null;
-            Arrays.fill(remaining,0);wakes.clear();shatter=release=0;
+            shotDeadline=duel=0;crossing=null;arc.clear();Arrays.fill(remaining,0);wakes.clear();shatter=release=0;
         }
         if(p==null||mc.world==null)return;
         tick++;
@@ -34,7 +42,13 @@ final class PulseGear {
         boolean enabled=Config.get("gearfx");
         boolean draw=enabled&&p.isUsingItem()&&item.isOf(Items.BOW);
         if(bow&&!draw&&armed&&enabled&&p.getMainHandStack().isOf(Items.BOW)&&mc.currentScreen==null){
-            front=p.getRotationVec(1);origin=p.getEyePos().add(front.multiply(.52));release=now;
+            shotDeadline=now+360000000L;
+        }
+        if(enabled&&now<shotDeadline){
+            for(var arrow:mc.world.getEntitiesByClass(net.minecraft.entity.projectile.ArrowEntity.class,p.getBoundingBox().expand(9),
+                a->a.getOwner()==p&&a.age<=4&&a.getVelocity().lengthSquared()>.2)){
+                front=arrow.getVelocity().normalize();origin=p.getEyePos().add(front.multiply(.52));release=now;shotDeadline=0;break;
+            }
         }
         bow=draw;armed=draw&&p.getItemUseTime()>=20;
         for(int i=0;i<4;i++){
@@ -56,14 +70,23 @@ final class PulseGear {
             }
         }
         while(!wakes.isEmpty()&&now-wakes.peekFirst().born>2100000000L)wakes.removeFirst();
-        aim=null;
+        aim=null;arc.clear();
         if(Config.get("kitcheck")&&(p.getMainHandStack().isOf(Items.SPLASH_POTION)||p.getMainHandStack().isOf(Items.LINGERING_POTION))){
             double yaw=toRadians(p.getYaw()),pitch=toRadians(p.getPitch());
             Vec3d pos=p.getEyePos().add(0,-.1,0);
             Vec3d v=new Vec3d(-sin(yaw)*cos(pitch),-sin(pitch-.349),cos(yaw)*cos(pitch)).normalize().multiply(.5).add(p.getVelocity());
+            arc.add(pos);
+            var entities=mc.world.getOtherEntities(p,p.getBoundingBox().expand(35),a->a instanceof net.minecraft.entity.LivingEntity&&a.isAlive()&&!a.isSpectator());
             for(int j=0;j<60;j++){
                 var hit=mc.world.raycast(new RaycastContext(pos,pos.add(v),RaycastContext.ShapeType.COLLIDER,RaycastContext.FluidHandling.NONE,p));
-                if(hit.getType()!=HitResult.Type.MISS){aim=hit.getPos();break;}
+                Vec3d end=hit.getType()==HitResult.Type.MISS?pos.add(v):hit.getPos();
+                boolean contact=false;
+                for(var entity:entities){
+                    var clip=entity.getBoundingBox().expand(.15).raycast(pos,end);
+                    if(clip.isPresent()){end=clip.get();contact=true;}
+                }
+                arc.add(end);
+                if(contact||hit.getType()!=HitResult.Type.MISS){aim=end;break;}
                 pos=pos.add(v);v=v.multiply(.99).add(0,-.05,0);
             }
         }
@@ -80,6 +103,10 @@ final class PulseGear {
     static void render(MinecraftClient mc,Vec3d eye,double t){
         long now=System.nanoTime();
         if(aim!=null&&Config.get("kitcheck")){
+            for(int i=1;i<arc.size();i++){
+                var l=arc.get(i-1).subtract(eye);var r=arc.get(i).subtract(eye);
+                line(l.x,l.y,l.z,r.x,r.y,r.z,.008,.008,Ui.lerp(0x96eaff,0xc5a1ff,i/(float)arc.size()),.71F,.5F);
+            }
             var a=aim.subtract(eye);ring(a.x,a.y+.025,a.z,4,.018,0x82e4ff,.55F);
             glow(a.x,a.y+.027,a.z,.12,0xe4fcff,.86F);
         }
@@ -88,6 +115,17 @@ final class PulseGear {
             if(u>=0&&u<1)ring(a.x,a.y,a.z,.17+u*1.21,.025*(1-u),0xcafcff,(float)(.38*(1-u)));
         }
         if(!Config.get("gearfx"))return;
+        double spark=(now-duel)*1.e-9/.42;
+        if(crossing!=null&&spark<1){
+            var c=crossing.subtract(eye);
+            glow(c.x,c.y,c.z,.64*(1-spark),0xffefcf,(float)(.94*(1-spark)));
+            for(int j=0;j<24;j++){
+                double angle=j*2.4,r=(.36+rnd(j,17))*sqrt(spark),l=r*(.48+.46*spark);
+                double dx=cos(angle),dy=sin(angle),dz=sin(7.*angle);
+                line(c.x+l*dx,c.y+l*dy-spark*spark*.6,c.z+l*dz,c.x+r*dx,c.y+r*dy-spark*spark*.6,c.z+r*dz,
+                    .012,.002,j%3==0?0x95ddff:0xffb450,(float)(1-spark),0);
+            }
+        }
         double u=(now-release)*1.e-9/.34;
         if(front!=null&&u<1){
             var center=origin.subtract(eye).add(front.multiply(u*2.5));
