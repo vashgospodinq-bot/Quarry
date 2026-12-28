@@ -29,6 +29,7 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = Nova.modules(new String[][]{
+      {"Visuals","gearfx","Gear Motion","Лук, щит, яблоко и разрушение брони"},
       {"Visuals","memories9","Echoes","Кристалл, след боя, полёт и память места"},
       {"Interface","hudguard","HUD Guard","Свободное место без пересечений панелей"},
       {"Helper","stockbook","Storage Journal","Открытые сундуки сеанса · .stock"},

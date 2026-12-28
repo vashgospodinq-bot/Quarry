@@ -37,6 +37,7 @@ public final class Armory {
     }
     public static void motion(AbstractClientPlayerEntity p,Hand hand,MatrixStack m,ItemStack stack,float pt,float swing){
         boolean main=hand==Hand.MAIN_HAND;
+        if(stack.isOf(Items.BOW))m.translate((float)PulseGear.vibration(),0F,0F);
         float side=(main==(p.getMainArm()==Arm.RIGHT))?1:-1;
         if(Config.get("gripphysics")){
             float bob=(float)(min(.044,p.getVelocity().horizontalLengthSquared()*.83)*sin((p.age+pt)*.72));
@@ -89,7 +90,7 @@ public final class Armory {
     public static void status(EntityStatusS2CPacket packet){
         var mc=MinecraftClient.getInstance();
         if(mc.world==null||mc.player==null||packet.getEntity(mc.world)!=mc.player)return;
-        if(packet.getStatus()==29)MotionPack.shield();
+        if(packet.getStatus()==29){MotionPack.shield();PulseGear.block();}
         if(packet.getStatus()==29||packet.getStatus()==30)shield=System.nanoTime();
         if(packet.getStatus()==30 && Config.get("shieldglass"))BeyondFx.burst(mc.player,5);
         if(packet.getStatus()==35 && Config.get("totemwings"))BeyondFx.burst(mc.player,6);

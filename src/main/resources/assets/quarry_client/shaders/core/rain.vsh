@@ -112,6 +112,11 @@ void main(){
         float gust=sin(dot(cell,vec2(.13,.06))-Weather.x*1.45);
         center.x+=wind*.1*uv.y*uv.y;
         center+=Detail.z*Climate.xy*(.56+.24*gust)*uv.y*uv.y;
+        if(Detail.z>1.5 && grass){
+            float nearby=1.-smoothstep(.15,1.25,length(center));
+            center+=normalize(center+.0001)*nearby*.39*uv.y;
+            y-=nearby*.17*uv.y;
+        }
         float width=layer==3?.55:.25;
         if(!grass && layer==4){
             float age=fract(Weather.x*.25+a.y);

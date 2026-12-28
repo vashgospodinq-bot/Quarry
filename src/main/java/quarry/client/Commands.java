@@ -95,7 +95,7 @@ public class Commands {
             case "recover" -> say(ReleaseTools.recover(args));
             case "bench" -> say(FrameTest.command(args));
             case "vibe" -> say(LabScreen.vibe(args));
-            case "layout","boxes","audit","stock","undo" -> say(LocalDesk.command(mc,head,args));
+            case "boxes","audit","stock","undo" -> say(LocalDesk.command(mc,head,args));
             case "origins" -> Origins.pending=true;
             case "maneuver" -> say(Echoes.review());
             case "kit" -> say(KitCheck.report(mc,args));
@@ -108,7 +108,8 @@ public class Commands {
             case "memo" -> {
                if(mc.player!=null&&mc.world!=null){
                   var pos=mc.player.getBlockPos();
-                  String key="memo."+Utility.server(mc)+"."+mc.world.getRegistryKey().getValue()+"."+pos.asLong();
+                  if(Config.get("streamer")){say("Скрыто");return true;}
+                  String key="memo."+FieldKit.server(mc)+"."+mc.world.getRegistryKey().getValue()+"."+pos.asLong();
                   if(args.length==0)say(FieldKit.read(key).isBlank()?"Здесь нет заметок":FieldKit.read(key));
                   else if(FieldKit.store(key,args[0].equals("-")?"":String.join(" ",args)))say("Заметка · "+pos.toShortString());
                }
@@ -118,7 +119,8 @@ public class Commands {
             case "layout" -> {
                if(args.length==1 && java.util.Set.of("minimal","premium","pvp","streamer","undo").contains(args[0])){
                   Config.preset(args[0]);say("HUD · "+args[0]);
-               }else say(".layout minimal / premium / pvp / streamer / undo");
+               }else if(args.length==1&&java.util.Set.of("save","load").contains(args[0]))say(LocalDesk.command(mc,head,args));
+               else say(".layout minimal / premium / pvp / streamer / undo / save / load");
             }
             case "show" -> {
                int index=java.util.List.of("bus","ufo","piano","train","angel","rocket","supercell","sword","glass","chess","slots","nuke","express","butterfly","sand","coffin","quarry","kraken","cinema","judgement","mirror").indexOf(args.length==0?"supercell":args[0].toLowerCase(Locale.ROOT));

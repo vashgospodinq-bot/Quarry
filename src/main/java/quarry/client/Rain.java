@@ -163,8 +163,10 @@ public final class Rain {
       int flags=surface?32768:0;
       for(int i=0;i<effects.length;i++)if(Config.get(effects[i]))flags|=1<<i;
       boolean studio=Config.get("surfacefx"),stars=Config.get("nightscape"),hole=Config.get("accretion");
-      if(stars||hole)flags|=16;
+      boolean weatherArt=Config.get("weatherscape");
+      if(stars||hole||weatherArt)flags|=16;
       if(studio)flags|=1;
+      if(weatherArt)flags|=(1<<8)|(1<<10)|(1<<11);
       boolean clouds=Config.get("volclouds"),shore=Config.get("reflections"),wind=Config.get("dynamicwind")||Config.get("gusts")||Config.get("windcloth")||LivingYear.active();
       if(Config.get("cloudplus")||LivingYear.active())flags|=SHADE;
       if(LivingYear.active())flags|=switch(Habitat.season()){case 1->(1<<9)|(1<<10);case 2->(1<<12)|(1<<1);case 3->(1<<13);default->0;};
@@ -195,6 +197,7 @@ public final class Rain {
          .putFloat((float)(.32+.68*Math.clamp(.5+2*Math.sin((mc.world.getTimeOfDay()%24000L+partial)*Math.PI/12000.),0.,1.)));
       for(int i=0;i<effects.length;i++){
          float weight=Config.get(effects[i])?Config.setting(effects[i],"strength")*.01F:0;
+         if(weatherArt&&(i==8||i==10||i==11))weight=Math.max(weight,.82F);
          if(wind && (i==8||i==11))weight=Math.max(weight,.93F);
          if(i==14&&Config.get("cloudplus"))weight=.78F+.21F*(float)Math.sin(stormTime*.31);
          if(LivingYear.active()&&(flags&(1<<i))!=0&&(i==14||i==9||i==10||i==12||i==13||i==1))weight=Math.max(weight,.62F);
@@ -203,7 +206,7 @@ public final class Rain {
       }
       // Skip four invisible quads per tile when only ground/water shaders are active.
       int stride=flurry>0 || rain || (flags&((1<<8)|(1<<10)|(1<<11)|(1<<13)))!=0?STRIDE:6;
-      data.putFloat(stride).putFloat(clouds?(Config.get("optimize")?4:8):0).putFloat(shore?1:0).putFloat(wind?1:0).putFloat(flurry);
+      data.putFloat(stride).putFloat(clouds?(Config.get("optimize")?4:8):0).putFloat(shore?1:0).putFloat(weatherArt?2:wind?1:0).putFloat(flurry);
       mc.gameRenderer.getBasicProjectionMatrix(QuarryClient.worldFov).get(176,data);
       data.position(240);
       data.putFloat((float)windX).putFloat((float)windZ).putFloat(flurry>0?Config.setting("yearcycle","snowfall")*.01F:Config.setting("rain","fall")*.01F).putFloat((float)snow);
@@ -211,7 +214,10 @@ public final class Rain {
       try{
          retryAt=0;
          if((flags&SKY)!=0){
-            data.putFloat(stars?1:0).putFloat(hole?1:0).putFloat(0).putFloat(947);
+            data.putFloat(stars?1:0).putFloat(hole?1:0).putFloat(weatherArt?1:0).putFloat(947);
+            data.putFloat((float)((mc.world.getTimeOfDay()%24000L+partial)*Math.PI/12000.))
+                .putFloat(rain?1:mc.world.getRainGradient(partial)).putFloat(mc.world.isThundering()?1:0).putFloat(0);
+            data.putFloat((float)(cam.x%4096)).putFloat((float)cam.y).putFloat((float)(cam.z%4096)).putFloat(0);
             submit(mc,MAX*STRIDE,3);
          }
          if(!terrain)return;

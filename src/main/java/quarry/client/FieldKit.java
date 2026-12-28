@@ -58,7 +58,7 @@ final class FieldKit {
         String text=msg.getString().toLowerCase(Locale.ROOT);
         return blocked.stream().noneMatch(text::contains);
     }
-    private static String server(MinecraftClient mc){
+    static String server(MinecraftClient mc){
         if(!Utility.server(mc).isBlank())return Utility.server(mc);
         return mc.getServer()==null?"local":"local/"+mc.getServer().getSaveProperties().getLevelName();
     }

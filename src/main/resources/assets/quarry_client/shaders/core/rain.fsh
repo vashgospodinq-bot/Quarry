@@ -233,6 +233,36 @@ vec3 powder(vec2 p,float sun,float crease){
     float rays=exp(-min(abs(d.x),abs(d.y))*44.-length(d)*7.);
     return ice+vec3(.78,.92,1.)*(dust+.65*rays)*seed*sun*fine;
 }
+vec4 weatherLight(vec3 ray,vec4 sky,vec4 env,vec4 place,float t){
+    float day=Region.w;
+    vec3 sun=normalize(vec3(cos(env.x),sin(env.x),0.));
+    float angle=clamp(dot(sun,ray),-1.,1.);
+    float radius=length(ray-sun);
+    float horizon=exp(-abs(ray.y)*6.);
+    float haze=horizon*(.05+.27*pow(max(0.,angle),4.));
+    vec3 air=mix(vec3(.41,.61,1.),vec3(1.,.52,.27),horizon*(.52+.4*angle));
+    float corona=exp(-abs(radius-.132)*57.)*(.2+.85*noise(ray.yz*71.+t*.21));
+    float flare=pow(max(angle,0.),16.)*.18+corona;
+    vec3 c=sky.rgb*sky.a+air*haze*day+vec3(1.,.64,.24)*flare*day;
+    float a=sky.a+haze*day+flare*day;
+    float thunder=env.z*pow(max(0.,sin(t*1.17+cos(t*3.1))),52.);
+    vec2 proj=ray.xz/max(.08,ray.y+.14);
+    float clouds=silk(proj*1.86+Climate.xy*t*.05);
+    c+=thunder*smoothstep(.41,.83,clouds)*vec3(.73,.72,1.);
+    a+=thunder*.61;
+    if(env.y>0.){
+        float curtains=pow(noise(vec2(atan(ray.z,ray.x)*16.,t*.14)),3.)*env.y*horizon;
+        c+=vec3(.43,.53,.71)*curtains;
+        a+=curtains*.92;
+    }
+    float dist=abs(place.y-190.);
+    if(dist<20.){
+        float fog=(1.-smoothstep(2.,20.,dist))*smoothstep(.31,.67,silk(place.xz*.016+ray.xz*.41+t*.016));
+        c=mix(c,vec3(.86,.9,.98)*day,fog*.62);
+        a+=fog*.72;
+    }
+    return vec4(c/max(.28,a),min(.98,a));
+}
 void main(){
     float t=Weather.x;
     if(layer==6){
@@ -246,7 +276,9 @@ void main(){
     if(layer==5){
         vec3 ray=normalize(relative);
         fragColor=skyLight(ray,t);
-        if(Tiles[0].w==947. && ray.y>0.){
+        if(Tiles[0].w==947. && Tiles[0].z>0. && ray.y>-.12)
+            fragColor=weatherLight(ray,fragColor,Tiles[1],Tiles[2],t);
+        if(Tiles[0].w==947. && (Tiles[0].x+Tiles[0].y)>0. && ray.y>0.){
             vec4 art=astronomical(ray,t,Tiles[0]);
             float a=art.a*smoothstep(0.,.19,ray.y);
             float total=a+fragColor.a*(1.-a);

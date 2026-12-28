@@ -480,7 +480,7 @@ final class Habitat {
         snowMesh=season==4&&Rain.snow()>.01F&&Config.setting("yearcycle","cover")==1&&Config.setting("yearcycle","drifts")>0;
         if(snowMesh)drifts(cam);
         for(Pulse p:pulses)event(p,cam,time);
-        LivingYear.scene(mc,cam,t);DetailPass.dimension(mc,cam,t);Echoes.world(mc,cam,t);
+        LivingYear.scene(mc,cam,t);DetailPass.dimension(mc,cam,t);Echoes.world(mc,cam,t);PulseGear.render(mc,cam,t);
         if(enabled==0)return;
         boolean gust=Config.get("gusts"),night=!mc.world.isDay(),flame=Config.get("firetongues")||Config.get("fireform"),smoke=Config.get("smokeplume");
         double wind=gust?Config.setting("gusts","force")*.01*(.68+.53*sin(t*.79)+.3*sin(t*1.7)):0;

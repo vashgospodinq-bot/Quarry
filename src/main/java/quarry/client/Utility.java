@@ -111,7 +111,7 @@ public final class Utility {
    private static long until;
    public static boolean preventDrop(net.minecraft.item.ItemStack s){
       if(!Config.get("droplock")||s.isEmpty())return false;
-      if(!s.hasEnchantments()&&!s.isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)&&!s.contains(DataComponentTypes.GLIDER)&&s.getRarity()==net.minecraft.util.Rarity.COMMON)return false;
+      if(!s.isOf(net.minecraft.item.Items.DIAMOND)&&!s.isOf(net.minecraft.item.Items.NETHERITE_INGOT)&&!s.hasEnchantments()&&!s.isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)&&!s.contains(DataComponentTypes.GLIDER)&&s.getRarity()==net.minecraft.util.Rarity.COMMON)return false;
       long now=System.nanoTime();
       if(now<until&&net.minecraft.item.ItemStack.areItemsAndComponentsEqual(s,confirming)){until=0;return false;}
       confirming=s.copy();until=now+1250000000L;Hud.notice("Нажми Q ещё раз · "+s.getName().getString());return true;
