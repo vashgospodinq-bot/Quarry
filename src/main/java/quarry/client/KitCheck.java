@@ -7,11 +7,12 @@ import net.minecraft.item.*;
 import net.minecraft.util.hit.BlockHitResult;
 import java.util.*;
 import static java.lang.Math.*;
+import static net.minecraft.entity.effect.StatusEffects.*;
 
 final class KitCheck {
     private static boolean empty;
     private static Object owner;
-    private static int ticks,previousLimit=-1,applied=-1;
+    private static int ticks;
     private static float ready=1;
     private static boolean attack;
     private static long fight,alert;
@@ -28,21 +29,8 @@ final class KitCheck {
         }
         return out;
     }
-    private static void fps(MinecraftClient mc){
-        var cap=mc.options.getMaxFps();
-        int desired=!Config.get("economyfps")?-1:!mc.isWindowFocused()?30:mc.currentScreen!=null?60:-1;
-        if(applied>=0&&cap.getValue()!=applied){applied=-1;previousLimit=-1;}
-        if(desired<0){
-            if(previousLimit>=0)cap.setValue(previousLimit);
-            previousLimit=applied=-1;
-        }else{
-            if(previousLimit<0)previousLimit=cap.getValue();
-            int next=min(previousLimit,desired);
-            if(next!=applied){cap.setValue(next);applied=next;}
-        }
-    }
     static void tick(MinecraftClient mc){
-        fps(mc);
+
         var p=mc.player;
         if(owner!=p){owner=p;empty=true;start=null;keys.clear();prev="";ready=1;fight=0;attack=false;}
         if(p==null||!Config.get("kitcheck"))return;
@@ -81,10 +69,18 @@ final class KitCheck {
             if(item.isOf(Items.BOW)){Hud.notice(ammo(mc));alert=now+1500;}
             var potion=item.get(DataComponentTypes.POTION_CONTENTS);
             if(potion!=null)for(var e:potion.getEffects()){
+                if(opposite(p,e.getEffectType())){Hud.notice("Встречный эффект · "+e.getEffectType().value().getName().getString());alert=now+1500;break;}
                 var old=p.getStatusEffect(e.getEffectType());
                 if(old!=null){Hud.notice(e.getEffectType().value().getName().getString()+" · "+(old.getAmplifier()>e.getAmplifier()?"уже сильнее":old.getAmplifier()<e.getAmplifier()?"усиление до ур. "+(1+e.getAmplifier()):old.isInfinite()||(!e.isInfinite()&&old.getDuration()>=e.getDuration())?"не продлит":"продлит до "+(e.isInfinite()?"∞":e.getDuration()/20+" с")));alert=now+1500;break;}
             }
         }
+    }
+    private static boolean opposite(net.minecraft.entity.LivingEntity p,net.minecraft.registry.entry.RegistryEntry<net.minecraft.entity.effect.StatusEffect> effect){
+        var other=effect.equals(SPEED)?SLOWNESS:effect.equals(SLOWNESS)?SPEED:
+            effect.equals(STRENGTH)?WEAKNESS:effect.equals(WEAKNESS)?STRENGTH:
+            effect.equals(REGENERATION)?POISON:effect.equals(POISON)?REGENERATION:
+            effect.equals(HASTE)?MINING_FATIGUE:effect.equals(MINING_FATIGUE)?HASTE:null;
+        return other!=null&&p.hasStatusEffect(other);
     }
     static String ammo(MinecraftClient mc){
         int[] n=new int[3];var inv=mc.player.getInventory();
@@ -146,7 +142,11 @@ final class KitCheck {
         }
         if(mode.equals("food")){
             var food=hand.get(DataComponentTypes.FOOD);
-            return food==null?"Возьми еду в руку":"Голод +"+food.nutrition()+" · насыщение +"+String.format(Locale.ROOT,"%.1f",food.saturation());
+            if(food==null)return "Возьми еду в руку";
+            var hunger=p.getHungerManager();
+            int gain=min(20-hunger.getFoodLevel(),food.nutrition());
+            float fill=min(food.saturation(),max(0,hunger.getFoodLevel()+gain-hunger.getSaturationLevel()));
+            return String.format(Locale.ROOT,"Сейчас · еда +%d из %d · насыщение +%.1f из %.1f",gain,food.nutrition(),fill,food.saturation());
         }
         if(mode.equals("repair")){
             if(!hand.isDamageable())return "Возьми инструмент или броню";

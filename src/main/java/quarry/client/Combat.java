@@ -16,7 +16,8 @@ import net.minecraft.client.network.ClientPlayerEntity;
 
 @Environment(EnvType.CLIENT)
 public class Combat {
-   private static boolean charged;
+   private static boolean charged,criticalAtSwing;
+   private static float previousReady;
    public static int combo = 0;
    public static double reach = 0.0;
    public static int hits = 0;
@@ -47,10 +48,13 @@ public class Combat {
          long now = System.currentTimeMillis();
          boolean attack = mc.options.attackKey.isPressed();
          if (attack && !prevAttack) {
-            charged=p.getAttackCooldownProgress(0F)>=.97F;
+            charged=previousReady>=.97F;
+            criticalAtSwing=previousReady>.9F&&p.fallDistance>0&&!p.isOnGround()&&!p.isClimbing()&&!p.isTouchingWater()
+               &&!p.isSprinting()&&!p.hasStatusEffect(StatusEffects.BLINDNESS)&&!p.hasVehicle()&&!p.isGliding();
             lastAttackMs = now;
          }
 
+         previousReady=p.getAttackCooldownProgress(1);
          label43: {
             prevAttack = attack;
             if (mc.targetedEntity instanceof LivingEntity le && le != p) {
@@ -94,13 +98,7 @@ public class Combat {
       AuroraEffects.hit(e);
       Fx.hitFlash(e);BeyondFx.hit(e);PulseGear.contact(p,e);
       hits++;
-      boolean crit = p.fallDistance > 0.0F
-         && !p.isOnGround()
-         && !p.isClimbing()
-         && !p.isTouchingWater()
-         && !p.isSprinting()
-         && !p.hasStatusEffect(StatusEffects.BLINDNESS)
-         && !p.hasVehicle();
+      boolean crit=criticalAtSwing;criticalAtSwing=false;
       OrbitFX.hit(mc.world,e,crit||charged);charged=false;WeaponGlow.impact();Nova.strike(e,false);
       if (crit) {
          crits++;if(Config.get("kitcheck"))Hud.notice("Крит · по движению");

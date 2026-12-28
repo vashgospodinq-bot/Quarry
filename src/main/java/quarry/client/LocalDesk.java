@@ -9,7 +9,21 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.screen.GenericContainerScreenHandler;
 import com.google.gson.JsonObject;
 
-final class LocalDesk {
+public final class LocalDesk {
+    private static Object requestedIn;
+    public static boolean capturing(){return capture>0;}
+    public static void finishWorld(){
+        if(capture<=0)return;
+        var mc=MinecraftClient.getInstance();
+        if(mc.world!=requestedIn||mc.currentScreen!=null||mc.player==null){cancel(mc);return;}
+        if(capture!=2)return;
+        capture=1;
+        net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory,mc.getFramebuffer(),msg->mc.execute(()->mc.inGameHud.getChatHud().addMessage(msg)));
+
+    }
+    private static void cancel(MinecraftClient mc){
+        mc.options.hudHidden=prior;capture=0;requestedIn=null;
+    }
     private static final Map<String,String> chests=new LinkedHashMap<>();
     private static Object connection;
     private static int ticks,capture;
@@ -21,10 +35,8 @@ final class LocalDesk {
         location=mc.world.getRegistryKey().getValue().getPath()+" "+pos.toShortString();
     }
     static void tick(MinecraftClient mc){
-        if(capture>0&&--capture==0){
-            mc.options.hudHidden=prior;
-            if(mc.currentScreen==null&&mc.player!=null)net.minecraft.client.util.ScreenshotRecorder.saveScreenshot(mc.runDirectory,mc.getFramebuffer(),msg->mc.execute(()->mc.inGameHud.getChatHud().addMessage(msg)));
-        }
+        if(capture==1)cancel(mc);
+        if(capture>0&&(mc.currentScreen!=null||mc.world!=requestedIn||mc.player==null))cancel(mc);
         if(connection!=mc.getNetworkHandler()){connection=mc.getNetworkHandler();chests.clear();location=null;}
         if(mc.player==null||!Config.get("stockbook")||Config.get("streamer"))return;
         if(!(mc.player.currentScreenHandler instanceof GenericContainerScreenHandler h)){
@@ -39,17 +51,18 @@ final class LocalDesk {
     }
     static boolean cleanShot(MinecraftClient mc){
         if(mc.currentScreen!=null||mc.player==null||!Config.get("cleanshot"))return false;
-        if(capture==0){prior=mc.options.hudHidden;mc.options.hudHidden=true;capture=4;}
+        if(capture==0){prior=mc.options.hudHidden;mc.options.hudHidden=true;requestedIn=mc.world;capture=2;}
         return true;
     }
     private static void add(Map<String,Integer> m,ItemStack s){
         if(!s.isEmpty())m.merge(s.getName().getString(),s.getCount(),Integer::sum);
     }
-    private static Map<String,Integer> box(ItemStack s){
-        var items=new TreeMap<String,Integer>();
-        var c=s.get(DataComponentTypes.CONTAINER);
-        if(c!=null)for(var q:c.iterateNonEmpty())add(items,q);
-        return items;
+    private static void countBox(List<ItemStack> keys,List<Integer> amounts,ItemStack box,int sign){
+        for(var item:box.get(DataComponentTypes.CONTAINER).iterateNonEmpty()){
+            int i=0;while(i<keys.size()&&!ItemStack.areItemsAndComponentsEqual(item,keys.get(i)))i++;
+            if(i==keys.size()){keys.add(item);amounts.add(0);}
+            amounts.set(i,amounts.get(i)+sign*item.getCount());
+        }
     }
     private static boolean layoutKey(String key){
         return key.startsWith("ink.")||key.startsWith("scale.")||key.startsWith("pos.")||key.startsWith("s_hudscale.");
@@ -75,9 +88,16 @@ final class LocalDesk {
                 if(mc.player==null)return "Зайди в мир";
                 var a=mc.player.getMainHandStack();var b=mc.player.getOffHandStack();
                 if(!a.contains(DataComponentTypes.CONTAINER)||!b.contains(DataComponentTypes.CONTAINER))return "Возьми по шалкеру в каждую руку";
-                var diff=box(a);box(b).forEach((k,n)->diff.merge(k,-n,Integer::sum));
-                diff.values().removeIf(n->n==0);
-                return diff.isEmpty()?"По названиям и количеству совпадают":"Основная минус вторая · "+diff;
+                List<ItemStack> keys=new ArrayList<>();List<Integer> counts=new ArrayList<>();
+                countBox(keys,counts,a,1);countBox(keys,counts,b,-1);
+                var diff=new ArrayList<String>();
+                for(int i=0;i<keys.size();i++)if(counts.get(i)!=0){
+                    var item=keys.get(i);
+                    String detail=item.isDamageable()?" (износ "+item.getDamage()+")":"";
+                    for(var e:item.getEnchantments().getEnchantments())detail+=" · "+e.value().description().getString()+" "+item.getEnchantments().getLevel(e);
+                    diff.add(item.getName().getString()+detail+" "+(counts.get(i)>0?"+":"")+counts.get(i));
+                }
+                return diff.isEmpty()?"Содержимое совпадает с учётом свойств":"Основная минус вторая · "+String.join(", ",diff);
             }
             case "stock":{
                 if(Config.get("streamer"))return "Скрыто";

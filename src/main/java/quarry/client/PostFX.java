@@ -51,6 +51,17 @@ final class PostFX extends Screen {
             &&mc.world.isSkyVisible(mc.player.getBlockPos().up()))values[12]=max(values[12],Config.setting("rain","wet")*.008F);
         int flags=Scenes.air();
         if(MirrorPool.active(mc))flags|=256;
+        float mist=0;
+        if(Config.get("volclouds")&&mc.world.getDimension().hasSkyLight()){
+            var eye=mc.gameRenderer.getCamera().getCameraPos();
+            double h=2*(eye.y-Config.setting("volclouds","level"))/Config.setting("volclouds","depth");
+            if(abs(h)<1&&mc.world.isSkyVisible(net.minecraft.util.math.BlockPos.ofFloored(eye))){
+                double f=mc.world.getTime()*.003;
+                double mass=.52+.22*sin(eye.x*.054+f)+.24*cos(eye.z*.07-f*.56)+.12*sin((eye.x+eye.z)*.13);
+                mist=(float)(max(0,min(1,mass))*(1-h*h));
+                if(mist>0)flags|=512;
+            }
+        }
         if(Atmosphere.light!=0&&mc.options.getPerspective().isFirstPerson())
             flags|=Atmosphere.light==0x49dcff?128:Atmosphere.light==0xff3530?192:64;
         if(Config.get("liquidfire")&&mc.player.isOnFire())flags|=8;
@@ -83,6 +94,7 @@ final class PostFX extends Screen {
         data.putFloat(sunX).putFloat(sunY).putFloat((float)(2*tan(toRadians(QuarryClient.worldFov)*.5)));
         data.putFloat(fog).putFloat((float)a).putFloat((float)b).putFloat((float)clamp(sy+.35,.18,1));
         MirrorPool.write(data,mc);
+        data.putFloat(mist).putFloat(0).putFloat(0).putFloat(0);
         return true;
     }
     private final Screen parent;

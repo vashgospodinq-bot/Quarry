@@ -17,6 +17,7 @@
     "ExperienceMixin",
     "HandsMixin",
     "WeaponGlowMixin",
+    "IdleLimitMixin",
     "TabMixin",
     "WallOverlayMixin",
     "BossBarAccessor",

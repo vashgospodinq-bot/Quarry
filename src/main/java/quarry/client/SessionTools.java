@@ -7,6 +7,33 @@ import com.google.gson.JsonObject;
 
 final class SessionTools {
     private static final Deque<String> changes=new ArrayDeque<>();
+    private static final Map<String,String> layerIds=new HashMap<>();
+    static boolean hidden(String id){
+        int n=Config.inks.getOrDefault(layerIds.computeIfAbsent(id,k->"layer."+k),0);
+        return n>0&&Config.inks.getOrDefault("hide."+n,0)==1;
+    }
+    static String layer(String[] args){
+        if(args.length<1||args[0].length()!=1)return ".layer A armor · .layer A off / on · .layer 0 armor";
+        int n="0ABCDEF".indexOf(args[0].toUpperCase(Locale.ROOT));
+        if(n<0)return "Слои A–F, 0 снимает назначение";
+        String group="hide."+n;
+        if(args.length==2&&n!=0&&Set.of("on","off").contains(args[1])){
+            Config.inks.put(group,args[1].equals("off")?1:0);Config.save();
+        }else if(args.length>1){
+            var keys=new ArrayList<String>();
+            for(int i=1;i<args.length;i++){
+                String id=args[i].startsWith("hud_")?args[i]:"hud_"+args[i];
+                if(Arrays.stream(Config.FEATURES).noneMatch(f->f[1].equals(id)))return "Не найден "+id;
+                keys.add("layer."+id);
+            }
+            for(String key:keys)Config.inks.put(key,n);
+            Config.save();
+            if(n==0)return "Назначение снято";
+        }
+        var names=new ArrayList<String>();
+        for(String[] f:Config.FEATURES)if(f[1].startsWith("hud_")&&Config.inks.getOrDefault("layer."+f[1],0)==n)names.add(f[2]);
+        return args[0]+(Config.inks.getOrDefault(group,0)==1?" · скрыт · ":" · виден · ")+String.join(", ",names);
+    }
     static void changed(JsonObject before,JsonObject after){
         if(before==null)return;
         for(String[] f:Config.FEATURES){

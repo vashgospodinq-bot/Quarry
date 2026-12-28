@@ -23,6 +23,7 @@ public abstract class NameTagMixin {
    )
    private void quarry$hideNameTag(EntityRenderState state, MatrixStack poseStack, net.minecraft.client.render.command.OrderedRenderCommandQueue queue,
          net.minecraft.client.render.state.CameraRenderState camera, CallbackInfo ci) {
+      if(quarry.client.LocalDesk.capturing()){ci.cancel();return;}
       if (!(state instanceof PlayerEntityRenderState player) || !Config.get("nametags")
             || Config.setting("nametags","players")==0 || Config.setting("nametags","tags")==0) return;
       var mc=net.minecraft.client.MinecraftClient.getInstance();

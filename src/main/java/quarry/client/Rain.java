@@ -202,6 +202,7 @@ public final class Rain {
          if(i==14&&Config.get("cloudplus"))weight=.78F+.21F*(float)Math.sin(stormTime*.31);
          if(LivingYear.active()&&(flags&(1<<i))!=0&&(i==14||i==9||i==10||i==12||i==13||i==1))weight=Math.max(weight,.62F);
          if(shore && i==0)weight=Math.max(weight,.82F);
+         if(studio && i==0)weight=Math.max(weight,.57F);
          data.putFloat(weight);
       }
       // Skip four invisible quads per tile when only ground/water shaders are active.
@@ -216,8 +217,8 @@ public final class Rain {
          if((flags&SKY)!=0){
             data.putFloat(stars?1:0).putFloat(hole?1:0).putFloat(weatherArt?1:0).putFloat(947);
             data.putFloat((float)((mc.world.getTimeOfDay()%24000L+partial)*Math.PI/12000.))
-                .putFloat(rain?1:mc.world.getRainGradient(partial)).putFloat(mc.world.isThundering()?1:0).putFloat(0);
-            data.putFloat((float)(cam.x%4096)).putFloat((float)cam.y).putFloat((float)(cam.z%4096)).putFloat(0);
+                .putFloat(rain?1:mc.world.getRainGradient(partial)).putFloat(mc.world.isThundering()?1:0).putFloat(clouds?Config.setting("volclouds","level"):190);
+            data.putFloat((float)(cam.x%4096)).putFloat((float)cam.y).putFloat((float)(cam.z%4096)).putFloat(clouds?Config.setting("volclouds","depth"):34);
             submit(mc,MAX*STRIDE,3);
          }
          if(!terrain)return;

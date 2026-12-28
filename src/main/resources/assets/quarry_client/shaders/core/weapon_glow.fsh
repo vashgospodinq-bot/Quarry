@@ -10,6 +10,7 @@ layout(std140) uniform GlowSettings {
     vec4 jewel;
     vec4 lake;
     ivec4 maskRows[6];
+    vec4 immersion;
 };
 out vec4 fragColor;
 
@@ -276,6 +277,11 @@ vec3 sceneFilters(vec2 uv,vec2 size){
         vec3 hue=lamp==128?vec3(.2,.78,1.):lamp==192?vec3(1.,.11,.045):vec3(1.,.53,.19);
         float flux=(1.-smoothstep(5.,8.,dist))*(.96+.04*sin(t*11.))/(1.+.20*dist*dist);
         rgb+=hue*(.16+.64*rgb)*(1.-rgb)*flux*(.14+.86*lambert*visibility);
+    }
+    if((flags&512)!=0){
+        float density=immersion.x*(.79+.28*noise(radial*3.5+t*.064));
+        vec3 haze=mix(vec3(.21,.25,.38),vec3(.83,.89,.98),jewel.w);
+        rgb=mix(rgb,haze,1.-exp(-max(0.,min(70.,z)-1.1)*density*.082));
     }
     int air=flags&7;
     if(air!=0){

@@ -99,6 +99,8 @@ public class Commands {
             case "origins" -> Origins.pending=true;
             case "maneuver" -> say(Echoes.review());
             case "kit" -> say(KitCheck.report(mc,args));
+            case "crashinfo" -> say(SessionHealth.diagnose(mc));
+            case "layer" -> say(SessionTools.layer(args));
             case "warmup" -> {SessionTools.warm();say("Прогрев трёх шейдеров Quarry");}
             case "recent" -> say(SessionTools.recent(args));
             case "try" -> say(SessionTools.test(mc,args));

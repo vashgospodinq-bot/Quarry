@@ -886,6 +886,8 @@ public class Config {
       }
    });
    public static final Map<String, List<Config.Setting>> SETTINGS = Nova.settings(Map.ofEntries(
+      Map.entry("economyfps",List.of(new Setting("menu","Menu FPS",null,30,240,60),new Setting("background","Background FPS",null,10,120,30))),
+      Map.entry("volclouds",List.of(new Setting("level","Cloud centre Y",null,90,300,190),new Setting("depth","Thickness",null,8,68,34))),
       Map.entry("surfacefx",List.of(new Setting("mirror","Local reflections %",null,0,100,64))),
       Map.entry("hudguard",List.of(new Setting("safe","Screen inset",null,0,32,4),new Setting("bottom","Hotbar space",null,0,80,26))),
       Map.entry("bladecraft",List.of(new Setting("style","Material",new String[]{"Heat","Rime","Runes"},0,0,0),new Setting("strength","Mix %",null,5,100,74),new Setting("speed","Speed %",null,10,180,56))),
@@ -1457,6 +1459,7 @@ public class Config {
       if (BetaSystem.safe && !BetaSystem.allowed(id)) return false;
       Map<String,Boolean> preview = StudioScreen.preview;
       if (preview != null && preview.containsKey(id)) return preview.get(id);
+      if(id.startsWith("hud_")&&!Hud.editing()&&SessionTools.hidden(id))return false;
       return SessionTools.trying(id)?SessionTools.value():saved(id);
    }
 

@@ -162,6 +162,7 @@ public class Nametags {
    }
 
    public static void render(DrawContext ctx, MinecraftClient mc) {
+      if(LocalDesk.capturing())return;
       if (mc.world != null && mc.player != null) {
          TextRenderer font = mc.textRenderer;
          int sw = ctx.getScaledWindowWidth();

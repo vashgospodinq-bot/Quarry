@@ -50,7 +50,7 @@ plane(0,b'HandDepth',[q for y in range(h) for x in range(w) for q in (1-.05/(5 i
 plane(1,b'Scene',[q for y in range(h) for x in range(w) for q in ((.95,.34,.17,1) if y>=105 else (.07,.21,.44,1))])
 def picture(flags,mask=0):
  bits=struct.unpack('f',struct.pack('I',mask))[0]
- uniforms(1,b'GlowSettings',[0]*8+[-2-flags,4,0,0]+[0]*4+[0,-4,-4,1.45]+[0,0,0,1]+[12,1.2,12,1]+[bits]*24)
+ uniforms(1,b'GlowSettings',[0]*8+[-2-flags,4,0,0]+[0]*4+[0,-4,-4,1.45]+[0,0,0,1]+[12,1.2,12,1]+[bits]*24+[.7,0,0,0])
  g.glClear(0x4000);g.glDrawArrays(4,0,3)
  out=c.create_string_buffer(w*h*4);g.glReadPixels(0,0,w,h,6408,5121,out)
  assert g.glGetError()==0
@@ -66,3 +66,5 @@ assert all_water!=half
 torch=picture(64)
 assert torch[:4*w*104]==base[:4*w*104] and torch!=base and torch!=picture(128)
 print('Torch range, tint and shoreline exclusion passed')
+
+assert picture(512)!=base

@@ -69,7 +69,7 @@ public class QuarryClient implements ClientModInitializer {
    }
 
    public void onInitializeClient() {
-      Config.load();ReleaseTools.startup();ConfigHistory.remember(Config.snapshot());
+      Config.load();SessionHealth.start();ReleaseTools.startup();ConfigHistory.remember(Config.snapshot());
       LocalActions.load();
       barKey=KeyBindingHelper.registerKeyBinding(new KeyBinding("Quarry · Hotbar",Type.KEYSYM,66,CATEGORY));
       menuKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.menu", Type.KEYSYM, 344, CATEGORY));
@@ -78,7 +78,7 @@ public class QuarryClient implements ClientModInitializer {
       cinematicKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.quarry.cinematic", Type.KEYSYM, 86, CATEGORY));
       ClientTickEvents.END_CLIENT_TICK.register(QuarryClient::tick);
       ClientLifecycleEvents.CLIENT_STOPPING.register(Media::stop);
-      ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {ReleaseTools.clean();OrbitScene.release();BlockAura.close();Rain.close();Replay.clear();BeatClock.stop();});
+      ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {SessionHealth.clean();ReleaseTools.clean();OrbitScene.release();BlockAura.close();Rain.close();Replay.clear();BeatClock.stop();});
       ClientLifecycleEvents.CLIENT_STOPPING.register(Optimizer::restore);
       ClientLifecycleEvents.CLIENT_STOPPING.register(QuarryClient::restoreFov);
       HudRenderCallback.EVENT.register(Hud::render);
@@ -113,7 +113,7 @@ public class QuarryClient implements ClientModInitializer {
       if (mc.currentScreen == null) QPauseScreen.vanilla = false;
       else if (!QPauseScreen.vanilla && mc.currentScreen instanceof net.minecraft.client.gui.screen.GameMenuScreen g && g.children().size() > 2) mc.setScreen(new QPauseScreen());
       PrismBar.tick(mc,barKey);
-      Utility.tick(mc);SessionTools.tick(mc);KitCheck.tick(mc);LocalDesk.tick(mc);Echoes.tick(mc);PulseGear.tick(mc);
+      Utility.tick(mc);SessionHealth.stable();SessionTools.tick(mc);KitCheck.tick(mc);LocalDesk.tick(mc);Echoes.tick(mc);PulseGear.tick(mc);
       Near.tick(mc);
       FieldVisuals.tick(mc);
       LocalActions.tick(mc);

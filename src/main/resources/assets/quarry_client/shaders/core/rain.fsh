@@ -147,13 +147,20 @@ vec4 skyLight(vec3 ray,float t){
         col=mix(col,vec3(.76,.84,1.)*day*(.58+cloud*.6),k);
         alpha=mix(alpha,1.,k);
     }
-    if(Detail.x>0. && h>.025){
+    bool slab=Tiles[0].w==947. && Tiles[2].w>0.;
+    float centre=slab?Tiles[1].w-Tiles[2].y:190.;
+    float thickness=slab?Tiles[2].w:34.;
+    if(Detail.x>0. && abs(ray.y)>.025 && centre*sign(ray.y)>-.5*thickness){
         float trans=1.;
         vec3 cloudColor=vec3(0.);
         for(int j=0;j<8;j++){
             if(float(j)>=Detail.x || trans<.04)break;
             float z=(float(j)+.5)/Detail.x;
-            vec2 samplePos=ray.xz*(1.15+.49*z)/(h+.09)+vec2(t*.019,t*.004);
+            if(ray.y<0.)z=1.-z;
+            float travel=(centre+thickness*(z-.5))/ray.y;
+            if(travel<0.)continue;
+            vec2 anchor=slab?Tiles[2].xz:vec2(0.);
+            vec2 samplePos=(anchor+ray.xz*travel)*.008+vec2(t*.019,t*.004);
             float density=smoothstep(.37,.72,silk(samplePos*2.6)-.63*abs(z-.5));
             float stepAlpha=1.-exp(-density*5./Detail.x);
             vec3 lit=mix(vec3(.35,.41,.63),vec3(1.,.94,.88),z)*(day+.12);
@@ -163,7 +170,8 @@ vec4 skyLight(vec3 ray,float t){
         col=col*trans+cloudColor;
         alpha=1.-(1.-alpha)*trans;
     }
-    return vec4(col/max(.25,alpha),clamp(alpha,0.,.87)*smoothstep(-.05,.08,ray.y));
+    float mask=Detail.x>0.&&centre<0.?smoothstep(.025,.12,abs(ray.y)):smoothstep(-.05,.08,ray.y);
+    return vec4(col/max(.25,alpha),clamp(alpha,0.,.87)*mask);
 }
 vec4 ocean(vec2 p,vec3 eye,float t){
     vec2 v=p*2.8+vec2(.5*t,-.27*t);
@@ -279,7 +287,7 @@ vec4 weatherLight(vec3 ray,vec4 sky,vec4 env,vec4 place,float t){
         c+=vec3(.43,.53,.71)*curtains;
         a+=curtains*.92;
     }
-    float dist=abs(place.y-190.);
+    float dist=abs(place.y-env.w);
     if(dist<20.){
         float fog=(1.-smoothstep(2.,20.,dist))*smoothstep(.31,.67,silk(place.xz*.016+ray.xz*.41+t*.016));
         c=mix(c,vec3(.86,.9,.98)*day,fog*.62);
