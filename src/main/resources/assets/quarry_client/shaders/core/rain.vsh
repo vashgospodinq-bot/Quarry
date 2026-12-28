@@ -26,6 +26,19 @@ vec3 hash(vec2 p){
     return fract((v.xxy+v.yzz)*v.zyx);
 }
 void main(){
+    if(Tree.w<0.){
+        int start=3*(gl_VertexID/6);
+        int vertex=gl_VertexID%6;
+        int corner=vertex<3?vertex:(vertex==3?0:vertex-2);
+        uv=vec2(corner==1||corner==2?1.:0.,corner>=2?1.:0.);
+        vec4 depth=Tiles[start+1];
+        relative=Tiles[start].xyz+vec3(.25*uv.x,depth[corner],.25*uv.y);
+        layer=6;
+        impacts=Tiles[start+2];
+        controls=depth;
+        gl_Position=ProjMat*View*vec4(relative,1.);
+        return;
+    }
     if(gl_VertexID>=27000){
         int k=gl_VertexID-27000;
         vec2 screen=vec2(k==1?3.:-1.,k==2?3.:-1.);

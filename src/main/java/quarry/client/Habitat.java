@@ -312,6 +312,7 @@ final class Habitat {
         int ox=(int)round(eye.x)-6,oz=(int)round(eye.z)-6;
         meshX=ox;meshZ=oz;
         var pos=new BlockPos.Mutable();
+        boolean textured=Rain.beginPowder();
         Arrays.fill(tops,Integer.MIN_VALUE);
         for(int x=0;x<12;x++)for(int z=0;z<12;z++){
             if(!level.isChunkLoaded((ox+x)>>4,(oz+z)>>4))continue;
@@ -380,10 +381,12 @@ final class Habitat {
             for(int u=0;u<4;u++)for(int v=0;v<4;v++){
                 int i=(x*4+u)*GRID+z*4+v,j=i+GRID;
                 double a=ox+x+u*.25-eye.x,b=oz+z+v*.25-eye.z;
-                Gfx.snowFace(a,y+depths[i],b,shades[i],coverage[i],a+.25,y+depths[j],b,shades[j],coverage[j],
+                if(textured)Rain.powderCell(a,y,b,depths,coverage,i,j);
+                else Gfx.snowFace(a,y+depths[i],b,shades[i],coverage[i],a+.25,y+depths[j],b,shades[j],coverage[j],
                      a+.25,y+depths[j+1],b+.25,shades[j+1],coverage[j+1],a,y+depths[i+1],b+.25,shades[i+1],coverage[i+1]);
             }
         }
+        if(textured)Rain.flushPowder();
     }
     private static void event(Pulse p,Vec3d cam,double time){
         double x=p.x-cam.x,y=p.y-cam.y,z=p.z-cam.z,u=(time-p.born)/(p.kind==4?360.:p.kind==3?26.:20.);

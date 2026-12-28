@@ -122,7 +122,39 @@ public final class Rain {
       }
    }
 
+   private static boolean powderReady;
+   private static int powderCells;
+   static boolean beginPowder(){
+      if(!powderReady)return false;
+      powderCells=0;
+      // Tree.w is the vertex stride selector. Negative means 3 vec4s per snow cell.
+      data.putFloat(9*16+12,-1F);
+      data.position(HEADER);
+      return true;
+   }
+   private static void cell(float[] values,int i,int j){
+      data.putFloat(values[i]).putFloat(values[j]).putFloat(values[j+1]).putFloat(values[i+1]);
+   }
+   static void powderCell(double x,double y,double z,float[] depth,float[] coverage,int i,int j){
+      if(!powderReady||coverage[i]+coverage[j]+coverage[i+1]+coverage[j+1]<.001F)return;
+      data.putFloat((float)x).putFloat((float)y).putFloat((float)z).putFloat(0);
+      cell(depth,i,j);
+      cell(coverage,i,j);
+      if(++powderCells==MAX/3)flushPowder();
+   }
+   static void flushPowder(){
+      if(!powderReady||powderCells==0)return;
+      try{
+         submit(MinecraftClient.getInstance(),0,powderCells*6);
+      }catch(RuntimeException ex){
+         powderReady=false;
+         data.clear().position(HEADER);
+         LoggerFactory.getLogger("Quarry").warn("Snow material fallback",ex);
+      }
+      powderCells=0;
+   }
    static void draw(MinecraftClient mc,Vec3d cam,Matrix4f pose,float partial){
+      powderReady=false;
       boolean winter=Habitat.season()==4;
       boolean rain=Config.get("rain")&&(!winter||Config.setting("yearcycle","replace")==0);
       float flurry=winter&&!rain?Config.setting("yearcycle","power")*.01F:0;
@@ -202,6 +234,7 @@ public final class Rain {
             if(++count==MAX){submit(mc,0,count*stride);count=0;}
          }
          if(count>0)submit(mc,0,count*stride);
+         powderReady=winter&&LivingYear.active()&&Config.setting("yearcycle","quality")>0;
       }catch(RuntimeException e){
          close();retryAt=System.nanoTime()+10_000_000_000L;
          LoggerFactory.getLogger("Quarry").warn("Weather and nature shader using geometry fallback for 10 seconds",e);

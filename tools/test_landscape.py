@@ -31,7 +31,8 @@ def uniforms(ix,name,values):
  buf=U();g.glGenBuffers(1,c.byref(buf));g.glBindBuffer(0x8a11,buf)
  g.glBufferData(0x8a11,len(values)*4,(c.c_float*len(values))(*values),0x88e4)
  g.glUniformBlockBinding(program,g.glGetUniformBlockIndex(program,name),ix);g.glBindBufferBase(0x8a11,ix,buf)
-uniforms(0,b'Projection',[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1])
+identity=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
+extra=[0]*4+identity+[0,0,1,0]
 fb=U();g.glGenFramebuffers(1,c.byref(fb));g.glBindFramebuffer(0x8d40,fb)
 tex=U();g.glGenTextures(1,c.byref(tex));g.glBindTexture(3553,tex)
 w=h=256
@@ -40,7 +41,7 @@ g.glFramebufferTexture2D(0x8d40,0x8ce0,3553,tex,0)
 assert g.glCheckFramebufferStatus(0x8d40)==0x8cd5
 g.glViewport(0,0,w,h)
 def render(time,ripples=1,wet=1,exposed=1):
- uniforms(1,b'Storm',[2,0,0,0,0,0,.2,0,0,2,0,0,0,0,0,1,time,1,wet,ripples,1,2,12,1]+[0]*16+[-.5,-1,-.5,exposed]+[0]*(899*4))
+ uniforms(1,b'Storm',[2,0,0,0,0,0,.2,0,0,2,0,0,0,0,0,1,time,1,wet,ripples,1,2,12,1]+[0]*16+extra+[-.5,-1,-.5,exposed]+[0]*(899*4))
  g.glClear(0x4000);g.glDrawArrays(4,0,6)
  out=c.create_string_buffer(w*h*4);g.glReadPixels(0,0,w,h,6408,5121,out);assert g.glGetError()==0
  return out.raw[3::4]
@@ -54,7 +55,7 @@ def effect(index,material,layer,tm=1.7):
  mat=[2,0,0,0,0,0,.2,0,0,2,0,0,0,0,0,1]
  if layer==5:mat=[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]
  if layer in (3,4):mat=[2,0,0,0,0,2,0,0,0,0,.2,0,0,0,0,1]
- uniforms(1,b'Storm',mat+[tm,0,0,0,seed,seed*3,48,1]+args+[-.5,0 if layer in (3,4) else -.18,-.5,material]+[0]*(899*4))
+ uniforms(1,b'Storm',mat+[tm,0,0,0,seed,seed*3,48,1]+args+extra+[-.5,0 if layer in (3,4) else -.18,-.5,material]+[0]*(899*4))
  g.glClear(0x4000);g.glDrawArrays(4,27000 if layer==5 else layer*6,3 if layer==5 else 6)
  out=c.create_string_buffer(w*h*4);g.glReadPixels(0,0,w,h,6408,5121,out);assert g.glGetError()==0
  return out.raw
@@ -68,10 +69,28 @@ for i in range(15):
  assert max(u[3::4])>3 and u!=v
 def rain_at(distance):
  matrix=[1,0,0,0,0,.1,0,0,0,0,.01,0,0,0,0,1]
- uniforms(1,b'Storm',matrix+[.5,1,0,0,0,0,48,1]+[0]*16+[-.5,-6,-distance,1]+[0]*(899*4))
+ uniforms(1,b'Storm',matrix+[.5,1,0,0,0,0,48,1]+[0]*16+extra+[-.5,-6,-distance,1]+[0]*(899*4))
  g.glClear(0x4000);g.glDrawArrays(4,6,12)
  out=c.create_string_buffer(w*h*4);g.glReadPixels(0,0,w,h,6408,5121,out)
  assert g.glGetError()==0
  return max(out.raw[3::4])
 print('Rain at 40/52 blocks:',rain_at(40),rain_at(52))
 assert rain_at(40)>0 and rain_at(52)==0
+
+# Two real quarter-block snow patches sharing a ridge.
+def powder(time, sun, world=12, compressed=False):
+ mat=[4,0,0,0,0,0,.2,0,0,8,0,0,0,0,0,1]
+ tiles=[]
+ for i in range(2):
+  depth=.015 if compressed else .11
+  tiles.extend([-.25+.25*i,0,-.125,0]+[depth]*4+[1]*4)
+ uniforms(1,b'Storm',mat+[time,0,0,0,world,8,32,sun]+[0]*15+[-1]+extra+tiles+[0]*(900*4-len(tiles)))
+ g.glClear(0x4000);g.glDrawArrays(4,0,12)
+ out=c.create_string_buffer(w*h*4);g.glReadPixels(0,0,w,h,6408,5121,out)
+ assert g.glGetError()==0 and min(out.raw[3::4])==255
+ return out.raw[::4]
+day=powder(.5,1)
+assert day==powder(.5,1) and day!=powder(1.75,1)
+assert sum(day)>sum(powder(.5,.32)) and sum(day)>sum(powder(.5,1,compressed=True))
+assert day!=powder(.5,1,13) and max(day)-min(day)>25
+print('Snow patches and lighting passed')

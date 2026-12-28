@@ -142,8 +142,37 @@ vec4 plant(float t){
     float stem=(1.-smoothstep(.015,.051,abs(q.x)))*step(uv.y,.72);
     return vec4(mix(vec3(.17,.51,.1),bloom,petals)*Region.w,max(stem,petals));
 }
+// Wind-carved snow. All microdetail is sampled in world space.
+vec3 powder(vec2 p,float sun,float crease){
+    float pixel=max(length(dFdx(p)),length(dFdy(p)));
+    float fine=1.-smoothstep(.006,.027,pixel);
+    vec2 flow=mat2(.8,-.6,.6,.8)*p;
+    float folds=noise(flow*vec2(.87,1.84));
+    float ribbons=noise(vec2(flow.x*2.,flow.y*9.+3.*folds));
+    float grains=noise(p*63.)-.5;
+    float facets=noise(p*19.+.78*ribbons)-.5;
+    float light=.58+.38*(folds-.5)+.26*(ribbons-.5)+.21*facets+.25*grains*fine;
+    vec3 ice=mix(vec3(.59,.71,.91),vec3(1.08,1.045,1.),clamp(light-crease,0.,1.));
+    ice*=mix(vec3(.36,.46,.71),vec3(1.),smoothstep(.12,1.,sun));
+    vec2 cell=p*13.,id=floor(cell);
+    vec2 d=fract(cell)-.22-.56*vec2(hash(id+43.),hash(id+17.));
+    float phase=hash(id+9.);
+    float blink=pow(max(0.,sin(Weather.x*1.83+phase*56.)),9.);
+    float seed=smoothstep(.82,.98,phase)*blink;
+    float dust=exp(-dot(d,d)*90.);
+    float rays=exp(-min(abs(d.x),abs(d.y))*44.-length(d)*7.);
+    return ice+vec3(.78,.92,1.)*(dust+.65*rays)*seed*sun*fine;
+}
 void main(){
     float t=Weather.x;
+    if(layer==6){
+        vec4 bary=vec4(1.-max(uv.x,uv.y),max(0.,uv.x-uv.y),min(uv.x,uv.y),max(0.,uv.y-uv.x));
+        float alpha=dot(bary,impacts);
+        float dip=max(0.,.095*alpha-dot(bary,controls));
+        vec3 coat=powder(relative.xz+Region.xy,Region.w,min(.29,dip*2.5));
+        fragColor=vec4(coat,alpha);
+        return;
+    }
     if(layer==5){fragColor=skyLight(normalize(relative),t);return;}
     if(layer>=3){fragColor=plant(t);fragColor.a*=opacity;return;}
     if(layer!=0){
@@ -194,9 +223,8 @@ void main(){
         vec2 dune=p+vec2(.28,-.21)*noise(p*.8);
         float drift=.5+.5*sin(dot(dune,vec2(2.,4.))+3.5*noise(p*.65));
         float cover=smoothstep(.12,.72,Climate.w+.45*noise(p*1.6)-.24+.14*(drift-.5));
-        vec3 frost=mix(vec3(.66,.78,.95),vec3(.99,1.,1.),silk(p*.87)+.08*noise(p*22.));
-        float sparkle=step(.937,noise(p*19.))*pow(max(0.,sin(t*2.+p.x*7.)),3.);
-        fragColor=vec4(frost*(.57+.34*Region.w+.1*drift)+sparkle,opacity*cover*.88);
+        vec3 frost=powder(p,Region.w,.06*(1.-drift));
+        fragColor=vec4(frost,opacity*cover*.94);
         return;
     }
     if(Weather.z==0. || material==4){
