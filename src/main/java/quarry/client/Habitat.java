@@ -183,6 +183,7 @@ final class Habitat {
             ((s.isOf(Blocks.CAMPFIRE)||s.isOf(Blocks.SOUL_CAMPFIRE))&&s.get(CampfireBlock.LIT));
     }
     static void tick(MinecraftClient mc){
+        if(!mc.isPaused())LivingProps.tick(mc);
         if(level!=mc.world || mc.player==null){
             watches.clear();pulses.clear();sites.clear();level=mc.world;
             tick=0;foot=0;drops=0;wet=false;season=0;
@@ -501,7 +502,7 @@ final class Habitat {
                 }
             }
             if((mask&128)!=0)LivingYear.sourceDraw(level,b,x,y,z,t,seed);
-            if((mask&FALL)!=0&&Config.get("falls3d"))LivingYear.cascade(x,y,z,t);
+            if((mask&FALL)!=0&&Config.get("falls3d"))LivingYear.cascade(x,y,z,t,level.isDay()&&level.isSkyVisible(b.up())&&!level.isRaining());
             if((mask&FIRE)!=0){
                 if(Config.get("fireform"))LivingYear.flame(x,y,z,t,seed);
                 BlockState block=level.getBlockState(b);

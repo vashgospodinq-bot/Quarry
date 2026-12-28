@@ -55,6 +55,8 @@ tasks.register('verifyGuiApi') {
             println type
             api.readLines().findAll { it.contains('submitModel(') || it.contains('BlockOutline') || it.contains('invokeinterface') && it.contains('submitModel:') }.take(12).each { println it }
         }
+        def fpsApi = new ProcessBuilder('javap','-private','-c','-classpath',game.absolutePath,'net.minecraft.client.MinecraftClient').redirectErrorStream(true).start().inputStream.text
+        fpsApi.readLines().findAll { it.toLowerCase().contains('fpslimit') || it.toLowerCase().contains('frameratelimit') }.take(15).each {println it}
         def hotbar = code.split('private void renderHotbar')[1].split('\n  (public|private|protected) ')[0]
         def draws = hotbar.readLines().findAll { it.contains('drawGuiTexture:(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/util/Identifier;IIII)V') || it.contains('HOTBAR_') }
         if (draws.size()<4 || !draws[2].contains('HOTBAR_SELECTION_TEXTURE') || !draws[3].contains('drawGuiTexture'))
@@ -92,3 +94,11 @@ tasks.register('verifyShare', JavaExec) {
 }
 check.dependsOn verifyShare
 tasks.named("test") { failOnNoDiscoveredTests = false }
+
+tasks.register('verifyPendant', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'quarry.client.PendantCheck'
+    enableAssertions = true
+}
+check.dependsOn verifyPendant

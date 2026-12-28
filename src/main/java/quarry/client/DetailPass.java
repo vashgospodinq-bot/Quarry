@@ -64,6 +64,7 @@ final class DetailPass {
             boolean lamp=block instanceof LanternBlock;
             double swing=lamp&&state.get(LanternBlock.HANGING)?.085*sin(t*2.12+seed):0;
             double h=y+(block instanceof CampfireBlock?.36:lamp?.53:.73);
+            if(lamp&&state.get(LanternBlock.HANGING))LivingProps.chain(mc,b,x,y+.15,z,warm);
             glow(x+swing,h,z,.94*flicker,warm,.22F);
             glow(x+swing,h,z,.24,warm,(float)(.42*flicker));
             for(int k=0;k<5;k++){
@@ -99,11 +100,7 @@ final class DetailPass {
         if(details&&block instanceof AbstractChestBlock<?> && mc.currentScreen instanceof net.minecraft.client.gui.screen.ingame.GenericContainerScreen&&mc.crosshairTarget instanceof net.minecraft.util.hit.BlockHitResult hit&&b.equals(hit.getBlockPos()))
             glow(x,y+.9,z,.75,0xffca63,.5F);
         if(details&&block instanceof AbstractBannerBlock banner){
-            int color=banner.getColor().getEntityColor();
-            for(int i=0;i<12;i++){
-                double h=y+.95-i*.132,v=sin(t*2.2-i*.43+seed)*i*.017,n=sin(t*2.2-(i+1)*.43+seed)*(i+1)*.017;
-                line(x+.39,h,z+v,x+.39,h-.132,z+n,.013,.013,color,.94F,.94F);
-            }
+            LivingProps.trim(state,x,y,z,t,seed,banner.getColor().getEntityColor());
         }
         if(!weather)return;
         if(ice(state)&&w.getBlockState(b.up()).isAir()){
@@ -126,6 +123,15 @@ final class DetailPass {
             if(Habitat.season()==3)for(int i=1;i<6;i++){
                 var floor=b.down(i);
                 if(!w.getBlockState(floor).isSideSolidFullSquare(w,floor,Direction.UP))continue;
+                double phase=t*.31+seed*.18,fall=phase-Math.floor(phase);
+                double a=fall*8+seed,X=x+.28*sin(a)+Rain.windX*fall,Z=z+.31*cos(a)+Rain.windZ*fall;
+                double Y=y-.04-(i-1-.08)*fall;
+                if(i>1&&w.getBlockState(BlockPos.ofFloored(X-x+b.getX()+.5,Y-y+b.getY(),Z-z+b.getZ()+.5)).isAir()){
+                    float fade=(float)min(1,min(fall,1-fall)*10);
+                    double vx=.093*cos(a),vz=.093*sin(a),tilt=.054*sin(a*1.7);
+                    quad(X-vx,Y-tilt,Z-vz,0x9e4219,fade,X-vz*.56,Y,Z+vx*.56,0xff8530,fade,
+                         X+vx,Y+tilt,Z+vz,0xffcf68,fade,X+vz*.56,Y,Z-vx*.56,0xc94c17,fade);
+                }
                 for(int j=0;j<5;j++){
                     double u=x+.31*cos(j*2.4+seed),v=z+.34*sin(j*2.4+seed);
                     flat(u,v,u+.114*cos(j),v+.114*sin(j),y-i+1.012,.041,j%2==0?0xc76229:0xf4ae4b,.8F);

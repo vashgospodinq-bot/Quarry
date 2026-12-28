@@ -62,6 +62,7 @@ final class LivingYear {
         var s=w.getBlockState(b);
         if(s.isOf(Blocks.NETHER_PORTAL)){
             boolean along=s.get(NetherPortalBlock.AXIS)==Direction.Axis.X;
+            if(Config.get("gatefx"))LivingProps.portal(w,b,x,y,z,along,t);
             for(int j=0;j<3;j++){
                 double k=.48*sin(seed+t*1.8+j),u=(seed*.13+t*.52+j/3.)%1,d=.38*sin(u*PI*2);
                 glow(x+(along?k:d),y+u,z+(along?d:k),.17+j*.07,j==1?0xff86fd:0x915aff,(float)(.52*sin(PI*u)));
@@ -110,7 +111,19 @@ final class LivingYear {
             glow(l+b*Rain.windX,y+.63+1.3*b,n+b*Rain.windZ,.041,0xffce76,(float)(1-b));
         }
     }
-    static void cascade(double x,double y,double z,double t){
+    static void cascade(double x,double y,double z,double t,boolean lit){
+        if(lit&&x*x+z*z<115){
+            for(int k=0;k<6;k++){
+                int color=Fx.hsv(.74F*k/5,.67F,1);
+                double radius=.61-k*.028;
+                for(int j=0;j<15;j++){
+                    double a=PI*j/15,b=PI*(j+1)/15;
+                    line(x+rx*radius*cos(a),y+.91+radius*sin(a),z+rz*radius*cos(a),
+                         x+rx*radius*cos(b),y+.91+radius*sin(b),z+rz*radius*cos(b),.019,.019,color,
+                         (float)(.36*sin(a)),(float)(.36*sin(b)));
+                }
+            }
+        }
         for(int j=0;j<10;j++){
             double u=(t*1.6+j*.184)%1,l=x+.45*sin(j*8),n=z+.45*cos(j*13);
             line(l,y+2.7-u*1.4,n,l,y+.84,n,.047,.026,0xa1e6ff,.06F,.53F);

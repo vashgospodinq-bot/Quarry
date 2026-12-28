@@ -21,13 +21,14 @@ final class PostFX extends Screen {
     static void tick(MinecraftClient mc){
         MirrorPool.update(mc);
         if(request){request=false;if(mc.world!=null)mc.setScreen(new PostFX(null));}
-        if(!(Config.get("heatwave")||Config.get("fireform"))||mc.player==null||mc.world==null)return;
+        if(!(Config.get("heatwave")||Config.get("fireform")||Config.get("habitatfx"))||mc.player==null||mc.world==null)return;
         if(mc.player.age%6!=0)return;
         var pos=mc.player.getBlockPos();
         heat=mc.player.isOnFire()?1:0;
         for(int i=-3;i<=3;i++)for(int j=-2;j<=2;j++)for(int k=-3;k<=3;k++){
             var st=mc.world.getBlockState(pos.add(i,j,k));
-            if(st.isOf(Blocks.LAVA)||st.isOf(Blocks.FIRE)||st.isOf(Blocks.MAGMA_BLOCK)||st.isOf(Blocks.CAMPFIRE))
+            if(st.getBlock() instanceof net.minecraft.block.CampfireBlock&&st.getLuminance()>0&&Config.get("habitatfx"))heat=max(heat,.76F-(float)sqrt(i*i+j*j+k*k)/5);
+            if(st.isOf(Blocks.LAVA)||st.isOf(Blocks.FIRE)||st.isOf(Blocks.MAGMA_BLOCK)||st.isOf(Blocks.CAMPFIRE)&&st.getLuminance()>0)
                 heat=max(heat,1-(float)sqrt(i*i+j*j+k*k)/5);
         }
     }
@@ -38,7 +39,7 @@ final class PostFX extends Screen {
             values[i]=Config.get(KEYS[i])?Config.setting(KEYS[i],"power")*.01F:0;
             if(Cinema.running()&&(i==3||i==9))
                 values[i]=max(values[i],Config.setting("cinema",i==3?"lens":"grading")*.01F);
-            if(i==7)values[i]=max(values[i],Config.get("fireform")?.44F:0)*heat;
+            if(i==7)values[i]=max(values[i],Config.get("fireform")||Config.get("habitatfx")?.44F:0)*heat;
             if(LivingYear.active()&&i==11&&Habitat.season()!=4)values[i]=max(values[i],.38F);
             if(i==10&&!mc.player.isSubmergedInWater())values[i]=0;
             if(i==12)values[i]*=Rain.film();
@@ -71,7 +72,7 @@ final class PostFX extends Screen {
         double depth=-sx*sin(a)*cos(b)-sy*sin(b);
         float sunX=-4,sunY=-4;
         if(sy>.025&&depth>.01&&mc.world.getDimension().hasSkyLight()){
-            double f=.5/tan(toRadians(mc.options.getFov().getValue())*.5)/depth;
+            double f=.5/tan(toRadians(QuarryClient.worldFov)*.5)/depth;
             sunX=(float)(.5-sx*cos(a)*f*mc.getWindow().getFramebufferHeight()/max(1,mc.getWindow().getFramebufferWidth()));
             sunY=(float)(.5+(sy*cos(b)-sx*sin(a)*sin(b))*f);
         }
@@ -79,7 +80,7 @@ final class PostFX extends Screen {
         for(int i=0;i<8;i++)data.putFloat(values[i]);
         data.putFloat(-2-flags-pulse*.5F).putFloat((now%1000000000000L)*1e-9F).putFloat(dx).putFloat(dy);
         for(int i=8;i<13;i++)data.putFloat(values[i]);
-        data.putFloat(sunX).putFloat(sunY).putFloat((float)(2*tan(toRadians(mc.options.getFov().getValue())*.5)));
+        data.putFloat(sunX).putFloat(sunY).putFloat((float)(2*tan(toRadians(QuarryClient.worldFov)*.5)));
         data.putFloat(fog).putFloat((float)a).putFloat((float)b).putFloat((float)clamp(sy+.35,.18,1));
         MirrorPool.write(data,mc);
         return true;
