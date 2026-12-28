@@ -140,6 +140,21 @@ final class PulseGear {
         var p=mc.player;
         double x=p.getX()-eye.x,y=p.getY()-eye.y,z=p.getZ()-eye.z;
         double v=(now-shatter)*1e-9/.7;
+        if(v<1&&!mc.options.getPerspective().isFirstPerson()){
+            double base=y+switch(broken){case 0->1.47;case 1->.78;case 2->.32;default->.04;};
+            double height=switch(broken){case 0->.51;case 1->.72;case 2->.59;default->.31;};
+            double radius=broken==0?.34:.305;
+            for(int row=0;row<6;row++)for(int i=0;i<16;i++){
+                double f=rnd(i+row*16,12)*.46+.36*row/6.,k=(v-f)/.21;
+                if(k>=1)continue;
+                double alpha=.61*(1-max(0,k)),h=base+height*row/6.+.18*max(0,k);
+                double a=i*TAU/16,b=(i+1)*TAU/16,r=radius+.12*max(0,k);
+                double x0=x+r*cos(a),x1=x+r*cos(b),z0=z+r*sin(a),z1=z+r*sin(b);
+                int color=k>0?0xe4ffff:0x87a4d6;
+                quad(x0,h,z0,color,(float)alpha,x1,h,z1,color,(float)alpha,
+                    x1,h+height/6.,z1,color,(float)alpha,x0,h+height/6.,z0,color,(float)alpha);
+            }
+        }
         if(v<1)for(int i=0;i<18;i++){
             double q=i*2.4,r=.19+v*(.33+.4*rnd(i,3)),h=y+1.68-broken*.46+v*.6-v*v*1.2;
             line(x+r*cos(q),h,z+r*sin(q),x+r*cos(q)+.05*cos(q),h+.071,z+r*sin(q),.028,.003,0x9cfaff,(float)(1-v),0);

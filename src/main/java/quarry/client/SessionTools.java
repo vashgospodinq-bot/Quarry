@@ -77,7 +77,7 @@ final class SessionTools {
     private static int warm=-1,errors;
     static void warm(){warm=0;errors=0;}
     static void tick(MinecraftClient mc){
-        if(preview!=null&&(mc.world!=world||mc.currentScreen!=null||System.nanoTime()>=until)){
+        if(preview!=null&&(mc.world!=world||mc.currentScreen!=null&&!(mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen)||System.nanoTime()>=until)){
             cancel();if(mc.player!=null)Hud.notice("Предпросмотр завершён");
         }
         if(warm<0||mc.world==null||!RenderSystem.isOnRenderThread())return;

@@ -15,7 +15,7 @@ final class KitCheck {
     private static int ticks;
     private static float ready=1;
     private static boolean attack;
-    private static long fight,alert;
+    private static long fight,alert,shieldAlert,fallAlert;
     private static int[] start;
     private static final ArrayDeque<String> keys=new ArrayDeque<>();
     private static String prev="";
@@ -58,11 +58,22 @@ final class KitCheck {
         empty=off.isEmpty();
         if(ticks%5!=0||mc.currentScreen!=null)return;
         var hand=p.getMainHandStack();
-        for(var s:List.of(hand,off))if(s.isOf(Items.SHIELD)&&s.getMaxDamage()-s.getDamage()<=25&&now>alert){
-            Hud.notice("Щит · осталось "+(s.getMaxDamage()-s.getDamage()));alert=now+12000;
+        for(var s:List.of(hand,off))if(s.isOf(Items.SHIELD)&&s.getMaxDamage()-s.getDamage()<=25&&now>shieldAlert){
+            Hud.notice("Щит · осталось "+(s.getMaxDamage()-s.getDamage()));shieldAlert=now+12000;
         }
-        if(p.fallDistance>6&&!p.isGliding()&&!p.isTouchingWater()&&now>alert){
-            Hud.notice("Падение ≈ "+(int)ceil(p.fallDistance-3)+" HP до защиты");alert=now+1100;
+        if(p.fallDistance>2&&!p.isGliding()&&!p.isTouchingWater()&&p.getVelocity().y<-.3&&now>fallAlert
+            &&!p.hasStatusEffect(SLOW_FALLING)&&!p.getAbilities().flying&&!p.isCreative()&&!p.isSpectator()){
+            var pos=new net.minecraft.util.math.Vec3d(p.getX(),p.getY(),p.getZ());
+            var hit=mc.world.raycast(new net.minecraft.world.RaycastContext(pos,pos.add(0,-52,0),
+                net.minecraft.world.RaycastContext.ShapeType.COLLIDER,net.minecraft.world.RaycastContext.FluidHandling.ANY,p));
+            if(hit.getType()!=net.minecraft.util.hit.HitResult.Type.MISS){
+                var state=mc.world.getBlockState(hit.getBlockPos());
+                var jump=p.getStatusEffect(JUMP_BOOST);
+                double drop=p.fallDistance+pos.y-hit.getPos().y-3-(jump==null?0:1+jump.getAmplifier());
+                if(!state.getFluidState().isEmpty()||state.isOf(net.minecraft.block.Blocks.SLIME_BLOCK)&&!p.isSneaking())drop=0;
+                if(state.isOf(net.minecraft.block.Blocks.HAY_BLOCK)||state.isOf(net.minecraft.block.Blocks.HONEY_BLOCK))drop*=.2;
+                if(drop>0){Hud.notice("Падение по вертикали ≈ "+(int)ceil(drop)+" HP до чар");fallAlert=now+850;}
+            }
         }
         if(p.isUsingItem()&&now>alert){
             var item=p.getActiveItem();
