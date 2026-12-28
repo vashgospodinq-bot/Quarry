@@ -70,6 +70,7 @@ void main(){
     controls=Weather;
     bounds=Region;
     if(layer==0){
+        if(material==2 && fract(tile.w)>.01)phase.x=-3.-round(fract(tile.w)*32.-1.);
         relative=tile.xyz+vec3(uv.x,.004+length(tile.xz+uv)*.00012,uv.y);
         if(material==2 && Aqua.x>0.){
             vec2 worldXZ=relative.xz+Region.xy;

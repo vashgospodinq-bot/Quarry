@@ -77,6 +77,7 @@ final class StudioScreen extends Screen {
       int x=left(), y=height-45;
       LiquidUI.panel(ctx,x-4,y,308,44,10,0xED101525);
       String hint=editor ? "Drag   /   Wheel scale   /   MMB color   /   RMB settings   /   Grid "+grid : "Live Preview    /    "+NAMES[effect];
+      if(editor)hint=System.nanoTime()<until?feedback:"Ctrl+Z / Y   ·   Ctrl+C / V   ·   Ctrl+ЛКМ  ×"+selected.size()+"   ·   Grid "+grid;
       float size=Math.min(.95F,290F/Ui.width(textRenderer,hint,true));
       Ui.text(ctx,textRenderer,hint,width/2-Math.round(Ui.width(textRenderer,hint,true)*size/2),y+5,-1,size,true,false);
       String[] labels=editor ? new String[]{"Cancel","Reset","Grid -","Grid +","Save"} :
@@ -90,6 +91,55 @@ final class StudioScreen extends Screen {
    }
 
    int grid=1;
+   final java.util.Set<String> selected=new java.util.HashSet<>();
+   private final java.util.Deque<State> undo=new java.util.ArrayDeque<>(),redo=new java.util.ArrayDeque<>();
+   private record State(Map<String,double[]> xy,Map<String,Float> sizes,Map<String,Integer> styles,Map<String,Integer> options){
+      static State take(){
+         Map<String,double[]> xy=new HashMap<>();
+         Config.HUD_POS.forEach((k,v)->xy.put(k,v.clone()));
+         return new State(xy,new HashMap<>(Config.HUD_SCALE),new HashMap<>(Config.inks),HudMenu.snapshot());
+      }
+      void restore(){
+         Config.HUD_POS.clear();Config.HUD_POS.putAll(xy);
+         Config.HUD_SCALE.clear();Config.HUD_SCALE.putAll(sizes);
+         Config.inks.clear();Config.inks.putAll(styles);HudMenu.restore(options);
+      }
+   }
+   void mark(){
+      if(undo.size()>=32)undo.removeLast();
+      undo.push(State.take());redo.clear();
+   }
+   private String hovered,feedback;
+   private long until;
+   private final int[] clipboard=new int[5];
+   private boolean copied;
+   private static final String[] fields={"","style.","alpha.","motion.","shape."};
+   void hover(String id){hovered=id;}
+   void feedback(String text){feedback=text;until=System.nanoTime()+1600000000L;}
+   @Override public boolean keyPressed(net.minecraft.client.input.KeyInput key){
+      if(!editor||(key.modifiers()&2)==0)return super.keyPressed(key);
+      int k=key.key();
+      if(k==90||k==89){
+         boolean back=k==90&&(key.modifiers()&1)==0;
+         var from=back?undo:redo;
+         if(!from.isEmpty()){
+            (back?redo:undo).push(State.take());from.pop().restore();HudMenu.close();
+            feedback(back?"Отменено":"Возвращено");
+         }
+         return true;
+      }
+      if(hovered!=null&&(k==67||k==86)){
+         if(k==86&&!copied)return true;
+         if(k==86)mark();
+         for(int i=0;i<fields.length;i++){
+            String field=fields[i]+hovered;
+            if(k==67)clipboard[i]=Config.inks.getOrDefault(field,0);
+            else Config.inks.put(field,clipboard[i]);
+         }
+         copied=true;feedback(k==67?"Стиль скопирован":"Стиль применён");return true;
+      }
+      return super.keyPressed(key);
+   }
    @Override public boolean mouseClicked(Click click,boolean twice) {
       int i=button(click.x(),click.y());
       if (i<0 || click.button()!=0) return true;
@@ -102,7 +152,7 @@ final class StudioScreen extends Screen {
          else if (Config.saved(EFFECTS[effect])!=enabled) Config.toggle(EFFECTS[effect]);
          close();
       } else if (editor) {
-         if (i==1) { Config.HUD_POS.clear(); Config.HUD_SCALE.clear(); Config.inks.keySet().removeIf(k->!k.startsWith("aim_")); }
+         if (i==1) { mark();Config.HUD_POS.clear(); Config.HUD_SCALE.clear(); Config.inks.keySet().removeIf(k->!k.startsWith("aim_")); }
          else grid=Math.clamp(i==2 ? grid/2 : grid*2,1,16);
       } else {
          if (i==2) enabled=!enabled;
@@ -113,7 +163,7 @@ final class StudioScreen extends Screen {
    }
 
    @Override public boolean mouseScrolled(double x,double y,double dx,double dy) {
-      if (editor && !toolbar(x,y) && dy!=0) Hud.scaleAt(x,y,dy>0?1:-1);
+      if (editor && !toolbar(x,y) && dy!=0 && hovered!=null) {mark();Hud.scaleAt(x,y,dy>0?1:-1);}
       return true;
    }
 }

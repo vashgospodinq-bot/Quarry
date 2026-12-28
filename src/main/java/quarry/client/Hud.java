@@ -202,6 +202,10 @@ public class Hud {
          }
          if(Look.id()==6)minimalRadius=1;
          if("tgt".equals(currentWidget))minimalRadius=7;
+         if(Iris.on()&&style==0){
+            Iris.panel(G,x,y,w,h,HudMenu.value(currentWidget,"shape")==0?Math.min(9,h/2):radius,minimalAlpha,.58F);
+            return;
+         }
          if(Look.glass())LiquidUI.panel(G,x,y,w,h,minimalRadius,(minimalAlpha<<24)|(tint&0xffffff));
          else Ui.rrect(G,x,y,w,h,minimalRadius,(minimalAlpha<<24)|(tint&0xffffff));
          Ui.ring(G,x,y,w,h,minimalRadius,((minimalAlpha/5)<<24)|(Ui.lerp(Look.accent(ACC),-1,.5F)&0xffffff));
@@ -302,7 +306,9 @@ public class Hud {
       double[] saved=Config.HUD_POS.get(id);
       int px=clamp(saved==null?x:(int)Math.round(saved[0]),0,SW-w);
       int py=clamp(saved==null?y:(int)Math.round(saved[1]),0,SH-h);
-      if ((edit || AuroraHud.autoArrange(id)) && saved==null && occupied(px,py,w,h)) {
+      boolean guard=Config.get("hudguard")&&!edit;
+      if(guard)py=clamp(py,0,Math.max(0,SH-h-24));
+      if (((edit || AuroraHud.autoArrange(id)) && saved==null || guard) && occupied(px,py,w,h)) {
          int best=Integer.MAX_VALUE,bx=px,by=py;
          for (int i=4;i+w<=SW;i+=Math.max(8,w/3)) {
             for (int j=4;j+h<=SH-28;j+=10) {
@@ -367,16 +373,23 @@ public class Hud {
       }
    }
 
+   private static boolean selected(String id){
+      return MinecraftClient.getInstance().currentScreen instanceof StudioScreen s && s.editor && s.selected.contains(id);
+   }
+   private static boolean inGroup(String id,int group){
+      return selected(dragId)?selected(id):HudMenu.value(id,"group")==group;
+   }
    private static boolean grouped(){
+      if(selected(dragId))return true;
       return Config.get("hudgroups")&&HudMenu.value(dragId,"group")>0;
    }
    private static void dragGroup(double dx,double dy){
       int group=HudMenu.value(dragId,"group");
-      for(Box b:prevHits)if(!HudMenu.locked(b.id()) && HudMenu.value(b.id(),"group")==group){
+      for(Box b:prevHits)if(!HudMenu.locked(b.id()) && inGroup(b.id(),group)){
          dx=Math.max(-b.x,Math.min(SW-b.x-b.w,dx));
          dy=Math.max(-b.y,Math.min(SH-b.y-b.h,dy));
       }
-      for(Box b:prevHits)if(!HudMenu.locked(b.id()) && HudMenu.value(b.id(),"group")==group){
+      for(Box b:prevHits)if(!HudMenu.locked(b.id()) && inGroup(b.id(),group)){
          double[] pos=Config.HUD_POS.computeIfAbsent(b.id(),id->new double[]{b.x+(id.equals("al")?b.w:0),b.y});
          pos[0]+=dx;pos[1]+=dy;
       }
@@ -428,6 +441,15 @@ public class Hud {
          }
 
          if (mc.currentScreen instanceof StudioScreen studio && studio.toolbar(mx,my)) over=null;
+         if(mc.currentScreen instanceof StudioScreen studio && studio.editor){
+            studio.hover(over==null?null:over.id());
+            if(down&&!wasDown&&!HudMenu.open()&&(GLFW.glfwGetKey(win,341)==1||GLFW.glfwGetKey(win,345)==1)){
+               if(over==null)studio.selected.clear();
+               else if(!HudMenu.locked(over.id())&&!studio.selected.add(over.id()))studio.selected.remove(over.id());
+               wasDown=true;return;
+            }
+            if(down&&!wasDown&&(over!=null||HudMenu.open()))studio.mark();
+         }
          if(HudMenu.input(mc.currentScreen,over==null?null:over.id(),mx,my,down&&!wasDown,
                rdown&&!wasRight&&!down&&dragId==null&&handsMode==0,SW,SH,inEditor())){
             hoveredHand=null;lastMx=mx;lastMy=my;wasDown=down;wasRight=rdown;
@@ -435,6 +457,7 @@ public class Hud {
          }
          boolean pressed=GLFW.glfwGetMouseButton(win,2)==1;
          if(pressed && !middle && over!=null) {
+            if(mc.currentScreen instanceof StudioScreen st&&st.editor)st.mark();
             Config.inks.compute(over.id(),(k,n)->n==null?1:(n+1)%inks.length);
             if(!inEditor()) Config.save();
          }
@@ -528,7 +551,7 @@ public class Hud {
          for (Hud.Box b : hits) {
             boolean d = b.id().equals(dragId);
             int color=tint(b.id(),ACC);
-            boolean focus=d || !HudMenu.open() && lastMx>=b.x() && lastMx<b.x()+b.w() && lastMy>=b.y() && lastMy<b.y()+b.h();
+            boolean focus=d || selected(b.id()) || !HudMenu.open() && lastMx>=b.x() && lastMx<b.x()+b.w() && lastMy>=b.y() && lastMy<b.y()+b.h();
             int ink=(focus?0xed000000:0x40000000)|(color&0xffffff);
             int x=b.x()-1,y=b.y()-1,w=b.w()+2,h=b.h()+2;
             Ui.ring(G,x,y,w,h,Math.min(9,h/2),ink);
@@ -593,7 +616,7 @@ public class Hud {
                if (!f[0].equals("Interface") && !f[1].equals("configs")) modules.add(f);
             modules.sort((a,b)->Integer.compare(Ui.w(TR,b[2]),Ui.w(TR,a[2])));
          }
-         int acc = Config.uiAccent();
+         int acc = Iris.on()?Iris.hue(.15):Config.uiAccent();
          base=ACC = acc;
          secondary=ACC2 = Config.uiAccent2();
          int opacity=Config.setting("hudscale","opacity");

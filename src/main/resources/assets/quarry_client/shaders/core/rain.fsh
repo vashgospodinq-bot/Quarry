@@ -42,6 +42,58 @@ float wave(vec2 center,float age){
 float silk(vec2 p){
     return .58*noise(p)+.27*noise(p*2.13)+.15*noise(p*5.3);
 }
+float starDust(vec2 p){
+    vec2 c=floor(p),d=fract(p)-.5;
+    return smoothstep(.955,.995,hash(c))*exp(-dot(d,d)*55.);
+}
+vec3 spiral(vec2 p,float angle,vec3 tint){
+    float c=cos(angle),s=sin(angle);
+    p=mat2(c,s,-s,c)*p;p.y*=2.24;
+    float r=length(p);
+    float a=atan(p.y,p.x)+3.2*log(.034+r);
+    float arms=pow(.5+.5*cos(2.*a),3.);
+    float nebula=(.25+arms)*exp(-3.9*r)*(.48+silk(p*13.));
+    return tint*nebula+vec3(1.,.84,.69)*exp(-31.*r);
+}
+vec4 astronomical(vec3 ray,float t,vec4 opts){
+    vec3 col=vec3(0.);
+    float a=t*.023,night=1.-smoothstep(.36,.95,Region.w);
+    if(opts.x>0.){
+        vec2 p=ray.xz/(1.+max(0.,ray.y));
+        vec2 delta=.155*vec2(cos(a),sin(a));
+        vec2 base=(p-vec2(.32,-.14))*1.9;
+        col=spiral(base+delta,.3+a,vec3(.3,.48,1.))+spiral(base-delta,-.74-a,vec3(1.,.34,.77));
+        col+=.54*starDust(p*236.);
+        for(int i=0;i<3;i++){
+            float ph=.092*t+2.0944*float(i);
+            vec2 track=vec2(cos(ph),sin(ph));
+            vec2 diff=p-vec2(.78,.47)*track;
+            vec2 vel=normalize(vec2(-.78,.47)*track.yx);
+            float age=clamp(-dot(diff,vel),0.,.09);
+            col+=vec3(.69,.85,1.)*exp(-430.*length(diff+vel*age)-age*41.);
+        }
+        col*=night*opts.x;
+    }
+    if(opts.y>0.){
+        vec3 axis=normalize(vec3(-.42,.57,-.83)),right=normalize(cross(axis,vec3(0,1,0)));
+        vec2 q=vec2(dot(ray,right),dot(ray,cross(right,axis)))*mat2(.96,-.28,.28,.96);
+        float r=length(q);
+        if(dot(ray,axis)>.7){
+            vec2 warped=q*(1.-.0058/max(.002,r*r));
+            float theta=atan(q.y,q.x);
+            float disk=length(vec2(q.x,q.y*4.8));
+            float arc=abs(r-.089-.032*sin(theta)*sin(theta));
+            float hot=exp(-arc*145.)+.68*exp(-42.*abs(disk-.155));
+            vec3 gas=mix(vec3(1.,.31,.12),vec3(.65,.34,1.),.5+.5*cos(theta-.6));
+            gas*=.45+silk(vec2(42.*r,sin(theta*4.-t*.39)*.75));
+            col+=gas*hot+vec3(.93,.87,1.)*exp(-590.*abs(r-.082))+.53*starDust(warped*280.)*(1.-smoothstep(.23,.45,r));
+            float shadow=1.-smoothstep(.073,.08,r);
+            col*=1.-shadow;
+            return vec4(col,clamp(max(max(col.r,col.g),col.b)*1.8+shadow,0.,1.)*opts.y);
+        }
+    }
+    return vec4(col,clamp(max(max(col.r,col.g),col.b)*1.4,0.,1.));
+}
 vec4 skyLight(vec3 ray,float t){
     float h=max(0.,ray.y);
     vec2 p=ray.xz/(h+.22);
@@ -110,6 +162,24 @@ vec4 ocean(vec2 p,vec3 eye,float t){
         color=mix(vec3(.02,.64,.68),reflection,.2+.75*fresnel)*Region.w*Aqua.x*.62;
         alpha=Aqua.x*.62;
     }
+    if(phase.x< -2.){
+        int mask=int(-phase.x-3.+.1);
+        float edge=1.;
+        if((mask&1)!=0)edge=min(edge,uv.x);
+        if((mask&2)!=0)edge=min(edge,1.-uv.x);
+        if((mask&4)!=0)edge=min(edge,uv.y);
+        if((mask&8)!=0)edge=min(edge,1.-uv.y);
+        float shoreWave=.16+.086*sin(t*2.24+n*3.);
+        float foam=(1.-smoothstep(.02,.078,abs(edge-shoreWave)))*smoothstep(.21,.78,n);
+        float shelf=1.-smoothstep(0.,.79,edge);
+        vec3 sea=mix(vec3(.018,.17,.31),vec3(.14,.82,.79),.29+.61*shelf);
+        vec3 cloud=mix(vec3(.31,.49,.8),vec3(.98,.88,.93),silk(r.xz*4.1+.024*t));
+        float moon=pow(max(0.,dot(r,normalize(vec3(-.72,.4,-.54)))),19.)*(1.-Region.w);
+        sea=mix(sea,cloud,.6*fresnel)*Region.w+vec3(.55,.71,1.)*moon*n;
+        sea+=foam*vec3(.83,1.,.98);
+        color+=.48*sea;
+        alpha+=.48+.19*foam;
+    }
     float path=pow(max(0.,dot(r,normalize(vec3(.63,.38,.69)))),24.);
     float gold=Aqua.y*path*smoothstep(.66,1.15,n)*Region.w;
     float lace=Aqua.z*(1.-smoothstep(.01,.13,abs(sin(v.x+n*6.)+cos(v.y-n*5.))))*.54;
@@ -173,7 +243,17 @@ void main(){
         fragColor=vec4(coat,alpha);
         return;
     }
-    if(layer==5){fragColor=skyLight(normalize(relative),t);return;}
+    if(layer==5){
+        vec3 ray=normalize(relative);
+        fragColor=skyLight(ray,t);
+        if(Tiles[0].w==947. && ray.y>0.){
+            vec4 art=astronomical(ray,t,Tiles[0]);
+            float a=art.a*smoothstep(0.,.19,ray.y);
+            float total=a+fragColor.a*(1.-a);
+            fragColor=vec4((art.rgb*a+fragColor.rgb*fragColor.a*(1.-a))/max(.001,total),total);
+        }
+        return;
+    }
     if(layer>=3){fragColor=plant(t);fragColor.a*=opacity;return;}
     if(layer!=0){
         if(Detail.w>0.){

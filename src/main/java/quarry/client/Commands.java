@@ -95,6 +95,22 @@ public class Commands {
             case "recover" -> say(ReleaseTools.recover(args));
             case "bench" -> say(FrameTest.command(args));
             case "vibe" -> say(LabScreen.vibe(args));
+            case "kit" -> say(KitCheck.report(mc,args));
+            case "patch" -> say("Quarry "+Config.VERSION+" · Iris / HUD Undo / Kit Check / Blade Temper / Outer Worlds / Water Studio");
+            case "servercopy" -> {
+               var server=mc.getCurrentServerEntry();
+               if(server==null)say("Нет адреса сервера");
+               else{mc.keyboard.setClipboard(server.address);say("Адрес скопирован");}
+            }
+            case "memo" -> {
+               if(mc.player!=null&&mc.world!=null){
+                  var pos=mc.player.getBlockPos();
+                  String key="memo."+Utility.server(mc)+"."+mc.world.getRegistryKey().getValue()+"."+pos.asLong();
+                  if(args.length==0)say(FieldKit.read(key).isBlank()?"Здесь нет заметок":FieldKit.read(key));
+                  else if(FieldKit.store(key,args[0].equals("-")?"":String.join(" ",args)))say("Заметка · "+pos.toShortString());
+               }
+            }
+            case "iris" -> {Config.setSetting("hudscale","edition",7);say("Quarry · Iris");}
             case "history" -> say(ConfigHistory.command(args));
             case "layout" -> {
                if(args.length==1 && java.util.Set.of("minimal","premium","pvp","streamer","undo").contains(args[0])){

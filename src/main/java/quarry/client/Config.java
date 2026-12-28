@@ -29,6 +29,18 @@ public class Config {
    static int customMid;
    static int customA = 0xFF9768FF, customB = 0xFF4ADDEC;
    public static final String[][] FEATURES = Nova.modules(new String[][]{
+      {"Interface","hudguard","HUD Guard","Свободное место без пересечений панелей"},
+      {"Helper","kitcheck","Kit Check","Проверка экипировки и расходников · .kit"},
+      {"Helper","droplock","Drop Confirm","Двойное Q для ценных вещей"},
+      {"Helper","economyfps","Idle FPS","Лимит кадров в меню и фоне"},
+      {"Helper","fpsbudget","FX Budget","Лимит детализации и дальности"},
+      {"Visuals","habitatfx","Living Details","Окна, костры, книги, ткани и фонари"},
+      {"Visuals","weatherscape","Season Details","Таяние, трещины и дождь на стекле"},
+      {"Visuals","nightscape","Deep Space","Спутники, галактики и солнечные вспышки"},
+      {"Visuals","accretion","Gravity Well","Линзирование звёзд и диск аккреции"},
+      {"Visuals","dimensionart","Outer Worlds","Своя атмосфера Края и Нижнего мира"},
+      {"Visuals","surfacefx","Water Studio","Пена, берега, волны и преломления"},
+      {"Visuals","bladecraft","Blade Temper","Нагрев, иней или руны на клинке"},
       {"Visuals","liquidworld","Liquid World","Лёгкая волна преломления по краям экрана"},
       {"Visuals","portalhands","Portal Hands","Вращающийся звёздный портал на руках"},
       {"Visuals","crystalsteps","Crystal Steps","Кристаллы вырастают вдоль пути"},
@@ -870,6 +882,8 @@ public class Config {
       }
    });
    public static final Map<String, List<Config.Setting>> SETTINGS = Nova.settings(Map.ofEntries(
+      Map.entry("bladecraft",List.of(new Setting("style","Material",new String[]{"Heat","Rime","Runes"},0,0,0),new Setting("strength","Mix %",null,5,100,74),new Setting("speed","Speed %",null,10,180,56))),
+      Map.entry("fpsbudget",List.of(new Setting("count","Detail %",null,15,100,70),new Setting("range","Range",null,4,15,10))),
       Map.entry("capedesign",List.of(new Setting("pattern","Symbol",new String[]{"Diamond","Star","Stripes","Silk"},0,0,0))),
       Map.entry("liquidworld",List.of(new Setting("power","Refraction %",null,1,100,36))),
       Map.entry("portalhands",List.of(new Setting("strength","Opacity %",null,10,100,92),new Setting("speed","Speed",null,5,120,50))),
@@ -1038,7 +1052,7 @@ public class Config {
          )
       ),
       Map.entry("hudscale", List.of(new Config.Setting("global", "Size %", null, 60, 160, 100),
-         new Setting("edition","HUD",new String[]{"OLD","NEW","MINIMALISM","Liquid","Obsidian","Frost","OLED"},0,0,0),
+         new Setting("edition","HUD",new String[]{"OLD","NEW","MINIMALISM","Liquid","Obsidian","Frost","OLED","Iris"},0,0,7),
          new Setting("layout","Layout",new String[]{"Nova","Classic"},0,0,0),
          new Setting("opacity","Panel opacity %",null,20,100,82),
          new Setting("radius","Corners",null,0,18,7),new Setting("gap","Snap spacing",null,0,16,3),new Setting("snap","Snap radius",null,0,12,4),
@@ -1386,7 +1400,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-rc.5";
+   public static final String VERSION = "1.16.0-rc.9";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1496,6 +1510,7 @@ public class Config {
       save();
    }
    public static int budget(int full) {
+      if(get("fpsbudget"))full=Math.max(1,full*setting("fpsbudget","count")/100);
       full=FieldKit.budget(full);
       if (!get("optimize")) return full;
       return Math.min(full,Math.max(8,full*setting("optimize","budget")/100));

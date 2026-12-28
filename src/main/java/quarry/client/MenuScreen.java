@@ -177,7 +177,7 @@ public class MenuScreen extends Screen {
       }
 
       this.tip = null;underCursor=null;
-      int acc = Config.uiAccent();
+      int acc = Iris.on()?Iris.hue(.15):Config.uiAccent();
       if (cosmeticsTab) {
          this.fit = 1F;
          lift=0;
@@ -186,7 +186,8 @@ public class MenuScreen extends Screen {
          if (syncDialog) relayDialog(ctx);
          return;
       }
-      Ui.fill(ctx, 0, 0, this.width, this.height, minimalStyle()?0x42000000:0x60060A16);
+      if(Iris.on())Ui.gradV(ctx,0,0,width,height,0x93141230,0xa5080b19);
+      else Ui.fill(ctx, 0, 0, this.width, this.height, minimalStyle()?0x42000000:0x60060A16);
       boolean xmas = Config.get("christmas");
       if (!minimalStyle() && xmas && Config.setting("christmas", "menu_snow") == 1) {
          Snow.render(ctx, this.width, this.height, Config.budget(Config.setting("christmas", "density")));
@@ -1298,6 +1299,7 @@ public class MenuScreen extends Screen {
       float hv=ease("h_"+f[1],hov,14);
       int tint=Ui.lerp(acc,Config.uiAccent2(),(float)(.5+.5*Math.cos(Config.themePhase()+by*.018+bx*.01)));
       int opacity=Config.get("menustyle")?Config.setting("menustyle","opacity"):100;
+      if(Iris.on())tint=Iris.hue(bx*.006+by*.008);
       Petal.tile(ctx,bx,by,cw,tint,100+155*opacity/100,a,hv,f[1].equals(settingsFor));
       if(hov)underCursor=f[1];
       boolean favorite=Config.favorites.contains(f[1]);

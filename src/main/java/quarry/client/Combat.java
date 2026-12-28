@@ -103,7 +103,7 @@ public class Combat {
          && !p.hasVehicle();
       OrbitFX.hit(mc.world,e,crit||charged);charged=false;WeaponGlow.impact();Nova.strike(e,false);
       if (crit) {
-         crits++;
+         crits++;if(Config.get("kitcheck"))Hud.notice("Крит · по движению");
       }
 
       Vec3d eye = p.getEyePos();

@@ -9,6 +9,6 @@ import quarry.client.Utility;
 abstract class DropMixin {
    @Inject(method="dropSelectedItem",at=@At("HEAD"),cancellable=true)
    private void quarry$lock(boolean all,CallbackInfoReturnable<Boolean> ci){
-      if(Utility.locked(((ClientPlayerEntity)(Object)this).getInventory().getSelectedSlot()))ci.setReturnValue(false);
+      if(Utility.locked(((ClientPlayerEntity)(Object)this).getInventory().getSelectedSlot())||Utility.preventDrop(((ClientPlayerEntity)(Object)this).getMainHandStack()))ci.setReturnValue(false);
    }
 }

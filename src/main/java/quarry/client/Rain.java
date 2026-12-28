@@ -162,6 +162,9 @@ public final class Rain {
       boolean surface=wetness>0||snow>0||flurry>0;
       int flags=surface?32768:0;
       for(int i=0;i<effects.length;i++)if(Config.get(effects[i]))flags|=1<<i;
+      boolean studio=Config.get("surfacefx"),stars=Config.get("nightscape"),hole=Config.get("accretion");
+      if(stars||hole)flags|=16;
+      if(studio)flags|=1;
       boolean clouds=Config.get("volclouds"),shore=Config.get("reflections"),wind=Config.get("dynamicwind")||Config.get("gusts")||Config.get("windcloth")||LivingYear.active();
       if(Config.get("cloudplus")||LivingYear.active())flags|=SHADE;
       if(LivingYear.active())flags|=switch(Habitat.season()){case 1->(1<<9)|(1<<10);case 2->(1<<12)|(1<<1);case 3->(1<<13);default->0;};
@@ -207,7 +210,10 @@ public final class Rain {
       if(data.position()!=HEADER)throw new IllegalStateException("Storm layout");
       try{
          retryAt=0;
-         if((flags&SKY)!=0)submit(mc,MAX*STRIDE,3);
+         if((flags&SKY)!=0){
+            data.putFloat(stars?1:0).putFloat(hole?1:0).putFloat(0).putFloat(947);
+            submit(mc,MAX*STRIDE,3);
+         }
          if(!terrain)return;
          int count=0;
          for(int j=0;j<total;j++){
@@ -230,7 +236,17 @@ public final class Rain {
                   }
                }
             }
-            data.putFloat(x).putFloat(Math.max(y,-range)).putFloat(z).putFloat(y < -range?0:kind);
+            float code=kind;
+            if(studio&&type[i]==2){
+               int bank=0;
+               for(int side=0;side<4;side++){
+                  int wx=xs[i]+(side==0?-1:side==1?1:0),wz=zs[i]+(side==2?-1:side==3?1:0);
+                  int near=Math.floorMod(wx,SIDE)*SIDE+Math.floorMod(wz,SIDE);
+                  if(xs[near]==wx&&zs[near]==wz&&height[near]>=height[i]&&type[near]>0&&type[near]!=2)bank|=1<<side;
+               }
+               code+=(1+bank)/32F;
+            }
+            data.putFloat(x).putFloat(Math.max(y,-range)).putFloat(z).putFloat(y < -range?0:code);
             if(++count==MAX){submit(mc,0,count*stride);count=0;}
          }
          if(count>0)submit(mc,0,count*stride);

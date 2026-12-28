@@ -107,6 +107,15 @@ public final class Utility {
       return (nether?"Overworld":"Nether")+"  X "+(long)Math.floor(x*f)+"   Z "+(long)Math.floor(z*f);
    }
    public static void focus(Slot s){hovered=s;}
+   private static net.minecraft.item.ItemStack confirming=net.minecraft.item.ItemStack.EMPTY;
+   private static long until;
+   public static boolean preventDrop(net.minecraft.item.ItemStack s){
+      if(!Config.get("droplock")||s.isEmpty())return false;
+      if(!s.hasEnchantments()&&!s.isOf(net.minecraft.item.Items.TOTEM_OF_UNDYING)&&!s.contains(DataComponentTypes.GLIDER)&&s.getRarity()==net.minecraft.util.Rarity.COMMON)return false;
+      long now=System.nanoTime();
+      if(now<until&&net.minecraft.item.ItemStack.areItemsAndComponentsEqual(s,confirming)){until=0;return false;}
+      confirming=s.copy();until=now+1250000000L;Hud.notice("Нажми Q ещё раз · "+s.getName().getString());return true;
+   }
    public static boolean locked(int n){return Config.get("slotlock") && locks.contains(n);}
    private static boolean own(Slot s){
       var p=MinecraftClient.getInstance().player;

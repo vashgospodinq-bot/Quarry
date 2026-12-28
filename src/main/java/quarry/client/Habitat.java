@@ -122,6 +122,8 @@ final class Habitat {
     private static int enabled;
     private static void scan(MinecraftClient mc){
         int mask=0;
+        if(Config.get("habitatfx"))mask|=256;
+        if(Config.get("weatherscape"))mask|=512;
         if(Config.get("orelight"))mask|=ORE;
         if(Config.get("firetongues")||Config.get("smokeplume"))mask|=FIRE;
         if(Config.get("fallmist")||Config.get("falls3d"))mask|=FALL;
@@ -158,6 +160,7 @@ final class Habitat {
                 if((seed&7)==0)type|=FLOOR;
             }
             if((mask&128)!=0&&LivingYear.source(s,seed,level,pos))type|=128;
+            if((mask&768)!=0)type|=DetailPass.classify(s,seed,mask);
             type&=mask;
             if(type!=0){
                 BlockPos b=pos.toImmutable();
@@ -476,7 +479,7 @@ final class Habitat {
         snowMesh=season==4&&Rain.snow()>.01F&&Config.setting("yearcycle","cover")==1&&Config.setting("yearcycle","drifts")>0;
         if(snowMesh)drifts(cam);
         for(Pulse p:pulses)event(p,cam,time);
-        LivingYear.scene(mc,cam,t);
+        LivingYear.scene(mc,cam,t);DetailPass.dimension(mc,cam,t);
         if(enabled==0)return;
         boolean gust=Config.get("gusts"),night=!mc.world.isDay(),flame=Config.get("firetongues")||Config.get("fireform"),smoke=Config.get("smokeplume");
         double wind=gust?Config.setting("gusts","force")*.01*(.68+.53*sin(t*.79)+.3*sin(t*1.7)):0;
@@ -486,6 +489,8 @@ final class Habitat {
             if(!level.isChunkLoaded(b.getX()>>4,b.getZ()>>4))continue;
             double x=b.getX()+.5-cam.x,y=b.getY()-cam.y,z=b.getZ()+.5-cam.z;
             int seed=b.hashCode()&65535,mask=s.type&enabled;
+            if(Config.get("fpsbudget")&&x*x+y*y+z*z>pow(Config.setting("fpsbudget","range"),2))continue;
+            if((mask&768)!=0)DetailPass.draw(mc,b,x,y,z,t,seed,mask);
             if((mask&ORE)!=0){
                 int color=ore(level.getBlockState(b));
                 if(color!=0)for(Direction side:Direction.values()){

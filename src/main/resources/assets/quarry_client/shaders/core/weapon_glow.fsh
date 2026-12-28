@@ -325,6 +325,30 @@ void main() {
                 base+=vec3(.68,.35,1.)*exp(-abs(d-.18)*92.);
                 base*=smoothstep(.025,.12,d);
             }
+            else if(material.x>20.5){
+                vec2 q=mat2(.8,-.6,.6,.8)*p;
+                float grain=noise(q*37.)*.22+noise(q*8.)*.65;
+                if(material.x<21.5){
+                    float heat=clamp(.16+.68*material.w+.24*sin(q.y*5.+clock*1.8)+.32*grain,0.,1.);
+                    float veins=exp(-34.*abs(grain-.45));
+                    base=mix(vec3(.16,.025,.07),vec3(1.,.22,.028),heat)+vec3(.94,.71,.28)*veins*heat;
+                    opacity=material.z*(.32+.62*heat);
+                }else if(material.x<22.5){
+                    float cold=.5+.5*sin(q.y*3.+clock*1.3+grain*3.);
+                    float frost=smoothstep(.15,.86,cold+grain*.32);
+                    base=mix(vec3(.07,.28,.59),vec3(.86,.98,1.),grain+frost*.3);
+                    base+=exp(-52.*abs(grain-.44))*vec3(.4,.71,1.);
+                    opacity=material.z*(.22+.78*frost);
+                }else{
+                    vec2 cell=vec2(q.x*10.,q.y*8.+clock*.33);
+                    vec2 tile=fract(cell)-.5;
+                    float glyph=abs(abs(tile.x)+abs(tile.y)*.7-.24);
+                    glyph=min(glyph,abs(tile.x)+max(0.,abs(tile.y)-.42));
+                    float shine=exp(-46.*glyph)*(.6+.4*sin(clock*2.+floor(cell.y)));
+                    base=mix(vec3(.12,.025,.34),vec3(.72,.98,1.),shine);
+                    opacity=material.z*(.23+.77*shine);
+                }
+            }
             else if(material.x>19.5){
                 float swash=sin(p.x*14.+p.y*9.+material.y*3.+sin(p.y*18.-material.y));
                 float crest=pow(.5+.5*swash,5.);

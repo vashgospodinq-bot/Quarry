@@ -5,6 +5,7 @@ import net.minecraft.client.gui.DrawContext;
 /** Geometry is shared between the renderer and pointer tests. */
 final class Petal {
     static int radius(){
+        if(Iris.on())return 11;
         return switch(Config.setting("menustyle","curve")){case 1->18;case 2->10;default->15;};
     }
     static boolean inside(double x,double y,int w,int h,int radius){
@@ -14,6 +15,7 @@ final class Petal {
         return dx*dx+dy*dy<=r*r;
     }
     static void shell(DrawContext g,int x,int y,int w,int h,int r,int ink,int opacity){
+        if(Iris.on()){Iris.panel(g,x,y,w,h,Math.min(r,14),opacity,.32F);return;}
         int base=Look.surface(0xf00e0e1c);
         int c=(Math.min(base>>>24,opacity)<<24)|(Ui.lerp(base,ink,.043F)&0xffffff);
         LiquidUI.panel(g,x,y,w,h,r,c);
@@ -26,6 +28,13 @@ final class Petal {
     }
     static void tile(DrawContext g,int x,int y,int w,int tint,int opacity,float level,float hover,boolean focus){
         int r=radius(),base=Look.surface(0xff141420);
+        if(Iris.on()){
+            float emphasis=Math.min(1,level*.63F+hover*.37F+(focus?.35F:0F));
+            Iris.panel(g,x,y,w,37,r,Math.max(148,opacity),emphasis);
+            Ui.rrect(g,x+5,y+7,23,23,8,((int)(19+42*emphasis)<<24)|(tint&0xffffff));
+            if(focus)Ui.ring(g,x,y,w,37,r,Ui.lerp(tint,-1,.4F));
+            return;
+        }
         int hue=Ui.lerp(base,tint,.032F+level*.176F+hover*.10F);
         int bg=Math.min(base>>>24,Math.max(148,opacity))<<24|(hue&0xffffff);
         LiquidUI.panel(g,x,y,w,37,r,bg);

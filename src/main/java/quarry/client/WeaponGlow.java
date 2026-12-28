@@ -122,10 +122,10 @@ public final class WeaponGlow {
       if (!hand || failed) return;
       boolean evolution=Config.get("swordlevel")&&Combat.combo>0;
       boolean outline = visible && (Config.get("weaponglow")||evolution);
-      int mode = Config.get("portalhands")? 19 : enchanted ? 20 : Config.get("prismforge") ? 4+Config.setting("prismforge","style") : visible && Config.get("crystalweapons") ? 2 : captured ? 3 : Config.get("galaxyhand") ? 1 : 0;
+      int mode = visible&&Config.get("bladecraft")?21+Config.setting("bladecraft","style"):Config.get("portalhands")? 19 : enchanted ? 20 : Config.get("prismforge") ? 4+Config.setting("prismforge","style") : visible && Config.get("crystalweapons") ? 2 : captured ? 3 : Config.get("galaxyhand") ? 1 : 0;
       int extra=Armory.flags(visible);
       if (mode == 0 && !outline && extra==0) return;
-      String feature = mode==19?"portalhands":mode==20?"glintfx":mode >= 4 ? "prismforge" : mode == 2 ? "crystalweapons" : mode == 3 ? "liquidglass" : "galaxyhand";
+      String feature = mode>=21?"bladecraft":mode==19?"portalhands":mode==20?"glintfx":mode >= 4 ? "prismforge" : mode == 2 ? "crystalweapons" : mode == 3 ? "liquidglass" : "galaxyhand";
       MinecraftClient mc = MinecraftClient.getInstance();
       if (!mc.options.getPerspective().isFirstPerson() || mc.options.hudHidden) return;
       var target = mc.getFramebuffer();
@@ -158,7 +158,7 @@ public final class WeaponGlow {
       DATA.putFloat(Config.setting("weaponglow", "width"))
          .putFloat(Config.setting("weaponglow", "bloom") / 100F)
          .putFloat(style == 2 ? 1F + wave * 0.18F : 1F).putFloat(outline ? 1F : 0F);
-      DATA.putFloat(mode).putFloat(time).putFloat(Config.setting(feature,"strength")/100F).putFloat(style == 5 ? 1F : 0F);
+      DATA.putFloat(mode).putFloat(time).putFloat(Config.setting(feature,"strength")/100F).putFloat(mode>=21?Math.min(1,Combat.combo/6F):style == 5 ? 1F : 0F);
       DATA.putFloat((palette >> 16 & 255)/255F).putFloat((palette >> 8 & 255)/255F)
          .putFloat((palette & 255)/255F).putFloat(1F);
       Armory.write(DATA,extra);
