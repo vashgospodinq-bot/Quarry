@@ -81,7 +81,7 @@ static partial class Launcher {
         foreach(string path in files.Skip(page*12).Take(12)){
             bool off=path.EndsWith(".disabled",StringComparison.OrdinalIgnoreCase),pack=Path.GetDirectoryName(path)==Packs;
             string name=Path.GetFileName(path);
-            Row(off?name.Substring(0,name.Length-9):name,(pack?"Ресурспак":"Мод")+"   ·   "+(off?"Отключён":"В папке игры")+"   ·   "+(new FileInfo(path).Length/1048576.0).ToString("0.00")+" МБ",pack?"▧":"◈",
+            var localBadge=Row(off?name.Substring(0,name.Length-9):name,(pack?"Ресурспак":"Мод")+"   ·   "+(off?"Отключён":"В папке игры")+"   ·   "+(new FileInfo(path).Length/1048576.0).ToString("0.00")+" МБ",pack?"▧":"◈",
               ActionButton("Папка",()=>OpenDir(Path.GetDirectoryName(path),"Папка недоступна."),false),
               ActionButton(off?"Вернуть":"Отключить",()=>{
                 try{
@@ -89,6 +89,7 @@ static partial class Launcher {
                     File.Move(path,off?path.Substring(0,path.Length-9):path+".disabled");LoadCards();
                 }catch(Exception e){Error(e);}
               },off));
+            LocalPaint(localBadge,path,pack,artwork.Token);
         }
         Info(total==0?"Нет файлов по этому запросу. Проверьте путь к профилю.":"Файлы в mods и resourcepacks   ·   Отключённые файлы можно вернуть");
     }

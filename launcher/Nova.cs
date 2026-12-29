@@ -23,9 +23,10 @@ static partial class Market {
         await slots.WaitAsync(ct).ConfigureAwait(false);
         try{
             using(var result=await http.GetAsync(u,ct).ConfigureAwait(false)){
-                if(!result.IsSuccessStatusCode)return null;
+                if(!result.IsSuccessStatusCode){TraceArt(url+" "+result.StatusCode);return null;}
                 byte[] bytes=await result.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
                 if(bytes.Length>3145728)return null;
+                TraceArt(url+" "+BitConverter.ToString(bytes,0,Math.Min(12,bytes.Length)));
                 using(var mem=new MemoryStream(bytes)){
                     var img=new BitmapImage();img.BeginInit();img.StreamSource=mem;img.CacheOption=BitmapCacheOption.OnLoad;img.DecodePixelWidth=108;img.EndInit();
                     if(img.PixelHeight>512)return null;
@@ -34,7 +35,10 @@ static partial class Market {
                     return img;
                 }
             }
-        }catch(Exception){return null;}finally{slots.Release();}
+        }catch(Exception ex){TraceArt(url+" "+ex.Message);return null;}finally{slots.Release();}
+    }
+    static void TraceArt(string line){
+        if(Environment.GetCommandLineArgs().Contains("--selftest"))lock(pictures)File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"art.txt"),line+"\n");
     }
     public static async Task<Plan> FromSlug(string slug,CancellationToken token){
         if(!Id(slug))throw new InvalidDataException();

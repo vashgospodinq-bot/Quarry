@@ -28,3 +28,5 @@ if(Get-Command Get-MpComputerStatus -ErrorAction SilentlyContinue){
 if(!(Test-Path out/Quarry-Launcher.exe)){throw "Missing binary"}
 if(Test-Path out/catalog-preview-error.txt){Get-Content out/catalog-preview-error.txt}
 Get-FileHash out/Quarry-Launcher.exe | Format-List
+
+if(Test-Path out/art.txt){Get-Content out/art.txt}
