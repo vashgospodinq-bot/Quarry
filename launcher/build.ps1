@@ -26,3 +26,5 @@ if(Get-Command Get-MpComputerStatus -ErrorAction SilentlyContinue){
  }catch{Write-Warning $_}
 }else{Write-Warning "Defender unavailable"}
 if(!(Test-Path out/Quarry-Launcher.exe)){throw "Missing binary"}
+if(Test-Path out/catalog-preview-error.txt){Get-Content out/catalog-preview-error.txt}
+Get-FileHash out/Quarry-Launcher.exe | Format-List

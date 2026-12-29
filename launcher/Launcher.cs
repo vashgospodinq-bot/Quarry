@@ -50,7 +50,7 @@ static partial class Launcher {
             if(Directory.Exists(folder))d.SelectedPath=folder;
             if(d.ShowDialog()!=Forms.DialogResult.OK)return;
             folder=d.SelectedPath;
-            if(!new DirectoryInfo(folder).Name.Equals("mods",StringComparison.OrdinalIgnoreCase))folder=Path.Combine(folder,"mods");
+            if(!new DirectoryInfo(folder).Name.Equals("mods",StringComparison.OrdinalIgnoreCase))folder=Path.Combine(new DirectoryInfo(folder).Name.Equals("resourcepacks",StringComparison.OrdinalIgnoreCase)?Directory.GetParent(folder).FullName:folder,"mods");
             PathLabel();Status("Папка выбрана для этой сессии");
         }
     }
@@ -172,7 +172,18 @@ static partial class Launcher {
             ui.Measure(new Size(1040,710));ui.Arrange(new Rect(0,0,1040,710));ui.UpdateLayout();
             var bmp=new RenderTargetBitmap(1040,710,96,96,PixelFormats.Pbgra32);
             bmp.Render(ui);
-            var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));
+            var png=new PngBitmapEncoder();try{
+                CatalogPreview();
+                ui.Measure(new Size(1040,710));ui.Arrange(new Rect(0,0,1040,710));ui.UpdateLayout();
+                var visual=new DrawingVisual();
+                using(var dc=visual.RenderOpen()){
+                    dc.DrawImage(bmp,new Rect(0,0,1040,710));
+                    var second=new RenderTargetBitmap(1040,710,96,96,PixelFormats.Pbgra32);
+                    second.Render(ui);dc.DrawImage(second,new Rect(0,710,1040,710));
+                }
+                var combined=new RenderTargetBitmap(1040,1420,96,96,PixelFormats.Pbgra32);combined.Render(visual);
+                png.Frames.Add(BitmapFrame.Create(combined));
+            }catch(Exception e){File.WriteAllText(Path.Combine(root,"catalog-preview-error.txt"),e.ToString());png.Frames.Add(BitmapFrame.Create(bmp));}
             using(var f=File.Create(Path.Combine(root,"preview.png")))png.Save(f);
             return 0;
         }catch(Exception e){

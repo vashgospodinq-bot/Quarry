@@ -101,15 +101,34 @@ static partial class Launcher {
             var data=await Market.Search(tab==1,query,page,orders[order],job.Token);
             job.Token.ThrowIfCancellationRequested();
             total=data.total_hits;
-            foreach(var hit in data.hits){
-                var item=hit;
-                Row(item.title,item.author+"   ·   "+item.downloads.ToString("N0")+" загрузок   ·   "+item.description,tab==1?"▧":"◈",
-                    ActionButton("Описание",()=>MessageBox.Show(window,item.title+"   ·   "+item.author+"\n\n"+item.description+"\n\nModrinth   /   "+item.project_id,"Quarry Space"),false),
-                    ActionButton("Установить",()=>Download(item),true));
-            }
+            DrawHits(data);
             Info(data.hits.Length==0?"Ничего не найдено. Измените запрос.":"Стабильные версии проверяются перед загрузкой   ·   Нажмите «Установить» для просмотра деталей");
         }catch(Exception e){Info(job.IsCancellationRequested?"Запрос прерван. Нажмите «Найти» для повтора.":"Каталог недоступен. "+e.Message);}
         finally{job.Dispose();job=null;State();SearchBox.Focus();}
+    }
+    static void OpenProject(Market.Hit hit){
+        if(!System.Text.RegularExpressions.Regex.IsMatch(hit.project_id??"",@"\A[a-zA-Z0-9_-]{1,64}\z"))return;
+        try{System.Diagnostics.Process.Start("https://modrinth.com/"+(tab==1?"resourcepack/":"mod/")+hit.project_id);}
+        catch(Exception e){Error(e);}
+    }
+    static void DrawHits(Market.Listing data){
+            foreach(var hit in data.hits){
+                var item=hit;
+                Row(item.title,item.author+"   ·   "+item.downloads.ToString("N0")+" загрузок   ·   "+item.description,tab==1?"▧":"◈",
+                    ActionButton("Modrinth ↗",()=>OpenProject(item),false),
+                    ActionButton("Описание",()=>MessageBox.Show(window,item.title+"   ·   "+item.author+"\n\n"+item.description+"\n\nModrinth   /   "+item.project_id,"Quarry Space"),false),
+                    ActionButton("Установить",()=>Download(item),true));
+            }
+    }
+    static void CatalogPreview(){
+        var data=Task.Run(()=>Market.Search(false,"",0,"downloads",CancellationToken.None)).GetAwaiter().GetResult();
+        tab=0;total=data.total_hits;
+        Find<Grid>("Dashboard").IsEnabled=false;
+        Find<Grid>("MarketPanel").Visibility=Visibility.Visible;
+        Btn("TabMods").Background=ColorOf("#693ABA");
+        State();DrawHits(data);
+        Info("Стабильные версии проверяются перед загрузкой   ·   Нажмите «Установить» для просмотра деталей");
+        if(Cards.Children.Count==0)throw new InvalidDataException("No catalog results");
     }
     static async void Download(Market.Hit hit){
         if(job!=null)return;
