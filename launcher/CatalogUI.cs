@@ -131,7 +131,8 @@ static partial class Launcher {
     static void CatalogPreview(){
         var data=Task.Run(()=>Market.Search(false,"",0,"downloads",CancellationToken.None)).GetAwaiter().GetResult();
         Task.Run(async ()=>{
-            await Task.WhenAll(data.hits.Select(h=>Market.Icon(h.icon_url,CancellationToken.None)));
+            var imgs=await Task.WhenAll(data.hits.Select(h=>Market.Icon(h.icon_url,CancellationToken.None)));
+            File.WriteAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"art.txt"),"Dashboard artwork "+imgs.Count(i=>i!=null)+"/"+imgs.Length);
         }).GetAwaiter().GetResult();
         tab=0;total=data.total_hits;
         Find<Grid>("Dashboard").IsEnabled=false;

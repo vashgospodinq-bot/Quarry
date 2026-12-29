@@ -22,23 +22,29 @@ static partial class Market {
         lock(pictures){BitmapSource value;if(pictures.TryGetValue(url,out value))return value;}
         await slots.WaitAsync(ct).ConfigureAwait(false);
         try{
-            using(var result=await http.GetAsync(u,ct).ConfigureAwait(false)){
-                if(!result.IsSuccessStatusCode){TraceArt(url+" "+result.StatusCode);return null;}
-                byte[] bytes=await result.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
-                if(bytes.Length>3145728)return null;
-                TraceArt(url+" "+BitConverter.ToString(bytes,0,Math.Min(12,bytes.Length)));
-                using(var mem=new MemoryStream(bytes)){
-                    var img=new BitmapImage();img.BeginInit();img.StreamSource=mem;img.CacheOption=BitmapCacheOption.OnLoad;img.DecodePixelWidth=108;img.EndInit();
-                    if(img.PixelHeight>512)return null;
-                    img.Freeze();
-                    lock(pictures){if(pictures.Count>=128)pictures.Clear();pictures[url]=img;}
-                    return img;
-                }
+            var candidates=new List<Uri>{u};
+            if(u.AbsolutePath.EndsWith("_96.webp",StringComparison.OrdinalIgnoreCase)&&u.Query==""){
+                string origin=u.GetLeftPart(UriPartial.Path);
+                origin=origin.Substring(0,origin.Length-8);
+                foreach(string ext in new[]{".png",".jpg",".gif",".jpeg"})candidates.Add(new Uri(origin+ext));
             }
-        }catch(Exception ex){TraceArt(url+" "+ex.Message);return null;}finally{slots.Release();}
-    }
-    static void TraceArt(string line){
-        if(Environment.GetCommandLineArgs().Contains("--selftest"))lock(pictures)File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"art.txt"),line+"\n");
+            foreach(var uri in candidates){
+                try{
+                    using(var result=await http.GetAsync(uri,ct).ConfigureAwait(false)){
+                        if(!result.IsSuccessStatusCode)continue;
+                        byte[] bytes=await result.Content.ReadAsByteArrayAsync().ConfigureAwait(false);
+                        if(bytes.Length>3145728)continue;
+                        using(var mem=new MemoryStream(bytes)){
+                            var img=new BitmapImage();img.BeginInit();img.StreamSource=mem;img.CacheOption=BitmapCacheOption.OnLoad;
+                            img.DecodePixelWidth=108;img.DecodePixelHeight=108;img.EndInit();img.Freeze();
+                            lock(pictures){if(pictures.Count>=128)pictures.Clear();pictures[url]=img;}
+                            return img;
+                        }
+                    }
+                }catch(NotSupportedException){}catch(FileFormatException){}catch(ArgumentException){}
+            }
+            return null;
+        }catch(Exception){return null;}finally{slots.Release();}
     }
     public static async Task<Plan> FromSlug(string slug,CancellationToken token){
         if(!Id(slug))throw new InvalidDataException();
@@ -116,6 +122,14 @@ static partial class Launcher {
         new[]{"Feather","Экономия ресурсов в фоне и отсечение объектов","fabric-api","entityculling","dynamic-fps"},
         new[]{"Studio","Меню модов и настройки","fabric-api","cloth-config","modmenu"}
     };
+    public static void CheckSets(CancellationToken token){
+        foreach(var slug in sets.SelectMany(x=>x.Skip(2)).Distinct()){
+            try{
+                var plan=Market.FromSlug(slug,token).GetAwaiter().GetResult();
+                File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"catalog.txt"),"Preset "+slug+" "+plan.file.filename+"\n");
+            }catch(Exception e){File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"catalog.txt"),"Preset FAILED "+slug+" "+e.Message+"\n");}
+        }
+    }
     static void PresetRows(){
         var shown=sets.Where(x=>string.Join(" ",x).IndexOf(query,StringComparison.OrdinalIgnoreCase)>=0).ToArray();total=shown.Length;
         foreach(var set in shown){

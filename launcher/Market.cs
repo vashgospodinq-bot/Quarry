@@ -116,6 +116,8 @@ static partial class Market {
                 foreach(int k in new[]{0,1,2}){
                     bool pack=k==1;
                     var hits=Search(pack,k==0?"fabric api":"",0,"downloads",cancel.Token,k==2).GetAwaiter().GetResult();
+                    var images=Task.WhenAll(hits.hits.Select(h=>Icon(h.icon_url,cancel.Token))).GetAwaiter().GetResult();
+                    File.AppendAllText(Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"catalog.txt"),"Art "+k+" "+images.Count(img=>img!=null)+"/"+images.Length+"\n");
                     bool ok=false;
                     foreach(var h in hits.hits.Take(6)){
                         Plan p;try{p=Resolve(h,pack,cancel.Token,k==2).GetAwaiter().GetResult();}catch(IOException){continue;}
@@ -126,6 +128,7 @@ static partial class Market {
                     }
                     if(!ok)throw new Exception("No sample for "+(k==2?"modpack":pack?"resourcepack":"mod"));
                 }
+                Launcher.CheckSets(cancel.Token);
             }
         }finally{Directory.Delete(root,true);}
     }
