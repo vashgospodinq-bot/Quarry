@@ -83,6 +83,10 @@ static partial class Launcher {
         Btn(show?"ReturnHome":"Settings").Focus();
     }
     static void Nova(){
+        Btn("GetJar").Click+=(s,e)=>WebLink("https://quarry-iris.builteucalyptus64.chatgpt.site/?account=1");
+        Btn("Site").Click+=(s,e)=>WebLink("https://quarry-visuals-hy1a.netlify.app/");
+        Btn("SocialD").Click+=(s,e)=>WebLink("https://discord.gg/zKxSEpfPa");
+        Btn("SocialT").Click+=(s,e)=>WebLink("https://t.me/QuarryVisual");
         Btn("Settings").Click+=(s,e)=>Settings(true);
         Btn("ReturnHome").Click+=(s,e)=>Settings(false);
         Btn("Profile").Click+=(s,e)=>WebLink("https://quarry-iris.builteucalyptus64.chatgpt.site/?account=1");

@@ -41,7 +41,7 @@ static partial class Launcher {
         }
         Label("Meta").Text=Store.Version[i];
         Label("Channel").Text=i==0?"ECLIPSE  /  RC11":"ORBIT  /  RC10";
-        Status("Выберите отдельный JAR Quarry или откройте каталог Modrinth");
+        Btn("GetJar").IsEnabled=i==0;Status(i==0?"Скачай JAR из профиля и нажми «Установить»":"Для отката выбери сохранённый JAR версии RC10");
     }
     static void PathLabel(){Label("Folder").Text=folder;Label("Folder").ToolTip=folder;}
     static void Browse(){

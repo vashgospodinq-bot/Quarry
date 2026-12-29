@@ -26,7 +26,7 @@ static partial class Launcher {
     }
     Find<Image>("Cosmos").Source=scenes[n];
     var logo=Find<Image>("Planet");logo.Width=n==3?354:154;logo.Height=n==3?200:154;
-    logo.Margin=new Thickness(0,0,266-logo.Width/2,0);
+    logo.Margin=new Thickness(0,0,272-logo.Width/2,52);
     var a=((SolidColorBrush)ColorOf(new[]{"#A260FF","#478EFF","#FE506E","#7F7AFF"}[n])).Color;
     var highlight=((SolidColorBrush)ColorOf(new[]{"#FF9BD9","#81FFF4","#FFC475","#CFD9FF"}[n])).Color;
     var text=new LinearGradientBrush(highlight,a,8){SpreadMethod=GradientSpreadMethod.Reflect};
