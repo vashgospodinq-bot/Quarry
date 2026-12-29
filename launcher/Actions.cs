@@ -31,12 +31,14 @@ static partial class Launcher {
     }
     static void Panel(string title,string content){
         Label("Heading").Text=title;Label("Body").Text=content;
-        Find<Grid>("Dashboard").IsEnabled=false;
+        Find<Grid>("SettingsPanel").IsEnabled=false;Find<Grid>("Dashboard").IsEnabled=false;
         Find<Grid>("Overlay").Visibility=Visibility.Visible;
         Btn("Dismiss").Focus();
     }
     static void Hide(){
         Find<Grid>("Overlay").Visibility=Visibility.Collapsed;
+        Find<Grid>("SettingsPanel").IsEnabled=true;
+        if(Find<Grid>("SettingsPanel").Visibility==Visibility.Visible){Btn("ReturnHome").Focus();return;}
         Find<Grid>("Dashboard").IsEnabled=true;
         Btn(index==0?"Current":"Older").Focus();
     }

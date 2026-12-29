@@ -74,7 +74,21 @@ static partial class Launcher {
     static readonly string favFile=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"QuarryNova","stars.json");
     static List<Market.Hit> starsSaved=new List<Market.Hit>();
     static CancellationTokenSource artwork=new CancellationTokenSource();
+    static void WebLink(string url){
+        try{System.Diagnostics.Process.Start(url);}catch(Exception e){Error(e);}
+    }
+    static void Settings(bool show){
+        Find<Grid>("SettingsPanel").Visibility=show?Visibility.Visible:Visibility.Collapsed;
+        Find<Grid>("Dashboard").IsEnabled=!show;
+        Btn(show?"ReturnHome":"Settings").Focus();
+    }
     static void Nova(){
+        Btn("Settings").Click+=(s,e)=>Settings(true);
+        Btn("ReturnHome").Click+=(s,e)=>Settings(false);
+        Btn("Profile").Click+=(s,e)=>WebLink("https://quarry-iris.builteucalyptus64.chatgpt.site/?account=1");
+        Btn("Discord").Click+=(s,e)=>WebLink("https://discord.gg/zKxSEpfPa");
+        Btn("Telegram").Click+=(s,e)=>WebLink("https://t.me/QuarryVisual");
+
         WindowChrome.SetWindowChrome(window,new WindowChrome{CaptionHeight=29,ResizeBorderThickness=new Thickness(5),GlassFrameThickness=new Thickness(0),CornerRadius=new CornerRadius(0),UseAeroCaptionButtons=false});
         Find<Image>("BarLogo").Source=window.Icon;
         Btn("ExitApp").Click+=(s,e)=>window.Close();
@@ -85,13 +99,14 @@ static partial class Launcher {
             window.Padding=full?SystemParameters.WindowResizeBorderThickness:new Thickness(0);
             Btn("MaxApp").Content=full?"❐":"□";Btn("MaxApp").ToolTip=full?"Восстановить":"Развернуть";
         };
-        Find<Border>("ArtCurrent").Background=new ImageBrush(scenes[0]){Viewbox=new Rect(.465,.14,.50,.325),Stretch=Stretch.UniformToFill};
+        Find<Border>("ArtCurrent").Background=new ImageBrush(scenes[0]){Viewbox=new Rect(.427,.214,.53,.355),Stretch=Stretch.UniformToFill};
         Find<Border>("ArtOlder").Background=new ImageBrush(skins[3]){Stretch=Stretch.UniformToFill};
         Btn("Bundles").Click+=(s,e)=>ShowMarket(3);Btn("TabBuild").Click+=(s,e)=>ShowMarket(3);
         Btn("Favorites").Click+=(s,e)=>ShowMarket(4);Btn("Presets").Click+=(s,e)=>ShowMarket(5);
         Btn("Refresh").Click+=(s,e)=>{if(job==null)LoadCards();};
         window.PreviewKeyDown+=(s,e)=>{
-            if(job!=null||Find<Grid>("Overlay").IsVisible)return;
+            if(job!=null||e.Handled||Find<Grid>("Overlay").IsVisible)return;
+            if(Find<Grid>("SettingsPanel").IsVisible){if(e.Key==Key.Escape){Settings(false);e.Handled=true;}return;}
             if(e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control){
                 if(!Find<Grid>("MarketPanel").IsVisible)ShowMarket(0);
                 SearchBox.Focus();SearchBox.SelectAll();e.Handled=true;

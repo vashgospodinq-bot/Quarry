@@ -25,8 +25,8 @@ static partial class Launcher {
         scenes[n].Freeze();
     }
     Find<Image>("Cosmos").Source=scenes[n];
-    var logo=Find<Image>("Planet");logo.Width=n==3?354:143;logo.Height=n==3?200:143;
-    logo.Margin=new Thickness(0,0,268-logo.Width/2,0);
+    var logo=Find<Image>("Planet");logo.Width=n==3?354:154;logo.Height=n==3?200:154;
+    logo.Margin=new Thickness(0,0,266-logo.Width/2,0);
     var a=((SolidColorBrush)ColorOf(new[]{"#A260FF","#478EFF","#FE506E","#7F7AFF"}[n])).Color;
     var highlight=((SolidColorBrush)ColorOf(new[]{"#FF9BD9","#81FFF4","#FFC475","#CFD9FF"}[n])).Color;
     var text=new LinearGradientBrush(highlight,a,8){SpreadMethod=GradientSpreadMethod.Reflect};
@@ -60,8 +60,8 @@ static partial class Launcher {
         phase[i]=(phase[i]+.014+.037*speed)%1;
         double d=phase[i],r=79+d*d*385,end=r+speed*d*120;
         var line=rays[i];
-        line.X1=708+x[i]*r;line.Y1=139+y[i]*r;
-        line.X2=708+x[i]*end;line.Y2=139+y[i]*end;
+        line.X1=666+x[i]*r;line.Y1=196+y[i]*r;
+        line.X2=666+x[i]*end;line.Y2=196+y[i]*end;
         line.Opacity=.84*Math.Sin(d*Math.PI);
       }
    };
