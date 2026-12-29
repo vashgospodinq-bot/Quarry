@@ -104,7 +104,7 @@ public class Commands {
             case "warmup" -> {SessionTools.warm();say("Прогрев трёх шейдеров Quarry");}
             case "recent" -> say(SessionTools.recent(args));
             case "try" -> say(SessionTools.test(mc,args));
-            case "patch" -> say("Quarry "+Config.VERSION+" · Свет и тени · экипировка · рамка HUD · .try / .recent / .warmup");
+            case "patch" -> say("Quarry "+Config.VERSION+" · Дождь на стекле · ветер и ткань · .audit · .try · .warmup");
             case "servercopy" -> {
                var server=mc.getCurrentServerEntry();
                if(server==null)say("Нет адреса сервера");

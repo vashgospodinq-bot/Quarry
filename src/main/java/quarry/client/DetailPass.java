@@ -9,6 +9,8 @@ import static java.lang.Math.*;
 import static quarry.client.Gfx.*;
 
 final class DetailPass {
+    private static final java.util.Map<Long,WindowRain> panes=new java.util.LinkedHashMap<>(80,.75F,true);
+    private static Object scene;
     private static boolean ice(BlockState s){return s.isOf(Blocks.ICE)||s.isOf(Blocks.BLUE_ICE)||s.isOf(Blocks.PACKED_ICE);}
     private static boolean light(BlockState s){
         return s.getLuminance()>0&&(s.getBlock() instanceof TorchBlock||s.getBlock() instanceof LanternBlock||s.getBlock() instanceof CampfireBlock);
@@ -16,7 +18,7 @@ final class DetailPass {
     static int classify(BlockState s,int seed,int flags){
         var block=s.getBlock();
         int result=0;
-        if((flags&256)!=0&&(light(s)||block instanceof StainedGlassBlock||s.isOf(Blocks.COBWEB)||block instanceof AbstractBannerBlock
+        if((flags&256)!=0&&(light(s)||IrisWind.chain(s)||block instanceof StainedGlassBlock||s.isOf(Blocks.COBWEB)||block instanceof AbstractBannerBlock
             ||s.isOf(Blocks.LECTERN)||s.isOf(Blocks.ENCHANTING_TABLE)||s.isOf(Blocks.BEACON)||block instanceof AbstractChestBlock<?>))result=256;
         if((flags&512)!=0&&(block instanceof StainedGlassBlock||s.isOf(Blocks.GLASS)||ice(s)||s.isOf(Blocks.SHORT_GRASS)
             ||s.isIn(BlockTags.FLOWERS)||s.isIn(BlockTags.LEAVES)&&(seed&3)==0||s.isOf(Blocks.SNOW_BLOCK)))result|=512;
@@ -48,12 +50,21 @@ final class DetailPass {
                     }
                 }
             }
-            if(drops&&w.isSkyVisible(b.offset(side).up()))for(int k=0;k<6;k++){
-                double q=rnd(seed,k)-.5,phase=t*(.24+rnd(seed,k+33)*.29)+rnd(seed,k+9),f=phase-floor(phase);
-                double px=u+dz*q,pz=v-dx*q,h=y+.91-.85*f;
-                float fade=(float)sin(f*PI);
-                line(px,h,pz,px,h+.078,pz,.009,.002,0xb2dcff,.72F*fade,.04F);
-                glow(px,h,pz,.021,0xf4fdff,fade);
+            if(drops&&w.isSkyVisible(b.offset(side).up())){
+                if(scene!=w){scene=w;panes.clear();}
+                long id=b.asLong()*31+side.ordinal(),tick=w.getTime();
+                WindowRain pane=panes.computeIfAbsent(id,k->new WindowRain(seed+side.ordinal()));
+                if(panes.size()>80)panes.remove(panes.keySet().iterator().next());
+                for(int n=0;n<min(4,tick-pane.stamp);n++)pane.advance(Rain.windX*dz-Rain.windZ*dx);
+                pane.stamp=tick;
+                for(int k=0;k<12;k++){
+                    double q=pane.x[k]-.5,f=pane.y[k];
+                    if(f<.01||f>.99)continue;
+                    double px=u+dz*q,pz=v-dx*q,h=y+f,r=.016*sqrt(pane.mass[k]);
+                    float fade=(float)min(1,min(1-f,f)*9);
+                    line(px,h,pz,px,h+min(1-f,.04+pane.v[k]*.12),pz,r*.7,.002,0xb2dcff,.72F*fade,.04F);
+                    glow(px,h,pz,r*1.5,0xf4fdff,fade);
+                }
             }
         }
     }
@@ -64,6 +75,7 @@ final class DetailPass {
         var p=mc.player;
         double dx=b.getX()+.5-p.getX(),dz=b.getZ()+.5-p.getZ();
         double touch=max(0,1-hypot(dx,dz))*max(0,1-abs(b.getY()-p.getY())*.65);
+        IrisWind.observe(mc,b,state,dx,dz,touch,weather,details);
         if(state.isOf(Blocks.GLASS)||block instanceof StainedGlassBlock){
             int tint=details&&block instanceof StainedGlassBlock glass?glass.getColor().getEntityColor():0;
             pane(w,b,x,y,z,t,seed,tint,weather&&rain);

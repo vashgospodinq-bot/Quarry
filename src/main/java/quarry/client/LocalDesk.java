@@ -106,7 +106,11 @@ public final class LocalDesk {
                     .map(e->e.getKey()+" · "+e.getValue()).reduce((a,b)->a+"\n"+b).orElse("Включи Storage Journal и открой сундук");
             }
             case "audit":{
+                var loader=net.fabricmc.loader.api.FabricLoader.getInstance();
                 List<String> issues=new ArrayList<>();
+                if(loader.isModLoaded("iris"))issues.add("Обнаружен Iris Shaders · при проблемах с глубиной сравни картинку без внешнего шейдерпака");
+                if(loader.isModLoaded("sodium")&&Config.get("habitatfx"))issues.add("Sodium · для проверки шейдеров Quarry запусти .warmup");
+                if(Config.get("surfacefx")&&Config.get("screenreflect"))issues.add("Двойные отражения на воде · оставь Water Studio");
                 for(var bind:Utility.binds.entrySet())for(var key:mc.options.allKeys)
                     if(key.matchesKey(new net.minecraft.client.input.KeyInput(bind.getKey(),0,0)))issues.add(bind.getValue()+" ↔ "+key.getBoundKeyLocalizedText().getString());
                 for(String s:List.of("prismforge","glintfx","portalhands","liquidglass","crystalweapons","galaxyhand"))

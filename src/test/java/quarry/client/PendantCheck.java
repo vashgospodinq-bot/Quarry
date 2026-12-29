@@ -3,6 +3,7 @@ package quarry.client;
 public class PendantCheck {
     public static void main(String[] args){
         PoolWaveCheck.verify();
+        WindowRainCheck.verify();
         Pendant p=new Pendant();
         double peak=0,maxError=0;
         for(int tick=0;tick<900;tick++){

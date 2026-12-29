@@ -11,7 +11,7 @@ layout(std140) uniform GlowSettings {
     vec4 lake;
     ivec4 maskRows[6];
     vec4 immersion;
-    vec4 lamps[8];
+    vec4 lamps[20];
     vec4 waveCells[144];
 };
 out vec4 fragColor;
@@ -165,13 +165,19 @@ vec3 sceneFilters(vec2 uv,vec2 size){
             vec3 center=lamps[2*j].xyz;
             vec3 shift=lamps[2*j+1].xyz;
             vec2 offset=(radial*center.z-center.xy);
-            if(max(abs(offset.x),abs(offset.y))>.65 || z<center.z-.66)continue;
-            float pin=1.-smoothstep(-.25,.51,offset.y);
+            int kind=int(lamps[2*j].w);
+            float radius=kind==2?.16:kind==1?.43:.64;
+            float drop=kind==3?.95:.0;
+            if(abs(offset.x)>radius+.14 || abs(offset.y+drop*.5)>.69+drop*.5 || z<center.z-.82)continue;
+            float pin=1.-smoothstep(-.25-drop,.51,offset.y);
+            if(kind==5)pin=1.-pin;
+            if(kind==3)pin*=.68+.32*cos(offset.y*5.+t*3.);
+            pin*=1.-smoothstep(radius*.62,radius+.1,abs(offset.x));
             vec2 delta=pin*(shift.xy-radial*shift.z)/(center.z*proj);
             vec2 displaced=uv-delta;
             float target=zAt(displaced);
-            if(abs(target-center.z)<.53 && length(offset-delta*center.z*proj)<.52)p=displaced;
-            else if(abs(z-center.z)<.53 && length(offset)<.48)p=uv-delta*1.3;
+            if(abs(target-center.z)<.53 && abs(offset.y+drop*.5)<.56+drop*.5)p=displaced;
+            else if(abs(z-center.z)<.53 && abs(offset.y+drop*.5)<.50+drop*.5)p=uv-delta*1.3;
         }
     }
     if(impact>.001){
