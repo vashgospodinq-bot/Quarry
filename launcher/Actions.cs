@@ -8,7 +8,7 @@ using System.Windows.Input;
 using System.Threading.Tasks;
 
 static partial class Launcher {
-    static readonly string[] Themes={"Orbit","Glacier","Solstice","Eclipse"};
+    static readonly string[] Themes={"Iris","Glacier","Solstice","Orbit"};
     static BitmapSource[] skins=new BitmapSource[4];
     static int selectedPlanet;
     static void SwitchPlanet(int n){
@@ -66,7 +66,7 @@ static partial class Launcher {
         }catch(Exception e){window.IsEnabled=true;Error(e);}
     }
     static void Controls(){
-        skins[0]=Picture("Orbit");SwitchPlanet(0);
+        skins[0]=Picture("Iris");skins[3]=Picture("Orbit");SwitchPlanet(0);
         Btn("Prev").Click+=(s,e)=>SwitchPlanet(selectedPlanet-1);
         Btn("Next").Click+=(s,e)=>SwitchPlanet(selectedPlanet+1);
         Btn("Dismiss").Click+=(s,e)=>Hide();
@@ -74,8 +74,8 @@ static partial class Launcher {
         Btn("Help").Click+=(s,e)=>Panel("Как установить Quarry",
             "1. Закройте игру. Установите Java 21, Minecraft 1.21.11, Fabric Loader 0.18.1 или новее и Fabric API.\n\n2. Выберите версию Quarry. Если используете отдельную сборку Minecraft, укажите её папку mods через «Изменить».\n\n3. Нажмите «Установить», затем запустите профиль Fabric в игровом лаунчере. Меню Quarry открывается правым Shift.\n\n«Скачать JAR» сохраняет файл отдельно без установки.");
         Btn("Notes").Click+=(s,e)=>Panel("Что нового  ·  "+Store.Version[index],index==0?
-            "MegaUpdate   /   Предрелиз\n\nОбъёмный туман, молнии и отражения на мокрых поверхностях. Снег проминается под шагами.\n\nФоторежим с сеткой, повторы с перемоткой и маршруты камеры по точкам.\n\nЧетыре новых фона меню, плавные анимации HUD и конструктор эффектов в Quarry Studio.":
-            "Orbit   /   1.15.0\n\nИнтерактивная планета, новое меню паузы и мини-игра NIGHTRUN.\n\nУ дождя появились настройки силы ветра, направления и порывов.\n\nСезоны с лепестками, листвой и снежным покровом.");
+            "Iris   /   RC11\n\nКапли на стекле сливаются и набирают скорость. Ветер двигает листву, цепи и ткань. Трава и цветы реагируют на приближение.\n\n.try Deep Space   —   показать эффект на 15 секунд\n.audit   —   проверить конфликты\n.warmup   —   прогреть шейдеры":
+            "Iris   /   RC10\n\nРезервная версия с отражениями на воде, физикой волн, редактором HUD и слиянием галактик.\n\nДля возврата выберите RC10 и нажмите «Установить». При замене текущий мод попадёт в резервную копию.");
         Btn("Keys").Click+=(s,e)=>Panel("Команды Quarry",
             "Правый Shift    —    открыть меню\nV    —    удерживать для выбора эмоции\n\nВведите команду в игровом чате\n\n.studio    —    редактор эффектов\n.shader    —    редактор шейдеров\n.photos    —    галерея\n.replay    —    посмотреть запись при активном Replay\n.cine stop    —    остановить камеру"+
             (index==0?"\n.photo    —    фоторежим\n.cine point    —    сохранить точку камеры\n.replay 15    —    последние 15 секунд":""));

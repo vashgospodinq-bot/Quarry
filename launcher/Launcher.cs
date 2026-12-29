@@ -40,7 +40,7 @@ static partial class Launcher {
             mark.BorderBrush=ColorOf(i==j?"#AD83FF":"#554F68");
         }
         Label("Meta").Text=Store.Version[i];
-        Label("Channel").Text=i==0?"PRE-RELEASE":"ORBIT";
+        Label("Channel").Text=i==0?"IRIS  /  RC11":"IRIS  /  RC10";
         Status("Обе версии доступны без интернета");
     }
     static void PathLabel(){Label("Folder").Text=folder;Label("Folder").ToolTip=folder;}
@@ -115,7 +115,7 @@ static partial class Launcher {
     }
     static void Init(){
         using(var s=Asset("Layout"))window=(Window)XamlReader.Load(s);
-        window.Icon=Find<Image>("Logo").Source=Picture("Mark");
+        window.Icon=Find<Image>("Logo").Source=Picture("Iris");
         var planet=Find<Image>("Planet");Controls();
         var offset=new TranslateTransform();planet.RenderTransform=offset;
         if(SystemParameters.ClientAreaAnimation)
@@ -127,6 +127,19 @@ static partial class Launcher {
             var dot=new System.Windows.Shapes.Ellipse{Width=size,Height=size,Fill=Brushes.White,Opacity=.14+rng.NextDouble()*.57};
             Canvas.SetLeft(dot,10+rng.Next(847));Canvas.SetTop(dot,8+rng.Next(249));stars.Children.Add(dot);
         }
+        Btn("Play").Click+=(s,e)=>{
+            try{
+                var picker=new Microsoft.Win32.OpenFileDialog{Title="Выберите свой лаунчер Minecraft",Filter="Лаунчер Minecraft (*.exe)|*.exe",CheckFileExists=true};
+                if(picker.ShowDialog(window)!=true)return;
+                var exe=Path.GetFullPath(picker.FileName);
+                if(!Path.GetExtension(exe).Equals(".exe",StringComparison.OrdinalIgnoreCase)||new Uri(exe).IsUnc||exe.Equals(Assembly.GetExecutingAssembly().Location,StringComparison.OrdinalIgnoreCase))
+                    throw new IOException("Выберите локальный игровой лаунчер.");
+                if(Confirm("Открыть выбранный лаунчер?\n"+exe+"\n\nВ нём выберите Fabric 1.21.11.")){
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe){UseShellExecute=false,WorkingDirectory=Path.GetDirectoryName(exe)});
+                    Status("Выберите профиль Fabric 1.21.11 в игровом лаунчере.");
+                }
+            }catch(Exception ex){Error(ex);}
+        };
         Btn("Current").Click+=(s,e)=>Choose(0);Btn("Older").Click+=(s,e)=>Choose(1);
         Btn("Install").Click+=(s,e)=>Export(true);Btn("Save").Click+=(s,e)=>Export(false);
         Btn("Browse").Click+=(s,e)=>Browse();Btn("Updates").Click+=(s,e)=>Updates();

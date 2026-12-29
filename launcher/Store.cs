@@ -7,10 +7,10 @@ using System.Security.Cryptography;
 using System.Web.Script.Serialization;
 
 static class Store {
-    public static readonly string[] Version={"1.16.0-pre.1","1.15.0"};
-    public static readonly string[] FileName={"QUARRY-MEGAUPDATE-PRED-RELEASE.jar","quarry-client-1.15.0.jar"};
-    static readonly string[] Hash={"cf6db9b5d11333ba91166e631f5a75e9aa3c4dadafe911f448fff524cdb3777e","5bc98da3bb16e6920b5e400341cd5bc6e19f0d94016e5e34f752b900ee9e90bd"};
-    const int First=10207175, Second=10188262;
+    public static readonly string[] Version={"1.16.0-rc.11","1.16.0-rc.10"};
+    public static readonly string[] FileName={"Quarry-Visuals-1.16.0-rc.11.jar","Quarry-Visuals-1.16.0-rc.10.jar"};
+    static readonly string[] Hash={"10e7824f5b4cf518e5f19e3b2d9aa023e7196caef4992742d4bce2a0b097f736","e12612d259e8bdcd38496bd2de83174004a20e29dcf437abcc13fa97221e6c0c"};
+    const int First=10413571, Second=10406274;
     public static string Digest(byte[] data) {
         using(var h=SHA256.Create())return BitConverter.ToString(h.ComputeHash(data)).Replace("-","").ToLowerInvariant();
     }
