@@ -13,3 +13,16 @@ $test=Start-Process .\out\Quarry-Launcher.exe -ArgumentList '--selftest' -PassTh
 if (Test-Path 'out/error.txt') { Get-Content out/error.txt; throw 'Launcher self-test failed' }
 if ($test.ExitCode -or !(Test-Path out/preview.png)) { throw "No preview" }
 
+$smoke=Start-Process .\out\Quarry-Launcher.exe -ArgumentList '--catalog-test' -PassThru -Wait
+if(Test-Path 'out/catalog.txt'){Get-Content out/catalog.txt}
+if($smoke.ExitCode){Get-Content out/error.txt; Write-Warning "Live Modrinth check failed"}
+if(Get-Command Get-MpComputerStatus -ErrorAction SilentlyContinue){
+ try{
+   $status=Get-MpComputerStatus -ErrorAction Stop
+   if($status.AntivirusEnabled){
+     Start-MpScan -ScanType CustomScan -ScanPath (Resolve-Path out/Quarry-Launcher.exe).Path -ErrorAction Stop
+     Write-Host "Defender scan finished"
+   }else{Write-Warning "Defender inactive"}
+ }catch{Write-Warning $_}
+}else{Write-Warning "Defender unavailable"}
+if(!(Test-Path out/Quarry-Launcher.exe)){throw "Missing binary"}

@@ -47,13 +47,13 @@ static partial class Launcher {
         }catch(Exception e){Error(e);}
     }
     static async void Check(){
-        int i=index;
+        int i=index;string source=LocalJar(i);if(source==null)return;
         window.IsEnabled=false;Status("Сверяем SHA-256…");
         try{
             string dir=folder;
             string result=await Task.Run(()=>{
-                string digest=Store.Digest(Store.Read(i));
-                string report="Встроенный JAR прошёл проверку SHA-256.";
+                string digest=Store.Digest(Store.Read(i,source));
+                string report="Выбранный JAR прошёл проверку SHA-256.";
                 var jars=Store.Existing(dir);
                 if(jars.Count==0)return report+"\n\nВ выбранной папке Quarry пока нет.";
                 int matches=0;
@@ -73,7 +73,7 @@ static partial class Launcher {
         Btn("Dismiss").Click+=(s,e)=>Hide();
         window.PreviewKeyDown+=(s,e)=>{if(e.Key==Key.Escape&&Find<Grid>("Overlay").Visibility==Visibility.Visible){Hide();e.Handled=true;}};
         Btn("Help").Click+=(s,e)=>Panel("Как установить Quarry",
-            "1. Закройте игру. Установите Java 21, Minecraft 1.21.11, Fabric Loader 0.18.1 или новее и Fabric API.\n\n2. Выберите версию Quarry. Если используете отдельную сборку Minecraft, укажите её папку mods через «Изменить».\n\n3. Нажмите «Установить», затем запустите профиль Fabric в игровом лаунчере. Меню Quarry открывается правым Shift.\n\n«Скачать JAR» сохраняет файл отдельно без установки.");
+            "1. Закройте игру. Установите Java 21, Minecraft 1.21.11, Fabric Loader 0.18.1 или новее и Fabric API.\n\n2. Выберите версию Quarry. Если используете отдельную сборку Minecraft, укажите её папку mods через «Изменить».\n\n3. Нажмите «Установить», затем запустите профиль Fabric в игровом лаунчере. Меню Quarry открывается правым Shift.\n\nВыберите отдельный JAR Quarry для своей версии. В каталоге Modrinth можно установить моды и ресурспаки. Пак включается в настройках игры.");
         Btn("Notes").Click+=(s,e)=>Panel("Что нового  ·  "+Store.Version[index],index==0?
             "Iris   /   RC11\n\nКапли на стекле сливаются и набирают скорость. Ветер двигает листву, цепи и ткань. Трава и цветы реагируют на приближение.\n\n.try Deep Space   —   показать эффект на 15 секунд\n.audit   —   проверить конфликты\n.warmup   —   прогреть шейдеры":
             "Iris   /   RC10\n\nРезервная версия с отражениями на воде, физикой волн, редактором HUD и слиянием галактик.\n\nДля возврата выберите RC10 и нажмите «Установить». При замене текущий мод попадёт в резервную копию.");

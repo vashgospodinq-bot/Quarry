@@ -41,7 +41,7 @@ static partial class Launcher {
         }
         Label("Meta").Text=Store.Version[i];
         Label("Channel").Text=i==0?"IRIS  /  RC11":"IRIS  /  RC10";
-        Status("Обе версии доступны без интернета");
+        Status("Выберите отдельный JAR Quarry или откройте каталог Modrinth");
     }
     static void PathLabel(){Label("Folder").Text=folder;Label("Folder").ToolTip=folder;}
     static void Browse(){
@@ -58,12 +58,19 @@ static partial class Launcher {
         return MessageBox.Show(window,text,"Quarry Launcher",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes;
     }
     static void Error(Exception e){Status("Операция не выполнена");MessageBox.Show(window,e.Message,"Quarry Launcher",MessageBoxButton.OK,MessageBoxImage.Warning);}
+    static string LocalJar(int i){
+        string file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Store.FileName[i]);
+        if(File.Exists(file))return file;
+        var pick=new Microsoft.Win32.OpenFileDialog{Title="Выберите "+Store.FileName[i],Filter="Quarry (*.jar)|*.jar",CheckFileExists=true};
+        return pick.ShowDialog(window)==true?pick.FileName:null;
+    }
     static async void Export(bool install){
+        string source=LocalJar(index);if(source==null)return;
         int i=index;
         window.IsEnabled=false;
         try{
             Status("Проверяем SHA-256 сборки…");
-            var data=await Task.Run(()=>Store.Read(i));
+            var data=await Task.Run(()=>Store.Read(i,source));
             window.IsEnabled=true;
             if(!install){
                 var dialog=new Microsoft.Win32.SaveFileDialog{FileName=Store.FileName[i],DefaultExt=".jar",Filter="Файл мода (*.jar)|*.jar",OverwritePrompt=true};
@@ -104,19 +111,19 @@ static partial class Launcher {
                 http.DefaultRequestHeaders.UserAgent.ParseAdd("QuarryLauncher/1.0");
                 var json=await http.GetStringAsync("https://api.github.com/repos/vashgospodinq-bot/Quarry/releases?per_page=10");
                 var list=new JavaScriptSerializer().Deserialize<Dictionary<string,object>[]>(json);
-                if(list.Length==0){Status("На GitHub пока нет опубликованных релизов. Обе встроенные сборки доступны.");return;}
+                if(list.Length==0){Status("На GitHub пока нет опубликованных релизов. ");return;}
                 string tag=Convert.ToString(list[0]["tag_name"]);
                 Status("Последняя публикация GitHub   ·   "+tag);
                 if(Confirm("Последняя публикация GitHub: "+tag+"\nВыбрано в лаунчере: "+Store.Version[index]+"\nОткрыть страницу релизов для загрузки?"))
                     System.Diagnostics.Process.Start("https://github.com/vashgospodinq-bot/Quarry/releases");
             }
-        }catch(Exception){Status("GitHub недоступен. Можно установить встроенную версию.");}
+        }catch(Exception){Status("GitHub недоступен. Можно установить локальный JAR.");}
         finally{Btn("Updates").IsEnabled=true;}
     }
     static void Init(){
         using(var s=Asset("Layout"))window=(Window)XamlReader.Load(s);
         window.Icon=Find<Image>("Logo").Source=Picture("Iris");
-        var planet=Find<Image>("Planet");Controls();WarpSetup();
+        var planet=Find<Image>("Planet");Controls();WarpSetup();SetupMarket();
         var offset=new TranslateTransform();planet.RenderTransform=offset;
         if(SystemParameters.ClientAreaAnimation)
             offset.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(-5,5,TimeSpan.FromSeconds(4)){
@@ -149,9 +156,11 @@ static partial class Launcher {
         bool test=args.Length>0&&args[0]=="--selftest";
         string root=AppDomain.CurrentDomain.BaseDirectory;
         try{
+            System.Net.ServicePointManager.SecurityProtocol=System.Net.SecurityProtocolType.Tls12;
+            if(args.Length>0&&args[0]=="--catalog-test"){Market.Smoke();return 0;}
             var app=new Application();Init();
             if(!test)return app.Run(window);
-            Store.Test();Choose(1);Choose(0);
+            Store.Test();Market.Test();Choose(1);Choose(0);
             for(int k=0;k<4;k++)SwitchPlanet(selectedPlanet+1);
             foreach(string id in new[]{"Notes","Keys","Help"}){
                 Btn(id).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -167,7 +176,7 @@ static partial class Launcher {
             using(var f=File.Create(Path.Combine(root,"preview.png")))png.Save(f);
             return 0;
         }catch(Exception e){
-            if(test)File.WriteAllText(Path.Combine(root,"error.txt"),e.ToString());
+            if(test||args.Length>0)File.WriteAllText(Path.Combine(root,"error.txt"),e.ToString());
             else MessageBox.Show(e.Message,"Quarry Launcher");
             return 1;
         }
