@@ -400,7 +400,7 @@
 </Border>
 <TextBlock Name="Meta" Foreground="#BBAAD7" VerticalAlignment="Center" Margin="12,0,0,0" FontWeight="SemiBold"/>
 </StackPanel>
-<TextBlock FontSize="60" LineHeight="57" LineStackingStrategy="BlockLineHeight" FontWeight="Bold" Margin="-3,7,0,8">Quarry<LineBreak/><Run Name="TitleInk" Foreground="#BE85FF">Visuals</Run></TextBlock>
+<TextBlock FontSize="60" LineHeight="62" LineStackingStrategy="BlockLineHeight" FontWeight="Bold" Margin="-3,4,0,6">Quarry<LineBreak/><Run Name="TitleInk" Foreground="#BE85FF">Visuals</Run></TextBlock>
 <TextBlock Foreground="#CFC7E2" FontSize="15">Minecraft 1.21.11    ·    Fabric    ·    Java 21</TextBlock>
 <StackPanel Orientation="Horizontal" Margin="0,18,0,0">
 <Grid>

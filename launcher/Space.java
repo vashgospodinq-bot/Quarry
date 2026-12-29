@@ -22,7 +22,7 @@ public final class Space {
  public static void main(String[] args)throws Exception{
   int w=2080,h=1420;var out=new BufferedImage(w,h,BufferedImage.TYPE_INT_RGB);
   for(int j=0;j<h;j++)for(int i=0;i<w;i++){
-   double x=(i*.5-740)/440,y=(495-j*.5)/440,l=hypot(x,y);
+   double x=(i*.5-740)/440,y=(215-j*.5)/440,l=hypot(x,y);
    double lens=.05/(l*l+.08),u=x*(1-lens),v=y*(1-lens);
    double f=fb(u*2+2,v*2+4),a=pow(f,3)*.84,b=pow(fb(u*3.5+4,v*3.5+4),4)*.86;
    b+=pow(1-abs(fb(u*5+f*2,v*5+f*2)*2-1),10)*f*f*.56;
