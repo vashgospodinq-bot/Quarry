@@ -8,7 +8,7 @@ using System.Windows.Input;
 using System.Threading.Tasks;
 
 static partial class Launcher {
-    static readonly string[] Themes={"Iris","Glacier","Solstice","Orbit"};
+    static readonly string[] Themes={"Iris","Glacier","Sunset","Orbit"};
     static BitmapSource[] skins=new BitmapSource[4];
     static int selectedPlanet;
     static void SwitchPlanet(int n){
@@ -27,6 +27,7 @@ static partial class Launcher {
         }
         Find<Image>("Planet").Source=skins[selectedPlanet];
         Label("PlanetName").Text=Themes[selectedPlanet];
+        Palette(selectedPlanet);
     }
     static void Panel(string title,string content){
         Label("Heading").Text=title;Label("Body").Text=content;
@@ -89,3 +90,4 @@ static partial class Launcher {
         Btn("Verify").Click+=(s,e)=>Check();
     }
 }
+

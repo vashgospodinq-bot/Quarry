@@ -32,7 +32,7 @@ static partial class Launcher {
         index=i;
         for(int j=0;j<2;j++){
             var b=Btn(j==0?"Current":"Older");
-            b.Background=ColorOf(i==j?"#291D42":"#181721");
+            b.Background=ColorOf(i==j?"#DC261939":"#CA120E1F");
             b.BorderBrush=ColorOf(i==j?"#A16BFF":"#2C283B");
             Label("Tick"+j).Text=i==j?"✓":"";
             var mark=Find<Border>("Choice"+j);
@@ -116,7 +116,7 @@ static partial class Launcher {
     static void Init(){
         using(var s=Asset("Layout"))window=(Window)XamlReader.Load(s);
         window.Icon=Find<Image>("Logo").Source=Picture("Iris");
-        var planet=Find<Image>("Planet");Controls();
+        var planet=Find<Image>("Planet");Controls();WarpSetup();
         var offset=new TranslateTransform();planet.RenderTransform=offset;
         if(SystemParameters.ClientAreaAnimation)
             offset.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(-5,5,TimeSpan.FromSeconds(4)){
@@ -173,3 +173,4 @@ static partial class Launcher {
         }
     }
 }
+
