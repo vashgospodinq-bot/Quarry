@@ -23,13 +23,14 @@ static partial class Launcher {
         Btn("CancelJob").Visibility=free?Visibility.Collapsed:Visibility.Visible;
         Btn("Back").IsEnabled=free&&page>0;
         Btn("Forward").IsEnabled=free&&(page+1)*12<total;
-        Btn("Sort").IsEnabled=tab!=2;
-        Label("Page").Text="Страница "+(page+1)+"   ·   "+(tab==2?"Локальные файлы":total+" результатов")+"   ·   "+(tab==1?Packs:folder);
+        Btn("Sort").IsEnabled=tab<2||tab==3;
+        foreach(string name in new[]{"Favorites","Presets","Refresh"})Btn(name).IsEnabled=free;
+        Label("Page").Text="Страница "+(page+1)+"   ·   "+(tab==2?"Локальные файлы":total+" результатов")+"   ·   "+(tab==3?PackStorage:tab==1?Packs:folder);
         Label("Page").ToolTip=Label("Page").Text;
     }
     static void CloseCatalog(){
         if(job!=null){job.Cancel();return;}
-        Find<Grid>("MarketPanel").Visibility=Visibility.Collapsed;
+        artwork.Cancel();Find<Grid>("MarketPanel").Visibility=Visibility.Collapsed;
         Find<Grid>("Dashboard").IsEnabled=true;Btn("ShopMods").Focus();
     }
     static void SetupMarket(){
@@ -53,14 +54,14 @@ static partial class Launcher {
         tab=n;page=order=0;query=SearchBox.Text="";
         Find<Grid>("Dashboard").IsEnabled=false;Find<Grid>("MarketPanel").Visibility=Visibility.Visible;
         int i=0;
-        foreach(string key in new[]{"TabMods","TabPacks","TabLocal"})Btn(key).Background=ColorOf(i++==tab?"#693ABA":"#211C30");
+        foreach(string key in new[]{"TabMods","TabPacks","TabLocal","TabBuild","Favorites","Presets"})Btn(key).Background=ColorOf(i++==tab?"#693ABA":"#211C30");
         LoadCards();
     }
     static Button ActionButton(string text,Action click,bool primary){
         var b=new Button{Content=text,Height=39,MinWidth=104,Margin=new Thickness(8,0,0,0),Background=ColorOf(primary?"#693ABA":"#251F35")};
         b.Click+=(s,e)=>click();return b;
     }
-    static void Row(string name,string note,string symbol,params Button[] buttons){
+    static Border Row(string name,string note,string symbol,params Button[] buttons){
         var line=new DockPanel{LastChildFill=true};
         var badge=new Border{Width=48,Height=48,Margin=new Thickness(0,0,16,0),Background=ColorOf("#362352"),CornerRadius=new CornerRadius(14),
             Child=new TextBlock{Text=symbol,FontSize=24,Foreground=ColorOf("#CDADFF"),VerticalAlignment=VerticalAlignment.Center,HorizontalAlignment=HorizontalAlignment.Center}};
@@ -70,7 +71,7 @@ static partial class Launcher {
         labels.Children.Add(new TextBlock{Text=name,ToolTip=name,FontSize=17,FontWeight=FontWeights.SemiBold,TextTrimming=TextTrimming.CharacterEllipsis});
         labels.Children.Add(new TextBlock{Text=note,ToolTip=note,Margin=new Thickness(0,5,0,0),FontSize=13,Foreground=ColorOf("#BEB1DA"),TextTrimming=TextTrimming.CharacterEllipsis});
         line.Children.Add(labels);
-        Cards.Children.Add(new Border{Background=ColorOf("#1B162A"),CornerRadius=new CornerRadius(18),Padding=new Thickness(16,12,16,12),Child=line,Margin=new Thickness(0,0,0,9)});
+        Cards.Children.Add(new Border{Background=ColorOf("#1B162A"),CornerRadius=new CornerRadius(18),Padding=new Thickness(16,12,16,12),Child=line,Margin=new Thickness(0,0,0,9)});return badge;
     }
     static void Local(){
         var files=new[]{folder,Packs}.Where(Directory.Exists).SelectMany(d=>Directory.EnumerateFiles(d))
@@ -93,35 +94,44 @@ static partial class Launcher {
     }
     static async void LoadCards(){
         if(job!=null)return;
-        Cards.Children.Clear();Find<ScrollViewer>("Results").ScrollToTop();total=0;
+        artwork.Cancel();artwork.Dispose();artwork=new CancellationTokenSource();Cards.Children.Clear();Find<ScrollViewer>("Results").ScrollToTop();total=0;
         job=new CancellationTokenSource(TimeSpan.FromSeconds(35));State();Btn("Sort").Content=titles[order];
         try{
-            if(tab==2){Local();return;}
+            if(tab==2){Local();return;}if(tab==4){Favorites();return;}if(tab==5){PresetRows();return;}
             Info("Запрашиваем каталог Modrinth…");
-            var data=await Market.Search(tab==1,query,page,orders[order],job.Token);
+            var data=await Market.Search(tab==1,query,page,orders[order],job.Token,tab==3);
             job.Token.ThrowIfCancellationRequested();
             total=data.total_hits;
             DrawHits(data);
-            Info(data.hits.Length==0?"Ничего не найдено. Измените запрос.":"Стабильные версии проверяются перед загрузкой   ·   Нажмите «Установить» для просмотра деталей");
+            Info(tab==3?"Сборки Modrinth   ·   Скачайте .mrpack для импорта в совместимый игровой лаунчер":data.hits.Length==0?"Ничего не найдено. Измените запрос.":"Стабильные версии проверяются перед загрузкой   ·   Нажмите «Установить» для просмотра деталей");
         }catch(Exception e){Info(job.IsCancellationRequested?"Запрос прерван. Нажмите «Найти» для повтора.":"Каталог недоступен. "+e.Message);}
         finally{job.Dispose();job=null;State();SearchBox.Focus();}
     }
     static void OpenProject(Market.Hit hit){
         if(!System.Text.RegularExpressions.Regex.IsMatch(hit.project_id??"",@"\A[a-zA-Z0-9_-]{1,64}\z"))return;
-        try{System.Diagnostics.Process.Start("https://modrinth.com/"+(tab==1?"resourcepack/":"mod/")+hit.project_id);}
+        try{System.Diagnostics.Process.Start("https://modrinth.com/"+Kind(hit)+"/"+hit.project_id);}
         catch(Exception e){Error(e);}
     }
     static void DrawHits(Market.Listing data){
             foreach(var hit in data.hits){
                 var item=hit;
-                Row(item.title,item.author+"   ·   "+item.downloads.ToString("N0")+" загрузок   ·   "+item.description,tab==1?"▧":"◈",
-                    ActionButton("Modrinth ↗",()=>OpenProject(item),false),
-                    ActionButton("Описание",()=>MessageBox.Show(window,item.title+"   ·   "+item.author+"\n\n"+item.description+"\n\nModrinth   /   "+item.project_id,"Quarry Space"),false),
-                    ActionButton("Установить",()=>Download(item),true));
+                string kind=Kind(item);
+                var star=ActionButton(Liked(item)?"★":"☆",()=>{},false);
+                star.MinWidth=0;star.Width=39;star.FontSize=19;star.Padding=new Thickness(0);
+                star.Foreground=ColorOf(Liked(item)?"#FFD289":"#BDACDE");star.ToolTip="В избранное / убрать";
+                star.Click+=(s,e)=>ToggleStar(item,star);
+                var badge=Row(item.title,item.author+"   ·   "+item.downloads.ToString("N0")+"   ·   "+item.description,string.IsNullOrEmpty(item.title)?"✦":item.title.Substring(0,1),
+                    star,ActionButton("Modrinth ↗",()=>OpenProject(item),false),
+                    ActionButton("Описание",()=>MessageBox.Show(window,item.title+"   ·   "+item.author+"\n\n"+item.description+"\n\nModrinth   /   "+kind+"   /   "+item.project_id,"Quarry Nova"),false),
+                    ActionButton(kind=="modpack"?".mrpack ↓":"Установить",()=>Download(item),true));
+                Paint(badge,item.icon_url,artwork.Token);
             }
     }
     static void CatalogPreview(){
         var data=Task.Run(()=>Market.Search(false,"",0,"downloads",CancellationToken.None)).GetAwaiter().GetResult();
+        Task.Run(async ()=>{
+            await Task.WhenAll(data.hits.Select(h=>Market.Icon(h.icon_url,CancellationToken.None)));
+        }).GetAwaiter().GetResult();
         tab=0;total=data.total_hits;
         Find<Grid>("Dashboard").IsEnabled=false;
         Find<Grid>("MarketPanel").Visibility=Visibility.Visible;
@@ -132,21 +142,21 @@ static partial class Launcher {
     }
     static async void Download(Market.Hit hit){
         if(job!=null)return;
-        bool pack=tab==1;string dest=pack?Packs:folder;
+        bool pack=Kind(hit)=="resourcepack",bundle=Kind(hit)=="modpack";string dest=bundle?PackStorage:pack?Packs:folder;
         var current=job=new CancellationTokenSource(TimeSpan.FromMinutes(4));State();
         try{
             Info("Проверяем выпуски и зависимости…");
-            var plan=await Market.Resolve(hit,pack,current.Token);
+            var plan=await Market.Resolve(hit,pack,current.Token,bundle);
             current.Token.ThrowIfCancellationRequested();
             var f=plan.file;string target=Path.Combine(dest,f.filename);
             if(File.Exists(target)||File.Exists(target+".disabled")){Info("Файл уже есть. Проверьте вкладку «Установлено».");return;}
             string details=hit.title+"   /   "+hit.author+"\n"+plan.version+"   ·   "+(f.size/1048576.0).ToString("0.00")+" МБ   ·   Modrinth\n\n"+target;
             if(plan.dependencies!="")details+="\n\nОбязательные зависимости (устанавливаются отдельно)\n"+plan.dependencies;
-            if(!pack)details+="\n\nМоды выполняют код в игре. Проверьте автора и удалите дубликаты версий перед запуском.";
-            if(!Confirm(details+"\n\nЗакройте Minecraft. Скачать и установить?")){Info("Установка отменена.");return;}
+            if(!pack&&!bundle)details+="\n\nМоды выполняют код в игре. Проверьте автора и удалите дубликаты версий перед запуском.";
+            if(!Confirm(bundle?details+"\n\nСкачать архив .mrpack? Импортируйте его в совместимом игровом лаунчере.":details+"\n\nЗакройте Minecraft. Скачать и установить?")){Info("Установка отменена.");return;}
             var progress=new Progress<int>(p=>{if(job==current)Info(hit.title+"   ·   "+p+"%"+(p==100?"   ·   Проверяем SHA-512…":""));});
             await Market.Save(plan,dest,progress,current.Token);
-            Info("Установлено   ·   "+hit.title+(pack?"   ·   Включите пак в настройках игры":"   ·   Перезапустите игру"));
+            if(bundle){Info("Готово   ·   "+target);OpenDir(dest,"Папка сборок недоступна");return;}Info("Установлено   ·   "+hit.title+(pack?"   ·   Включите пак в настройках игры":"   ·   Перезапустите игру"));
         }catch(Exception e){Info(current.IsCancellationRequested?"Загрузка отменена или истекло время.":e.Message);}
         finally{job=null;current.Dispose();State();}
     }

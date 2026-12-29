@@ -40,7 +40,7 @@ static partial class Launcher {
             mark.BorderBrush=ColorOf(i==j?"#AD83FF":"#554F68");
         }
         Label("Meta").Text=Store.Version[i];
-        Label("Channel").Text=i==0?"IRIS  /  RC11":"IRIS  /  RC10";
+        Label("Channel").Text=i==0?"ECLIPSE  /  RC11":"ORBIT  /  RC10";
         Status("Выберите отдельный JAR Quarry или откройте каталог Modrinth");
     }
     static void PathLabel(){Label("Folder").Text=folder;Label("Folder").ToolTip=folder;}
@@ -55,9 +55,9 @@ static partial class Launcher {
         }
     }
     static bool Confirm(string text){
-        return MessageBox.Show(window,text,"Quarry Launcher",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes;
+        return MessageBox.Show(window,text,"Quarry Nova",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes;
     }
-    static void Error(Exception e){Status("Операция не выполнена");MessageBox.Show(window,e.Message,"Quarry Launcher",MessageBoxButton.OK,MessageBoxImage.Warning);}
+    static void Error(Exception e){Status("Операция не выполнена");MessageBox.Show(window,e.Message,"Quarry Nova",MessageBoxButton.OK,MessageBoxImage.Warning);}
     static string LocalJar(int i){
         string file=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,Store.FileName[i]);
         if(File.Exists(file))return file;
@@ -97,7 +97,7 @@ static partial class Launcher {
             string backup=await Task.Run(()=>Store.Install(folder,Store.FileName[i],data,existing));
             Status("Установлена Quarry "+Store.Version[i]+"   ·   Откройте профиль Fabric 1.21.11");
             MessageBox.Show(window,"Мод установлен. Запустите Minecraft с Fabric 1.21.11 и Fabric API. Меню Quarry открывается правым Shift."+
-                (backup==null?"":"\n\nРезервная копия:\n"+backup),"Quarry Launcher");
+                (backup==null?"":"\n\nРезервная копия:\n"+backup),"Quarry Nova");
         }catch(Exception e){window.IsEnabled=true;Error(e);}
         finally{window.IsEnabled=true;}
     }
@@ -123,7 +123,7 @@ static partial class Launcher {
     static void Init(){
         using(var s=Asset("Layout"))window=(Window)XamlReader.Load(s);
         window.Icon=Find<Image>("Logo").Source=Picture("Iris");
-        var planet=Find<Image>("Planet");Controls();WarpSetup();SetupMarket();
+        var planet=Find<Image>("Planet");Controls();WarpSetup();SetupMarket();Nova();
         var offset=new TranslateTransform();planet.RenderTransform=offset;
         if(SystemParameters.ClientAreaAnimation)
             offset.BeginAnimation(TranslateTransform.YProperty,new DoubleAnimation(-5,5,TimeSpan.FromSeconds(4)){
@@ -169,26 +169,26 @@ static partial class Launcher {
             }
             folder=@"C:\Users\Player\AppData\Roaming\.minecraft\mods";PathLabel();
             var ui=(FrameworkElement)window.Content;
-            ui.Measure(new Size(1040,710));ui.Arrange(new Rect(0,0,1040,710));ui.UpdateLayout();
-            var bmp=new RenderTargetBitmap(1040,710,96,96,PixelFormats.Pbgra32);
+            ui.Measure(new Size(1040,744));ui.Arrange(new Rect(0,0,1040,744));ui.UpdateLayout();
+            var bmp=new RenderTargetBitmap(1040,744,96,96,PixelFormats.Pbgra32);
             bmp.Render(ui);
             var png=new PngBitmapEncoder();try{
                 CatalogPreview();
-                ui.Measure(new Size(1040,710));ui.Arrange(new Rect(0,0,1040,710));ui.UpdateLayout();
+                ui.Measure(new Size(1040,744));ui.Arrange(new Rect(0,0,1040,744));ui.UpdateLayout();
                 var visual=new DrawingVisual();
                 using(var dc=visual.RenderOpen()){
-                    dc.DrawImage(bmp,new Rect(0,0,1040,710));
-                    var second=new RenderTargetBitmap(1040,710,96,96,PixelFormats.Pbgra32);
-                    second.Render(ui);dc.DrawImage(second,new Rect(0,710,1040,710));
+                    dc.DrawImage(bmp,new Rect(0,0,1040,744));
+                    var second=new RenderTargetBitmap(1040,744,96,96,PixelFormats.Pbgra32);
+                    second.Render(ui);dc.DrawImage(second,new Rect(0,744,1040,744));
                 }
-                var combined=new RenderTargetBitmap(1040,1420,96,96,PixelFormats.Pbgra32);combined.Render(visual);
+                var combined=new RenderTargetBitmap(1040,1488,96,96,PixelFormats.Pbgra32);combined.Render(visual);
                 png.Frames.Add(BitmapFrame.Create(combined));
             }catch(Exception e){File.WriteAllText(Path.Combine(root,"catalog-preview-error.txt"),e.ToString());png.Frames.Add(BitmapFrame.Create(bmp));}
             using(var f=File.Create(Path.Combine(root,"preview.png")))png.Save(f);
             return 0;
         }catch(Exception e){
             if(test||args.Length>0)File.WriteAllText(Path.Combine(root,"error.txt"),e.ToString());
-            else MessageBox.Show(e.Message,"Quarry Launcher");
+            else MessageBox.Show(e.Message,"Quarry Nova");
             return 1;
         }
     }
