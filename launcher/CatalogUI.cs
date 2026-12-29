@@ -121,7 +121,7 @@ static partial class Launcher {
                 star.MinWidth=0;star.Width=39;star.FontSize=19;star.Padding=new Thickness(0);
                 star.Foreground=ColorOf(Liked(item)?"#FFD289":"#BDACDE");star.ToolTip="В избранное / убрать";
                 star.Click+=(s,e)=>ToggleStar(item,star);
-                var badge=Row(item.title,item.author+"   ·   "+item.downloads.ToString("N0")+"   ·   "+item.description,string.IsNullOrEmpty(item.title)?"✦":item.title.Substring(0,1),
+                var badge=Row(item.title,item.author+"   ·   "+item.downloads.ToString("N0")+"   ·   "+item.description,"✧",
                     star,ActionButton("Modrinth ↗",()=>OpenProject(item),false),
                     ActionButton("Описание",()=>MessageBox.Show(window,item.title+"   ·   "+item.author+"\n\n"+item.description+"\n\nModrinth   /   "+kind+"   /   "+item.project_id,"Quarry Nova"),false),
                     ActionButton(kind=="modpack"?".mrpack ↓":"Установить",()=>Download(item),true));

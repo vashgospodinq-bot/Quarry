@@ -16,10 +16,25 @@ using Forms=System.Windows.Forms;
 static partial class Market {
     static readonly SemaphoreSlim slots=new SemaphoreSlim(4);
     static readonly Dictionary<string,BitmapSource> pictures=new Dictionary<string,BitmapSource>();
+    static BitmapSource Cover(string url){
+        using(var sha=System.Security.Cryptography.SHA256.Create())
+        using(var data=typeof(Market).Assembly.GetManifestResourceStream("Covers"))
+        using(var zip=new System.IO.Compression.ZipArchive(data,System.IO.Compression.ZipArchiveMode.Read)){
+            var key=BitConverter.ToString(sha.ComputeHash(System.Text.Encoding.UTF8.GetBytes(url))).Replace("-","").ToLowerInvariant();
+            var entry=zip.GetEntry(key);if(entry==null)return null;
+            using(var stream=entry.Open())using(var buf=new MemoryStream()){
+                stream.CopyTo(buf);buf.Position=0;
+                var img=new BitmapImage();img.BeginInit();img.StreamSource=buf;img.CacheOption=BitmapCacheOption.OnLoad;
+                img.EndInit();img.Freeze();return img;
+            }
+        }
+    }
     public static async Task<BitmapSource> Icon(string url,CancellationToken ct){
         Uri u;
         if(!Uri.TryCreate(url,UriKind.Absolute,out u)||u.Scheme!="https"||u.Host!="cdn.modrinth.com"||u.UserInfo!=""||!u.IsDefaultPort)return null;
         lock(pictures){BitmapSource value;if(pictures.TryGetValue(url,out value))return value;}
+        var cached=Cover(url);
+        if(cached!=null){lock(pictures){if(pictures.Count>=128)pictures.Clear();pictures[url]=cached;}return cached;}
         await slots.WaitAsync(ct).ConfigureAwait(false);
         try{
             var candidates=new List<Uri>{u};
@@ -111,7 +126,8 @@ static partial class Launcher {
     static async void Paint(Border badge,string url,CancellationToken ct){
         try{
             var source=await Market.Icon(url,ct);
-            if(source==null||ct.IsCancellationRequested)return;
+            if(ct.IsCancellationRequested)return;
+            if(source==null){badge.Child=null;badge.Background=new ImageBrush(skins[3]){Stretch=Stretch.UniformToFill};return;}
             badge.Child=null;badge.Background=new ImageBrush(source){Stretch=Stretch.UniformToFill};
         }catch(OperationCanceledException){}
     }
