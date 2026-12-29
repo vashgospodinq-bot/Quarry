@@ -28,13 +28,13 @@ static partial class Launcher {
     var logo=Find<Image>("Planet");logo.Width=n==3?354:143;logo.Height=n==3?200:143;
     logo.Margin=new Thickness(0,0,268-logo.Width/2,0);
     var a=((SolidColorBrush)ColorOf(new[]{"#A260FF","#478EFF","#FE506E","#7F7AFF"}[n])).Color;
-    var b=((SolidColorBrush)ColorOf(new[]{"#FF9BD9","#81FFF4","#FFC475","#CFD9FF"}[n])).Color;
-    var text=new LinearGradientBrush(b,a,8){SpreadMethod=GradientSpreadMethod.Reflect};
+    var highlight=((SolidColorBrush)ColorOf(new[]{"#FF9BD9","#81FFF4","#FFC475","#CFD9FF"}[n])).Color;
+    var text=new LinearGradientBrush(highlight,a,8){SpreadMethod=GradientSpreadMethod.Reflect};
     var move=new TranslateTransform();text.RelativeTransform=move;
     if(SystemParameters.ClientAreaAnimation)move.BeginAnimation(TranslateTransform.XProperty,new DoubleAnimation(0,2,TimeSpan.FromSeconds(7)){RepeatBehavior=RepeatBehavior.Forever});
     Find<Run>("TitleInk").Foreground=text;
     Btn("Install").Background=new LinearGradientBrush(Color.FromRgb((byte)(a.R*.79),(byte)(a.G*.72),(byte)(a.B*.95)),a,175);
-    Label("PlanetName").Foreground=new SolidColorBrush(b);
+    Label("PlanetName").Foreground=new SolidColorBrush(highlight);
  }
  static void WarpSetup(){
    var button=Btn("Jump");var canvas=Find<Canvas>("Warp");
