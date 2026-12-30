@@ -384,13 +384,21 @@ vec4 pond12(vec4 c,vec2 p,float t){
     vec2 water=p+.024*vec2(sin(6.*p.y+t),cos(4.*p.x-t));
     if(fx(m,8)){
         float n=silk(water*.46+vec2(.05*t,.71*noise(water*.7-t*.04)));
-        c=over12(c,light*mix(vec3(.035,.23,.51),vec3(.16,.96,.66),smoothstep(.24,.67,n)),.45);
+        c=over12(c,light*mix(vec3(.03,.17,.32),vec3(.10,.59,.58),smoothstep(.24,.67,n)),.45);
     }
     if(fx(m,6)){
-        vec2 q=fract(water*vec2(1.,.5))-.5;
-        float seed=hash(floor(water*vec2(1.,.5)));
-        float blade=abs(q.x-.11*sin(q.y*6.+t+seed*15.));
-        c=over12(c,vec3(.04,.42,.27)*light,.66*step(.6,seed)*disc(blade,.065,.017)*disc(abs(q.y),.38,.1));
+        vec2 grid=turn(-.28)*water*vec2(.71,.45);
+        float seed=hash(floor(grid));
+        vec2 q=fract(grid)-.5;
+        for(int i=-1;i<=1;i++){
+            float k=float(i);
+            float x=q.x-.13*k-.09*sin(5.*q.y+t+seed*15.)-.14*seed;
+            float len=.26+.15*seed-.09*abs(k);
+            float width=.034*sqrt(max(0.,1.-q.y*q.y/(len*len)));
+            float mask=disc(abs(x),width,.009)*disc(abs(q.y),len,.022);
+            vec3 kelp=mix(vec3(.025,.19,.21),vec3(.24,.6,.37),.4+q.y+.22*sin(73.*x));
+            c=over12(c,kelp*light,.69*step(.65,seed)*mask);
+        }
     }
     if(fx(m,0)){
         vec2 s=water/4.,id=floor(s);
@@ -405,12 +413,13 @@ vec4 pond12(vec4 c,vec2 p,float t){
         c=over12(c,fish*light,step(.3,k)*max(.46*max(disc(tail,0.,aa),disc(fins,1.,aa*6.)),.86*disc(body,1.,aa*5.)));
     }
     if(fx(m,5)){
-        vec2 q=mod(water+vec2(0.,t*.22),3.)-1.5;
+        vec2 grid=(turn(.42)*water+vec2(0.,t*.22))/4.;
+        vec2 q=(fract(grid)-.5)*4.+hash(floor(grid))-.5;
         float r=length(q),a=atan(q.y,q.x+.00001);
         float bell=band12(r-.26-.03*sin(2.*t),.02)+.23*disc(r,.25,.06);
         float arms=band12(r-.114-.032*cos(4.*a),.015);
         float silkTail=pow(.5+.5*sin(93.*q.x+sin(9.*q.y+t)),6.)*disc(abs(q.x),.19,.02)*disc(abs(q.y-.51),.31,.06);
-        c=over12(c,vec3(.7,.79,1.),(.9-.47*Region.w)*(bell+arms+.48*silkTail));
+        c=over12(c,vec3(.7,.79,1.),step(.58,hash(floor(grid)))*(.9-.47*Region.w)*(bell+arms+.48*silkTail));
     }
     if(fx(m,7)){
         float edge=silk(water*1.7-t*.08);
@@ -419,31 +428,36 @@ vec4 pond12(vec4 c,vec2 p,float t){
     if(fx(m,4)){
         vec2 u=water*3.;float k=hash(floor(u)),age=fract(t*.39+k*13.);
         float r=length(fract(u)-.5);
-        c=over12(c,vec3(.81,.98,1.),step(.72,k)*(1.-age)*band12(r-.39*sqrt(age),.046));
+        c=over12(c,vec3(.81,.98,1.),step(.91,k)*(1.-age)*band12(r-.39*sqrt(age),.046));
     }
     if(fx(m,3)){
-        vec2 u=(p-vec2(.19,.095)*t)/2.6;
+        vec2 u=turn(.65)*(p-vec2(.19,.095)*t)/2.6;
         float k=hash(floor(u));
-        vec2 v=turn(k*33.+.36*sin(t))*(fract(u)-.5);
-        float a=atan(v.y,v.x+.00001);
-        float shape=.073+.038*cos(5.*a)+.012*cos(10.*a);
-        c=over12(c,light*mix(vec3(1.,.74,.18),vec3(.92,.2,.04),k),step(.57,k)*disc(length(v),shape,aa*.43));
+        vec2 v=turn(k*33.+.36*sin(t))*(fract(u)-.5+.48*(vec2(k,hash(floor(u)+2.))-.5));
+        float r=length(v),a=abs(atan(v.x,v.y+.00001));
+        float branch=abs(mod(a+.396,.792)-.396);
+        float blade=.122*pow(max(0.,1.-2.52*branch),1.24);
+        float shape=.028+.16*blade+(.018+blade*.62)*disc(a,1.91,.18)+.007*sin(41.*a);
+        float stem=disc(abs(v.x),.004,.002)*disc(abs(v.y+.048),.045,.006);
+        vec3 leaf=mix(vec3(1.,.68,.10),vec3(.83,.12,.04),clamp(k*.64+4.*r,0.,1.));
+        leaf+=.19*band12(branch,.045);
+        c=over12(c,light*leaf,step(.68,k)*max(stem,disc(r,shape,aa*.32)));
     }
     if(fx(m,1)||fx(m,2)){
-        vec2 u=p/2.15;float k=hash(floor(u));
-        vec2 q=turn(29.*k)*(fract(u)-.5)+.013*sin(t+17.*k);
+        vec2 u=turn(.31)*p/2.15;float k=hash(floor(u));
+        vec2 q=turn(29.*k)*(fract(u)-.5+.35*(vec2(hash(floor(u)+12.),hash(floor(u)+91.))-.5))*(1.+.43*sin(k*55.)*.53+.26)+.013*sin(t+17.*k);
         float r=length(q),a=atan(q.y,q.x+.00001);
         if(fx(m,1)){
             float leaf=disc(r,.27+.015*sin(7.*a),aa)*smoothstep(.04,.14,abs(a));
-            vec3 green=mix(vec3(.055,.32,.17),vec3(.48,.75,.24),.5+q.y+.25*pow(.5+.5*cos(a*17.),17.));
-            c=over12(c,green*light,step(.57,k)*leaf);
+            vec3 green=mix(vec3(.025,.21,.15),vec3(.54,.79,.32),.45+q.y+.08*noise(q*54.)+.13*pow(.5+.5*cos(a*18.+r),17.));
+            c=over12(c,green*light,step(.64,k)*leaf);
         }
         if(fx(m,2)){
             for(int i=0;i<3;i++){
-                float ring=float(i),r0=(.123-.027*ring)*(.79+.21*cos(8.*a+ring*3.));
-                c=over12(c,light*mix(vec3(1.,.48,.69),vec3(1.,.96,.93),clamp(r/r0,0.,1.)),step(.76,k)*disc(r,r0,.005+aa*.32));
+                float ring=float(i),r0=(.156-.036*ring)*(1.-.36*abs(sin(4.*a+ring*1.58)));
+                c=over12(c,light*mix(vec3(1.,.48,.69),vec3(1.,.96,.93),clamp(r/r0,0.,1.)),step(.82,k)*disc(r,r0,.005+aa*.32));
             }
-            c=over12(c,light*vec3(1.,.73,.16),step(.76,k)*disc(r,.024,.007));
+            c=over12(c,light*vec3(1.,.73,.16),step(.82,k)*disc(r,.024,.007));
         }
     }
     return c;
