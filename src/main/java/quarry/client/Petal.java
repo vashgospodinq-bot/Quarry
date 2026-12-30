@@ -5,6 +5,7 @@ import net.minecraft.client.gui.DrawContext;
 /** Geometry is shared between the renderer and pointer tests. */
 final class Petal {
     static int radius(){
+        if(Look.id()>=8)return Look.radius();
         if(Iris.on())return 11;
         return switch(Config.setting("menustyle","curve")){case 1->18;case 2->10;default->15;};
     }
@@ -15,6 +16,7 @@ final class Petal {
         return dx*dx+dy*dy<=r*r;
     }
     static void shell(DrawContext g,int x,int y,int w,int h,int r,int ink,int opacity){
+        if(Look.id()>=8){Look.panel(g,x,y,w,h,Math.min(r,Look.radius()),opacity,.24f);return;}
         if(Iris.on()){Iris.panel(g,x,y,w,h,Math.min(r,14),opacity,.32F);return;}
         int base=Look.surface(0xf00e0e1c);
         int c=(Math.min(base>>>24,opacity)<<24)|(Ui.lerp(base,ink,.043F)&0xffffff);
@@ -28,6 +30,13 @@ final class Petal {
     }
     static void tile(DrawContext g,int x,int y,int w,int tint,int opacity,float level,float hover,boolean focus){
         int r=radius(),base=Look.surface(0xff141420);
+        if(Look.id()>=8){
+            float levelNow=Math.min(1,level*.65f+hover*.35f+(focus?.4f:0));
+            Look.panel(g,x,y,w,37,r,Math.max(148,opacity),levelNow);
+            Ui.rrect(g,x+5,y+7,23,23,Math.min(11,r),((int)(21+42*levelNow)<<24)|(Look.accent(tint)&0xffffff));
+            if(focus)Ui.ring(g,x,y,w,37,r,Look.accent(tint));
+            return;
+        }
         if(Iris.on()){
             float emphasis=Math.min(1,level*.63F+hover*.37F+(focus?.35F:0F));
             Iris.panel(g,x,y,w,37,r,Math.max(148,opacity),emphasis);

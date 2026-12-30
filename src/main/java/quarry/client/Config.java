@@ -294,6 +294,12 @@ public class Config {
       {"Visuals","qvcarbonflakes","Carbon Flakes","Lava · Обугленные хлопья на течении"},
       {"Visuals","qvobsidianbloom","Obsidian Bloom","Lava · Остывающие кристаллы вулканического стекла"},
       {"Visuals","qvsulfurclouds","Sulfur Clouds","Lava · Сернистые завихрения над лавой"},
+      {"Interface","opalshield","Shield Indicator","Шкала восстановления щита возле прицела"},
+      {"Interface","opaltotem","Totem Warning","Предупреждение при низком здоровье без тотема в руках"},
+      {"Interface","opalarmor","Armor Warning","Трещины и остаток прочности брони ниже 15%"},
+      {"Interface","opalfood","Food Preview","Сколько голода и насыщения вернёт еда в руке"},
+      {"Interface","opalbrew","Potion Timeline","Цветные шкалы эффектов в порядке истечения"},
+      {"Interface","opalattack","Attack Rhythm","Сходящиеся метки готовности удара"},
       {"Visuals","yearcycle","Cinematic Seasons","Времена года, снег, лепестки и ветер"},
       {"Visuals","landingfx","Landing Pulse","Световые волны при приземлении"},
       {"Visuals","glintfx","Enchantment FX","Блики на зачарованном предмете от первого лица"},
@@ -1012,7 +1018,7 @@ public class Config {
          new Setting("gust","Gusts",onOff(),0,0,1),new Setting("fall","Fall speed %",null,50,170,100),
          new Setting("ssr","Puddle reflections",onOff(),0,0,0),new Setting("dry","Dry after rain",onOff(),0,0,1))),
       Map.entry("liquidui",List.of(new Setting("bend","Refraction",null,0,100,68),new Setting("shade","Shade %",null,15,95,56))),
-      Map.entry("menustyle",List.of(new Setting("scale","Menu scale %",null,65,180,122),new Setting("motion","Animation",new String[]{"Float","Slide","Zoom","Instant"},0,0,0),new Setting("opacity","Opacity %",null,30,100,95),
+      Map.entry("menustyle",List.of(new Setting("skin","Стиль меню",Look.MENU,0,0,0),new Setting("scale","Menu scale %",null,65,180,122),new Setting("motion","Animation",new String[]{"Float","Slide","Zoom","Instant"},0,0,0),new Setting("opacity","Opacity %",null,30,100,95),
          new Setting("speed","Animation %",null,50,200,100),new Setting("layout","Layout",new String[]{"Grid","List"},0,0,0),
          new Setting("curve","Card shape",new String[]{"Soft","Pill","Compact"},0,0,0))),
       Map.entry("fireaura",List.of(new Setting("color","Color",fxColors(),0,0,4))),
@@ -1098,7 +1104,7 @@ public class Config {
          )
       ),
       Map.entry("hudscale", List.of(new Config.Setting("global", "Size %", null, 60, 160, 100),
-         new Setting("edition","HUD",new String[]{"OLD","NEW","MINIMALISM","Liquid","Obsidian","Frost","OLED","Iris"},0,0,7),
+         new Setting("edition","HUD",Look.NAMES,0,0,7),
          new Setting("layout","Layout",new String[]{"Nova","Classic"},0,0,0),
          new Setting("opacity","Panel opacity %",null,20,100,82),
          new Setting("radius","Corners",null,0,18,7),new Setting("gap","Snap spacing",null,0,16,3),new Setting("snap","Snap radius",null,0,12,4),
@@ -1447,7 +1453,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-rc.12";
+   public static final String VERSION = "1.16.0-rc.13";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

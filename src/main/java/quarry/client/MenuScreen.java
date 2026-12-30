@@ -145,7 +145,7 @@ public class MenuScreen extends Screen {
          p = 1.0F - (1.0F - o) * (1.0F - o) * (1.0F - o);
       }
 
-      if (!this.closing && !Look.glass() && !minimalStyle()) {
+      if (!this.closing && Look.menuId()<2 && !Config.get("liquidui") && !minimalStyle() && !minimalStyle()) {
          this.applyBlur(ctx);
       }
 
@@ -154,8 +154,10 @@ public class MenuScreen extends Screen {
 
       try {
          Ui.minimalMenu=false;
+         Look.inMenu=true;
          this.renderMenu(ctx, mouseX, mouseY, delta, p);
       } finally {
+         Look.inMenu=false;
          Ui.minimalMenu=false;
          Ui.GA = 1.0F;
       }
@@ -165,7 +167,7 @@ public class MenuScreen extends Screen {
       return this.smooths.computeIfAbsent(key, k -> new Smooth(on && k.startsWith("t_") ? 1.0F : 0.0F)).to(on ? 1.0F : 0.0F, speed);
    }
 
-   static boolean minimalStyle(){return Look.compact();}
+   static boolean minimalStyle(){return Look.menuId()>=2;}
 
    private boolean splitLayout(){return !cosmeticsTab && !home && settingsFor!=null && (!themes || !query.isEmpty());}
 
@@ -177,7 +179,7 @@ public class MenuScreen extends Screen {
       }
 
       this.tip = null;underCursor=null;
-      int acc = Iris.on()?Iris.hue(.15):Config.uiAccent();
+      int acc = Look.accent(Config.uiAccent());
       if (cosmeticsTab) {
          this.fit = 1F;
          lift=0;
@@ -241,7 +243,7 @@ public class MenuScreen extends Screen {
          float previous=Ui.GA;Ui.GA*=a;
          Ui.panel(ctx,x,y,w,20,8,0xfa111526,Config.uiAccent());
          Ui.draw(ctx,textRenderer,info,x+11,y+6,-1,false);Ui.GA=previous;
-      }else if (this.tip != null && this.settingsFor == null) {
+      }else if (!stylesOpen && this.tip != null && this.settingsFor == null) {
          this.tip=Ui.trim(textRenderer,tip,W-25);
          int tw = Ui.w(this.textRenderer, this.tip) + 14;
          int tipX = Math.clamp(mx+10,px+5,px+W-tw-5);
@@ -251,6 +253,7 @@ public class MenuScreen extends Screen {
          Ui.draw(ctx, this.textRenderer, this.tip, tipX + 7, tipY + 5, -594716, false);
       }
 
+      if(stylesOpen)drawStyles(ctx,mx,my);
       pointer(ctx,mx,my,acc);
       ctx.getMatrices().popMatrix();
       super.render(ctx, mouseX, mouseY, delta);
@@ -409,6 +412,55 @@ public class MenuScreen extends Screen {
       Config.scene(values);chosen=index;
       if(index<0)backup=null;
       toast(index<0?"Эффекты восстановлены":scenes[index]+"   ·   5 эффектов");
+   }
+   private boolean stylesOpen;
+   private long stylesSince;
+   private int stylesX,stylesY;
+   private static final int STYLE_COL=134,STYLE_ROW=19;
+   private void drawStyles(DrawContext g,int mx,int my){
+      int x=stylesX,y=stylesY;
+      float t=Config.setting("menustyle","motion")==3?1:Math.clamp((System.nanoTime()-stylesSince)/170000000f,0f,1f);
+      float saved=Ui.GA;
+      Ui.GA*=t;
+      g.getMatrices().pushMatrix();
+      g.getMatrices().translate(0,-9*(1-t)*(1-t));
+      int h=32+STYLE_ROW*Look.MENU.length;
+      Ui.rrect(g,x-3,y-1,282,h+7,15,0x62000000);
+      Ui.rrect(g,x,y,276,h,12,0xff10111d);
+      Ui.ring(g,x,y,276,h,12,0x586f739a);
+      Ui.fill(g,x+137,y+12,x+138,y+h-10,0x24ffffff);
+      for(int col=0;col<2;col++){
+         int left=x+6+col*STYLE_COL;
+         String[] names=col==0?Look.NAMES:Look.MENU;
+         int selected=col==0?Config.setting("hudscale","edition"):Config.setting("menustyle","skin");
+         Ui.draw(g,textRenderer,col==0?"HUD":"Меню",left+8,y+9,0xffd9dafa,false);
+         for(int n=0;n<names.length;n++){
+            int i=col==0?n:n==0?Config.setting("hudscale","edition"):n-1;
+            int top=y+25+n*STYLE_ROW;
+            boolean on=selected==n,hot=mx>=left&&mx<left+129&&my>=top&&my<top+STYLE_ROW;
+            int tint=Look.tone(i,.4);
+            if(on||hot)Ui.rrect(g,left,top,129,18,6,on?Ui.lerp(0xff171929,tint,.24f):0xff272839);
+            Ui.rrect(g,left+7,top+5,15,8,4,Look.A[i]);
+            Ui.rrect(g,left+13,top+5,9,8,4,Look.B[i]);
+            Ui.draw(g,textRenderer,names[n],left+28,top+5,on?-1:0xffc5c6dc,false);
+            if(on){
+               Ui.ring(g,left,top,129,18,6,0x66000000|(tint&0xffffff));
+               Ui.rrect(g,left+115,top+6,6,6,3,tint);
+            }
+         }
+      }
+      g.getMatrices().popMatrix();
+      Ui.GA=saved;
+   }
+   private void chooseStyle(double mx,double my,int button){
+      stylesOpen=false;
+      if(button!=0||my<stylesY+25||mx<stylesX+6)return;
+      int offset=(int)(mx-stylesX-6),col=offset/STYLE_COL,n=(int)(my-stylesY-25)/STYLE_ROW;
+      if(col>1||offset%STYLE_COL>=129)return;
+      String[] names=col==0?Look.NAMES:Look.MENU;
+      if(n>=names.length)return;
+      Config.setSetting(col==0?"hudscale":"menustyle",col==0?"edition":"skin",n);
+      toast((col==0?"HUD  /  ":"Меню  /  ")+names[n]);
    }
    private void homeButton(DrawContext g,int x,int y,int w,String label,boolean active,Runnable action){
       boolean over=hoverX>=x&&hoverX<x+w&&hoverY>=y&&hoverY<y+21;
@@ -1057,13 +1109,11 @@ public class MenuScreen extends Screen {
       if(title.equals("Visuals")){
          homeButton(ctx,x+80,y+2,76,"Eclipse · 41",true,()->client.setScreen(new EclipseScreen(this)));
       }else if(title.equals("Interface")){
-         int edition=Config.setting("hudscale","edition");
-         String[] editions=Look.NAMES;
-         homeButton(ctx,x+75,y+2,84,editions[edition],edition!=0,()->{
-            int next=(edition+1)%editions.length;
-            Config.setSetting("hudscale","edition",next);
-            toast("Interface / "+editions[next]);
+         stylesX=x+13;stylesY=y+29;
+         homeButton(ctx,x+75,y+2,84,"Стили",stylesOpen,()->{
+            stylesOpen=true;stylesSince=System.nanoTime();dropKey=null;
          });
+         for(int i=0;i<3;i++)Ui.fill(ctx,x+143+i,y+11+i,x+148-i,y+12+i,-1);
       }else{
       LiquidUI.surface(ctx,tx,y+4,badge,17,8,0x26000000|(acc&0xffffff));
       Ui.draw(ctx,textRenderer,count,tx+7,y+9,Ui.lerp(acc,-1,.71F),false);
@@ -1577,6 +1627,7 @@ public class MenuScreen extends Screen {
 
       double mx = this.localX(mouseX);
       double my = this.localY(mouseY);
+      if(stylesOpen){chooseStyle(mx,my,button);return true;}
       this.searching = false;
       if(bindTarget!=null){bindTarget=null;return true;}
       if(button==2 && !cosmeticsTab && settingsFor==null && underCursor!=null && !underCursor.equals("configs") && Config.get("quickbind")){
@@ -1679,6 +1730,7 @@ public class MenuScreen extends Screen {
    }
 
    public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
+      if(stylesOpen)return true;
       if (cosmeticsTab){
          if(!syncDialog && !wardrobe && mx>=pvX && mx<pvX+pvW && my>=pvY && my<pvY+pvH)
             zoomTarget=Math.clamp(zoomTarget+(float)scrollY*.12F,.65F,2.4F);
@@ -1713,6 +1765,7 @@ public class MenuScreen extends Screen {
    }
 
    public boolean keyPressed(KeyInput input) {
+      if(stylesOpen){if(input.key()==256)stylesOpen=false;return true;}
       int keyCode = input.key();
       int modifiers = input.modifiers();
       if(bindTarget!=null){

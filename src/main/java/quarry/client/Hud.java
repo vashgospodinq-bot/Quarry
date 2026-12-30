@@ -202,6 +202,10 @@ public class Hud {
          }
          if(Look.id()==6)minimalRadius=1;
          if("tgt".equals(currentWidget))minimalRadius=7;
+         if(Look.id()>=8&&style==0){
+            Look.panel(G,x,y,w,h,HudMenu.value(currentWidget,"shape")==0?Look.radius():radius,minimalAlpha,.54f);
+            return;
+         }
          if(Iris.on()&&style==0){
             Iris.panel(G,x,y,w,h,HudMenu.value(currentWidget,"shape")==0?Math.min(9,h/2):radius,minimalAlpha,.58F);
             return;
@@ -634,6 +638,7 @@ public class Hud {
          TextRenderer tr = mc.textRenderer;
          G = ctx;
          TR = tr;
+         Opal.render(ctx,mc);
          Scenes.hud(ctx);Echoes.hud(ctx,mc);
          if (lastFont != Ui.face()) {
             lastFont = Ui.face();
@@ -643,7 +648,7 @@ public class Hud {
                if (!f[0].equals("Interface") && !f[1].equals("configs")) modules.add(f);
             modules.sort((a,b)->Integer.compare(Ui.w(TR,b[2]),Ui.w(TR,a[2])));
          }
-         int acc = Iris.on()?Iris.hue(.15):Config.uiAccent();
+         int acc = Look.accent(Config.uiAccent());
          base=ACC = acc;
          secondary=ACC2 = Config.uiAccent2();
          int opacity=Config.setting("hudscale","opacity");
