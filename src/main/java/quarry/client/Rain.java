@@ -33,7 +33,7 @@ public final class Rain {
       .withBlend(BlendFunction.TRANSLUCENT).withCull(false).build();
    // Each batch stays under the GL 3.3 minimum uniform block limit of 16 KiB.
    private static final int MAX=900, HEADER=256, STRIDE=30;
-   private static final ByteBuffer data=ByteBuffer.allocateDirect(HEADER+MAX*16).order(ByteOrder.nativeOrder());
+   private static final ByteBuffer data=ByteBuffer.allocateDirect(HEADER+MAX*16+16).order(ByteOrder.nativeOrder());
    private static final Matrix4f view=new Matrix4f();
    private static final String[] effects={"glasswater","sunpaths","waterlace","moonplankton","silksky","polarveil","dustlane","horizonfire","meadowwind","morningdew","wildflowers","canopywind","leaflight","leafdrift","cloudshade"};
    private static final int WATER=15, SKY=240, GRASS=1792, LEAVES=14336, SHADE=16384;
@@ -47,6 +47,7 @@ public final class Rain {
    private static long retryAt;
    private static double wetness,snow,stormTime;
    private static float film;
+   static float snowLight=1;
    static float film(){return film;}
    private static long frameTime;
    private static Object climate;
@@ -122,6 +123,25 @@ public final class Rain {
       }
    }
 
+   // Bits in the last vec4 are exactly representable as floats even on GL 3.3.
+   private static final String[][] EXTRAS={
+      {"qvwindflutes","qvsoftbanks","qvfirn","qvdiamonddust","qvrimeferns","qvbluecavities","qvspindrift","qvalpenglow","qvicelenses","qvsuncups","qvfrostseams","qvsnowrosettes"},
+      {"qvsundogs","qvmoonhalo","qvlightpillar","qvvenusbelt","qvnoctilucent","qvpearlclouds","qvmaretails","qvzodiaclight","qvtwincomet","qvrainbowarch"},
+      {"qvkoipond","qvlilypads","qvpinklotus","qvmaplecurrent","qvbubblerafts","qvmoonjellies","qvribbonkelp","qvtidalfoam","qvinkestuary"},
+      {"qvbasaltrafts","qvgoldveins","qvmagmablisters","qvcaldera","qvcarbonflakes","qvobsidianbloom","qvsulfurclouds"}
+   };
+   private static int effectsMask(int group){
+      int bits=0;
+      for(int i=0;i<EXTRAS[group].length;i++)if(Config.get(EXTRAS[group][i]))bits|=1<<i;
+      data.putFloat(HEADER+MAX*16+group*4,bits);
+      return bits;
+   }
+   static void iceWall(double x,double y,double z,boolean alongX,float[] depth,float[] cover,int i,int j){
+      data.putFloat((float)x).putFloat((float)y).putFloat((float)z).putFloat(alongX?1:2);
+      data.putFloat(-.0015F).putFloat(-.0015F).putFloat(depth[j]).putFloat(depth[i]);
+      data.putFloat(cover[i]).putFloat(cover[j]).putFloat(cover[j]).putFloat(cover[i]);
+      if(++powderCells==MAX/3)flushPowder();
+   }
    private static boolean powderReady;
    private static int powderCells;
    static boolean beginPowder(){
@@ -170,7 +190,11 @@ public final class Rain {
       boolean clouds=Config.get("volclouds"),shore=Config.get("reflections"),wind=Config.get("dynamicwind")||Config.get("gusts")||Config.get("windcloth")||LivingYear.active();
       if(Config.get("cloudplus")||LivingYear.active())flags|=SHADE;
       if(LivingYear.active())flags|=switch(Habitat.season()){case 1->(1<<9)|(1<<10);case 2->(1<<12)|(1<<1);case 3->(1<<13);default->0;};
-      if(Config.get("lavashader"))flags|=65536;
+      effectsMask(0);
+      if(effectsMask(1)!=0)flags|=16;
+      if(effectsMask(2)!=0)flags|=1;
+      boolean lava=effectsMask(3)!=0||Config.get("lavashader");
+      if(lava)flags|=65536;
       if(clouds)flags|=16;
       if(shore)flags|=1;
       if(wind)flags|=(1<<8)|(1<<11);
@@ -195,6 +219,7 @@ public final class Rain {
          .putFloat((float)wetness*Config.setting("rain","wet")*.01F*(Config.setting("rain","wide")==1?-1:1)).putFloat(rain?Config.setting("rain","ripples")*.01F:0);
       data.putFloat((float)(cam.x%4096)).putFloat((float)(cam.z%4096)).putFloat(range)
          .putFloat((float)(.32+.68*Math.clamp(.5+2*Math.sin((mc.world.getTimeOfDay()%24000L+partial)*Math.PI/12000.),0.,1.)));
+      snowLight=data.getFloat(92);
       for(int i=0;i<effects.length;i++){
          float weight=Config.get(effects[i])?Config.setting(effects[i],"strength")*.01F:0;
          if(weatherArt&&(i==8||i==10||i==11))weight=Math.max(weight,.82F);
@@ -228,7 +253,7 @@ public final class Rain {
             float x=(float)(xs[i]-cam.x),z=(float)(zs[i]-cam.z),y=(float)(height[i]-cam.y);
             if(y>range || (!rain && flurry==0 && y < -range))continue;
             int kind=type[i];
-            if(kind==5){if(!Config.get("lavashader"))continue;y-=.111F;}
+            if(kind==5){if(!lava)continue;y-=.111F;}
             if(kind==2){
                y-=.111F;
                if(shore && y<0){
@@ -257,7 +282,7 @@ public final class Rain {
             if(++count==MAX){submit(mc,0,count*stride);count=0;}
          }
          if(count>0)submit(mc,0,count*stride);
-         powderReady=winter&&LivingYear.active()&&Config.setting("yearcycle","quality")>0;
+         powderReady=winter;
       }catch(RuntimeException e){
          close();retryAt=System.nanoTime()+10_000_000_000L;
          LoggerFactory.getLogger("Quarry").warn("Weather and nature shader using geometry fallback for 10 seconds",e);

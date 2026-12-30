@@ -256,6 +256,44 @@ public class Config {
       {"Visuals","orelight","Crystal Caves","Блики на открытых гранях руды"},
       {"Visuals","windtrail","Wind Trails","Воздушные следы за крыльями в полёте"},
       {"Interface","hud_flight","Elytra HUD","Высота, скорость и прочность элитр"},
+      {"Visuals","qvwindflutes","Wind Flutes","Winter · Снежные гребни поперёк ветра"},
+      {"Visuals","qvsoftbanks","Soft Banks","Winter · Пологие подушки свежего снега"},
+      {"Visuals","qvfirn","Firn","Winter · Спёкшиеся зёрна снежного наста"},
+      {"Visuals","qvdiamonddust","Diamond Dust","Winter · Мелкие искры при смене угла взгляда"},
+      {"Visuals","qvrimeferns","Rime Ferns","Winter · Веточки изморози на насте"},
+      {"Visuals","qvbluecavities","Blue Cavities","Winter · Холодная глубина в лунках"},
+      {"Visuals","qvspindrift","Spindrift","Winter · Вуали позёмки по поверхности"},
+      {"Visuals","qvalpenglow","Alpenglow","Winter · Розовый снег на рассвете и закате"},
+      {"Visuals","qvicelenses","Ice Lenses","Winter · Глянцевые островки подмёрзшего снега"},
+      {"Visuals","qvsuncups","Sun Cups","Winter · Талые ячейки с теневым склоном"},
+      {"Visuals","qvfrostseams","Frost Seams","Winter · Разломы под тонким настом"},
+      {"Visuals","qvsnowrosettes","Snow Rosettes","Winter · Розетки из кристаллов на поверхности"},
+      {"Visuals","qvsundogs","Sun Dogs","Sky · Два радужных ложных солнца"},
+      {"Visuals","qvmoonhalo","Moon Halo","Sky · Лунное кольцо в морозном воздухе"},
+      {"Visuals","qvlightpillar","Light Pillar","Sky · Столб света на закате"},
+      {"Visuals","qvvenusbelt","Venus Belt","Sky · Розовая дуга напротив заката"},
+      {"Visuals","qvnoctilucent","Noctilucent","Sky · Серебристые облака ночью"},
+      {"Visuals","qvpearlclouds","Pearl Clouds","Sky · Перламутровые ленты высоких облаков"},
+      {"Visuals","qvmaretails","Mare Tails","Sky · Вытянутые перистые облака"},
+      {"Visuals","qvzodiaclight","Zodiac Light","Sky · Световой клин после захода солнца"},
+      {"Visuals","qvtwincomet","Twin Comet","Sky · Комета с ионным и пылевым хвостом"},
+      {"Visuals","qvrainbowarch","Rainbow Arch","Sky · Двойная радуга напротив солнца"},
+      {"Visuals","qvkoipond","Koi Pond","Water · Пёстрые карпы под водой"},
+      {"Visuals","qvlilypads","Lily Pads","Water · Листья кувшинок с радиальными жилками"},
+      {"Visuals","qvpinklotus","Pink Lotus","Water · Цветущие лотосы на воде"},
+      {"Visuals","qvmaplecurrent","Maple Current","Water · Плывущие кленовые листья"},
+      {"Visuals","qvbubblerafts","Bubble Rafts","Water · Группы лопающихся пузырьков"},
+      {"Visuals","qvmoonjellies","Moon Jellies","Water · Полупрозрачные медузы"},
+      {"Visuals","qvribbonkelp","Ribbon Kelp","Water · Ритмично колышущиеся водоросли"},
+      {"Visuals","qvtidalfoam","Tidal Foam","Water · Пенные островки на волнах"},
+      {"Visuals","qvinkestuary","Ink Estuary","Water · Смешение мятных и лазурных течений"},
+      {"Visuals","qvbasaltrafts","Basalt Rafts","Lava · Разломанные плиты базальта"},
+      {"Visuals","qvgoldveins","Gold Veins","Lava · Ветвящиеся прожилки расплава"},
+      {"Visuals","qvmagmablisters","Magma Blisters","Lava · Вздутия лавы с кольцами разрыва"},
+      {"Visuals","qvcaldera","Caldera","Lava · Воронки конвекции в расплаве"},
+      {"Visuals","qvcarbonflakes","Carbon Flakes","Lava · Обугленные хлопья на течении"},
+      {"Visuals","qvobsidianbloom","Obsidian Bloom","Lava · Остывающие кристаллы вулканического стекла"},
+      {"Visuals","qvsulfurclouds","Sulfur Clouds","Lava · Сернистые завихрения над лавой"},
       {"Visuals","yearcycle","Cinematic Seasons","Времена года, снег, лепестки и ветер"},
       {"Visuals","landingfx","Landing Pulse","Световые волны при приземлении"},
       {"Visuals","glintfx","Enchantment FX","Блики на зачарованном предмете от первого лица"},
@@ -1366,6 +1404,7 @@ public class Config {
       )
    ));
    private static final Set<String> DEFAULT_ON = Set.of(
+      "qvwindflutes","qvsoftbanks","qvfirn","qvdiamonddust","qvrimeferns","qvbluecavities","qvspindrift","qvalpenglow","qvicelenses","qvsuncups",
       "emotes","dancecam","dancequeue","dancetimer","beatrings","dancefloor","musicorbit",
       "deathmarker","dynamicmenu","friendalerts","fightsummary","beyond",
       "invsearch","shulkerpeek","toolsaver","invfull","slotlock","calculator","chatcopy","chatsearch","portalcalc","quickbind","smartprofiles","gallery","spotlight",
@@ -1408,7 +1447,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-rc.11";
+   public static final String VERSION = "1.16.0-rc.12";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

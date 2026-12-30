@@ -8,6 +8,7 @@ layout(std140) uniform Storm {
     mat4 ProjMat;
     vec4 Climate;
     vec4 Tiles[900];
+    vec4 Studio;
 };
 flat in int material;
 flat in int shore;
@@ -252,26 +253,229 @@ vec4 plant(float t){
     float stem=(1.-smoothstep(.015,.051,abs(q.x)))*step(uv.y,.72);
     return vec4(mix(vec3(.17,.51,.1),bloom,petals)*Region.w,max(stem,petals));
 }
-// Wind-carved snow. All microdetail is sampled in world space.
+// Solstice: all frequencies anchored to the landscape, never screen coordinates.
+bool fx(float bits,int i){return (int(bits)&(1<<i))!=0;}
+mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+float disc(float d,float r,float aa){return 1.-smoothstep(r-aa,r+aa,d);}
+float band12(float d,float width){return exp(-abs(d)/width);}
+vec3 cells12(vec2 p){
+    vec2 i=floor(p),f=fract(p);
+    float d=4.,second=4.,id=0.;
+    for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
+        vec2 q=vec2(x,y),r=q+.15+.7*vec2(hash(i+q),hash(i+q+31.))-f;
+        float a=dot(r,r);
+        if(a<d){second=d;d=a;id=hash(i+q+9.);}
+        else second=min(a,second);
+    }
+    return vec3(sqrt(d),sqrt(second)-sqrt(d),id);
+}
 vec3 powder(vec2 p,float sun,float crease){
-    float pixel=max(length(dFdx(p)),length(dFdy(p)));
-    float fine=1.-smoothstep(.006,.027,pixel);
-    vec2 flow=mat2(.8,-.6,.6,.8)*p;
-    float folds=noise(flow*vec2(.87,1.84));
-    float ribbons=noise(vec2(flow.x*2.,flow.y*9.+3.*folds));
-    float grains=noise(p*63.)-.5;
-    float facets=noise(p*19.+.78*ribbons)-.5;
-    float light=.58+.38*(folds-.5)+.26*(ribbons-.5)+.21*facets+.25*grains*fine;
-    vec3 ice=mix(vec3(.59,.71,.91),vec3(1.08,1.045,1.),clamp(light-crease,0.,1.));
-    ice*=mix(vec3(.36,.46,.71),vec3(1.),smoothstep(.12,1.,sun));
-    vec2 cell=p*13.,id=floor(cell);
-    vec2 d=fract(cell)-.22-.56*vec2(hash(id+43.),hash(id+17.));
-    float phase=hash(id+9.);
-    float blink=pow(max(0.,sin(Weather.x*1.83+phase*56.)),9.);
-    float seed=smoothstep(.82,.98,phase)*blink;
-    float dust=exp(-dot(d,d)*90.);
-    float rays=exp(-min(abs(d.x),abs(d.y))*44.-length(d)*7.);
-    return ice+vec3(.78,.92,1.)*(dust+.65*rays)*seed*sun*fine;
+    float m=Studio.x,t=Weather.x;
+    float px=max(.0001,max(length(dFdx(p)),length(dFdy(p))));
+    float fine=1.-smoothstep(.004,.027,px),mid=1.-smoothstep(.03,.15,px);
+    vec2 q=turn(.54)*p;
+    float bank=silk(q*vec2(.8,1.3)),grain=noise(p*83.)-.5;
+    float h=.05*silk(q*4.)+.008*noise(q*22.)*mid;
+    if(fx(m,0))h+=.026*pow(.5+.5*cos(16.*q.y+10.*bank+2.*sin(2.1*q.x)),3.);
+    if(fx(m,1))h+=.32*smoothstep(.16,.89,bank);
+    if(fx(m,2))h+=fine*.004*(grain+noise(p*137.))+.006*noise(41.*q)*mid;
+    if(fx(m,9))h-=.047*mid*disc(cells12(p*3.4+.23*bank).x,.32,.23);
+    vec2 dx=dFdx(p),dy=dFdy(p);
+    float det=dx.x*dy.y-dy.x*dx.y;
+    vec2 slope=vec2(dFdx(h)*dy.y-dFdy(h)*dx.y,dFdy(h)*dx.x-dFdx(h)*dy.x);
+    slope/=abs(det)>.000000001?det:1.;
+    vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
+    float light=dot(normal,normalize(vec3(.66,.84,.35)));
+    float shade=clamp(.34+.53*light+.16*(bank-.5)-crease,.03,.98);
+    vec3 color=mix(vec3(.48,.63,.83),vec3(1.,.995,.976),shade);
+    if(fx(m,5))color=mix(color,vec3(.29,.52,.76),.42*clamp(crease*2.+.5-light,0.,1.));
+    if(fx(m,3)){
+        vec2 id=floor(p*26.);
+        float k=hash(id);
+        vec2 g=fract(p*26.)-.5;
+        float beam=pow(max(0.,cos(42.*k+dot(normalize(relative+.0001),vec3(8.,1.,12.))+t*.71)),18.);
+        color+=vec3(.18,.19,.21)*step(.76,k)*beam*exp(-dot(g,g)*48.)*fine*sun;
+    }
+    if(fx(m,4)||fx(m,11)){
+        vec2 tile=p*2.3,id=floor(tile);
+        vec2 v=turn(hash(id)*6.28)*(fract(tile)-.5);
+        float r=length(v),a=atan(v.y,v.x+.00001);
+        if(fx(m,4)){
+            float stem=abs(v.x+.035*sin(7.*v.y));
+            float rib=abs(fract((v.y-.73*stem)*12.)-.5);
+            float fern=max(disc(stem,.009,.007),disc(rib,.085,.08)*disc(stem,.173-.24*abs(v.y),.028));
+            color+=.103*fern*disc(r,.39,.07)*step(.68,hash(id))*fine;
+        }
+        if(fx(m,11)){
+            vec2 b=r*vec2(cos(mod(a+.524,1.047)-.524),sin(mod(a+.524,1.047)-.524));
+            float twig=min(abs(b.y),abs(abs(b.y)-.68*mod(b.x,.082)));
+            color=mix(color,vec3(.98,1.,1.),.75*disc(twig,.008,.006)*disc(r,.3,.05)*step(hash(id),.25)*fine);
+        }
+    }
+    if(fx(m,6)){
+        vec2 adv=q-vec2(t*.86,t*.06);
+        float dust=smoothstep(.54,.86,silk(adv*vec2(1.,18.)+bank*2.));
+        color=mix(color,vec3(.96,.98,1.),dust*.56*mid);
+    }
+    if(fx(m,7))color*=mix(vec3(1.),vec3(1.12,.93,.9),band12(sun-.64,.11)*shade);
+    if(fx(m,8)){
+        float glaze=smoothstep(.6,.79,silk(p*1.9));
+        float sheen=pow(1.-abs(normalize(relative+.0001).y),3.);
+        color=mix(color,vec3(.49,.72,.88)+.31*sheen,glaze*.71);
+    }
+    if(fx(m,10))color-=vec3(.2,.13,.06)*mid*band12(cells12(p*1.9+.1*noise(p*12.)).y,.032);
+    return clamp(color,.0,.99)*mix(vec3(.32,.42,.6),vec3(1.),smoothstep(.12,1.,sun));
+}
+vec4 over12(vec4 base,vec3 rgb,float a){
+    a=clamp(a,0.,1.);
+    float alpha=base.a*(1.-a)+a;
+    return vec4((base.rgb*base.a*(1.-a)+rgb*a)/max(.00001,alpha),alpha);
+}
+vec4 sky12(vec4 col,vec3 r,float t){
+    float m=Studio.y;
+    if(m<.5||r.y<=0.)return col;
+    float theta=Tiles[1].x;
+    vec3 sun=vec3(cos(theta),sin(theta),0.);
+    float day=smoothstep(-.1,.15,sun.y),night=1.-day;
+    float up=smoothstep(0.,.035,r.y),h=r.y;
+    vec2 p=r.xz/(h+.13);
+    float a=acos(clamp(dot(sun,r),-1.,1.));
+    float dusk=exp(-abs(sun.y)*4.);
+    vec3 pink=vec3(1.,.57,.66),gold=vec3(1.,.86,.58),blue=vec3(.51,.77,1.);
+    if(fx(m,0)){
+        vec3 halo=exp(-abs(vec3(a)-vec3(.372,.384,.399))*57.);
+        col=over12(col,halo+.19,day*up*band12(a-.385,.054)*band12(h-sun.y,.063));
+    }
+    if(fx(m,1))col=over12(col,blue+.18,night*up*(.58*band12(3.14159-a-.384,.014)+.12*band12(3.14159-a-.4,.08)));
+    if(fx(m,2))col=over12(col,gold,up*dusk*max(0.,r.x*sun.x)*exp(-abs(r.z)*45.-abs(h-sun.y)*4.));
+    if(fx(m,3))col=over12(col,pink,up*dusk*max(0.,-r.x*sun.x)*.84*band12(h-.16,.098));
+    if(fx(m,4)){
+        float ridges=pow(.5+.5*cos(p.y*39.+15.*silk(p*2.+t*.014)),2.);
+        col=over12(col,blue,night*up*exp(-h*2.)*ridges*smoothstep(.28,.69,silk(p*2.-.012*t)));
+    }
+    if(fx(m,5)){
+        float n=silk(p*1.6+vec2(.025*t,.4));
+        col=over12(col,.78+.22*cos(33.*n+vec3(1.,3.,5.)),up*day*.56*band12(n-.61,.088));
+    }
+    if(fx(m,6)){
+        vec2 v=turn(.4)*p;
+        float plume=silk(v*vec2(1.2,13.)+vec2(.05*t,2.5*sin(v.x)));
+        col=over12(col,vec3(.93,.96,1.),up*day*.65*smoothstep(.43,.81,plume));
+    }
+    if(fx(m,7))col=over12(col,gold,.51*up*night*max(0.,sun.x*r.x)*exp(-h*3.-abs(r.z-.38*h)*9.));
+    if(fx(m,8)){
+        vec2 v=turn(.41)*(p-vec2(.67+.38*sin(t*.04),-.64));
+        float plume=exp(-abs(v.x)*3.)*smoothstep(-.02,.07,v.x);
+        float tail=band12(v.y,.018)*plume+band12(v.y-.23*v.x*v.x,.047)*plume;
+        col=over12(col,mix(blue,gold,smoothstep(.02,.16,v.y)),night*up*(.8*tail+exp(-length(v)*44.)));
+    }
+    if(fx(m,9)){
+        float d=3.14159-a;
+        vec3 arc=.62+.38*cos(76.*(d-.73)+vec3(0.,2.,4.));
+        col=over12(col,arc,day*up*(.59*band12(d-.73,.035)+.24*band12(d-.89,.03)));
+    }
+    return col;
+}
+vec4 pond12(vec4 c,vec2 p,float t){
+    float m=Studio.z;
+    if(m<.5)return c;
+    float aa=clamp(length(fwidth(p)),.002,.06);
+    float light=.34+.66*Region.w;
+    vec2 water=p+.024*vec2(sin(6.*p.y+t),cos(4.*p.x-t));
+    if(fx(m,8)){
+        float n=silk(water*.46+vec2(.05*t,.71*noise(water*.7-t*.04)));
+        c=over12(c,light*mix(vec3(.035,.23,.51),vec3(.16,.96,.66),smoothstep(.24,.67,n)),.45);
+    }
+    if(fx(m,6)){
+        vec2 q=fract(water*vec2(1.,.5))-.5;
+        float seed=hash(floor(water*vec2(1.,.5)));
+        float blade=abs(q.x-.11*sin(q.y*6.+t+seed*15.));
+        c=over12(c,vec3(.04,.42,.27)*light,.66*step(.6,seed)*disc(blade,.065,.017)*disc(abs(q.y),.38,.1));
+    }
+    if(fx(m,0)){
+        vec2 s=water/4.,id=floor(s);
+        float k=hash(id),a=t*.34+29.*k;
+        vec2 q=turn(-a-1.57)*(4.*(fract(s)-.5)-1.13*vec2(cos(a),sin(a)));
+        q.y+=.08*sin(q.x*6.+4.*t)*smoothstep(.0,.56,-q.x);
+        float body=length(q*vec2(2.6,7.8));
+        float tail=max(abs(q.y)+.51*q.x+.14,abs(q.x+.43)-.14);
+        float fins=length(vec2(q.x+.04,abs(q.y)-.13)*vec2(8.,14.));
+        vec3 fish=mix(vec3(.98,.93,.82),vec3(.97,.24,.04),smoothstep(.45,.59,noise(q*11.+k*74.)));
+        fish*=1.-.9*disc(length(vec2(q.x-.26,abs(q.y)-.062)),.025,.01);
+        c=over12(c,fish*light,step(.3,k)*max(.46*max(disc(tail,0.,aa),disc(fins,1.,aa*6.)),.86*disc(body,1.,aa*5.)));
+    }
+    if(fx(m,5)){
+        vec2 q=mod(water+vec2(0.,t*.22),3.)-1.5;
+        float r=length(q),a=atan(q.y,q.x+.00001);
+        float bell=band12(r-.26-.03*sin(2.*t),.02)+.23*disc(r,.25,.06);
+        float arms=band12(r-.114-.032*cos(4.*a),.015);
+        float silkTail=pow(.5+.5*sin(93.*q.x+sin(9.*q.y+t)),6.)*disc(abs(q.x),.19,.02)*disc(abs(q.y-.51),.31,.06);
+        c=over12(c,vec3(.7,.79,1.),(.9-.47*Region.w)*(bell+arms+.48*silkTail));
+    }
+    if(fx(m,7)){
+        float edge=silk(water*1.7-t*.08);
+        c=over12(c,vec3(.88,.97,1.)*light,smoothstep(.59,.74,edge)*(.26+.65*disc(cells12(water*14.).y,.12,.11)));
+    }
+    if(fx(m,4)){
+        vec2 u=water*3.;float k=hash(floor(u)),age=fract(t*.39+k*13.);
+        float r=length(fract(u)-.5);
+        c=over12(c,vec3(.81,.98,1.),step(.72,k)*(1.-age)*band12(r-.39*sqrt(age),.046));
+    }
+    if(fx(m,3)){
+        vec2 u=(p-vec2(.19,.095)*t)/2.6;
+        float k=hash(floor(u));
+        vec2 v=turn(k*33.+.36*sin(t))*(fract(u)-.5);
+        float a=atan(v.y,v.x+.00001);
+        float shape=.073+.038*cos(5.*a)+.012*cos(10.*a);
+        c=over12(c,light*mix(vec3(1.,.74,.18),vec3(.92,.2,.04),k),step(.57,k)*disc(length(v),shape,aa*.43));
+    }
+    if(fx(m,1)||fx(m,2)){
+        vec2 u=p/2.15;float k=hash(floor(u));
+        vec2 q=turn(29.*k)*(fract(u)-.5)+.013*sin(t+17.*k);
+        float r=length(q),a=atan(q.y,q.x+.00001);
+        if(fx(m,1)){
+            float leaf=disc(r,.27+.015*sin(7.*a),aa)*smoothstep(.04,.14,abs(a));
+            vec3 green=mix(vec3(.055,.32,.17),vec3(.48,.75,.24),.5+q.y+.25*pow(.5+.5*cos(a*17.),17.));
+            c=over12(c,green*light,step(.57,k)*leaf);
+        }
+        if(fx(m,2)){
+            for(int i=0;i<3;i++){
+                float ring=float(i),r0=(.123-.027*ring)*(.79+.21*cos(8.*a+ring*3.));
+                c=over12(c,light*mix(vec3(1.,.48,.69),vec3(1.,.96,.93),clamp(r/r0,0.,1.)),step(.76,k)*disc(r,r0,.005+aa*.32));
+            }
+            c=over12(c,light*vec3(1.,.73,.16),step(.76,k)*disc(r,.024,.007));
+        }
+    }
+    return c;
+}
+vec3 magma12(vec3 c,vec2 p,float t){
+    float m=Studio.w;
+    if(m<.5)return c;
+    vec2 q=p+.19*vec2(noise(p+t*.28),noise(p-t*.21));
+    vec3 hot=vec3(1.,.8,.19),ash=vec3(.11,.06,.09);
+    vec3 cell=cells12(q*1.8+.05*t);
+    if(fx(m,3)){
+        vec2 v=mod(q,3.)-1.5;
+        float r=length(v);
+        float swirl=.5+.5*cos(19.*r+3.*atan(v.y,v.x+.0001)+2.*t);
+        c=mix(c,hot,swirl*disc(r,1.,.37)*.72);
+    }
+    if(fx(m,0))c=mix(c,ash+.14*cell.z,smoothstep(.04,.18,cell.y)*.88);
+    if(fx(m,1))c=mix(c,hot,band12(cells12(q*3.+.27*noise(p*5.)).y,.04));
+    if(fx(m,2)){
+        float age=fract(.62*t+cell.z*5.);
+        float rim=band12(cell.x-.36*age,.056);
+        c=mix(c,hot,step(.53,cell.z)*disc(cell.x,.34,.15)*(rim*.62+.34*age)*(1.-smoothstep(.77,1.,age)));
+    }
+    if(fx(m,4))c=mix(c,ash,.92*smoothstep(.67,.84,noise(q*19.+t*.45)));
+    if(fx(m,5)){
+        vec2 v=fract(q*.79)-.5;
+        float a=atan(v.y,v.x+.0001),r=length(v);
+        float shard=disc(r,.16+.093*cos(a*7.+.4*sin(t)),.015);
+        c=mix(c,vec3(.15,.09,.26)+.097*sin(floor(a*7.)*4.),shard);
+    }
+    if(fx(m,6))c=mix(c,vec3(1.,.87,.46),.66*smoothstep(.51,.78,silk(p*2.+noise(p*3.+t*.43)-vec2(.4,.14)*t)));
+    return c;
 }
 vec4 weatherLight(vec3 ray,vec4 sky,vec4 env,vec4 place,float t){
     float day=Region.w;
@@ -305,11 +509,14 @@ vec4 weatherLight(vec3 ray,vec4 sky,vec4 env,vec4 place,float t){
 }
 void main(){
     float t=Weather.x;
-    if(layer==6){
+    if(layer==6||layer==7){
         vec4 bary=vec4(1.-max(uv.x,uv.y),max(0.,uv.x-uv.y),min(uv.x,uv.y),max(0.,uv.y-uv.x));
         float alpha=dot(bary,impacts);
         float dip=max(0.,.095*alpha-dot(bary,controls));
         vec3 coat=powder(relative.xz+Region.xy,Region.w,min(.29,dip*2.5));
+        if(layer==7){
+            coat*=mix(vec3(.63,.72,.84),vec3(.92,.95,.98),uv.y);
+        }
         fragColor=vec4(coat,alpha);
         return;
     }
@@ -324,6 +531,7 @@ void main(){
             float total=a+fragColor.a*(1.-a);
             fragColor=vec4((art.rgb*a+fragColor.rgb*fragColor.a*(1.-a))/max(.001,total),total);
         }
+        fragColor=sky12(fragColor,ray,t);
         return;
     }
     if(layer>=3){fragColor=plant(t);fragColor.a*=opacity;return;}
@@ -354,11 +562,11 @@ void main(){
         float fissure=1.-smoothstep(.008,.103,abs(stone-.52));
         vec3 magma=mix(vec3(.29,.035,.009),vec3(1.,.29,.018),stone);
         magma+=vec3(.98,.49,.08)*pow(fissure,1.8);
-        fragColor=vec4(magma,.86*opacity);return;
+        fragColor=vec4(magma12(magma,p,t),.90*opacity);return;
     }
     float rings=controls.w*(wave(impacts.xy,phase.x)+wave(impacts.zw,phase.y));
     if(material==2){
-        fragColor=ocean(p,normalize(relative),t);
+        fragColor=pond12(ocean(p,normalize(relative),t),p,t);
         fragColor.rgb=mix(fragColor.rgb,vec3(.75,.94,1.),min(1.,rings));
         fragColor.a=opacity*min(.96,fragColor.a+rings*.71);
         return;

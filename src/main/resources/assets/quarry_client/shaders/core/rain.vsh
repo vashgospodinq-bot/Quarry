@@ -8,6 +8,7 @@ layout(std140) uniform Storm {
     mat4 ProjMat;
     vec4 Climate;
     vec4 Tiles[900];
+    vec4 Studio;
 };
 flat out int shore;
 out vec2 uv;
@@ -32,8 +33,10 @@ void main(){
         int corner=vertex<3?vertex:(vertex==3?0:vertex-2);
         uv=vec2(corner==1||corner==2?1.:0.,corner>=2?1.:0.);
         vec4 depth=Tiles[start+1];
-        relative=Tiles[start].xyz+vec3(.25*uv.x,depth[corner],.25*uv.y);
-        layer=6;
+        float side=Tiles[start].w;
+        vec2 offset=side==0.?uv:(side==1.?vec2(uv.x,0.):vec2(0.,uv.x));
+        relative=Tiles[start].xyz+vec3(.25*offset.x,depth[corner],.25*offset.y);
+        layer=side==0.?6:7;
         impacts=Tiles[start+2];
         controls=depth;
         gl_Position=ProjMat*View*vec4(relative,1.);
@@ -71,7 +74,8 @@ void main(){
     bounds=Region;
     if(layer==0){
         if(material==2 && fract(tile.w)>.01)phase.x=-3.-round(fract(tile.w)*32.-1.);
-        relative=tile.xyz+vec3(uv.x,.004+length(tile.xz+uv)*.00012,uv.y);
+        float lift=Climate.w>0. && material!=2 && material!=5?.0008:.004;
+        relative=tile.xyz+vec3(uv.x,lift+max(0.,length(tile.xz+uv)-6.)*.00012,uv.y);
         if(material==2 && Aqua.x>0.){
             vec2 worldXZ=relative.xz+Region.xy;
             float swell=sin(worldXZ.x*1.13+worldXZ.y*.52+Weather.x*1.9)

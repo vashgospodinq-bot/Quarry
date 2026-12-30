@@ -11,9 +11,9 @@ final class ShaderShelf {
       "liquidui liquidglass invglass glassdock",
       "bladeaura glovepulse arcsword mercury dissolve auroraarmor prismforge glintfx weaponglow galaxyhand crystalweapons",
       "shaderdesk bloomfx motionblur rgbshift focusblur screenreflect ambientshade lensstar heatwave exposure filmgrade shafts saturation fullbright godrays softshadows torchlight sunflare cinelight vignette edge_glow impactlens",
-      "dynsun biomeair branchstorm skyfx dynamicsky planetary meteorfall silksky nebula volclouds blackholesky oceansky polarveil horizonfire dustlane blacksun shootingstars",
-      "lavashader liquidfire volfog fxforge dynamicwind meadowwind morningdew wildflowers canopywind leaflight leafdrift cloudshade grasstint foliagetint customfog mistbanks snowphysics groundveil gusts yearcycle sandgale",
-      "wetworld underlens rain glasswater reflections watertint oceandepth waterlace moonplankton sunpaths waterwake fallmist lensrain reef"
+      "dynsun biomeair branchstorm skyfx dynamicsky planetary meteorfall silksky qvsundogs qvmoonhalo qvlightpillar qvvenusbelt qvnoctilucent qvpearlclouds qvmaretails qvzodiaclight qvtwincomet qvrainbowarch nebula volclouds blackholesky oceansky polarveil horizonfire dustlane blacksun shootingstars",
+      "lavashader qvbasaltrafts qvgoldveins qvmagmablisters qvcaldera qvcarbonflakes qvobsidianbloom qvsulfurclouds liquidfire volfog fxforge dynamicwind meadowwind morningdew wildflowers canopywind leaflight leafdrift cloudshade grasstint foliagetint customfog mistbanks snowphysics groundveil gusts yearcycle qvwindflutes qvsoftbanks qvfirn qvdiamonddust qvrimeferns qvbluecavities qvspindrift qvalpenglow qvicelenses qvsuncups qvfrostseams qvsnowrosettes sandgale",
+      "wetworld underlens rain glasswater qvkoipond qvlilypads qvpinklotus qvmaplecurrent qvbubblerafts qvmoonjellies qvribbonkelp qvtidalfoam qvinkestuary reflections watertint oceandepth waterlace moonplankton sunpaths waterwake fallmist lensrain reef"
    };
    private static final Map<String,Integer> groups=new HashMap<>(),order=new HashMap<>();
    static {

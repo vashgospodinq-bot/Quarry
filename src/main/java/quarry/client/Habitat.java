@@ -276,7 +276,7 @@ final class Habitat {
         u[1]=(bx-s*end)*4;v[1]=(bz+c*end)*4;
         u[2]=(bx+s*end)*4;v[2]=(bz-c*end)*4;
         u[3]=(ax+s*w)*4;v[3]=(az-c*w)*4;
-        sole.color=color;sole.alpha=alpha;
+        sole.color=Ui.lerp(0x172944,color,Rain.snowLight);sole.alpha=alpha;
         int x0=(int)floor(min(min(u[0],u[1]),min(u[2],u[3]))),x1=(int)floor(max(max(u[0],u[1]),max(u[2],u[3])));
         int z0=(int)floor(min(min(v[0],v[1]),min(v[2],v[3]))),z1=(int)floor(max(max(v[0],v[1]),max(v[2],v[3])));
         for(int x=x0;x<=x1;x++)for(int z=z0;z<=z1;z++){
@@ -288,8 +288,12 @@ final class Habitat {
             sole.polygon.cut(x,z,sole);
         }
     }
-    private static void rim(int i,int j,double x,double y,double z,double dx,double dz){
+    private static void rim(boolean textured,int i,int j,double x,double y,double z,double dx,double dz){
         if(coverage[i]+coverage[j]<.001)return;
+        if(textured){
+            Rain.iceWall(x,y,z,dx!=0,depths,coverage,i,j);
+            return;
+        }
         double base=y-BASE-.0005;
         int a=Ui.lerp(shades[i],0x8194bc,.36F),b=Ui.lerp(shades[j],0x8194bc,.36F);
         quad(x,base,z,a,coverage[i],x,y+depths[i],z,shades[i],coverage[i],
@@ -304,8 +308,8 @@ final class Habitat {
         tread(p,cam,.011,.142,.088,.092,0x819abd,.89F*f,false);
         tread(p,cam,.142,.197,.092,.055,0x849ebb,.88F*f,false);
         if(cam.squaredDistanceTo(p.x,p.y,p.z)>56)return;
-        tread(p,cam,-.204,-.19,.047,.067,0xf7fcff,.93F*f,true);
-        tread(p,cam,.196,.207,.057,.038,0xeafaff,.81F*f,true);
+        tread(p,cam,-.204,-.19,.047,.067,0xbcd0e3,.55F*f,true);
+        tread(p,cam,.196,.207,.057,.038,0xc2d7ed,.51F*f,true);
         for(int i=0;i<7;i++){
             double start=-.175+i*.051;
             if(i==2)continue;
@@ -358,10 +362,10 @@ final class Habitat {
             double left=ox+x-eye.x,near=oz+z-eye.z;
             for(int k=0;k<4;k++){
                 int a=x*4*GRID+z*4+k,b=(x*4+k)*GRID+z*4;
-                if(roof(x-1,z)!=h)rim(a,a+1,left,y,near+k*.25,0,.25);
-                if(roof(x+1,z)!=h)rim(a+4*GRID,a+4*GRID+1,left+1,y,near+k*.25,0,.25);
-                if(roof(x,z-1)!=h)rim(b,b+GRID,left+k*.25,y,near,.25,0);
-                if(roof(x,z+1)!=h)rim(b+4,b+4+GRID,left+k*.25,y,near+1,.25,0);
+                if(left>0&&roof(x-1,z)<h)rim(textured,a,a+1,left,y,near+k*.25,0,.25);
+                if(left+1<0&&roof(x+1,z)<h)rim(textured,a+4*GRID,a+4*GRID+1,left+1,y,near+k*.25,0,.25);
+                if(near>0&&roof(x,z-1)<h)rim(textured,b,b+GRID,left+k*.25,y,near,.25,0);
+                if(near+1<0&&roof(x,z+1)<h)rim(textured,b+4,b+4+GRID,left+k*.25,y,near+1,.25,0);
             }
             if(LivingYear.active()&&((ox+x)*31+(oz+z)*17)%5==0){
                 double t=tick*.05,seed=(ox+x)*4.73+(oz+z)*3.21;
@@ -376,12 +380,6 @@ final class Habitat {
                     double dz=pz+.22*cos(seed+j)+(u-.5)*Rain.windZ*3;
                     double dy=top+.038+(.06+.28*breeze)*sin(PI*u);
                     line(dx,dy,dz,dx-Rain.windX*.59,dy-.016,dz-Rain.windZ*.59,.013,.004,0xe8f6ff,edge*(float)(sin(PI*u)*breeze),0);
-                }
-                double glint=pow(max(0,cos(seed+t*2.37)),20);
-                if(glint>.12&&edge>0&&level.isDay()){
-                    float light=(float)glint*edge*.84F;
-                    line(px-.048,top+.012,pz,px+.048,top+.012,pz,.006,.006,-1,light,light);
-                    line(px,top+.012,pz-.048,px,top+.012,pz+.048,.006,.006,-1,light,light);
                 }
             }
             for(int u=0;u<4;u++)for(int v=0;v<4;v++){
