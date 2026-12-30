@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "quarry_client",
   "version": "${version}",
-  "name": "Quarry Visuals · Opal RC 13",
+  "name": "Quarry Visuals · Prismatic RC 14",
   "description": "Quarry client: меню на правый Shift, HUD, NoRender, FullBright, оптимизация и новогодний вайб.",
   "authors": [
     "Quarry"

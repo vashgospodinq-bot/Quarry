@@ -70,9 +70,11 @@ public final class AuroraHud {
    }
    public static void pickup(ItemPickupAnimationS2CPacket packet){
       var mc=MinecraftClient.getInstance();
-      if(!mc.isOnThread() || mc.player==null || mc.world==null || !Config.get("pickup"))return;
-      if(packet.getCollectorEntityId()==mc.player.getId() && mc.world.getEntityById(packet.getEntityId()) instanceof ItemEntity item)
-         add(gains,"+"+packet.getStackAmount()+"  "+item.getStack().getName().getString());
+      if(!mc.isOnThread() || mc.player==null || mc.world==null )return;
+      if(packet.getCollectorEntityId()==mc.player.getId() && mc.world.getEntityById(packet.getEntityId()) instanceof ItemEntity item){
+         Prismatic.pickup(item.getStack());
+         if(Config.get("pickup"))add(gains,"+"+packet.getStackAmount()+"  "+item.getStack().getName().getString());
+      }
    }
    private static void add(Deque<Event> queue,String text){
       if(queue.size()>=3)queue.removeLast();
@@ -99,6 +101,7 @@ public final class AuroraHud {
       list(g,id,x,y,title,icon,color,Hud.editing()?new String[]{sample,sample,sample}:q.stream().map(Event::text).toArray(String[]::new));
    }
    static void render(DrawContext g,MinecraftClient mc,int w,int h){
+      Prismatic.render(g,mc,w,h);
       boolean edit=Hud.editing();
       int a=Config.uiAccent(),b=Config.uiAccent2();
       long now=System.currentTimeMillis();

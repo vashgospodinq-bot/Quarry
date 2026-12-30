@@ -452,10 +452,43 @@ void main() {
                 }
             }
             else if(material.x>19.5){
-                float swash=sin(p.x*14.+p.y*9.+material.y*3.+sin(p.y*18.-material.y));
-                float crest=pow(.5+.5*swash,5.);
-                base=mix(palette.rgb,vec3(.98,.89,1.),crest);
-                opacity=material.z*(.13+.87*crest);
+                float t=material.y;
+                vec2 u=vec2(p.x*.8+p.y*.6,p.y*.8-p.x*.6);
+                float grain=noise(u*6.+vec2(t*.15,-t*.24));
+                float flow=u.x*16.+t*2.7+sin(u.y*7.-t)+grain*2.;
+                float silk=.5+.5*cos(flow);
+                vec3 pearl=.64+.36*cos(flow*.38+vec3(.2,2.3,4.4)+t*.5);
+                if(palette.w<.5){
+                    float swash=sin(p.x*14.+p.y*9.+t*3.+sin(p.y*18.-t));
+                    float crest=pow(.5+.5*swash,5.);
+                    base=mix(palette.rgb,vec3(.98,.89,1.),crest);
+                    opacity=material.z*(.13+.87*crest);
+                }else if(palette.w<1.5){
+                    float line=pow(silk,21.);
+                    base=mix(palette.rgb,pearl,.55)+line*.52;
+                    opacity=material.z*(.19+.48*silk+.32*line);
+                }else if(palette.w<2.5){
+                    vec2 grid=u*39.+vec2(t*.8,t*1.6);
+                    vec2 d=abs(fract(grid)-.5);
+                    float seed=hash(floor(grid));
+                    float ray=exp(-42.*min(d.x,d.y)-7.*max(d.x,d.y));
+                    float star=step(.72,seed)*pow(.5+.5*cos(t*4.+seed*41.),3.)*(ray+exp(-18.*length(d)));
+                    base=mix(palette.rgb*.6,pearl,grain*.7)+star*1.8;
+                    opacity=material.z*clamp(.13+grain*.46+star,0.,1.);
+                }else if(palette.w<3.5){
+                    float gold=abs(sin(flow*.5+noise(u*18.-t*.4)));
+                    float vein=exp(-gold*8.);
+                    base=mix(mix(palette.rgb,vec3(1.,.39,.06),.72),vec3(1.,.97,.65),vein);
+                    opacity=material.z*(.17+.8*sqrt(vein));
+                }else{
+                    vec2 q=u*12.+vec2(t*.35,-t*.24);
+                    vec2 f=fract(q);
+                    float facet=hash(floor(q)+step(1.,f.x+f.y)*71.);
+                    float split=min(abs(1.-f.x-f.y),min(min(f.x,f.y),min(1.-f.x,1.-f.y)));
+                    float flash=pow(.5+.5*sin(6.28*facet+t*2.2+u.y*5.),5.);
+                    base=mix(palette.rgb,pearl,facet)+.35*flash+.28*exp(-55.*split);
+                    opacity=material.z*(.14+.59*flash+.24*exp(-36.*split));
+                }
             }
             else base = forge(p,uv,1./size,material.y,int(material.x));
             if(material.x<19.5) opacity = material.z;

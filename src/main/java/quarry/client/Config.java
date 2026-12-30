@@ -214,7 +214,12 @@ public class Config {
       {"Interface","invheat","Inventory Heatmap","Недавно изменённые слоты"},
       {"Interface","contextbar","Smart HUD","Полёт, бой и путешествия"},
       {"Visuals","potionaura","Potion Aura","Спирали цвета эффектов"},
-      {"Interface","itemstage","Item Inspector","Обзор предмета при наведении и по I"},
+      {"Interface","flightloot","Smooth Item Pickup","Дуга к ячейке хотбара или к рюкзаку при подборе"},
+      {"Interface","slotmotion","Inventory Transitions","Плавный перенос между ячейками при смене предмета"},
+      {"Interface","silkslots","Living Inventory","Шёлковые переливы под зачарованными предметами"},
+      {"Interface","stackfill","Stack Gauge","Индикатор заполнения неполных стопок"},
+      {"Interface","slotshadow","Soft Item Shadows","Мягкие тени под предметами в контейнерах"},
+      {"Interface","itemstage","Item Inspector","Вращающаяся 3D модель при наведении и по I"},
       {"Interface","exitstats","Session Recap","Итоги сессии по Esc"},
       {"Interface","adaptiveaim","Adaptive Crosshair","Прицел под оружие"},
       {"Helper","qmemories","Quarry Memories","Автоснимки в screenshots при победе и смене биома"},
@@ -1295,7 +1300,12 @@ public class Config {
          new Setting("speed","Speed",null,0,100,48),
          new Setting("color","Palette",new String[]{"Aurora","Theme","Ice","Rose","Solar"},0,0,0))),
       Map.entry("shulkerpeek",List.of(new Setting("trigger","Show",new String[]{"Hover","Shift"},0,0,0))),
-      Map.entry("glintfx",material(58,50)),
+      Map.entry("glintfx",List.of(new Setting("weave","Перелив",new String[]{"Classic","Opal Silk","Stardust","Molten Gold","Prism Cut"},0,0,1),
+         new Setting("strength","Strength %",null,0,100,58),new Setting("speed","Speed %",null,0,100,50),
+         new Setting("color","Palette",new String[]{"Aurora","Theme","Ice","Rose","Solar"},0,0,0))),
+      Map.entry("itemstage",List.of(new Setting("speed","Вращение %",null,0,100,38),new Setting("tilt","Наклон",null,0,35,12))),
+      Map.entry("flightloot",List.of(new Setting("duration","Полёт мс",null,240,1200,610))),
+      Map.entry("slotmotion",List.of(new Setting("duration","Движение мс",null,90,450,205))),
       Map.entry("auroraarmor",List.of(
          new Setting("style","Style",new String[]{"Aurora","Pulse","Galaxy","Crystal","Ember","Void","Scan","Reflection"},0,0,0),
          new Setting("detail","Detail",null,4,14,10),
@@ -1453,7 +1463,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-rc.13";
+   public static final String VERSION = "1.16.0-rc.14";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

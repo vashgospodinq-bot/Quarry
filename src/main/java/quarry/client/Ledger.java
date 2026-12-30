@@ -123,11 +123,7 @@ final class Ledger {
         int c=Config.uiAccent();
         Petal.shell(g,x,y,104,96,13,c,245);
         Ui.ring(g,x+26,y+7,52,52,26,0x44ffffff);
-        var mat=g.getMatrices();mat.pushMatrix();
-        double a=System.nanoTime()*1.7e-9;
-        mat.translate(x+52F,y+33F+(float)sin(a)*2);
-        mat.scale(2.35F*(float)(.7+.3*cos(a)),2.35F);
-        g.drawItem(stack,-8,-8);mat.popMatrix();
+        Prismatic.model(g,stack,x,y);
         Ui.text(g,tr,Ui.trim(tr,stack.getName().getString(),108),x+7,y+65,-1,.81F,true,false);
         String data=stack.isDamageable()? (stack.getMaxDamage()-stack.getDamage())+" / "+stack.getMaxDamage():"×"+stack.getCount()+" / "+stack.getMaxCount();
         Ui.text(g,tr,data,x+7,y+80,Ui.lerp(c,-1,.65F),.83F,false,false);

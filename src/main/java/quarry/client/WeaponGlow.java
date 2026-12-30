@@ -159,7 +159,7 @@ public final class WeaponGlow {
          .putFloat(style == 2 ? 1F + wave * 0.18F : 1F).putFloat(outline ? 1F : 0F);
       DATA.putFloat(mode).putFloat(time).putFloat(Config.setting(feature,"strength")/100F).putFloat(mode>=21?Math.min(1,Combat.combo/6F):style == 5 ? 1F : 0F);
       DATA.putFloat((palette >> 16 & 255)/255F).putFloat((palette >> 8 & 255)/255F)
-         .putFloat((palette & 255)/255F).putFloat(1F);
+         .putFloat((palette & 255)/255F).putFloat(mode==20?Config.setting("glintfx","weave"):1F);
       Armory.write(DATA,extra);
       while(DATA.hasRemaining())DATA.putFloat(0);
       DATA.flip();

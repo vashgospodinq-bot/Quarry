@@ -106,7 +106,7 @@ public final class Utility {
       if(!Double.isFinite(x+z))return ".portal [x z]";
       return (nether?"Overworld":"Nether")+"  X "+(long)Math.floor(x*f)+"   Z "+(long)Math.floor(z*f);
    }
-   public static void focus(Slot s){hovered=s;}
+   public static void focus(Slot s){Prismatic.frameEnd();hovered=s;}
    private static net.minecraft.item.ItemStack confirming=net.minecraft.item.ItemStack.EMPTY;
    private static long until;
    public static boolean preventDrop(net.minecraft.item.ItemStack s){
@@ -163,6 +163,10 @@ public final class Utility {
    }
    private static final java.util.WeakHashMap<Slot,Long> highlights=new java.util.WeakHashMap<>();
    public static void back(DrawContext g,Slot s,boolean hot){
+      background(g,s,hot);
+      Prismatic.begin(g,s,hot);
+   }
+   private static void background(DrawContext g,Slot s,boolean hot){
       boolean styled=Config.get("packstyle") && MinecraftClient.getInstance().currentScreen instanceof net.minecraft.client.gui.screen.ingame.InventoryScreen;
       if(styled){
          boolean bar=own(s)&&s.getIndex()<9;
@@ -189,6 +193,7 @@ public final class Utility {
       }
    }
    public static void slot(DrawContext g,Slot s){
+      Prismatic.end(g,s);
       Ledger.slot(g,s);
       if(!search.isBlank() && (Config.get("invsearch")||Config.get("finditem"))){
          boolean match=Pack.matches(s.getStack(),search.toLowerCase(Locale.ROOT))>0;

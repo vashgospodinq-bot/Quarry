@@ -13,7 +13,7 @@ abstract class InventoryMixin {
    @Shadow protected Slot focusedSlot;
    @Inject(method="drawSlot",at=@At("HEAD"))
    private void quarry$back(DrawContext g,Slot slot,int mx,int my,CallbackInfo ci){Utility.back(g,slot,slot==focusedSlot);}
-   @Inject(method="drawSlot",at=@At("TAIL"))
+   @Inject(method="drawSlot",at=@At("RETURN"))
    private void quarry$slot(DrawContext g,Slot slot,int mx,int my,CallbackInfo ci){Utility.slot(g,slot);}
    @Inject(method="renderMain",at=@At("RETURN"))
    private void quarry$focus(DrawContext g,int mx,int my,float pt,CallbackInfo ci){Utility.focus(focusedSlot);g.getMatrices().popMatrix();}
