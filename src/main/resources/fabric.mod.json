@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "quarry_client",
   "version": "${version}",
-  "name": "Quarry Visuals · Afterglow RC 15",
+  "name": "Quarry Visuals · Finale RC 16",
   "description": "Quarry client: меню на правый Shift, HUD, NoRender, FullBright, оптимизация и новогодний вайб.",
   "authors": [
     "Quarry"

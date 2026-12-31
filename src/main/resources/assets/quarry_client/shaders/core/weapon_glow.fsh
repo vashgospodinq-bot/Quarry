@@ -14,6 +14,8 @@ layout(std140) uniform GlowSettings {
     vec4 lamps[20];
     vec4 waveCells[144];
     vec4 artA,artB,solar,eyeLight;
+    vec4 focusFX[4];
+    vec4 finishFX[12];
 };
 out vec4 fragColor;
 
@@ -316,6 +318,282 @@ vec3 afterglow(vec3 rgb,vec2 uv,float z,vec2 proj,vec2 px,float t){
     return rgb;
 }
 
+// Projected accents are measured in world units and clipped against scene depth.
+mat2 spinFX(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+float filament(float d,float w){
+    float q=abs(d)/max(.0001,w);
+    return exp(-q*1.65)+.24*exp(-q*.32);
+}
+float sparkle(vec2 q,float s){
+    q=abs(q)/s;
+    return exp(-3.*length(q))+.7*exp(-min(q.x,q.y)*17.-max(q.x,q.y)*1.9);
+}
+float facets(vec2 p,float n){
+    float a=6.2831853/n;
+    return length(p)*cos(mod(atan(p.y,p.x+.000001)+.5*a,a)-.5*a);
+}
+float visibilityFX(vec4 loc,float z,vec2 proj){
+    vec2 center=.5+loc.xy/(loc.z*proj);
+    float front=loc.z-.44*loc.w;
+    if(any(greaterThan(abs(center-.5),vec2(.5))))return 0.;
+    return smoothstep(front-.14,front+.07,z)*smoothstep(front-.14,front+.07,zAt(center));
+}
+vec3 targetLight(vec3 rgb,vec2 uv,float z,vec2 proj){
+    vec4 loc=focusFX[0];
+    if(loc.w<=0.)return rgb;
+    vec2 q=(uv-.5)*proj*loc.z-loc.xy;
+    vec4 motion=focusFX[3];
+    float w=motion.x,h=loc.w,hit=motion.y,t=motion.z;
+    float scale=max(.42,.44*h+.37*w)*(1.+.07*hit);
+    vec2 p=q/scale;
+    float d=length(p);
+    if(d>2.2)return rgb;
+    float alpha=focusFX[2].w*visibilityFX(loc,z,proj);
+    if(alpha<=0.)return rgb;
+    int m=int(focusFX[1].w);
+    float a=atan(p.y,p.x+.00001),k=float(m);
+    vec3 ink=mix(focusFX[1].rgb,focusFX[2].rgb,.5+.5*sin(2.*a-t*2.));
+    vec3 pearl=mix(ink,vec3(1.),.63);
+    float path=0.,shine=0.;
+    
+    float amp=.86+.14*sin(t*3.+k);
+    if(m==21||m==32){
+        // Retain the silhouette from the posed mesh. No screen-space band in midair.
+        float surface=1.-smoothstep(w*.83,w*1.48,abs(z-loc.z));
+        float mask=surface*(1.-smoothstep(w,w*1.36,abs(q.x)))*(1.-smoothstep(.47,.53,abs(q.y)/h));
+        float lum=max(rgb.r,max(rgb.g,rgb.b));
+        float lit=smoothstep(.6,.98,lum);
+        for(int j=0;j<8;j++){
+            vec2 at=uv+rays[j]*min(.009,.051/(loc.z*proj.y));
+            vec3 tex=sampleScene(at);
+            float same=1.-smoothstep(.03,.16,abs(zAt(at)-z));
+            lit+=.095*same*smoothstep(.62,.98,max(tex.r,max(tex.g,tex.b)));
+        }
+        shine=mask*min(1.,lit);
+        path=m==32?mask*pow(.5+.5*cos(q.y*115.-t*6.),6.):.42*shine;
+    }else if(m==5||m==6||m==38||m==39){
+        float v=q.y/h+.5;
+        float side=abs(q.x)/(w+.075);
+        float e=filament(side-1.12,.14)*(1.-smoothstep(.41,.53,abs(v-.5)));
+        if(m==5)e*=smoothstep(.1,.6,.5+.5*sin(42.*v-5.*t));
+        if(m==39)e*=.35+.65*noise(vec2(v*11.,floor(t*14.)));
+        path=e*(m==38?.65:.4);
+        shine=e*exp(-17.*abs(v-.5-.42*sin(t*(m==6?1.7:2.5))));
+    }else if(m==1||m==2||m==42){
+        float angle=t*(m==1?.75:-.45);
+        vec2 b=abs(spinFX(-angle)*p);
+        if(m==42){
+            // Pendulum corners already have a rotating mesh. Follow their emitted light.
+            float l=max(rgb.r,max(rgb.g,rgb.b));
+            shine=smoothstep(.74,.99,l)*smoothstep(.21,.38,d)*(1.-smoothstep(.7,.91,d));
+            path=.2*shine;
+        }else{
+            float span=m==1?.82:1.05;
+            path=filament(b.x+b.y-span,.021)*smoothstep(.1,.55,max(b.x,b.y));
+            shine=sparkle(vec2(max(b.x,b.y)-span,min(b.x,b.y)),.115);
+        }
+    }else if(m==3||m==11||m==13||m==28){
+        vec2 crown=vec2(q.x,q.y-h*.51)/scale;
+        if(m==28){
+            crown.x=abs(crown.x);
+            path=filament(crown.y+.78-.45*crown.x-.12*sin(6.*crown.x-t),.055)*smoothstep(.24,.67,crown.x)*(1.-smoothstep(.83,1.45,crown.x));
+        }else{
+            crown.y-=m==13?.43:.19;
+            if(m==11)crown.y-=.13*cos(crown.x*18.+t);
+            float r=length(crown*vec2(1.,m==13?1.:3.5));
+            path=filament(r-(m==13?.37:.61),.043);
+            shine=path*pow(.5+.5*cos(crown.x*9.-t*3.),4.);
+        }
+    }else if(m==23||m==26||m==34||m==37||m==41){
+        vec2 seal=p;
+        if(m==34||m==37||m==41)seal.y=(q.y+h*.46)*3.7/scale;
+        float r=length(seal),theta=atan(seal.y,seal.x+.00001)-t*.47;
+        float count=m==23?60.:m==26?8.:m==41?12.:m==37?20.:6.;
+        float glyph=pow(.5+.5*cos(theta*count),7.);
+        path=filament(r-.98,.022)*(.19+.81*glyph);
+        shine=filament(r-1.045,.032)*glyph;
+        if(m==37){path*=.4;shine*=.35;}
+    }else if(m==8||m==18||m==20||m==22||m==25||m==31||m==36){
+        float blades=m==8?3.:m==18?7.:m==20?4.:m==22?6.:m==25?9.:m==31?5.:8.;
+        float sector=6.2831853/blades;
+        float phase=a+t*(m==20||m==25?.57:-.81);
+        vec2 v=spinFX(mod(phase+.5*sector,sector)-.5*sector)*vec2(d,0.)-vec2(.94+.075*sin(phase*blades+t),0.);
+        shine=sparkle(v,.093);
+        path=filament(v.y,.02)*exp(-abs(v.x)*8.);
+        if(m==36||m==31)path+=filament(abs(v.x)+abs(v.y)*1.7-.12,.017);
+    }else if(m==10||m==14||m==24||m==27||m==30||m==33||m==40){
+        float turns=m==10?4.:m==24?2.5:m==27?6.:m==33?3.:m==40?5.:1.7;
+        float band=p.x-.78*sin(p.y*turns+t*1.6);
+        float envelope=1.-smoothstep(.72,1.12,abs(p.y));
+        path=filament(band,m==33?.14:.032)*envelope;
+        if(m==40||m==10)path+=filament(band-2.*p.x,.03)*envelope;
+        if(m==14||m==30)path*=.4+.6*cos(p.y*36.+t*4.);
+        if(m==30)ink=mix(ink,vec3(1.,.64,.12),.68);
+        shine=path*pow(.5+.5*sin(p.y*11.-t*4.),3.);
+    }else if(m==9||m==15||m==19||m==35){
+        vec2 disc=spinFX(m==15?.38:-.32)*p;
+        disc.y*=m==15?4.:m==19?2.4:1.;
+        float l=length(disc);
+        float flame=noise(disc*7.+t*.6);
+        path=filament(l-.98-(m==35?.16*flame:0.),.042)*(.34+.66*flame);
+        shine=path*pow(.5+.5*sin(a*(m==9?2.:5.)-t*3.),2.);
+        if(m==19)rgb*=1.-.08*alpha*motion.w*exp(-d*d*1.7);
+    }else{
+        // Ghosts, orbs, serpent, butterflies, dragon and rose petals.
+        float count=m==0?3.:m==4?5.:m==7?2.:m==12?1.:m==16?6.:m==17?4.:7.;
+        float turn=a-t*(m==7?-1.22:m==17?1.66:1.14);
+        float orbit=.88+.12*cos(turn*count+t);
+        if(m==17)orbit+=.15*sin(a*2.+t*4.);
+        if(m==29)orbit=.83+.19*cos(turn*5.);
+        float trail=pow(.5+.5*cos(turn*count),m==16?12.:3.);
+        path=filament(d-orbit,m==0||m==7?.079:.034)*trail;
+        shine=path*trail;
+        if(m==12||m==17)path+=filament(d-orbit-.09,.023)*trail;
+    }
+    float response=hit*filament(d-.78-.32*(1.-hit),.055);
+    if(m==21||m==32)response*=shine;
+    vec3 color=ink*(max(0.,path)*.49*amp)+pearl*shine*.57;
+    return rgb+(1.-clamp(rgb,0.,1.))*alpha*(motion.w*color+response*pearl*.55);
+}
+vec3 finalLight(vec3 rgb,vec2 uv,float z,vec2 proj,int i){
+    vec4 loc=finishFX[i],tone=finishFX[i+1],params=finishFX[i+2];
+    if(loc.w<=0.)return rgb;
+    vec2 q=(uv-.5)*proj*loc.z-loc.xy;
+    float scale=.67*loc.w;
+    vec2 p=q/scale;
+    float r=length(p);
+    if(r>3.7)return rgb;
+    float visible=visibilityFX(loc,z,proj);
+    if(visible<=0.)return rgb;
+    int m=int(tone.w);
+    float t=params.x,dt=t-params.y;
+    float before=smoothstep(-min(params.y,.85),0.,dt)*(1.-smoothstep(0.,.18,dt));
+    float life=max(0.,dt)/1.6;
+    float fade=1.-smoothstep(.13,1.,life);
+    float strike=exp(-abs(dt)*9.);
+    float u=1.-pow(max(0.,1.-life),3.);
+    float a=atan(p.y,p.x+.000001);
+    vec3 ink=tone.rgb;
+    float energy=max(ink.r,max(ink.g,ink.b));
+    vec3 hot=mix(ink,vec3(energy),.77);
+    float radius=.12+2.4*u;
+    float wave=filament(r-radius,.052)*fade*step(0.,dt);
+    vec2 n=p/max(.002,r);
+    vec2 offset=n*(wave*.073+strike*.043*exp(-r*2.));
+    float light=0.,core=0.;
+    vec2 b=spinFX(t*.8)*p;
+    float streak=exp(-abs(p.y)*32.-abs(p.x)*1.68);
+    if(m==3||m==13||m==31||m==43){
+        float pull=before*(1.-smoothstep(.25,1.86,r));
+        float angle=a+3.8*r-t*(m==31?2.:5.);
+        offset-=p*pull*.26;
+        float iris=.13+.55*before;
+        float accretion=filament(r-iris,.055);
+        float rays=pow(.5+.5*cos(angle*(m==31?7.:3.)),4.);
+        light=before*(accretion+1.4*rays*exp(-abs(r-iris)*3.2));
+        core=accretion*before*.48+streak*strike;
+        if(m==3||m==43)rgb*=1.-.84*visible*before*(1.-smoothstep(.04,iris,r));
+        if(m==13)light+=filament((abs(b.x)+abs(b.y))-iris,.038)*before;
+        if(m==31)ink=mix(ink,vec3(.02,.81,.66)*energy,.63);
+    }else if(m==1||m==5||m==11||m==15||m==18||m==27||m==36){
+        float lift=dt*1.45;
+        float width=m==15?.62:m==18?.24:.13;
+        float drift=sin(p.y*4.-t*5.)*(m==15?0.:.16);
+        float beam=exp(-abs(p.x-drift)/width)*smoothstep(-1.,-.32,p.y)*(1.-smoothstep(1.4,3.1,p.y));
+        float ray=filament(abs(p.x)-.23-.09*sin(p.y*5.-t*4.),.022);
+        light=beam*(.45+.27*sin(19.*p.x+t*2.))*(before+fade*step(0.,dt));
+        core=(ray*.52+beam)*exp(-abs(p.y-lift)*2.3)*fade;
+        if(m==18||m==27){
+            float wing=abs(p.x);
+            light+=filament(p.y-.64*wing+.24*sin(wing*5.)+.13,.089)*exp(-wing)*fade*smoothstep(0.,.35,wing);
+        }
+        if(m==11)light+=filament(abs(p.x)-.37-.14*cos(p.y*7.+t*4.),.036)*exp(-abs(p.y-lift)*1.6)*fade;
+        if(m==5)light+=filament(abs(p.x)-.58,.027)*exp(-abs(p.y-lift))*fade;
+        if(m==11||m==36)offset+=vec2(drift,.19)*beam*before;
+        if(m==15)ink=mix(ink,vec3(.11,1.,.8)*energy,.6);
+    }else if(m==4||m==20||m==21||m==33||m==39||m==42){
+        vec2 slash=spinFX(m==39?.91:m==42?t*2.:m==21?.21:0.)*p;
+        float line=slash.x;
+        if(m==4||m==20)line+=.41*(cirrus(vec2(slash.y*3.,floor(t*12.)))-.5);
+        if(m==20)line+=.21*sin(slash.y*8.+t*4.);
+        float v=(1.-smoothstep(1.,2.8,abs(slash.y)))*(before+strike);
+        light=filament(line,.078)*v;
+        core=filament(line,.019)*v+strike*streak;
+        offset.x+=sign(line)*exp(-abs(line)*5.)*.045*strike;
+        if(m==39)rgb*=1.-.62*strike*visible*exp(-r*r);
+        if(m==33)ink=mix(ink,vec3(1.,.75,.25)*energy,.61);
+    }else if(m==7||m==8||m==12||m==40){
+        float petals=m==7?3.:m==8?8.:m==12?4.:6.;
+        float bloom=pow(abs(cos(petals*.5*a-t*.8)),.65);
+        float edge=.16+u*(.88+.74*bloom);
+        light=(filament(r-edge,.076)+.47*filament(r-edge*.61,.05))*fade*step(0.,dt);
+        core=light*bloom+strike*streak;
+        if(m==7)ink=mix(ink,vec3(1.,.39,.065)*energy,.68);
+        if(m==8)ink=mix(ink,vec3(1.,.15,.36)*energy,.62);
+    }else if(m==9||m==22||m==34||m==35||m==38||m==41){
+        vec2 cell=m==41?floor(p*13.)/13.:p;
+        float sides=m==22?11.:m==34?9.:m==38?6.:m==35?5.:8.;
+        float crack=abs(sin(atan(cell.y,cell.x+.00001)*sides*.5+.67*noise(cell*7.)));
+        float extent=1.-smoothstep(radius*.42,radius+.3,r);
+        float shatter=extent*fade*step(0.,dt);
+        offset+=shatter*(hash(floor(cell*7.))-.5)*.14;
+        light=exp(-crack*17.)*shatter;
+        core=filament(facets(b,sides)-radius*.7,.042)*shatter;
+        if(m==38)ink=mix(ink,(.57+.4*cos(vec3(0.,2.,4.)+a*2.))*energy,.72);
+    }else if(m==10||m==23||m==24||m==30||m==37){
+        float divs=m==23?8.:m==24?3.:m==30?4.:12.;
+        float teeth=pow(.5+.5*cos(divs*(a+t*.51)),12.);
+        float seal=m==23||m==30?facets(b,4.):r;
+        light=filament(seal-.88-.15*teeth,.042)*(before+strike);
+        core=filament(seal-1.12,.068)*teeth*(before+fade*step(0.,dt));
+        if(m==37)light+=filament(seal-.54,.017)*before;
+        if(m==37||m==10)core+=filament(b.x,.025)*smoothstep(-.1,.06,b.y)*(1.-smoothstep(.73,.92,b.y))*before;
+    }else if(m==14||m==16||m==17||m==19||m==26||m==28||m==29||m==32){
+        // Local headlights, impact dust or contrails, leaving the miniature actors legible.
+        vec2 track=p;
+        if(m==19)track=vec2(p.y,-p.x);
+        float travel=m==17||m==26?dt*4.:m==14?dt*1.7:0.;
+        float dust=exp(-abs(track.y+.63)*6.-abs(track.x-travel)*1.7)*noise(track*9.-t);
+        light=dust*(before+fade*step(0.,dt));
+        core=streak*strike;
+        if(m==14||m==17||m==26){
+            float beams=sparkle(vec2(abs(track.x-travel)-.49,track.y+.31),.21);
+            core+=beams*(before+fade*step(0.,dt));
+        }
+        if(m==16)core+=filament(p.y+.67,.038)*strike*exp(-abs(p.x));
+        if(m==26)core+=filament(p.y+.24,.064)*exp(-abs(p.x-travel)*.68)*strike;
+        if(m==32)light+=exp(-abs(p.y)*8.)*before*.29;
+        if(m==16||m==28)light+=exp(-abs(track.y+.64)*10.-abs(track.x)*.9)*wave;
+        if(m==29||m==32)light+=sparkle(vec2(abs(p.x)-.84,p.y-.61),.36)*(before+strike);
+    }else{
+        // Burst, pulse, supernova and nuclear blast.
+        float front=m==2?abs(r-radius*.72):abs(r-radius*.5);
+        core=exp(-r*3.1)*strike*2.+streak*strike;
+        light=exp(-front*7.)*fade*step(0.,dt)+before*exp(-r*5.);
+        if(m==6||m==25){
+            light+=pow(.5+.5*cos(a*13.+r*3.),3.)*exp(-r)*strike;
+            core+=filament(p.y,.047)*exp(-abs(p.x)*.88)*strike;
+        }
+        if(m==25)ink=mix(ink,vec3(1.,.54,.07)*energy,.8);
+    }
+    float debris=0.;
+    if(dt>0.){
+        float al=(a/6.2831853+.5)*83.;
+        for(int k=-1;k<=1;k++){
+            float seed=hash(vec2(mod(floor(al)+float(k),83.),float(m)+.34));
+            float da=fract(al)-float(k)-seed;
+            float target=(.41+seed*2.47)*u+.08;
+            float dotD=length(vec2(da*max(.13,r)*.077,(r-target)*.45));
+            debris+=exp(-dotD*112.)*fade*(.3+seed);
+        }
+    }
+    vec2 shift=offset*scale/(loc.z*proj)*params.z;
+    float edge=1.-smoothstep(2.8,3.68,r);
+    rgb+=(sampleScene(uv+shift)-sampleScene(uv))*visible*edge;
+    vec3 lightFX=ink*(light*.75+.44*wave)+hot*(core*.85+debris*params.w*1.48);
+    return rgb+(1.-clamp(rgb,0.,1.))*lightFX*visible*edge;
+}
+
 vec3 sceneFilters(vec2 uv,vec2 size){
     vec2 px=1./size;
     vec2 proj=vec2(size.x/size.y,1.)*extra.w;
@@ -552,6 +830,8 @@ vec3 sceneFilters(vec2 uv,vec2 size){
         rgb=mix(rgb,mix(vec3(1.,.16,.02),vec3(1.,.87,.28),smoothstep(.36,.78,f)),.72*smoothstep(.09,.38,f));
     }
     if(dot(artA+artB,vec4(1.))>0.)rgb=afterglow(rgb,uv,z,proj,px,t);
+    rgb=targetLight(rgb,uv,z,proj);
+    for(int i=0;i<12;i+=3)if(finishFX[i].w>0.)rgb=finalLight(rgb,uv,z,proj,i);
     return clamp(rgb,0.,1.);
 }
 

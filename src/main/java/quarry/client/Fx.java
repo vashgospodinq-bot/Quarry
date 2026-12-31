@@ -162,7 +162,7 @@ public class Fx {
       if (mc.world != null && mc.player != null) {
          if (tracked!=null) {
             if (System.currentTimeMillis()-Combat.hitMs()>=3500L) tracked=null;
-            else if (!tracked.isAlive()) {
+            else if (tracked.isDead()) {
                kill(mc);
                tracked=null;
             }
@@ -182,6 +182,7 @@ public class Fx {
       if(Config.get("beyond"))Beyond.launch();
       streak++;
       if(!Config.get("killfx"))return;
+      Finale.spawn(mc,new Vec3d(tracked.getX(),tracked.getY(),tracked.getZ()),tracked.getHeight(),Config.setting("killfx","style"),false);
       BeyondFx.kill(tracked);
       Singularity.spawn(tracked);
       BusScene.spawn(mc,tracked);
@@ -428,7 +429,7 @@ public class Fx {
                   while (ki.hasNext()) {
                      double[] k = ki.next();
                      float age = (float)(nowK - (long)k[3]) / 1000.0F;
-                     if (age > 1.1F) {
+                     if (age >= 1.0F || (int)k[4]!=Config.setting("killfx","style")) {
                         ki.remove();
                      } else {
                         float fade = 1.0F - age;

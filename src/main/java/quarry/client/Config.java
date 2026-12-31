@@ -1174,6 +1174,9 @@ public class Config {
          "killfx",
          List.of(
             new Config.Setting("style", "Style", new String[]{"Burst", "Spirit", "Pulse", "Black Hole", "Thunder", "Ascension", "Supernova", "Phoenix", "Rose Explosion", "Reality Break", "Time Fracture", "Soul Stealer", "Origami Burst", "Portal Death", "Бусик ТЦК", "UFO", "Piano", "Train", "Angel", "Rocket", "Supercell", "Execution Sword", "Glass Break", "Chess Checkmate", "Slot Machine", "Nuclear Blast", "Train Express", "Soul Butterfly", "Sand Collapse", "Coffin Dance", "Quarry Finisher", "Kraken", "Cinema", "Judgement", "Infinity Mirror", "Kill Fracture", "Soul Extraction", "Clock Stop", "Prism Rupture", "Black Flash", "Death Bloom", "Pixel Storm", "Orbital Blade", "Reality Collapse"}, 0, 0, 0),
+            new Setting("radiance","Свет %",null,0,100,84),
+            new Setting("shock","Преломление %",null,0,100,46),
+            new Setting("embers","Искры %",null,0,100,78),
             new Config.Setting("color", "Color", fxColors(), 0, 0, 0),
             new Setting("radius","Hole radius %",null,60,180,110),
             new Setting("realitybreak","+ Reality Break",onOff(),0,0,0),
@@ -1379,6 +1382,9 @@ public class Config {
          "target_esp",
          List.of(
             new Config.Setting("style", "Style", new String[]{"Ghosts", "Diamond", "Diamonds", "Halo", "Orbs", "Dashed Box", "Solid Box", "Ghost V2", "Blades", "Eclipse", "Helix", "Shard Crown", "Serpent", "Solar Eclipse", "Chains", "Saturn", "Butterflies", "Dragon", "Shards", "Singularity", "Playing Cards", "Scan", "Casino", "Clockwork", "Nine Tails", "Paper Storm", "Samurai Seal", "Cyber Snake", "Fallen Angel", "Rose Garden", "Golden Chains", "Mirror Fragments", "Hologram", "Aurora Veil", "Combat Portal", "Plasma Orbit", "Crystal Orbit", "Health Ring", "Neon Cage", "Lightning Prison", "DNA", "Rune Circle", "Pendulum"}, 0, 0, 8),
+            new Setting("radiance","Свечение %",null,0,100,78),
+            new Setting("response","Отклик на удар %",null,0,100,62),
+            new Setting("pearl","Перелив %",null,0,100,65),
             new Config.Setting("color", "Color", espColors(), 0, 0, 0),
             new Setting("thickness","Pendulum thickness",null,1,10,5),
             new Setting("bloom","Pendulum glow %",null,0,100,78),
@@ -1479,7 +1485,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-rc.15";
+   public static final String VERSION = "1.16.0-rc.16";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

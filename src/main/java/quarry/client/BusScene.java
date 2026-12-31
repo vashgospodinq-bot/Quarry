@@ -44,6 +44,7 @@ final class BusScene extends Finishers {
       if(mc.world==null || mc.player==null)return;
       double a=toRadians(mc.player.getYaw());
       active=new BusScene(mc,new Vec3d(mc.player.getX()-sin(a)*5,mc.player.getY(),mc.player.getZ()+cos(a)*5),true,mc.player,mode);
+      Finale.spawn(mc,active.origin,1.8f,mode,true);
    }
    static void tick(MinecraftClient mc){
       if(active!=null && (mc.world!=active.world || mc.player==null || active.age()>=(active.style==STYLE?LENGTH:4) ||

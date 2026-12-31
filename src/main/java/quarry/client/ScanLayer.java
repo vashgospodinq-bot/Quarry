@@ -41,12 +41,12 @@ public final class ScanLayer extends FeatureRenderer<LivingEntityRenderState,Ent
     }
 
     static float position() {
-        return .5F+.5F*(float)Math.sin(System.nanoTime()*1e-9*Config.setting("target_esp","speed")*.32);
+        return .5F+.5F*(float)Math.sin(Finale.time()*2.56);
     }
     static float radius() { return Config.setting("target_esp","scanwidth")*.007F; }
     static float strength(float distance) {
-        float edge=Math.max(0,1-distance);
-        return Math.min(1F,.82F*edge+.48F*Math.max(0,1-distance*3));
+        float edge=Math.max(0,1-distance*distance);
+        return Math.min(1F,.86F*edge*edge+.62F*Math.max(0,1-distance*4));
     }
 
     @Override public void render(MatrixStack matrices, OrderedRenderCommandQueue queue, int light,
@@ -63,13 +63,18 @@ public final class ScanLayer extends FeatureRenderer<LivingEntityRenderState,Ent
         float center=mesh.min+(mesh.max-mesh.min)*position(), width=(mesh.max-mesh.min)*radius();
         int tint=Hitbox.espColor(Config.setting("target_esp","color"),0);
         if(Config.setting("target_esp","style")==32){
-            float drift=(now%1600)/1600F;
+            float drift=(float)(Finale.time()*.625%1);
             queue.submitCustom(matrices,RenderLayers.entityTranslucentEmissive(Config.setting("target_esp","style")==STYLE ? net.minecraft.util.Identifier.of("quarry_client","textures/gui/cosmetic/white.png") : renderer.getTexture(state)),(entry,out)->{
-                for(int i=0;i<7;i++)mesh.draw(entry,out,mesh.min+(mesh.max-mesh.min)*(i+drift)/7,(mesh.max-mesh.min)*.021F,0x5adeff,fade*.65F);
+                for(int i=0;i<7;i++)mesh.draw(entry,out,mesh.min+(mesh.max-mesh.min)*(i+drift)/7,(mesh.max-mesh.min)*.021F,Ui.lerp(tint,0xff54eeff,.48f),fade*.73F);
             });
         }
         queue.submitCustom(matrices,RenderLayers.entityTranslucentEmissive(Config.setting("target_esp","style")==STYLE ? net.minecraft.util.Identifier.of("quarry_client","textures/gui/cosmetic/white.png") : renderer.getTexture(state)),
-            (entry,out)->mesh.draw(entry,out,center,width,tint,fade));
+            (entry,out)->{
+                mesh.draw(entry,out,center,width*1.65f,tint,fade*.36f);
+                mesh.draw(entry,out,center,width,tint,fade);
+                mesh.draw(entry,out,center,width*.17f,Ui.lerp(tint,-1,.76f),fade);
+                for(int i=-1;i<=1;i+=2)mesh.draw(entry,out,center+width*i*.87f,width*.062f,tint,fade*.78f);
+            });
     }
 
     private record Point(float x,float y,float z,float u,float v) {

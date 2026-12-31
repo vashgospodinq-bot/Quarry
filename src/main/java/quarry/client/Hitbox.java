@@ -59,7 +59,8 @@ public class Hitbox {
    static int espColor(int choice, double phase) {
       int n = Config.THEME_COLORS.length;
       if (choice <= 0) {
-         return Config.accent();
+         float wave=(float)(.5+.5*Math.sin(Finale.time()*1.8+phase*Math.PI*2));
+         return Ui.lerp(Config.accent(),Config.accent2(),wave*Finale.setting("target_esp","pearl"));
       } else if (choice <= n) {
          return Config.THEME_COLORS[choice - 1];
       } else if (choice == n + 1) {
@@ -133,7 +134,7 @@ public class Hitbox {
                if (esp) {
                   LivingEntity c = Combat.target;
                   long now = System.currentTimeMillis();
-                  if (c != null && c.isAlive() && c != mc.player) {
+                  if (c != null && c.isAlive() && !c.isInvisible() && c != mc.player && mc.world.getEntityById(c.getId())==c) {
                      if (c.getId() != lastId) {
                         lastId = c.getId();
                         since = now;
@@ -155,8 +156,8 @@ public class Hitbox {
                }
 
                int style = Config.setting("target_esp", "style");
-               boolean boxStyle = style == 5 || style == 6;
-               if (boxes || target != null && boxStyle) {
+
+               if (boxes) {
                   VertexConsumer vc = consumers.getBuffer(net.minecraft.client.render.RenderLayers.lines());
                   ps.push();
                   ps.translate(-cam.x, -cam.y, -cam.z);
@@ -179,37 +180,14 @@ public class Hitbox {
                      }
                   }
 
-                  if (target != null && boxStyle && fade > 0.01F) {
-                     boxEsp(ps, vc, target, pt, style == 5, fade);
-                  }
-
                   ps.pop();
                }
 
-               if (target != null && !ScanLayer.on(style) && !boxStyle && fade > 0.01F) {
+               if (target != null && !ScanLayer.on(style) && fade > 0.01F) {
                   glowEsp(ctx, ps, consumers, cam, target, pt, style, fade);
                }
             }
          }
-      }
-   }
-
-   private static void boxEsp(MatrixStack ps, VertexConsumer vc, LivingEntity t, float pt, boolean dashed, float fade) {
-      int col = espColor(Config.setting("target_esp", "color"), 0.0);
-      float r = (float)(col >> 16 & 0xFF) / 255.0F;
-      float g = (float)(col >> 8 & 0xFF) / 255.0F;
-      float b = (float)(col & 0xFF) / 255.0F;
-      Box box = movedBox(t, pt).expand(0.05);
-      double dash = (double)Config.setting("target_esp", "dash") / 100.0;
-      double phase = (double)(System.currentTimeMillis() % 100000L) / 1000.0 * (double)Config.setting("target_esp", "speed") * 0.05;
-      if (dashed) {
-         dashedBox(ps, vc, box.expand(0.06), r, g, b, 0.3F * fade, dash * 1.6, dash * 0.8, phase);
-         dashedBox(ps, vc, box, r, g, b, fade, dash, dash * 0.7, phase);
-         dashedBox(ps, vc, box.expand(0.012), r, g, b, fade, dash, dash * 0.7, phase);
-      } else {
-         Lines.box(ps, vc, box.expand(0.06), r, g, b, 0.3F * fade);
-         Lines.box(ps, vc, box, r, g, b, fade);
-         Lines.box(ps, vc, box.expand(0.012), r, g, b, fade);
       }
    }
 
@@ -220,69 +198,47 @@ public class Hitbox {
       return e.getBoundingBox().offset(dx, dy, dz);
    }
 
-   private static void dashedBox(MatrixStack ps, VertexConsumer vc, Box b, float r, float g, float bl, float a, double dash, double gap, double phase) {
-      double[] xs = new double[]{b.minX, b.maxX};
-      double[] ys = new double[]{b.minY, b.maxY};
-      double[] zs = new double[]{b.minZ, b.maxZ};
-
-      for (double y : ys) {
-         for (double z : zs) {
-            dashLine(ps, vc, b.minX, y, z, b.maxX, y, z, r, g, bl, a, dash, gap, phase);
-         }
-      }
-
-      for (double x : xs) {
-         for (double z : zs) {
-            dashLine(ps, vc, x, b.minY, z, x, b.maxY, z, r, g, bl, a, dash, gap, phase);
-         }
-      }
-
-      for (double x : xs) {
-         for (double y : ys) {
-            dashLine(ps, vc, x, y, b.minZ, x, y, b.maxZ, r, g, bl, a, dash, gap, phase);
+   // Bevel the twelve edges with quadratic corner joins and luminous travelling seams.
+   private static void prismBox(double x,double y,double z,double w,double h,double time,double size,float alpha,boolean dashed,int choice){
+      double[] radius={(w*.5+.06)*size,h*.5+.045,(w*.5+.06)*size};
+      double bevel=Math.min(.095*size,Math.min(radius[0],radius[1])*.36);
+      double period=Config.setting("target_esp","dash")*.017;
+      double[] mid={x,y+h*.5,z};
+      for(int mask=0;mask<8;mask++){
+         double[] v=new double[3],sign=new double[3];
+         for(int i=0;i<3;i++){sign[i]=(mask>>i&1)==0?-1:1;v[i]=mid[i]+radius[i]*sign[i];}
+         for(int i=0;i<3;i++){
+            int j=(i+1)%3;
+            int tint=espColor(choice,mask*.11+i*.27);
+            double[] prev=v.clone();prev[i]-=sign[i]*bevel;
+            for(int k=1;k<=8;k++){
+               double t=k/8.;
+               double[] next=v.clone();next[i]-=sign[i]*bevel*(1-t)*(1-t);next[j]-=sign[j]*bevel*t*t;
+               luminous(prev,next,tint,alpha,size);prev=next;
+            }
+            if(sign[i]>0)continue;
+            double len=2*(radius[i]-bevel);
+            double start=dashed?(time*.47%period)-period:0;
+            for(double p=start;p<len;p+=dashed?period:len){
+               double left=Math.max(0,p),right=Math.min(len,p+(dashed?period*.64:len));
+               if(right<=left)continue;
+               double[] a=v.clone(),b=v.clone();
+               a[i]+=bevel+left;b[i]+=bevel+right;
+               luminous(a,b,tint,alpha,size);
+            }
+            double[] glint=v.clone();glint[i]+=bevel+len*(.5+.5*Math.sin(time*2+mask+i));
+            Gfx.glow(glint[0],glint[1],glint[2],.063*size,Ui.lerp(tint,-1,.7f),alpha*.83f);
          }
       }
    }
-
-   private static void dashLine(
-      MatrixStack ps,
-      VertexConsumer vc,
-      double x1,
-      double y1,
-      double z1,
-      double x2,
-      double y2,
-      double z2,
-      float r,
-      float g,
-      float b,
-      float a,
-      double dash,
-      double gap,
-      double phase
-   ) {
-      double len = Math.max(Math.abs(x2 - x1), Math.max(Math.abs(y2 - y1), Math.abs(z2 - z1)));
-      if (!(len <= 0.0)) {
-         double period = Math.max(0.02, dash + gap);
-
-         for (double s = -period + phase % period; s < len; s += period) {
-            double a0 = Math.max(0.0, s);
-            double a1 = Math.min(len, s + dash);
-            if (!(a1 <= a0)) {
-               double f0 = a0 / len;
-               double f1 = a1 / len;
-               Box seg = new Box(
-                  x1 + (x2 - x1) * f0, y1 + (y2 - y1) * f0, z1 + (z2 - z1) * f0, x1 + (x2 - x1) * f1, y1 + (y2 - y1) * f1, z1 + (z2 - z1) * f1
-               );
-               Lines.box(ps, vc, seg, r, g, b, a);
-            }
-         }
-      }
+   private static void luminous(double[] p,double[] q,int tint,float a,double size){
+      Gfx.line(p[0],p[1],p[2],q[0],q[1],q[2],.041*size,.041*size,tint,a*.45f,a*.45f);
+      Gfx.line(p[0],p[1],p[2],q[0],q[1],q[2],.011*size,.011*size,Ui.lerp(tint,-1,.48f),a,a);
    }
 
    private static void glowEsp(WorldRenderContext ctx, MatrixStack ps, VertexConsumerProvider consumers, Vec3d cam, LivingEntity t, float pt, int style, float fade) {
       int choice = Config.setting("target_esp", "color");
-      double speed = (double)Config.setting("target_esp", "speed") / 8.0;
+
       double sc = (double)Config.setting("target_esp", "size") / 10.0;
       boolean dust = Config.setting("target_esp", "dust") == 1;
       double yaw = Math.toRadians((double)net.minecraft.client.MinecraftClient.getInstance().gameRenderer.getCamera().getYaw());
@@ -301,7 +257,13 @@ public class Hitbox {
       double z = MathHelper.lerp((double)pt, t.lastZ, t.getZ()) - cam.z;
       double w = (double)t.getWidth();
       double h = (double)t.getHeight();
-      double ts = style>ScanLayer.STYLE ? System.nanoTime()*1e-9*speed : (System.currentTimeMillis() % 1000000L) * .001 * speed;
+      double ts=Finale.time();
+      sc*=.86+.14*fade+.115*Finale.hit(t,pt);
+      if(style==5||style==6){
+         Gfx.begin(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()),ps.peek().getPositionMatrix(),Math.toDegrees(yaw),Math.toDegrees(pitch));
+         prismBox(x,y,z,w,h,ts,sc,fade,style==5,choice);
+         return;
+      }
       ITEMS.clear();
       if(style>=12 && style!=ScanLayer.STYLE){
          Gfx.begin(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()),ps.peek().getPositionMatrix(),Math.toDegrees(yaw),Math.toDegrees(pitch));
