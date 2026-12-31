@@ -27,11 +27,11 @@ public final class WeaponGlow {
    static final RenderPipeline PIPELINE = RenderPipeline.builder()
       .withLocation(Identifier.of("quarry_client", "pipeline/weapon_glow"))
       .withVertexShader(SHADER).withFragmentShader(SHADER)
-      .withSampler("HandDepth").withSampler("Scene").withUniform("GlowSettings", UniformType.UNIFORM_BUFFER)
+      .withSampler("HandDepth").withSampler("Scene").withSampler("Atlas").withUniform("GlowSettings", UniformType.UNIFORM_BUFFER)
       .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
       .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withDepthWrite(false)
       .withCull(false).withBlend(BlendFunction.TRANSLUCENT).build();
-   private static final ByteBuffer DATA = ByteBuffer.allocateDirect(544+24*24*4+64+Finale.BYTES+Vesper.BYTES).order(ByteOrder.nativeOrder());
+   private static final ByteBuffer DATA = ByteBuffer.allocateDirect(544+24*24*4+64+Finale.BYTES+Vesper.BYTES+32).order(ByteOrder.nativeOrder());
    private static GpuBuffer settings;
    private static GpuTexture scene;
    private static GpuTextureView sceneView;
@@ -86,7 +86,9 @@ public final class WeaponGlow {
          device.createCommandEncoder().copyTextureToTexture(source, scene, 0, 0, 0, 0, 0, w, h);
          if(post){
             DATA.flip();
-            submit(mc.getFramebuffer().getColorAttachmentView(),mc.getFramebuffer().getDepthAttachmentView(),true);
+            var depth=mc.getFramebuffer().getDepthAttachmentView();
+            var atlas=Observatory.active(mc)?mc.getTextureManager().getTexture(Observatory.atlas(Observatory.index(mc))).getGlTextureView():depth;
+            renderPass(mc.getFramebuffer().getColorAttachmentView(),depth,sceneView,atlas);
             return;
          }
          captured=Config.get("liquidglass");
@@ -167,7 +169,24 @@ public final class WeaponGlow {
    }
 
    private static void submit(GpuTextureView color,GpuTextureView depth,boolean useScene){
-      try {
+      try {renderPass(color,depth,useScene?sceneView:depth,depth);}
+      catch(RuntimeException e){
+         failed=true;LoggerFactory.getLogger("Quarry").warn("Weapon Glow disabled until toggled",e);
+      }
+   }
+
+   static void preview(GpuTextureView color,int id,int w,int h,float yaw,float pitch,float zoom){
+      var atlas=MinecraftClient.getInstance().getTextureManager().getTexture(Observatory.atlas(id)).getGlTextureView();
+      DATA.clear();
+      while(DATA.hasRemaining())DATA.putFloat(0);
+      DATA.putFloat(16,w).putFloat(20,h).putFloat(24,zoom).putFloat(32,-65536);
+      DATA.putFloat(84,(float)Math.toRadians(yaw)).putFloat(88,(float)Math.toRadians(pitch));
+      DATA.position(DATA.capacity()-32);
+      Observatory.write(DATA,id,true);DATA.flip();
+      renderPass(color,atlas,atlas,atlas);
+   }
+
+   private static void renderPass(GpuTextureView color,GpuTextureView depth,GpuTextureView source,GpuTextureView atlas){
          var device = RenderSystem.getDevice();
          if (settings == null) {
             settings = device.createBuffer(() -> "Quarry glow settings",
@@ -180,14 +199,10 @@ public final class WeaponGlow {
             pass.setPipeline(PIPELINE);
             pass.setUniform("GlowSettings", settings);
             pass.bindTexture("HandDepth", depth, RenderSystem.getSamplerCache().get(FilterMode.NEAREST));
-            pass.bindTexture("Scene", useScene ? sceneView : depth,
-               RenderSystem.getSamplerCache().get(useScene ? FilterMode.LINEAR : FilterMode.NEAREST));
+            pass.bindTexture("Scene",source,RenderSystem.getSamplerCache().get(source==depth?FilterMode.NEAREST:FilterMode.LINEAR));
+            pass.bindTexture("Atlas",atlas,RenderSystem.getSamplerCache().get(atlas==depth&&source!=atlas?FilterMode.NEAREST:FilterMode.LINEAR));
             pass.draw(0, 3);
          }
-      } catch (RuntimeException e) {
-         failed = true;
-         LoggerFactory.getLogger("Quarry").warn("Weapon Glow disabled until toggled", e);
-      }
    }
 
    private static void releaseScene() {

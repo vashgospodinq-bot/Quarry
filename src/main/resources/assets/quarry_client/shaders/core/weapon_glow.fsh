@@ -1,6 +1,7 @@
 #version 330
 uniform sampler2D HandDepth;
 uniform sampler2D Scene;
+uniform sampler2D Atlas;
 layout(std140) uniform GlowSettings {
     vec4 tint;
     vec4 effect;   // radius, bloom, pulse, outline
@@ -17,6 +18,7 @@ layout(std140) uniform GlowSettings {
     vec4 focusFX[4];
     vec4 finishFX[12];
     vec4 vesper[6];
+    vec4 observatory,optics;
 };
 out vec4 fragColor;
 
@@ -796,6 +798,106 @@ vec3 vesperLight(vec3 rgb,vec2 uv,vec2 proj,vec2 px,float z,float t){
     return rgb;
 }
 
+// Planetarium: camera-space rays, spherical atlas and local tangent-plane optics.
+vec3 infinitySky(vec3 d){
+    float t=observatory.x,az=observatory.y,el=observatory.z;
+    int scene=int(observatory.w);
+    vec3 east=vec3(-cos(az),0.,-sin(az));
+    vec3 axis=vec3(-sin(az)*cos(el),sin(el),cos(az)*cos(el));
+    vec3 north=cross(east,axis);
+    float front=dot(axis,d);
+    vec2 p=vec2(dot(east,d),dot(north,d))/(.245*optics.x*max(.1,front));
+    float r=length(p);
+    vec3 ray=d;
+    if(scene==0 && front>0.) {
+        float bend=.24*exp(-.54*r*r)/max(.1,r);
+        ray=normalize(d-bend*(east*p.x+north*p.y)/max(.05,r)*optics.x);
+    }
+    float lon=atan(ray.x,ray.z+.000001)/6.2831853;
+    float lat=asin(clamp(ray.y,-1.,1.));
+    vec2 st=vec2(fract(lon+.5+t*.00052),clamp(1.-lat*.63661977,.002,.998));
+    vec3 bg=textureLod(Atlas,st,0.).rgb;
+    float scint=.8+.2*sin(4.*t+380.*ray.x+210.*ray.z);
+    bg=bg*1.39+max(bg-.57,0.)*scint;
+    if(front<=0. || r>5.)return bg;
+    vec3 color=bg;
+    float aa=max(.001,optics.w*.003);
+    if(scene==0){
+        vec2 a=spinFX(.22)*p;
+        float h=.535;
+        vec3 tint=mix(vec3(.32,.13,1.),vec3(1.,.23,.48),smoothstep(-1.2,1.2,a.x));
+        color*=smoothstep(h-aa,h+aa,r);
+        float arc=sqrt(max(0.,1.-a.x*a.x/1.28));
+        float offset=.81*arc*arc;
+        float ring=abs(r-h);
+        color+=tint*(.25*exp(-ring*6.)+1.6*exp(-ring*92.));
+        for(int i=0;i<3;i++){
+            float side=i==0?0.:i==1?1.:-.68;
+            float y=a.y-side*offset;
+            float dist=length(vec2(a.x,y*(i==0?6.:4.)));
+            float flow=atan(y*5.,a.x+.00001)+t*(i==0?1.:-.62)/max(.37,dist);
+            float swirl=cirrus(vec2(dist*13.+.53*sin(flow),cos(flow)*1.5+dist*1.6));
+            float bands=.78+.22*sin(67.*dist+swirl*7.);
+            float amount=(.28+.72*bands)*(.24+swirl)*exp(-abs(y)*(i==0?13.:17.));
+            amount*=i==0?1.-smoothstep(1.25,2.45,dist):arc*smoothstep(h-.04,h+.055,r);
+            if(i==0)amount*=smoothstep(-.045,.01,-a.y+.075*abs(a.x));
+            vec3 plasma=mix(tint,vec3(1.,.81,.65),clamp(amount*1.15,0.,1.));
+            color+=plasma*amount*2.6*(1.+.33*sin(flow));
+        }
+    }else if(scene==1){
+        vec2 q=spinFX(-.34)*p;
+        float ringDist=length(q*vec2(1.,4.75));
+        float ring=smoothstep(1.04,1.09,ringDist)*(1.-smoothstep(1.82,1.86,ringDist));
+        ring*=.22+.66*noise(vec2(167.*ringDist,1.))+.12*cos(357.*ringDist);
+        vec3 ice=vec3(.31,.96,.94);
+        vec3 dust=mix(vec3(.9,.56,.27),ice,smoothstep(1.,1.8,ringDist));
+        if(q.y>=0.)color=mix(color,dust,ring);
+        vec3 n=vec3(q/.83,sqrt(max(0.,1.-r*r/.6889)));
+        float bands=cirrus(vec2(n.x*2.+t*.08,n.y*13.+noise(n.xy*4.)));
+        float fine=.5+.5*sin(100.*n.y+12.*bands);
+        vec3 gas=mix(vec3(.035,.082,.19),ice,clamp(.09+bands*.86+fine*.21,0.,1.));
+        float light=max(0.,dot(n,normalize(vec3(-.72,.52,.26))));
+        vec3 body=gas*(.16+light)+ice*.54*pow(1.-n.z,3.)*(light+.15);
+        color=mix(color,body,1.-smoothstep(.826,.834,r));
+        color+=ice*.27*exp(-abs(r-.83)*22.);
+        if(q.y<0.)color=mix(color,dust,ring);
+        float m=length(p-vec2(1.16*cos(t*.22),.81+.26*sin(t*.22)));
+        color=mix(color,vec3(.42,.71,.81)*(.2+smoothstep(.055,.103,m)),1.-smoothstep(.1,.107,m));
+    }else if(scene==2){
+        vec2 unit=p/max(.001,r);
+        float fire=cirrus(unit*4.+t*.17+vec2(r*4.-t*.49));
+        float corona=.62+fire*.21;
+        float dist=abs(r-corona);
+        vec3 gold=vec3(1.,.32,.045);
+        color+=gold*(.6+fire*2.)*exp(-dist*4.4)+vec3(1.,.77,.33)*exp(-dist*24.);
+        float shadow=length(p-vec2(.103*sin(t*.23),.053));
+        color=mix(vec3(.016,.004,.021),color,smoothstep(.654,.662,shadow));
+        color+=gold*.61*exp(-abs(shadow-.658)*76.);
+        for(int i=0;i<3;i++){
+           float a=t*(.13+.024*float(i))+2.09*float(i);
+           vec2 k=spinFX(a)*p;
+           float loop=length((k-vec2(.8,0.))*vec2(1.,1.8));
+           color+=gold*.44*exp(-abs(loop-.29-.04*fire)*85.)*smoothstep(.66,.77,shadow);
+        }
+    }else{
+        vec2 q=spinFX(t*.145)*p;
+        for(int i=0;i<2;i++){
+            float signum=i==0?1.:-1.;
+            vec3 hue=i==0?vec3(.2,.55,1.):vec3(1.,.17,.49);
+            vec2 c=q-vec2(.61*signum,0.);
+            float dist=length(c);
+            color+=hue*(.12/max(.05,dist)+.75*exp(-dist*5.))*exp(-dist*.92);
+            color+=vec3(1.)*(1.-smoothstep(.083,.122,dist));
+            float a=atan(c.y,c.x+.00001)+dist*4.4+t*.87;
+            float vortex=pow(max(0.,cos(2.*a)),5.)*cirrus(c*11.+t*.21);
+            color+=hue*vortex*exp(-dist*1.35);
+            color+=hue*.42*exp(-abs(q.y)*130.-abs(c.x)*2.);
+        }
+        color+=vec3(.68,.31,1.)*exp(-abs(q.y-.055*sin(q.x*15.+t*3.))*26.)*(1.-smoothstep(.48,.66,abs(q.x)));
+    }
+    return mix(bg,color,1.-smoothstep(3.,5.,r));
+}
+
 vec3 sceneFilters(vec2 uv,vec2 size){
     vec2 px=1./size;
     vec2 proj=vec2(size.x/size.y,1.)*extra.w;
@@ -1040,12 +1142,25 @@ vec3 sceneFilters(vec2 uv,vec2 size){
     }
     if(dot(artA+artB,vec4(1.))>0.)rgb=afterglow(rgb,uv,z,proj,px,t);
     if(dot(vesper[0]+vesper[1]+vesper[2]+vesper[3]+vesper[4],vec4(1.))>0.)rgb=vesperLight(rgb,uv,proj,px,z,t);
+    if(optics.y>0. && z>1199. && solar.z>.5 && textureLod(HandDepth,uv,0.).r>=.9999999){
+        vec3 dir=normalize(afterBasis()*vec3((uv-.5)*proj,1.));
+        float fade=smoothstep(.012,.23,dir.y)*optics.y*(1.-.38*solar.w);
+        if(optics.z>.5)fade*=1.-smoothstep(-.18,.11,solar.y);
+        if(fade>0.)rgb=mix(rgb,infinitySky(dir),fade);
+    }
     rgb=targetLight(rgb,uv,z,proj);
     for(int i=0;i<12;i+=3)if(finishFX[i].w>0.)rgb=finalLight(rgb,uv,z,proj,i);
     return clamp(rgb,0.,1.);
 }
 
 void main() {
+    if(material.x< -60000.) {
+        vec2 screen=gl_FragCoord.xy/effect.xy-.5;
+        screen.y=-screen.y;
+        vec3 dir=normalize(afterBasis()*vec3(screen*vec2(effect.x/effect.y,1.)*effect.z,1.));
+        if(dir.y<0.){dir.y=-dir.y;dir.x+=.009*sin(dir.y*170.+observatory.x*2.);fragColor=vec4(infinitySky(normalize(dir))*.28,1.);return;}
+        fragColor=vec4(infinitySky(dir),1.);return;
+    }
     vec2 size = vec2(textureSize(HandDepth,0));
     vec2 uv = gl_FragCoord.xy/size;
     if(material.x< -1.5){fragColor=vec4(sceneFilters(uv,size),1.);return;}

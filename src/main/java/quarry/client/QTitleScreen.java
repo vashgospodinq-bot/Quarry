@@ -73,6 +73,11 @@ public final class QTitleScreen extends Screen {
          if(i!=5)center(g,NAMES[i],x+w/2-(i>=3?6:0),y+8,.91F,-1,false);
          Ui.tex(g,"title_"+ICONS[i],x+w-17,y+6,11,11,128,Ui.lerp(0xb0e1e7f1,-1,a));
       }
+      boolean over=mx>=10&&mx<86&&my>=height-33&&my<height-10;
+      Ui.rrect(g,10,height-33,76,23,9,over?0xe446275f:0xbf120d25);
+      Ui.ring(g,10,height-33,76,23,9,over?0xfff3ceff:0x88c997ff);
+      Ui.rrect(g,19,height-25,7,7,3,Config.saved("infinity")?0xff88efdf:0xffdc9eff);
+      center(g,"Infinity",55,height-25,.94F,-1,true);
       Ui.GA=1;
       if(Config.setting("mainmenu","intro")==1 && time<1.6 && Config.setting("menustyle","motion")!=3)Beyond.intro(g,width,height,time);
    }
@@ -89,6 +94,9 @@ public final class QTitleScreen extends Screen {
       }
    }
    @Override public boolean mouseClicked(Click c,boolean twice){
+      if(c.button()==0&&c.x()>=10&&c.x()<86&&c.y()>=height-33&&c.y()<height-10){
+         client.setScreen(new Observatory(this));return true;
+      }
       if(c.button()==1&&Config.get("universe")){OrbitScene.cycle();return true;}
       if(c.button()==0)for(int i=0;i<NAMES.length;i++)if(hit(i,c.x(),c.y())){open(i);return true;}
       return false;

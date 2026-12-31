@@ -17,10 +17,11 @@ final class Nova {
       for(int i=0;i<ids.length;i++)ids[i]="nova"+(100+slots[i]);
    }
    static String[][] modules(String[][] old){
-      String[][] out=new String[old.length+titles.length+Vesper.ITEMS.length][];
+      String[][] out=new String[old.length+titles.length+Vesper.ITEMS.length+1][];
       for(int i=0;i<titles.length;i++)out[i]=new String[]{"Visuals",ids[i],titles[i],"Nova · "+family[slots[i]/8]};
       System.arraycopy(old,0,out,titles.length,old.length);
       for(int j=0;j<Vesper.ITEMS.length;j++)out[titles.length+old.length+j]=Arrays.copyOf(Vesper.ITEMS[j],4);
+      out[out.length-1]=new String[]{"Visuals","infinity","Infinity","Обсерватория · четыре живых неба на 360°"};
       return out;
    }
    static Map<String,List<Config.Setting>> settings(Map<String,List<Config.Setting>> old){
@@ -30,6 +31,15 @@ final class Nova {
           new Config.Setting("speed","Speed %",null,25,200,100));
       for(String id:ids)map.put(id,options);
       Vesper.add(map);
+      map.put("infinity",List.of(
+         new Config.Setting("scene","Вселенная",new String[]{"Singularity","Meridian","Inferno","Binary"},0,3,0),
+         new Config.Setting("light","Яркость %",null,0,100,95),
+         new Config.Setting("speed","Скорость %",null,0,200,100),
+         new Config.Setting("size","Масштаб %",null,45,170,100),
+         new Config.Setting("azimuth","Направление °",null,0,359,0),
+         new Config.Setting("height","Высота °",null,15,75,33),
+         new Config.Setting("cycle","Время",new String[]{"Всегда","Только ночью"},0,1,0),
+         new Config.Setting("auto","Смена сцен",new String[]{"Вручную","Каждый игровой день"},0,1,0)));
       return Map.copyOf(map);
    }
    private record Event(Vec3d center,long born){}

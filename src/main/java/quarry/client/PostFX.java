@@ -36,7 +36,7 @@ final class PostFX extends Screen {
     }
     static boolean active(MinecraftClient mc,ByteBuffer data){
         if(mc.world==null||mc.player==null)return false;
-        boolean on=Finale.prepare(mc)|Vesper.active();
+        boolean on=Finale.prepare(mc)|Vesper.active()|Observatory.active(mc);
         for(int i=0;i<LIGHTS.length;i++){
             String key=LIGHTS[i];
             lightPower[i]=Config.get(key)?Config.setting(key,"power")*.01f:0f;
@@ -120,6 +120,7 @@ final class PostFX extends Screen {
             .putFloat(mc.world.getLightLevel(net.minecraft.world.LightType.SKY,pos)/15f);
         Finale.write(data);
         Vesper.write(data,mc);
+        Observatory.write(data,Observatory.active(mc)?Observatory.index(mc):-1,false);
         return true;
     }
     private final Screen parent;

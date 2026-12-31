@@ -102,3 +102,16 @@ tasks.register('verifyPendant', JavaExec) {
     enableAssertions = true
 }
 check.dependsOn verifyPendant
+
+// Bake the same periodic sky textures for every source build. No network resources.
+def atlasOutput = layout.buildDirectory.dir("generated/infinity")
+def generateAtlas = tasks.register("generateAtlas", Exec) {
+    inputs.file("tools/AtlasForge.java")
+    outputs.dir(atlasOutput)
+    commandLine "java", "-Djava.awt.headless=true", "tools/AtlasForge.java",
+        atlasOutput.get().dir("assets/quarry_client/textures/infinity").asFile.absolutePath
+}
+tasks.named("processResources") {
+    dependsOn generateAtlas
+    from(atlasOutput)
+}
