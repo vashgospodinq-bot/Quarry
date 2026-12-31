@@ -305,6 +305,14 @@ public class Config {
       {"Interface","opalfood","Food Preview","Сколько голода и насыщения вернёт еда в руке"},
       {"Interface","opalbrew","Potion Timeline","Цветные шкалы эффектов в порядке истечения"},
       {"Interface","opalattack","Attack Rhythm","Сходящиеся метки готовности удара"},
+      {"Visuals","qvemberhour","Ember Hour","Алый горизонт и рассеяние света на рассвете и закате"},
+      {"Visuals","qvspire","Andromeda","Спиральная галактика с пылевыми рукавами ночью"},
+      {"Visuals","qvsquall","Storm Front","Грозовой фронт с внутренним свечением облаков в дождь"},
+      {"Visuals","qvbounce","Light Bounce","Цветные отражения света от соседних поверхностей"},
+      {"Visuals","qvpenumbra","Sun Contact","Короткие тени от рельефа по направлению солнца"},
+      {"Visuals","qvstreak","Anamorphic","Широкие спектральные блики от ярких точек"},
+      {"Visuals","qvgeode","Geode Veins","Светящиеся минеральные жилы на серых поверхностях в темноте"},
+      {"Visuals","qvkiln","Furnace Air","Марево и огненный ореол над раскалёнными участками"},
       {"Visuals","yearcycle","Cinematic Seasons","Времена года, снег, лепестки и ветер"},
       {"Visuals","landingfx","Landing Pulse","Световые волны при приземлении"},
       {"Visuals","glintfx","Enchantment FX","Блики на зачарованном предмете от первого лица"},
@@ -1004,6 +1012,14 @@ public class Config {
       Map.entry("meteorfall",List.of(new Setting("period","Interval (s)",null,5,60,17))),
       Map.entry("stylelab",List.of(new Setting("size","Size %",null,60,160,100),new Setting("up","Height",null,-40,40,0),new Setting("hue","Hue",null,0,360,0))),
       Map.entry("rhythmfight",List.of(new Setting("volume","Volume %",null,0,100,29))),
+      Map.entry("qvemberhour",List.of(new Setting("power","Сила эффекта %",null,0,100,86))),
+      Map.entry("qvspire",List.of(new Setting("power","Сила эффекта %",null,0,100,90))),
+      Map.entry("qvsquall",List.of(new Setting("power","Сила эффекта %",null,0,100,85))),
+      Map.entry("qvbounce",List.of(new Setting("power","Сила эффекта %",null,0,100,74))),
+      Map.entry("qvpenumbra",List.of(new Setting("power","Сила эффекта %",null,0,100,72))),
+      Map.entry("qvstreak",List.of(new Setting("power","Сила эффекта %",null,0,100,65))),
+      Map.entry("qvgeode",List.of(new Setting("power","Сила эффекта %",null,0,100,83))),
+      Map.entry("qvkiln",List.of(new Setting("power","Сила эффекта %",null,0,100,72))),
       Map.entry("yearcycle",List.of(new Setting("season","Season",new String[]{"Auto","Spring","Summer","Autumn","Winter"},0,0,0),new Setting("days","Days per season",null,1,30,7),
          new Setting("power","Intensity %",null,10,100,80),new Setting("wind","Wind %",null,0,100,46),
          new Setting("immersive","Living seasons",onOff(),0,0,1),new Setting("traces","Footprints",onOff(),0,0,1),new Setting("flakes","Snow size %",null,40,175,100),new Setting("snowfall","Snow speed %",null,30,200,85),
@@ -1463,7 +1479,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-rc.14";
+   public static final String VERSION = "1.16.0-rc.15";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

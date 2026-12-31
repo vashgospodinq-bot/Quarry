@@ -13,6 +13,8 @@ import static java.lang.Math.*;
 final class PostFX extends Screen {
     private static final String[] KEYS={"bloomfx","motionblur","rgbshift","focusblur","screenreflect","ambientshade","lensstar","heatwave","exposure","filmgrade","underlens","shafts","wetworld","cloudshade"};
     private static final String[] NAMES={"Bloom","Motion Blur","RGB shift","Focus","Reflections","Occlusion","Flare","Heat","Exposure","Grading","Underwater","Rays","Wet World","Clouds"};
+    private static final String[] LIGHTS={"qvemberhour","qvspire","qvsquall","qvbounce","qvpenumbra","qvstreak","qvgeode","qvkiln"};
+    private static final float[] lightPower=new float[LIGHTS.length];
     private static final float[] values=new float[14];
     private static float yaw,pitch,heat;
     private static Object world;
@@ -35,6 +37,11 @@ final class PostFX extends Screen {
     static boolean active(MinecraftClient mc,ByteBuffer data){
         if(mc.world==null||mc.player==null)return false;
         boolean on=false;
+        for(int i=0;i<LIGHTS.length;i++){
+            String key=LIGHTS[i];
+            lightPower[i]=Config.get(key)?Config.setting(key,"power")*.01f:0f;
+            on|=lightPower[i]>0;
+        }
         for(int i=0;i<13;i++){
             values[i]=Config.get(KEYS[i])?Config.setting(KEYS[i],"power")*.01F:0;
             if(Cinema.running()&&(i==3||i==9))
@@ -99,6 +106,18 @@ final class PostFX extends Screen {
         if((flags&1024)!=0)data.putFloat(212,IrisWind.write(mc,data,LivingProps.lights(mc,data)));
         while(data.position()<544)data.putFloat(0);
         MirrorPool.waves(data);
+        // std140 tail shared with GlowSettings in weapon_glow.fsh
+        for(float v:lightPower)data.putFloat(v);
+        float partial=mc.getRenderTickCounter().getTickProgress(false);
+        double angle=toRadians(camera.getEnvironmentAttributeInterpolator().get(
+            net.minecraft.world.attribute.EnvironmentAttributes.SUN_ANGLE_VISUAL,partial));
+        var eye=camera.getCameraPos();
+        var pos=net.minecraft.util.math.BlockPos.ofFloored(eye);
+        boolean sky=mc.world.getDimension().hasSkyLight()&&!mc.player.isSubmergedInWater();
+        float rain=max(mc.world.getRainGradient(partial),Config.get("rain")&&Habitat.season()!=4?1f:0f);
+        data.putFloat((float)-sin(angle)).putFloat((float)cos(angle)).putFloat(sky?1f:0f).putFloat(rain);
+        data.putFloat((float)(eye.x%4096)).putFloat((float)eye.y).putFloat((float)(eye.z%4096))
+            .putFloat(mc.world.getLightLevel(net.minecraft.world.LightType.SKY,pos)/15f);
         return true;
     }
     private final Screen parent;
