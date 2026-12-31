@@ -88,7 +88,7 @@ final class FieldLife {
                         if(w.getBlockState(pos).isOf(Blocks.WATER)&&w.getBlockState(pos.up()).isAir())
                             mark(new Vec3d(q.x,pos.getY()+.902,q.z),0,0x9beaff,26,1);
                     }
-                    if(shade&&!e.isTouchingWater()){
+                    if(shade&&!e.isTouchingWater()&&!(Config.get("softshadows")&&e.isOnGround()&&(e instanceof ItemEntity||e instanceof net.minecraft.entity.player.PlayerEntity))){
                         var h=ray(mc,q.add(0,.35,0),q.add(0,-1.4,0));
                         if(h!=null)shadows.add(h.add(0,.018,0));
                     }
@@ -144,7 +144,7 @@ final class FieldLife {
         }
         for(var pt:shadows){
             var q=pt.subtract(cam);
-            for(int i=1;i<=4;i++)ring(q.x,q.y,q.z,.069*i,.087,0x070715,.31F-i*.042F);
+            SoftContact.draw(q.x,q.y,q.z,.4,.34,.38F);
         }
         for(int j=0;j+1<edges.size();j+=2){
             var a=edges.get(j).subtract(cam);var b=edges.get(j+1).subtract(cam);

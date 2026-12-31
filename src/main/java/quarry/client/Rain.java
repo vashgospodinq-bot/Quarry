@@ -79,7 +79,7 @@ public final class Rain {
       film=clampFilm(film+(float)(soak?dt/4:-dt/14));
       wetness=Habitat.season()==4&&!rain?0:rain?1:Config.setting("rain","dry")==1?Math.max(0,wetness-dt/10):0;
       boolean winter=Habitat.season()==4 && Config.setting("yearcycle","cover")==1;
-      snow=winter?Math.min(1,Math.max(.18,snow)+dt/22):Math.max(0,snow-dt/5);
+      snow=winter?Math.min(1,Math.max(.72,snow)+dt/8):Math.max(0,snow-dt/5);
    }
 
    private static void sample(MinecraftClient mc,int x,int z,int range,int enabled,long tick){
@@ -98,8 +98,8 @@ public final class Rain {
             xs[i]=wx;zs[i]=wz;
             expiry[i]=tick+(d<100?1:5+(i%12));
             type[i]=-1;
-            if(!mc.world.isChunkLoaded(wx>>4,wz>>4))continue;
-            int h=mc.world.getTopY(Heightmap.Type.WORLD_SURFACE,wx,wz);
+            if(!mc.world.isChunkLoaded(wx>>4,wz>>4)){expiry[i]=tick+1;continue;}
+            int h=mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING,wx,wz);
             pos.set(wx,h-1,wz);
             var state=mc.world.getBlockState(pos);
             if(state.isOf(net.minecraft.block.Blocks.SHORT_GRASS) || state.isOf(net.minecraft.block.Blocks.TALL_GRASS)){
@@ -206,8 +206,8 @@ public final class Rain {
       var depth=fb.getDepthAttachmentView();
       if(color==null || depth==null)return;
       int range=surface?Config.setting("rain","distance"):40;
-      if(FieldKit.quality()<65)range=Math.min(range,25);
-      if(Config.get("optimize"))range=Math.min(range,32);
+      if(!surface && FieldKit.quality()<65)range=Math.min(range,25);
+      if(!surface && Config.get("optimize"))range=Math.min(range,32);
       long tick=mc.world.getTime();
       boolean terrain=(flags&~SKY)!=0;
       if(terrain)sample(mc,(int)Math.floor(cam.x),(int)Math.floor(cam.z),range,flags,tick);
@@ -253,7 +253,7 @@ public final class Rain {
             float x=(float)(xs[i]-cam.x),z=(float)(zs[i]-cam.z),y=(float)(height[i]-cam.y);
             if(y>range || (!rain && flurry==0 && y < -range))continue;
             int kind=type[i];
-            if(kind==5){if(!lava)continue;y-=.111F;}
+            if(kind==5){if(!lava){if(!rain && flurry==0)continue;kind=0;}y-=.111F;}
             if(kind==2){
                y-=.111F;
                if(shore && y<0){

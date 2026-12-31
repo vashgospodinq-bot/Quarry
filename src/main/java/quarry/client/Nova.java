@@ -17,9 +17,10 @@ final class Nova {
       for(int i=0;i<ids.length;i++)ids[i]="nova"+(100+slots[i]);
    }
    static String[][] modules(String[][] old){
-      String[][] out=new String[old.length+titles.length][];
+      String[][] out=new String[old.length+titles.length+Vesper.ITEMS.length][];
       for(int i=0;i<titles.length;i++)out[i]=new String[]{"Visuals",ids[i],titles[i],"Nova · "+family[slots[i]/8]};
       System.arraycopy(old,0,out,titles.length,old.length);
+      for(int j=0;j<Vesper.ITEMS.length;j++)out[titles.length+old.length+j]=Arrays.copyOf(Vesper.ITEMS[j],4);
       return out;
    }
    static Map<String,List<Config.Setting>> settings(Map<String,List<Config.Setting>> old){
@@ -28,6 +29,7 @@ final class Nova {
           new Config.Setting("power","Opacity %",null,10,100,85),
           new Config.Setting("speed","Speed %",null,25,200,100));
       for(String id:ids)map.put(id,options);
+      Vesper.add(map);
       return Map.copyOf(map);
    }
    private record Event(Vec3d center,long born){}
@@ -57,7 +59,7 @@ final class Nova {
       int active=0;
       for(int i=0;i<ids.length;i++)if(Config.get(ids[i]))active++;
       if(active==0)return;
-      int samples=max(8,min(Config.budget(40),480/active));
+      int samples=64;
       for(int i=0;i<ids.length;i++){
          int id=slots[i];
          String key=ids[i];
@@ -93,11 +95,22 @@ final class Nova {
                for(int s=-1;s<=1;s+=2){
                   double d=s*.27,X=x+d*dx,Z=z+d*dz;
                   switch(id){
-                     case 56 -> line(X,y+.7+.3*sin(t*4-i*.6),Z,X+v.x,y+v.y+.7+.3*sin(t*4-(i-1)*.6),Z+v.z,.09,.09,ink,f,f);
+                     case 56 -> {
+                        double l=y+.71+.21*sin(t*4-i*.47+s),r=y+v.y+.71+.21*sin(t*4-(i-1)*.47+s);
+                        line(X,l,Z,X+v.x,r,Z+v.z,.125,.125,ink,f*.54f,f*.54f);
+                        line(X,l,Z,X+v.x,r,Z+v.z,.027,.027,Ui.lerp(ink,-1,.57f),f,f);
+                     }
                      case 57 -> {if(i%3==0)line(X,y,Z,x+v.x,y,z+v.z,.035,.015,ink,f,f);}
                      case 58 -> glow(X+dx*d*rnd(i,s),y+i*.045*rnd(i,7),Z+dz*d*rnd(i,s),.09,ink,f);
                      case 59 -> {if(s>0)line(X,y,Z,x-d*dx,y,z-d*dz,.07,.07,ink,f,f);}
-                     case 60 -> {if(i%5==0&&s>0)ring(x,y,z,.06*i,.024,ink,f);}
+                     case 60 -> {if(i%4==0&&s>0){
+                        for(int j=0;j<26;j++){
+                           double q=(j-13)*.08,r=q+.08,distance=.16+i*.046;
+                           double u=distance*sin(q),v1=distance*cos(q),u2=distance*sin(r),v2=distance*cos(r);
+                           float fade=f*(float)sin(PI*(j+.5)/26);
+                           line(x+dx*u+dz*v1,y,z+dz*u-dx*v1,x+dx*u2+dz*v2,y,z+dz*u2-dx*v2,.035,.035,ink,fade,fade);
+                        }
+                     }}
                      case 61 -> line(X,y,Z,X+v.x,y+v.y,Z+v.z,.033,.033,ink,f,f);
                      case 62 -> line(X+d*dx,y+1+.4*sin(i+t),Z+d*dz,X+d*dx+v.x*2,y+1+.4*sin(i+t),Z+d*dz+v.z*2,.03,.001,ink,f,0);
                      case 63 -> {if(i%4==(s>0?0:2))flat(X,Z,X+v.x,Z+v.z,y,.09,ink,f);}
@@ -108,92 +121,180 @@ final class Nova {
          prev=p;i++;
       }
    }
-   private static void paint(int id,double x,double y,double z,double t,double u,int col,int end,float a,int count){
-      int n=switch(id){
-         case 0,38,41,46,51,55 -> 2;
-         case 6,17,21,22,27,32,35,39,42,44,52,54 -> 8;
-         case 16,25,26,31,37,49 -> 12;
-         default -> count;
-      };
-      for(int i=0;i<n;i++){
-         double q=i*TAU/n,b=q+TAU/n,h=q+t,cs=cos(q),sn=sin(q),r=rnd(i,3),s=rnd(i,8);
-         double X=x+cs,Z=z+sn,Y=y+.045,k=sqrt(u),w=1-u;
-         int c=Ui.lerp(col,end,(float)(.5+.5*sin(h*2)));
-         int bright=Ui.lerp(c,-1,.68F);
-         if(id<8){
-            double v=t*.025+q,R=46,L=22+8*sin(3*q),A=R*cos(v),B=R*sin(v);
-            switch(id){
-               case 0 -> {double j=q+t*.22;glow(32+5*cos(j),25+5*sin(j),21,10,c,a);glow(32+5*cos(j),25+5*sin(j),21,4,bright,a);}
-               case 1 -> glow(-36+8*cos(q*.78-2.4),27+8*sin(q*.78-2.4),15,2.4*pow(sin(q*.5),2),bright,a);
-               case 2 -> line(A,L,B,A,L+3,B,.11,.11,c,a,a);
-               case 3 -> line(A,18+25*r,B,A+7*sin(v),22+25*r,B-7*cos(v),.6,.01,bright,a,0);
-               case 4 -> line(A,29,B,A*.73,35+6*sin(q*4+t),B*.73,1.9,.05,c,a*.45F,0);
-               case 5 -> glow(28+q*2*cos(4*q+t*.2),33+q*2*sin(4*q+t*.2),-24,1.3,c,a);
-               case 6 -> line(A,5,B,A,20+24*r,B,.8,.15,c,0,a);
-               case 7 -> {line(A,L,B,R*cos(v+TAU/n),22+8*sin(3*b),R*sin(v+TAU/n),.055,.055,c,a,a);if(i%4==0)glow(A,L,B,.86,bright,a);}
+   private static void sky(int id,double t,int col,int end,float alpha){
+      var mc=MinecraftClient.getInstance();
+      if(mc.world==null||!mc.world.getDimension().hasSkyLight())return;
+      double dusk=clamp(.48-sin(TAU*(mc.world.getTimeOfDay()%24000L)/24000.)*1.6,0,1);
+      alpha*=.2f+.8f*(float)dusk;
+      if(id==3){
+         for(int i=0;i<7;i++){
+            double cycle=t/(6.+i*.39)+i*.618;
+            double phase=cycle-floor(cycle);
+            double az=i*2.4+floor(cycle)*.87;
+            float fade=alpha*(float)pow(sin(PI*phase),1.35);
+            int c=Ui.lerp(col,end,(float)rnd(i,4));
+            double head=az+phase*1.84,alt=.93-.61*phase+.16*rnd(i,2);
+            for(int tail=-1;tail<=1;tail++){
+               double px=0,py=0,pz=0;
+               for(int j=0;j<=46;j++){
+                  double v=j/46.,ang=head-v*(.37+.07*tail);
+                  double el=alt+.12*v+v*v*(.052*tail+.009*sin(7*v+i));
+                  double x=66*cos(ang)*cos(el),y=66*sin(el),z=66*sin(ang)*cos(el);
+                  float f=fade*(float)pow(1-v,2.25);
+                  if(j>0){
+                     double width=(tail==0?.36:.19)*(.53+v*2);
+                     line(px,py,pz,x,y,z,width,width,c,f*.47f,f*.42f);
+                     if(tail==0)line(px,py,pz,x,y,z,.088,.069,Ui.lerp(c,-1,.72f),f,f);
+                     if(j%3==0)glow(x,y+v*rnd(i,j),z,.084,c,f);
+                  }else if(tail==0){
+                     glow(x,y,z,1.74,c,.58f*fade);glow(x,y,z,.55,c,fade);glow(x,y,z,.23,-1,fade);
+                  }
+                  px=x;py=y;pz=z;
+               }
             }
-            continue;
          }
+      }else{
+         for(int i=0;i<460;i++){
+            double r=pow(rnd(i,1),.62),a=t*.049+r*7+i%3*TAU/3+.6*(rnd(i,9)-.5);
+            double u=23*r*cos(a),v=8*r*sin(a)+2.6*(rnd(i,5)-.5);
+            double x=-28+u,y=35+.39*u+v,z=-47-.57*u+v;
+            int c=Ui.lerp(end,col,(float)r);
+            float f=alpha*(float)((1-r*.8)*(.65+.32*sin(t*1.9+i)));
+            glow(x,y,z,.055+.29*rnd(i,4),Ui.lerp(c,-1,.61f),f);
+            if(i%4==0)glow(x,y,z,2.5,c,f*.11f);
+         }
+         glow(-28,35,-47,5,end,alpha*.42f);glow(-28,35,-47,1.2,-1,alpha*.69f);
+      }
+   }
+
+   private static void paint(int id,double x,double y,double z,double t,double u,int col,int end,float a,int count){
+      if(id<8){sky(id,t,col,end,a);return;}
+      var mc=MinecraftClient.getInstance();
+      if(id==8&&!Config.get("rain")&&!mc.world.isRaining())return;
+      if(id==20&&mc.player!=null){
+         double facing=toRadians(mc.player.getYaw());
+         double dx=cos(facing),dz=sin(facing);
+         for(int i=0;i<17;i++){
+            double side=(i-8)*.04;
+            double X=x+side*dx+.18*dz,Y=y+1.45,Z=z+side*dz-.18*dx;
+            for(int j=1;j<=20;j++){
+               double l=j*.05,b=.18+l*(.33+.08*cos(4*l-t*2+side*3));
+               double p=x+side*dx*(1+l*.65)+dz*b,q=z+side*dz*(1+l*.65)-dx*b;
+               float f=a*(float)((1-l*l)*(.45+.35*sin(i+t*2-l*6)));
+               int c=Ui.lerp(col,end,(float)l);
+               line(X,Y,Z,p,y+1.45-l*1.18,q,.032,.032,c,f,f);
+               X=p;Y=y+1.45-l*1.18;Z=q;
+               if((i*13+j*31)%19==0)glow(X,Y,Z,.037,-1,a*.87f);
+            }
+         }
+         return;
+      }
+      int n=switch(id){case 22,31,39,44->8;case 32->9;case 38->4;case 41->11;case 24,48->144;default->count;};
+      for(int i=0;i<n;i++){
+         double q=i*TAU/n,b=q+TAU/n,cs=cos(q),sn=sin(q),r=rnd(i,3),s=rnd(i,8);
+         double k=sqrt(u),w=1-u;
+         int c=Ui.lerp(col,end,(float)(.5+.5*sin(q*2+t*.73)));
+         int bright=Ui.lerp(c,-1,.72F);
          if(id<16){
-            double D=3+r*9,ang=q+.14*sin(t*.6+i),px=x+D*cos(ang),pz=z+D*sin(ang),py=y-1+6*s;
-            double fall=y+5-(6*s+t*1.5)%6;
-            switch(id){
-               case 8 -> {glow(px,fall,pz,.098,c,a);glow(px,fall+.025,pz,.035,-1,a);}
-               case 9 -> {for(int side=-1;side<=1;side+=2)line(px,py+3,pz,px+side*.33,py+3+.25*sin(i+t*6),pz+.1,.09,.002,bright,a,a);}
-               case 10 -> line(px,2*y+4-fall,pz,px-.05,2*y+3.7-fall,pz,.04,.001,0xff9934,a,0);
-               case 11 -> line(px,fall,pz,px+.16*sin(h),fall+.22,pz+.1*cos(h),.12,.005,bright,a*.65F,a);
-               case 12 -> {glow(px,py,pz,.14,bright,a);line(px,py,pz,px+.07,py-.21,pz,.015,.001,c,a,0);}
-               case 13 -> {double f=pow(abs(sin(t*2+i)),20);glow(px,py,pz,1.3,c,(float)(a*.35*f));line(px,py,pz,px+.43,py+.31,pz-.2,.03,.01,bright,(float)(a*f),0);}
-               case 14 -> line(px,py,pz,px+1.5,py+.12*sin(h),pz,.016,.001,c,a,0);
-               case 15 -> {line(px-.08,fall,pz,px+.08,fall,pz,.012,.012,bright,a,a);line(px,fall-.08,pz,px,fall+.08,pz,.012,.012,c,a,a);}
+            double age=t*(id==8?1.43:id==10?.34:.158)+r;
+            age-=floor(age);
+            double dist=1.4+6*s,drift=sin(t*.72+i)*.39;
+            double p=x+cs*dist+drift,l=y+(id==10?age:1-age)*4.6-.42,d=z+sn*dist+.39*cos(t*.65+i);
+            float f=(float)sin(PI*age)*a;
+            if(id==8){
+               line(p,l,d,p-Rain.windX*.19,l+.19,d-Rain.windZ*.19,.019,.002,0xa8e7ff,f,0);
+               glow(p,l,d,.046,0xc5efff,f);glow(p,l+.009,d,.016,-1,f);
+            }else if(id==10){
+               glow(p,l,d,.111,0xff6724,.52f*f);
+               line(p,l,d,p+.021*sin(i+t),l-.077,d,.014,.004,0xffce65,f,0);
+            }else{
+               double e=.057*cos(t+q);
+               line(p,l,d,p+e,l-.081,d,.009,.004,0xdfcfac,f,f);
+               for(int j=-3;j<=3;j++)line(p,l,d,p+rx*j*.016,l+.04-.002*j*j,d+rz*j*.016,.007,.005,0xfff9e2,f,f*.6f);
             }
             continue;
          }
          switch(id){
-            case 16 -> {double f=sin(t*2+i);glow(x+.75*cos(h),y+1+.64*f,z+.75*sin(h)*cos(i),.096,c,a);}
-            case 17 -> line(x+.38*cos(h),y+2,z+.38*sin(h),x+.46*cos(h),y+2.17+.14*(i%2),z+.46*sin(h),.085,.001,c,a,a);
-            case 18 -> line(x,y+1,z,x+cs*1.4,y+1+.9*abs(sn),z+.42+.22*sin(h),.03,.003,c,0,a);
-            case 19 -> {double j=h*2-t;glow(x+.55*cos(j),y+q*.31,z+.55*sin(j),.058,c,a);if(i%3==0)line(x+.55*cos(j),y+q*.31,z+.55*sin(j),x-.55*cos(j),y+q*.31,z-.55*sin(j),.018,.018,c,a,a);}
-            case 20 -> line(x+cs*.32,y+1.5,z+.24,x+cs*.59,y+.1+.18*sin(h),z+.92+.2*sin(q*3+t),.025,.001,c,a*.65F,0);
-            case 21 -> {double j=t*.6;double p=x+.68*cos(j)+.12*(i%2*2-1),d=z+.68*sin(j)+.12*(i/2%2*2-1),l=y+1.5+.24*(i/4);for(int bit=1;bit<=4;bit*=2)if((i&bit)==0)line(p,l,d,p+(bit==1?.24:0),l+(bit==4?.24:0),d+(bit==2?.24:0),.024,.024,c,a,a);}
-            case 22 -> {double p=x+.92*cos(h),d=z+.92*sin(h),l=y+1+.45*sin(h*3);glow(p,l,d,.19,0xffc56b,a);line(p,l,d,p,l-.27,d,.04,.001,c,a,0);}
-            case 23 -> glow(x+.1*sin(q*3+t),y+.2+q*.23,z+.36,.06+.05*sin(h*4),c,a);
-            case 24 -> {double d=.74+.29*cos(6*q+t);flat(x,z,x+d*cs,z+d*sn,Y,.025,c,a);}
-            case 25 -> {flat(x+.83*cs,z+.83*sn,X,Z,Y,.023,c,a);if(i<2)flat(x,z,x+.7*cos(t*(i+1)),z+.7*sin(t*(i+1)),Y,.018,bright,a);}
-            case 26 -> {double d=(i-5.5)*.23;flat(x+d,z-1.3,x+d,z+1.3,Y,.009,c,a*.56F);flat(x-1.3,z+d,x+1.3,z+d,Y,.009,c,a*.56F);}
-            case 27 -> flat(x,z,x+cs*(i%2==0?1.2:.66),z+sn*(i%2==0?1.2:.66),Y,.05,bright,a);
-            case 28 -> {double d=.1+.17*q;flat(x+d*cos(3*q+t),z+d*sin(3*q+t),x+d*cos(3*b+t),z+d*sin(3*b+t),Y,.024,c,a);}
-            case 29 -> line(X,Y,Z,X,Y+.04+.4*pow(sin(t*4+q*3),4),Z,.035,.025,c,a,a*.4F);
-            case 30 -> line(X,Y,Z,x+1.15*cos(q+.14),Y+.27*r,z+1.15*sin(q+.14),.052,.001,c,a,a);
-            case 31 -> glow(X,Y,Z,.04+.13*(1+sin(h)),bright,a);
-            case 32 -> {double p=x,l=y,d=z;for(int j=1;j<=5;j++){
-               double len=j*k*.34,f=q+.37*(rnd(j,i)-.5);
-               double xx=x+rx*cos(f)*len,yy=y+sin(f)*len,zz=z+rz*cos(f)*len;
-               line(p,l,d,xx,yy,zz,.038,.012,bright,a,a);p=xx;l=yy;d=zz;
-            }}
-            case 33 -> line(x-rx*k,y-cs*k,z-rz*k,x+rx*k,y+cs*k,z+rz*k,.064,.016,bright,a,a);
-            case 34 -> line(x+rx*k*cs,y+k*sn,z+rz*k*cs,x+rx*k*cos(b),y+k*sin(b),z+rz*k*cos(b),.04,.04,c,a,a);
-            case 35 -> line(x+cs*k,y+k*(r-.5),z+sn*k,x+cs*k,y+k*(r-.5)+.13,z+sn*k,.13,.13,c,a,a);
-            case 36 -> {if(i<3)ring(x,y+(i-1)*.45*k,z,.2+k,.023,c,a*.73F);}
-            case 37 -> line(x+cs*k,y+4*u*w,z+sn*k,x+cs*k*.6,y+3*u*w,z+sn*k*.6,.045,.001,bright,a,0);
-            case 38 -> line(x,y,z,x+rx*cs*k*1.5,y+k*(r+.4),z+rz*cs*k*1.5,.14,.01,c,a,0);
-            case 39 -> line(x,y,z,x+rx*cs*k*(1+i%2),y+sn*k*(1+i%2),z+rz*cs*k*(1+i%2),.09,.001,bright,a,0);
-            case 40 -> line(x+rx*cs*w,y+1.6*sn*w,z+rz*cs*w,x+rx*cs*w*1.3,y+2*sn*w,z+rz*cs*w*1.3,.016,.16,c,a,0);
-            case 41 -> line(x,y,z,x,y+cs*2.4*sin(PI*u),z,.92,.001,c,a,a);
-            case 42 -> {double d=3*u;glow(x+cs*d,y+6*u*w,z+sn*d,.31,c,a);line(x+cs*d,y+6*u*w,z+sn*d,x+cs*d*.8,y+5*u*w,z+sn*d*.8,.065,.002,bright,a,0);}
-            case 43 -> line(X,y-1+u*(2+5*r),Z,X,y-1+u*(2+5*r)+.75,Z,.001,.04,bright,0,a);
-            case 44 -> line(x+cs*w,y-1,z+sn*w,x+w*cos(q+t),y+2,z+w*sin(q+t),.054,.054,c,a,a);
-            case 45 -> {double d=(.32+.1*q)*w;glow(x+d*cs,y+q*.32,z+d*sn,.16,c,a);if(i%8==0)ring(x,y-1+q*.1,z,u*4,.03,c,a);}
-            case 46 -> {glow(x+cs*.4,y+4*u,z,.57,0xffbb63,a);line(x+cs*.4,y+4*u,z,x+cs*.4,y+3*u,z,.12,.01,c,a,0);}
-            case 47 -> glow(x+cs*3*w,y+sin(5*q)*w,z+sn*3*w,.16+u*.23,bright,a);
-            case 48 -> {double d=k*(1+.37*cos(5*q));glow(x+cs*d,Y+u*.3,z+sn*d,.087,c,a);}
-            case 49 -> flat(x+cs*k,z+sn*k,x+cs*(k+.43),z+sn*(k+.43),Y,.083,bright,a);
-            case 50 -> glow(x+cos(q*3+t)*w,Y+q*.33*k,z+sin(q*3+t)*w,.071,c,a);
-            case 51 -> line(x,Y,z,x+rx*cs*k*2,Y+u*1.6,z+rz*cs*k*2,.18,.001,bright,a,0);
-            case 52 -> line(x+cs*k,Y,z+sn*k,x+cs*k,Y+w*(i%2==0?.7:.35),z+sn*k,.09,.001,c,a,a);
-            case 53 -> glow(x+cs*r*k,Y+u*w*3*s,z+sn*r*k,.055,0xffcf99,a);
-            case 54 -> line(x+cs*w,Y,z+sn*w,x,Y+1.9*k,z,.034,.01,c,a,a);
-            case 55 -> line(x+.18*cs,Y,z,x+.18*cs,Y+1.4*sin(PI*u),z,.02,.12,bright,0,a);
+            case 22 -> {
+               double h=q+t*.53,p=x+.97*cos(h),d=z+.97*sin(h),l=y+1.13+.35*sin(q*3+t);
+               glow(p,l,d,.32,0xff8436,a*.5f);glow(p,l,d,.117,0xffefaf,a);
+               for(int j=0;j<6;j++){
+                  double e=j*TAU/6+h;
+                  line(p+.069*cos(e),l-.107,d+.069*sin(e),p+.069*cos(e),l+.107,d+.069*sin(e),.018,.018,0xffb054,a,a);
+               }
+               for(int j:new int[]{-1,1})ring(p,l+j*.107,d,.071,.014,0xffbc6e,a);
+               line(p,l-.1,d,p+.035*sin(h),l-.23,d,.016,.004,c,a,a);
+            }
+            case 24,48 -> {
+               double scale=id==24?.85+.04*sin(t*2):1.23*k;
+               float f=id==24?a:a*(float)sin(PI*u);
+               for(int j=0;j<2;j++){
+                  double step=j*PI/6+t*.21,R=scale*(.69+.24*cos(q*6+step*6))*(1-.29*j);
+                  double R2=scale*(.69+.24*cos(b*6+step*6))*(1-.29*j);
+                  double y1=y+.046+(id==48?u*.55:0)+.05*R;
+                  line(x+cs*R,y1,z+sn*R,x+cos(b)*R2,y1,z+sin(b)*R2,.021,.021,j==0?c:bright,f,f);
+                  if(i%12==0)glow(x+cs*R,y1,z+sn*R,.064,bright,f);
+               }
+            }
+            case 31 -> {
+               double h=q+t*.23,p=x+cos(h)*.91,d=z+sin(h)*.91;
+               for(int j=0;j<16;j++){
+                  double v=j/8.-1,half=.105*sqrt(1-v*v),left=half*cos(q);
+                  if(i>=4){double temp=left;left=-half;half=-temp;}
+                  line(p+rx*left,y+.19+.11*v,d+rz*left,p+rx*half,y+.19+.11*v,d+rz*half,.012,.012,bright,a,a);
+               }
+               glow(p,y+.19,d,.17,c,a*.26f);
+            }
+            case 32 -> {
+               double p=x,l=y,d=z;
+               for(int j=1;j<=9;j++){
+                  double len=j*k*.17,h=q+.26*(rnd(j,i)-.5);
+                  double X=x+rx*cos(h)*len,Y=y+sin(h)*len,Z=z+rz*cos(h)*len;
+                  line(p,l,d,X,Y,Z,.039,.026,c,a,a);line(p,l,d,X,Y,Z,.011,.007,bright,a,a);
+                  if(j%3==0)line(X,Y,Z,X+.2*rx*sin(h),Y-.22*cos(h),Z+.2*rz*sin(h),.018,.001,c,a,0);
+                  p=X;l=Y;d=Z;
+               }
+            }
+            case 36 -> {
+               double h=1.12*k,r1=h*(1+.05*sin(6*q+t*3)),r2=h*(1+.05*sin(6*b+t*3));
+               line(x+rx*r1*cs,y+r1*sn,z+rz*r1*cs,x+rx*r2*cos(b),y+r2*sin(b),z+rz*r2*cos(b),.058*w,.054*w,c,a,a);
+               if(i%4==0)glow(x+rx*r1*cs,y+r1*sn,z+rz*r1*cs,.087*w,bright,a);
+            }
+            case 38 -> {
+               for(int j=0;j<24;j++){
+                  double h=j/24.,g=h+1./24.,u1=(h-.5)*2.38+i*.72+u*1.4,u2=(g-.5)*2.38+i*.72+u*1.4;
+                  double l=(.66+i*.13)*k;
+                  line(x+rx*l*cos(u1),y+l*sin(u1),z+rz*l*cos(u1),x+rx*l*cos(u2),y+l*sin(u2),z+rz*l*cos(u2),.07*sin(PI*h),.07*sin(PI*g),c,a,a);
+               }
+            }
+            case 39 -> {
+               double l=k*(i%2==0?1.35:.66);
+               line(x,y,z,x+rx*cs*l,y+sn*l,z+rz*cs*l,.09,.001,c,a,0);
+               glow(x,y,z,.27*w,bright,a*.29f);
+            }
+            case 41 -> {
+               double r1=.62*w+.24,p=x+cs*r1,d=z+sn*r1,h=sin(PI*u)*(.68+r*1.69);
+               for(int j=-1;j<=1;j++){
+                  double l=j*.105;
+                  line(p+rx*l,y-.8,d+rz*l,p-.32*cs,y-.8+h,d-.32*sn,.083,.003,j==0?bright:c,a*.92f,a);
+               }
+            }
+            case 44 -> {
+               double h=q+t*.61,p=x+w*cos(h),d=z+w*sin(h);
+               line(p,y-.85,d,p,y+1.1,d,.054,.054,c,a,a);
+               for(int j=0;j<5;j++)glow(p,y-.85+.47*j,d,.074,bright,a);
+               if(i==0)for(double v:new double[]{-.85,1.1})ring(x,y+v,z,w,.026,bright,a);
+            }
+            case 47 -> {
+               double h=q+u*4,p=x+cos(h)*w*w*2.75,d=z+sin(h)*w*w*2.75;
+               glow(p,y+sn*w,d,.092+u*.12,bright,a);
+               if(i==0){glow(x,y,z,.65+u,c,a*.33f);ring(x,y,z,.12+1.76*u,.037*w,c,a);}
+            }
+            case 53 -> {
+               double l=y+.01+u*w*2.3*s,p=x+cs*r*k,d=z+sn*r*k;
+               glow(p,l,d,.081*w,0xffcf99,a*.58f);
+               line(p,l,d,p-.08*cs,l+.08*w,d-.08*sn,.016,.001,bright,a,0);
+            }
          }
       }
    }

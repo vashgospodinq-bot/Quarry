@@ -1166,7 +1166,7 @@ public class Config {
          new Setting("size","Size %",null,60,160,100),
          new Setting("offset","Offset ms",null,-3000,3000,0))),
       Map.entry("hud_media", List.of(new Setting("source","Source",new String[]{"Auto","Spotify","System"},0,0,0), new Config.Setting("bar", "Progress Bar", onOff(), 0, 0, 1))),
-      Map.entry("mainmenu", List.of(new Setting("wall","Wallpaper",new String[]{"Meadow","Stars","Orbit","Dusk","Glacier","Neon Drive","Moonrise"},0,0,2),new Setting("intro","Intro",onOff(),0,0,1),new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
+      Map.entry("mainmenu", List.of(new Setting("wall","Wallpaper",new String[]{"Meadow","Stars","Orbit","Dusk","Glacier","Neon Drive","Moonrise"},0,0,0),new Setting("intro","Intro",onOff(),0,0,1),new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
       Map.entry(
          "attackind", List.of(new Config.Setting("style", "Style", new String[]{"Ring", "Bar"}, 0, 0, 0), new Config.Setting("size", "Size", null, 6, 20, 11))
       ),
@@ -1485,7 +1485,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-rc.16";
+   public static final String VERSION = "1.16.0-rc.17";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1822,6 +1822,10 @@ public class Config {
       ON.putAll(flags);
       VAL.clear();
       VAL.putAll(values);
+      if(!o.has("vesperWallpaper")){
+         if(VAL.getOrDefault("mainmenu.wall",0)==2 || ON.getOrDefault("universe",false))VAL.put("mainmenu.wall",0);
+         ON.put("universe",false);
+      }
       HUD_POS.clear();
       HUD_POS.putAll(positions);
       inks.clear();
@@ -1851,6 +1855,7 @@ public class Config {
 
       for(int i=0;i<3;i++) if(outfits[i]!=null) o.add("outfit"+i,outfits[i]);
       for (String id:favorites) o.addProperty("fav."+id,true);
+      o.addProperty("vesperWallpaper",true);
       o.addProperty("theme", theme);
       inks.forEach((id,n)->o.addProperty("ink."+id,n));
       for(int i=0;i<6;i++) o.addProperty("gradient"+i,gradients[i]);

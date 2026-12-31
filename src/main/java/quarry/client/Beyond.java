@@ -114,7 +114,7 @@ final class Beyond {
             if(!p.isOnGround() || p.isInvisible() || p.squaredDistanceTo(mc.player)>576)continue;
             if(++count>24)break;
             double x=p.getX()-cam.x,y=p.getY()-cam.y+.015,z=p.getZ()-cam.z;
-            for(int j=0;j<5;j++)ring(x-.12*cos(sun),y,z,.06+j*.105,.064,0x0a0820,.28F-j*.05F);
+            SoftContact.draw(x-.08*cos(sun),y,z,.53,.37,.39F);
          }
       }
       if(Config.get("softshadows")){
@@ -123,7 +123,7 @@ final class Beyond {
          for(var item:mc.world.getEntitiesByClass(net.minecraft.entity.ItemEntity.class,bounds,e->e.isOnGround())){
             if(remaining--<=0)break;
             double x=item.getX()-cam.x,y=item.getY()-cam.y+.012,z=item.getZ()-cam.z;
-            for(int i=0;i<3;i++)ring(x,y,z,.032+i*.061,.034,0x060515,.23F-i*.056F);
+            SoftContact.draw(x,y,z,.21,.16,.32F);
          }
       }
       boolean fog=Config.get("mistbanks"),snow=Config.get("snowphysics");

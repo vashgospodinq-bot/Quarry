@@ -326,7 +326,7 @@ final class Habitat {
         Arrays.fill(tops,Integer.MIN_VALUE);
         for(int x=0;x<12;x++)for(int z=0;z<12;z++){
             if(!level.isChunkLoaded((ox+x)>>4,(oz+z)>>4))continue;
-            int h=level.getTopY(net.minecraft.world.Heightmap.Type.WORLD_SURFACE,ox+x,oz+z);
+            int h=level.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING,ox+x,oz+z);
             if(abs(h-eye.y)>7||hypot(ox+x+.5-eye.x,oz+z+.5-eye.z)>6.7)continue;
             pos.set(ox+x,h-1,oz+z);
             if(!level.getBlockState(pos).isSideSolidFullSquare(level,pos,Direction.UP))continue;

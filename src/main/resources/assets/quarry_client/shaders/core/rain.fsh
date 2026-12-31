@@ -275,9 +275,9 @@ vec3 powder(vec2 p,float sun,float crease){
     float fine=1.-smoothstep(.004,.027,px),mid=1.-smoothstep(.03,.15,px);
     vec2 q=turn(.54)*p;
     float bank=silk(q*vec2(.8,1.3)),grain=noise(p*83.)-.5;
-    float h=.05*silk(q*4.)+.008*noise(q*22.)*mid;
+    float h=.027*silk(q*3.3)+.0026*noise(q*18.)*mid;
     if(fx(m,0))h+=.026*pow(.5+.5*cos(16.*q.y+10.*bank+2.*sin(2.1*q.x)),3.);
-    if(fx(m,1))h+=.32*smoothstep(.16,.89,bank);
+    if(fx(m,1))h+=.098*smoothstep(.16,.89,bank);
     if(fx(m,2))h+=fine*.004*(grain+noise(p*137.))+.006*noise(41.*q)*mid;
     if(fx(m,9))h-=.047*mid*disc(cells12(p*3.4+.23*bank).x,.32,.23);
     vec2 dx=dFdx(p),dy=dFdy(p);
@@ -287,7 +287,7 @@ vec3 powder(vec2 p,float sun,float crease){
     vec3 normal=normalize(vec3(-slope.x,1.,-slope.y));
     float light=dot(normal,normalize(vec3(.66,.84,.35)));
     float shade=clamp(.34+.53*light+.16*(bank-.5)-crease,.03,.98);
-    vec3 color=mix(vec3(.48,.63,.83),vec3(1.,.995,.976),shade);
+    vec3 color=mix(vec3(.61,.74,.89),vec3(1.,.995,.976),shade);
     if(fx(m,5))color=mix(color,vec3(.29,.52,.76),.42*clamp(crease*2.+.5-light,0.,1.));
     if(fx(m,3)){
         vec2 id=floor(p*26.);
@@ -565,7 +565,7 @@ void main(){
             fragColor=vec4(mix(vec3(.67,.81,1.),vec3(1.),core),opacity*alpha);
             return;
         }
-        float light=(1.-smoothstep(.04,.5,abs(uv.x-.5)))*pow(max(0.,1.-uv.y),1.4);
+        float light=exp(-22.*pow(abs(uv.x-.5),2.))*smoothstep(0.,.095,uv.y)*pow(max(0.,1.-uv.y),.87);
         fragColor=vec4(.68,.85,1.,opacity*light*.91);
         return;
     }
@@ -593,12 +593,12 @@ void main(){
     }
     if(material==4)highlight=Tree.x*smoothstep(.52,.9,silk(p*3.+.43*t))*.66;
     vec3 sun=vec3(1.,.95,.57)*Region.w;
-    if(Climate.w>0. && Weather.z==0.){
+    if(Climate.w>0.){
         vec2 dune=p+vec2(.28,-.21)*noise(p*.8);
         float drift=.5+.5*sin(dot(dune,vec2(2.,4.))+3.5*noise(p*.65));
-        float cover=smoothstep(.12,.72,Climate.w+.45*noise(p*1.6)-.24+.14*(drift-.5));
+        float cover=smoothstep(.0,.57,Climate.w);
         vec3 frost=powder(p,Region.w,.06*(1.-drift));
-        fragColor=vec4(frost,opacity*cover*.94);
+        fragColor=vec4(frost,opacity*cover*.993);
         return;
     }
     if(Weather.z==0. || material==4){

@@ -16,6 +16,7 @@ layout(std140) uniform GlowSettings {
     vec4 artA,artB,solar,eyeLight;
     vec4 focusFX[4];
     vec4 finishFX[12];
+    vec4 vesper[6];
 };
 out vec4 fragColor;
 
@@ -260,15 +261,20 @@ vec3 afterglow(vec3 rgb,vec2 uv,float z,vec2 proj,vec2 px,float t){
         if(artB.x>0.&&solar.z>.5&&solar.y>.015){
             vec3 sun=transpose(basis)*vec3(solar.xy,0.);
             float occlusion=0.;
-            for(int i=1;i<=24;i++){
-                float d=float(i)*.067;
-                vec3 q=pos+n*(.025+.0015*z)+sun*d;
-                if(q.z<=.05)break;
-                vec2 at=.5+q.xy/(q.z*proj);
-                if(any(greaterThan(abs(at-.5),vec2(.499))))break;
-                float dz=q.z-zAt(at);
-                float hit=smoothstep(.018,.07,dz)*(1.-smoothstep(.23,.58,dz));
-                occlusion=max(occlusion,hit*(1.-d*.49));
+            for(int tap=0;tap<5;tap++){
+                float shade=0.;
+                vec3 light=normalize(sun+vec3(rays[tap]*.032,0.));
+                for(int i=1;i<=48;i++){
+                    float d=1.6*(float(i)+float(tap)*.2)/49.;
+                    vec3 q=pos+n*(.032+.0017*z)+light*d;
+                    if(q.z<=.05)break;
+                    vec2 at=.5+q.xy/(q.z*proj);
+                    if(any(greaterThan(abs(at-.5),vec2(.499))))break;
+                    float dz=q.z-zAt(at);
+                    float hit=smoothstep(.022,.10,dz)*(1.-smoothstep(.26,.74,dz));
+                    shade=max(shade,hit*pow(1.-d*.59,1.4));
+                }
+                occlusion+=shade*.2;
             }
             rgb*=1.-vec3(.58,.51,.39)*occlusion*artB.x*smoothstep(0.,.35,dot(n,sun))*(1.-.78*solar.w)*eyeLight.w;
         }
@@ -594,6 +600,202 @@ vec3 finalLight(vec3 rgb,vec2 uv,float z,vec2 proj,int i){
     return rgb+(1.-clamp(rgb,0.,1.))*lightFX*visible*edge;
 }
 
+// Vesper: all positions are relative to the eye until the material sample.
+vec3 vesperLight(vec3 rgb,vec2 uv,vec2 proj,vec2 px,float z,float t){
+    vec4 air=vesper[0],night=vesper[1],stone=vesper[2],water=vesper[3],lens=vesper[4],env=vesper[5];
+    mat3 basis=afterBasis();
+    vec3 ray=basis*vec3((uv-.5)*proj,1.);
+    vec3 dir=normalize(ray);
+    vec3 sun=vec3(solar.xy,0.);
+    vec3 screenSun=transpose(basis)*sun;
+    float altitude=solar.y;
+    float moon=1.-smoothstep(-.49,.03,altitude);
+    float day=smoothstep(.01,.31,altitude);
+    float sky=smoothstep(800.,1200.,z);
+    float luma=dot(rgb,vec3(.2126,.7152,.0722));
+    float dry=1.-solar.w;
+    float arc=atan(dir.z,dir.x+.000001);
+    if(solar.z>.5){
+        if(air.x>0.&&sky>0.&&dir.y>0.){
+            vec2 v=(dir.xz*105./max(.035,dir.y)+eyeLight.xz)*vec2(.0038,.014)+vec2(t*.024,.0);
+            float cloud=cirrus(v+noise(v*.6));
+            float lip=smoothstep(.46,.76,cloud);
+            float mask=smoothstep(.008,.13,dir.y)*(1.-smoothstep(.21,.69,dir.y));
+            vec3 edge=mix(vec3(.14,.17,.31),vec3(1.,.71,.52),1.-moon);
+            vec3 haze=mix(edge,vec3(1.)*(.27+.55*day),lip);
+            rgb=mix(rgb,haze,sky*air.x*mask*smoothstep(.38,.64,cloud)*(.34+.48*day));
+        }
+        if(screenSun.z>.05&&air.y+air.z>0.){
+            vec2 light=.5+screenSun.xy/(screenSun.z*proj);
+            if(all(lessThan(abs(light-.5),vec2(.499)))){
+                vec2 delta=light-uv;
+                if(air.y>0.){
+                    float sum=0.,windows=0.,prev=0.;
+                    for(int i=0;i<36;i++){
+                        float x=(float(i)+.5)/36.;
+                        float v=smoothstep(800.,1200.,zAt(uv+delta*x));
+                        windows+=abs(v-prev);
+                        prev=v;sum+=v*(1.-.6*x);
+                    }
+                    float shade=smoothstep(2.,10.,z)*smoothstep(.5,4.,windows);
+                    vec3 shafts=mix(vec3(1.,.48,.19),vec3(1.,.91,.72),day);
+                    rgb+=shafts*shade*air.y*sum*.031*exp(-length(proj*delta)*1.5)*dry;
+                }
+                if(air.z>0.){
+                    float clear=0.;
+                    for(int j=0;j<8;j++)clear+=smoothstep(700.,1200.,zAt(light+rays[j]*px*4.))*.125;
+                    float weight=air.z*clear*dry*pow(max(0.,screenSun.z),5.)*smoothstep(-.09,.12,altitude);
+                    float r=length(proj*delta);
+                    rgb=mix(rgb,vec3(1.,.91,.73),weight*(.15*exp(-r*1.3)+.76*exp(-r*7.)));
+                }
+            }
+        }
+        if(air.w>0.){
+            float hour=1.-smoothstep(.04,.31,abs(altitude+.16));
+            vec3 haze=mix(vec3(.27,.18,.52),vec3(.23,.46,.88),smoothstep(-.15,.57,dir.y));
+            rgb=mix(rgb,haze,hour*air.w*eyeLight.w*(1.-exp(-.021*z))*.67);
+        }
+        if(moon>0.&&sky>0.&&dir.y>.0){
+            float strength=moon*dry*sky*smoothstep(0.,.14,dir.y);
+            if(night.y>0.){
+                float h=dir.y*31.+3.*noise(dir.xz*4.+t*.014)+.44*sin(arc*4.+t*.27);
+                float bands=.48+.52*sin(h);
+                rgb+=strength*night.y*exp(-abs(dir.y-.29)*5.)*mix(vec3(.09,.018,.14),vec3(.036,.42,.29),bands)*.68;
+            }
+            if(night.z>0.){
+                vec3 polar=dir;polar.yz=spinFX(.72)*dir.yz;
+                float dist=length(polar.xy);
+                float angle=atan(polar.y,polar.x+.00001);
+                float band=floor(dist*157.);
+                float seed=hash(vec2(band,37.));
+                float trail=fract((angle+t*.024)*.95492966+seed*11.);
+                float aa=clamp(fwidth(dist)*157.,.04,1.);
+                float star=exp(-abs(fract(dist*157.)-.5)*5./aa)*exp(-trail*16.);
+                rgb+=mix(vec3(.47,.71,1.),vec3(1.,.78,.56),seed)*strength*night.z*star*smoothstep(.13,.39,dist);
+            }
+            if(night.w>0.){
+                for(int i=0;i<9;i++){
+                    float fi=float(i);
+                    float clock=t*.13+fi*.631;
+                    float age=fract(clock);
+                    vec2 seed=vec2(fi,floor(clock));
+                    float theta=6.2831853*hash(seed);
+                    vec2 q=vec2(atan(sin(arc-theta),cos(arc-theta)),dir.y-.23-.52*hash(seed+21.));
+                    q=spinFX(.48)*q;q.x+=.96*(age-.5);
+                    float alpha=sin(age*3.14159);
+                    float dust=exp(-abs(q.y)*151.)*exp(-abs(q.x)*6.)*smoothstep(-.008,.01,q.x);
+                    float flash=exp(-length(q)*109.);
+                    float fragment=exp(-length(q-vec2(.074,.014)*age)*185.);
+                    rgb+=vec3(.68,.87,1.)*alpha*alpha*strength*night.w*(flash+dust*.54+fragment*.73);
+                }
+            }
+        }
+        if(lens.z>0.){
+            vec3 lifted=sqrt(max(rgb,vec3(0.)))*vec3(.51,.66,.86);
+            rgb=mix(rgb,max(lifted,rgb),lens.z*moon*(1.-smoothstep(.14,.64,luma))*eyeLight.w);
+        }
+    }
+    if(stone.x>0.&&env.x<-.5){
+        vec2 p=dir.xz*2.+dir.y*3.;
+        float f=cirrus(p*2.+vec2(.047,-.165)*t);
+        float embers=pow(noise(p*61.-vec2(.44,t*.82)),10.);
+        vec3 haze=mix(vec3(.14,.019,.038),vec3(.88,.19,.04),f*f);
+        rgb=mix(rgb,haze,stone.x*(1.-exp(-.024*z))*(.35+.58*f));
+        rgb+=vec3(1.,.38,.08)*embers*stone.x*smoothstep(6.,26.,z);
+    }
+    if(stone.y>0.&&env.x>.5&&sky>0.){
+        vec2 q=dir.xz+dir.y*.52;
+        float f=cirrus(q*4.+t*.016);
+        float vein=abs(f-.57);
+        vec3 energy=mix(vec3(.52,.08,1.),vec3(.51,.97,1.),exp(-vein*260.));
+        rgb+=energy*stone.y*sky*(.15*exp(-12.*vein)+.88*exp(-vein*128.));
+    }
+    if(z<108.&&night.x+stone.z+stone.w+water.x+water.y>0.){
+        vec3 pos=eyeLight.xyz+ray*z;
+        vec3 n=basis*stableNormal(uv,px,proj,ray*z);
+        float flatness=smoothstep(.53,.98,n.y);
+        float neutral=1.-smoothstep(.045,.19,max(rgb.r,max(rgb.g,rgb.b))-min(rgb.r,min(rgb.g,rgb.b)));
+        float blue=smoothstep(.014,.18,rgb.b-rgb.r)*flatness;
+        vec2 rock=pos.xz+vec2(.38,.74)*pos.y;
+        float tiny=noise(rock*28.);
+        if(night.x>0.&&solar.z>.5){
+            float lateral=abs(dir.z);
+            float glints=pow(noise(rock*vec2(2.,17.)+vec2(.74,.49)*t),3.);
+            float shine=exp(-lateral*9.)*smoothstep(.0,.45,-dir.x*sun.x);
+            rgb+=night.x*blue*moon*shine*(.36+2.7*glints)*vec3(.48,.75,1.);
+        }
+        if(stone.z>0.){
+            float rain=max(env.w,solar.w);
+            float oil=stone.z*rain*flatness*neutral*smoothstep(.11,.32,luma);
+            float graze=pow(1.-min(1.,abs(dot(n,dir))),2.);
+            rgb=mix(rgb,rgb*.71+vec3(.39,.54,.79)*graze*(.51+.75*tiny),oil);
+        }
+        if(stone.w>0.&&solar.z>.5){
+            float green=smoothstep(.025,.16,rgb.g-max(rgb.r,rgb.b));
+            vec2 cell=rock*8.;
+            float light=pow(max(.0,cos(hash(floor(cell))*28.+dir.x*16.+t*.87)),7.);
+            float bead=exp(-dot(fract(cell)-.5,fract(cell)-.5)*56.);
+            float morning=smoothstep(.0,.17,sun.x)*(1.-smoothstep(.48,.96,altitude))*day;
+            rgb+=vec3(.81,1.,.95)*light*bead*green*stone.w*morning;
+        }
+        if(water.x>0.&&env.z>.05){
+            float frost=smoothstep(.52,.91,luma)*env.z;
+            float edge=abs(z-zAt(uv+px*vec2(2.,0.)))+abs(z-zAt(uv+px*vec2(0.,2.)));
+            float crystal=pow(tiny,5.)+.66*smoothstep(.032,.23,edge);
+            rgb=mix(rgb,vec3(.84,.95,1.),water.x*frost*min(1.,crystal));
+        }
+        if(water.y>0.&&solar.z>.5){
+            vec2 cell=rock*vec2(7.,24.);
+            float blink=pow(.5+.5*cos(t*3.+tiny*4.+hash(floor(cell))*21.),9.);
+            float peak=exp(-abs(fract(cell.y)-.5)*10.)*blink;
+            rgb+=water.y*blue*day*peak*vec3(1.,.94,.73);
+        }
+    }
+    if(water.z>0.||lens.w>0.){
+        vec3 amber=vec3(0.),ghost=vec3(0.);
+        for(int i=0;i<8;i++){
+            for(int j=1;j<=4;j++){
+                float k=float(j);
+                vec3 src=sampleScene(uv+rays[i]*px*k*k*1.88);
+                amber+=src*smoothstep(.71,.96,src.r)*smoothstep(.19,.41,src.r-src.b)*smoothstep(.31,.63,src.g)/k;
+                vec2 sampleAt=vec2(.5)+(.5-uv)*.94+rays[i]*px*k*3.3;
+                vec3 mirrored=sampleScene(sampleAt);
+                ghost+=smoothstep(.78,.99,min(mirrored.g,mirrored.r))*mirrored*(.55+.45*cos(k*1.5+vec3(0.,1.,3.)));
+            }
+        }
+        rgb+=water.z*amber*vec3(.042,.031,.016)*(1.-clamp(rgb,0.,1.));
+        rgb+=lens.w*ghost*.036*smoothstep(.024,.19,length(uv-.5));
+    }
+    if(env.y>.5){
+        if(water.w>0.){
+            vec3 transmission=exp(-z*vec3(.124,.057,.031));
+            rgb=mix(rgb,rgb*transmission+vec3(.012,.19,.29)*(1.-transmission),water.w);
+        }
+        if(lens.x>0.){
+            float shafts=0.;
+            for(int i=0;i<14;i++){
+                vec3 samplePos=eyeLight.xyz+ray*min(z,24.)*(float(i)+.5)/14.;
+                vec2 caustic=samplePos.xz+sun.xy*samplePos.y*.43;
+                float a=noise(caustic*.73+t*.086);
+                shafts+=exp(-abs(a-.59)*23.);
+            }
+            rgb+=vec3(.16,.52,.61)*day*lens.x*shafts*.09*smoothstep(.1,6.,z);
+        }
+        if(lens.y>0.){
+            for(int j=1;j<=6;j++){
+                float dist=float(j)*1.64;
+                if(z<dist)break;
+                vec2 p=(dir.xy+dir.z*.34)*dist*4.+eyeLight.xy*4.+eyeLight.z*.76+vec2(.08,t*.23);
+                vec2 seed=floor(p);
+                float alpha=smoothstep(.7,.98,hash(seed));
+                vec2 d=fract(p)-.5;
+                rgb+=vec3(.54,.93,1.)*alpha*exp(-dot(d,d)*185.)*lens.y*.63;
+            }
+        }
+    }
+    return rgb;
+}
+
 vec3 sceneFilters(vec2 uv,vec2 size){
     vec2 px=1./size;
     vec2 proj=vec2(size.x/size.y,1.)*extra.w;
@@ -656,11 +858,18 @@ vec3 sceneFilters(vec2 uv,vec2 size){
     }
     if(effect.y>0.&&z<140.){
         float shade=0.;
-        for(int i=0;i<8;i++){
-            float diff=z-zAt(uv+rays[i]*px*clamp(64./z,2.,16.));
-            shade+=smoothstep(.012,.18,diff)*(1.-smoothstep(.18,1.25,diff));
+        vec3 center=fromDepth(uv,proj);
+        vec3 normal=stableNormal(uv,px,proj,center);
+        for(int i=0;i<32;i++){
+            float r=(float(i)+.5)/32.;
+            float angle=float(i)*2.399963;
+            vec2 sampleUV=uv+vec2(cos(angle),sin(angle))*px*(1.+r*clamp(107./z,3.,26.));
+            vec3 delta=fromDepth(sampleUV,proj)-center;
+            float d=length(delta);
+            float contact=max(0.,dot(normal,delta)/max(.0001,d)-.072);
+            shade+=contact*(1.-smoothstep(.03,1.1,d));
         }
-        rgb*=1.-effect.y*shade*.106;
+        rgb*=1.-effect.y*min(.48,shade*.046);
     }
     if((effect.x+extra.x)>0.&&z<110.){
         vec3 pos=fromDepth(uv,proj);
@@ -830,6 +1039,7 @@ vec3 sceneFilters(vec2 uv,vec2 size){
         rgb=mix(rgb,mix(vec3(1.,.16,.02),vec3(1.,.87,.28),smoothstep(.36,.78,f)),.72*smoothstep(.09,.38,f));
     }
     if(dot(artA+artB,vec4(1.))>0.)rgb=afterglow(rgb,uv,z,proj,px,t);
+    if(dot(vesper[0]+vesper[1]+vesper[2]+vesper[3]+vesper[4],vec4(1.))>0.)rgb=vesperLight(rgb,uv,proj,px,z,t);
     rgb=targetLight(rgb,uv,z,proj);
     for(int i=0;i<12;i+=3)if(finishFX[i].w>0.)rgb=finalLight(rgb,uv,z,proj,i);
     return clamp(rgb,0.,1.);

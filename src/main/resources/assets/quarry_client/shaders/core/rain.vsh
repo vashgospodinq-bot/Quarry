@@ -26,6 +26,12 @@ vec3 hash(vec2 p){
     v+=dot(v,v.yzx+33.33);
     return fract((v.xxy+v.yzz)*v.zyx);
 }
+// Independent streams for acceptance, timing and speed. Never gate on the phase.
+float stream(vec2 cell,uint salt){
+    uint x=uint(cell.x)+4096u*uint(cell.y)+salt;
+    x^=x>>16u; x*=0x7feb352du; x^=x>>15u; x*=0x846ca68bu; x^=x>>16u;
+    return float(x>>8u)*(1./16777216.);
+}
 void main(){
     if(Tree.w<0.){
         int start=3*(gl_VertexID/6);
@@ -67,14 +73,19 @@ void main(){
     vec2 cell=mod(floor(tile.xz+Region.xy+.5),4096.);
     vec3 a=hash(cell),b=hash(cell+vec2(31.7,7.1));
     impacts=.25+.5*vec4(a.xy,b.xy);
-    phase=fract(Weather.x*Climate.z*vec2(1.125,1.375)+vec2(a.z,b.z));
-    if(a.z>max(Weather.y,Detail.w))phase.x=-1.;
-    if(b.z>max(Weather.y,Detail.w))phase.y=-1.;
+    vec2 seed=vec2(stream(cell,17u),stream(cell,23050769u));
+    vec2 rate=vec2(stream(cell,50100733u),stream(cell,81111119u));
+    vec2 enable=vec2(stream(cell,121000003u),stream(cell,150000011u));
+    // Whole cycles over the 4096 second clock prevent a burst at wraparound.
+    vec2 cycles=round((.91+.68*rate)*Climate.z*4096.);
+    phase=fract(Weather.x*(cycles/4096.)+seed);
+    if(enable.x>max(Weather.y,Detail.w))phase.x=-1.;
+    if(enable.y>max(Weather.y,Detail.w))phase.y=-1.;
     controls=Weather;
     bounds=Region;
     if(layer==0){
         if(material==2 && fract(tile.w)>.01)phase.x=-3.-round(fract(tile.w)*32.-1.);
-        float lift=Climate.w>0. && material!=2 && material!=5?.0008:.004;
+        float lift=Climate.w>0. && material!=2 && material!=5?.0016:.003;
         relative=tile.xyz+vec3(uv.x,lift+max(0.,length(tile.xz+uv)-6.)*.00012,uv.y);
         if(material==2 && Aqua.x>0.){
             vec2 worldXZ=relative.xz+Region.xy;
@@ -89,24 +100,25 @@ void main(){
         vec2 across=normalize(vec2(-center.y,center.x)+vec2(.0001));
         float base=max(tile.y,-6.);
         if(Detail.w>0.){
-            float seed=layer==1?a.x:b.z;
+            float flake=layer==1?seed.x:seed.y;
             float t=Weather.x;
-            float h=fract(seed-t*(.056+.057*a.y)*Climate.z)*16.;
-            float r=.063+.094*seed+.0018*dist;
-            center+=vec2(.52*sin(t*.73+seed*47.),.33*cos(t+seed*32.))-Climate.xy*h*.23;
+            float h=fract(flake-t*(.056+.057*a.y)*Climate.z)*16.;
+            float r=.063+.094*flake+.0018*dist;
+            center+=vec2(.52*sin(t*.73+flake*47.),.33*cos(t+flake*32.))-Climate.xy*h*.23;
             center+=across*(uv.x-.5)*r;
             relative=vec3(center.x,base+h+(uv.y-.5)*r,center.y);
             opacity*=smoothstep(4.,10.,dist)*smoothstep(.0,1.,h)*(1.-smoothstep(13.,16.,h));
         }else{
         float h=(1.-p)*15.;
-        float rise=h+uv.y*(.54+.32*a.z+.009*dist);
-        vec2 xz=center-Climate.xy*rise+across*(uv.x-.5)*(.041+dist*.0021);
+        float rise=h+uv.y*(.42+.43*(layer==1?rate.x:rate.y)+.006*dist);
+        vec2 xz=center-Climate.xy*rise+across*(uv.x-.5)*(.030+dist*.00165);
         relative=vec3(xz.x,base+rise,xz.y);
         opacity*=smoothstep(.22,1.4,length(xz))*(1.-smoothstep(11.,15.,h));
         }
     }else{
         opacity*=1.-smoothstep(15.,24.,dist);
         bool grass=material==3;
+        if(grass&&Climate.w>.3)return;
         float strength=grass?(layer==3?Field.x:Field.z):(layer==3?Field.w:Tree.y);
         if(strength==0. || (layer==4 && a.z>(grass?.24:.35)))return;
         opacity*=strength;
@@ -134,4 +146,5 @@ void main(){
         relative.xz+=normalize(vec2(-center.y,center.x)+.0001)*(uv.x-.5)*width;
     }
     gl_Position=ProjMat*View*vec4(relative,1.);
+    if(layer==0)gl_Position.z-=min(.000025,gl_Position.w*.00000055);
 }

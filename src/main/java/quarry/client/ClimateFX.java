@@ -60,20 +60,21 @@ final class ClimateFX {
             windX+=dt*speed*Rain.windX;windZ+=dt*speed*Rain.windZ;
             boolean backup=Rain.fallback();
             double span=backup?32:16;
-            int count=Config.budget((backup?1000:320)*Config.setting("rain","density")/100);
+            int count=min(LIMIT,(backup?1000:430)*Config.setting("rain","density")/100);
             for(int i=0;i<count;i++){
-                double x=wrap(span*X[i]+windX-eye.x,span),z=wrap(span*Z[i]+windZ-eye.z,span);
-                double y=wrap(14*Y[i]-fall-eye.y,14),d=x*x+z*z;
+                double ratio=.77+.47*Gfx.rnd(i,79);
+                double x=wrap(span*X[i]+windX*ratio-eye.x,span),z=wrap(span*Z[i]+windZ*ratio-eye.z,span);
+                double y=wrap(14*Y[i]-fall*ratio-eye.y,14),d=x*x+z*z;
                 if(d<.24 || d>span*span*.24)continue;
                 pos.set((int)floor(x+eye.x),(int)floor(y+eye.y),(int)floor(z+eye.z));
                 if(!mc.world.isSkyVisible(pos))continue;
-                double len=.39+.42*Y[i],w=.009+.006*X[i];
-                float alpha=(float)(.66*(1-d/(span*span*.25)));
+                double len=.24+.31*ratio,w=.008+.006*X[i];
+                float alpha=(float)(.66*(1-d/(span*span*.25))*clamp(7-abs(y),0.,1.));
                 line(x,y,z,x-Rain.windX*len,y+len,z-Rain.windZ*len,w,w*.35,0xc0eaff,alpha,.02F);
             }
         }
         if(season==0)return;
-        int count=Config.budget((180+190*Config.setting("yearcycle","quality"))*Config.setting("yearcycle","power")/100);
+        int count=min(LIMIT,Config.budget((180+190*Config.setting("yearcycle","quality"))*Config.setting("yearcycle","power")/100));
         boolean winter=season==4,summer=season==2;
         double drift=Config.setting("yearcycle","wind")*.01;
         boolean crystals=Config.setting("yearcycle","crystals")==1;
