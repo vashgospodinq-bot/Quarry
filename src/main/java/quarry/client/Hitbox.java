@@ -184,7 +184,9 @@ public class Hitbox {
                }
 
                if (target != null && !ScanLayer.on(style) && fade > 0.01F) {
-                  glowEsp(ctx, ps, consumers, cam, target, pt, style, fade);
+                  Gfx.targetPass=true;
+                  try { glowEsp(ctx, ps, consumers, cam, target, pt, style, fade); }
+                  finally { Gfx.targetPass=false; }
                }
             }
          }
@@ -279,8 +281,9 @@ public class Hitbox {
          if(!dust)return;
       }
       if(style<12) switch (style) {
-         case 0:
-            ghosts(x, y, z, w, h, ts, choice, fade, sc);
+         case 0: case 7:
+            Gfx.begin(consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads()),ps.peek().getPositionMatrix(),Math.toDegrees(yaw),Math.toDegrees(pitch));
+            silk(x,y,z,w,h,ts,choice,fade,sc,style==7);
             break;
          case 1:
             diamond(x, y, z, h, ts, espColor(choice, 0.0), fade, sc);
@@ -303,9 +306,7 @@ public class Hitbox {
          case 8:
             blades(x, y, z, w, h, ts, choice, fade, sc);
             break;
-         case 7:
-            ghostV2(x, y, z, w, h, ts, choice, fade, sc);
-            break;
+
          default:
             orbs(x, y, z, w, h, ts, choice, fade, sc);
       }
@@ -317,7 +318,7 @@ public class Hitbox {
       ITEMS.sort((a, b) -> Double.compare(b.dist(), a.dist()));
       ps.push();
       Matrix4f m = ps.peek().getPositionMatrix();
-      VertexConsumer gv = consumers.getBuffer(net.minecraft.client.render.RenderLayers.lightning());
+      VertexConsumer gv = consumers.getBuffer(net.minecraft.client.render.RenderLayers.debugQuads());
 
       for (Hitbox.Item it : ITEMS) {
          it.e().run(gv, m);
@@ -327,68 +328,43 @@ public class Hitbox {
       ITEMS.clear();
    }
 
-   private static void ghosts(double x, double y, double z, double w, double h, double ts, int choice, float fade, double sc) {
-      int n = 26;
-      double radius = (w * 0.5 + 0.42) * sc;
-
-      for (int g = 0; g < 3; g++) {
-         double phase = (double)g * 2.0944;
-         int col = espColor(choice, (double)g / 3.0);
-         double head = ts * 2.3 + phase;
-
-         for (int k = n - 1; k >= 0; k--) {
-            double th = head - (double)k * 0.05;
-            double px = x + Math.cos(th) * radius;
-            double pz = z + Math.sin(th) * radius;
-            double py = y + h * (0.5 + 0.32 * Math.sin(th * 0.8 + phase * 1.7));
-            double f = (double)k / (double)(n - 1);
-            double rad = (0.12 - 0.095 * Math.pow(f, 0.7)) * sc;
-            float al = (float)(Math.pow(1.0 - f, 1.5) * 0.55) * fade;
-            disc(px, py, pz, rad, col, al);
+   // Shared cross sections keep adjacent pieces joined as the camera turns.
+   private record Rail(double x,double y,double z,double nx,double ny,double nz,float alpha,int tint){}
+   private static void silk(double x,double y,double z,double w,double h,double time,int choice,float fade,double scale,boolean wide){
+      double radius=(w*.5+(wide?.45:.42))*scale;
+      double width=Math.min((wide?.215:.145)*scale,h*.22);
+      double swing=Math.min((wide?.44:.31)*h,.49*h-width);
+      for(int i=0;i<3;i++){
+         double phase=i*2*Math.PI/3,head=time*(wide?2.6:2.3)+phase;
+         int color=espColor(choice,i/3.);
+         Rail last=null;
+         for(int j=0;j<=92;j++){
+            double u=j/92.,a=head-(1-u)*(wide?1.85:1.32);
+            double frequency=wide?1.25:.8,b=a*frequency+phase*(wide?2.:1.7);
+            double dx=-radius*Math.sin(a),dy=swing*frequency*Math.cos(b),dz=radius*Math.cos(a);
+            double r=-(dx*UX+dy*UY+dz*UZ),v=dx*RX+dy*RY+dz*RZ;
+            double len=Math.hypot(r,v);
+            if(len<1e-7){r=1;v=0;len=1;}
+            double size=width*(.07+.93*u)*Math.sqrt(Math.min(1,(1-u)*12));
+            double nx=(RX*r+UX*v)*size/len,ny=(RY*r+UY*v)*size/len,nz=(RZ*r+UZ*v)*size/len;
+            if(last!=null && nx*last.nx+ny*last.ny+nz*last.nz<0){nx=-nx;ny=-ny;nz=-nz;}
+            Rail next=new Rail(x+radius*Math.cos(a),y+h*.52+swing*Math.sin(b),z+radius*Math.sin(a),
+               nx,ny,nz,(float)(fade*u*u),Ui.lerp(color,-1,(float)(.28*u*u)));
+            if(last!=null)for(int k=-8;k<8;k++){
+               double l=k/8.,f=(k+1)/8.;
+               float al=(float)Math.exp(-6*l*l),af=(float)Math.exp(-6*f*f);
+               Gfx.quad(last.x+l*last.nx,last.y+l*last.ny,last.z+l*last.nz,last.tint,last.alpha*al,
+                  next.x+l*nx,next.y+l*ny,next.z+l*nz,next.tint,next.alpha*al,
+                  next.x+f*nx,next.y+f*ny,next.z+f*nz,next.tint,next.alpha*af,
+                  last.x+f*last.nx,last.y+f*last.ny,last.z+f*last.nz,last.tint,last.alpha*af);
+            }
+            last=next;
          }
-
-         double px = x + Math.cos(head) * radius;
-         double pz = z + Math.sin(head) * radius;
-         double py = y + h * (0.5 + 0.32 * Math.sin(head * 0.8 + phase * 1.7));
-         disc(px, py, pz, 0.045 * sc, Ui.lerp(col, -1, 0.7F), 0.9F * fade);
+         Gfx.glow(last.x,last.y,last.z,width,color,.52f*fade);
+         Gfx.glow(last.x,last.y,last.z,width*.39,Ui.lerp(color,-1,.56f),.92f*fade);
       }
    }
 
-   /** Позиция призрака Ghost V2: круг вокруг цели плюс полный ход от ног до макушки. */
-   private static double[] ghostPos(double th, double phase, double x, double y, double z, double h, double radius) {
-      return new double[]{
-         x + Math.cos(th) * radius,
-         y + h * (0.5 + 0.5 * Math.sin(th * 1.25 + phase * 2.0)),
-         z + Math.sin(th) * radius
-      };
-   }
-
-   /** Ghost V2: как Ghosts, но толще и ярче, с длинным шлейфом, летают по кругу и вверх-вниз. */
-   private static void ghostV2(double x, double y, double z, double w, double h, double ts, int choice, float fade, double sc) {
-      int n = 44;
-      double radius = (w * 0.5 + 0.45) * sc;
-
-      for (int g = 0; g < 3; g++) {
-         double phase = (double)g * 2.0944;
-         int col = espColor(choice, (double)g / 3.0);
-         double head = ts * 2.6 + phase;
-
-         for (int k = n - 1; k >= 0; k--) {
-            double[] p = ghostPos(head - (double)k * 0.032, phase, x, y, z, h, radius);
-            double f = (double)k / (double)(n - 1);
-            double rad = (0.25 - 0.19 * f) * sc;
-            float al = (float)(Math.pow(1.0 - f, 1.2) * 0.5) * fade;
-            disc(p[0], p[1], p[2], rad, col, al);
-            disc(p[0], p[1], p[2], rad * 0.5, col, al);
-         }
-
-         double[] p = ghostPos(head, phase, x, y, z, h, radius);
-         disc(p[0], p[1], p[2], 0.34 * sc, col, 0.45F * fade);
-         disc(p[0], p[1], p[2], 0.13 * sc, Ui.lerp(col, -1, 0.75F), 0.95F * fade);
-      }
-   }
-
-   /** Blades: изогнутые светящиеся "кометы"-серпы, крутящиеся вокруг цели. */
    private static void eclipse(double x,double y,double z,double w,double h,double t,int choice,float fade,double size){
       double r=(w*.5+.36)*size;
       for(int i=0;i<2;i++){
@@ -575,7 +551,7 @@ public class Hitbox {
          double ang = rnd(i, 0) * 6.2832 + ts * (0.3 + 0.4 * rnd(i, 1));
          double rad = (w * 0.5 + 0.3 + rnd(i, 2) * 1.1) * sc;
          double life = (ts * (0.1 + 0.12 * rnd(i, 3)) + rnd(i, 4)) % 1.0;
-         double py = y - 0.1 + life * (h + 0.9);
+         double py = y + 0.09 * sc + life * (h + 0.72);
          float al = (float)(Math.sin(Math.PI * life) * 0.55) * fade;
          disc(x + Math.cos(ang) * rad, py, z + Math.sin(ang) * rad, (0.035 + 0.05 * rnd(i, 5)) * sc, col, al);
       }
@@ -615,37 +591,20 @@ public class Hitbox {
       vtx(vc, m, x1, y1, z1, rgb, a1);
       vtx(vc, m, x2, y2, z2, rgb, a2);
       vtx(vc, m, x3, y3, z3, rgb, a3);
-      vtx(vc, m, x3, y3, z3, rgb, a3);
-      vtx(vc, m, x2, y2, z2, rgb, a2);
-      vtx(vc, m, x1, y1, z1, rgb, a1);
-      vtx(vc, m, x0, y0, z0, rgb, a0);
    }
 
    private static void disc(double x, double y, double z, double rad, int rgb, float alpha) {
-      if (!(alpha < 0.004F) && !(rad <= 0.0)) {
-         int a = Math.round(Math.min(1.0F, alpha) * 255.0F);
-         ITEMS.add(new Hitbox.Item(x * x + y * y + z * z, (vc, m) -> {
-            double[] px = new double[8];
-            double[] py = new double[8];
-            double[] pz = new double[8];
-
-            for (int k = 0; k < 8; k++) {
-               double ang = (double)k * Math.PI / 4.0;
-               double cs = Math.cos(ang) * rad;
-               double sn = Math.sin(ang) * rad;
-               px[k] = x + RX * cs + UX * sn;
-               py[k] = y + RY * cs + UY * sn;
-               pz[k] = z + RZ * cs + UZ * sn;
-            }
-
-            for (int i = 0; i < 4; i++) {
-               int i0 = 2 * i;
-               int i1 = 2 * i + 1;
-               int i2 = (2 * i + 2) % 8;
-               quad(vc, m, rgb, x, y, z, a, px[i0], py[i0], pz[i0], 0, px[i1], py[i1], pz[i1], 0, px[i2], py[i2], pz[i2], 0);
-            }
-         }));
-      }
+      if(alpha<.004F || rad<=0)return;
+      ITEMS.add(new Item(x*x+y*y+z*z,(vc,m)->{
+         int a=Math.round(Math.min(1,alpha)*255);
+         double ax=x+RX*rad,ay=y+RY*rad,az=z+RZ*rad;
+         for(int i=1;i<=24;i++){
+            double angle=i*Math.PI/12,c=rad*Math.cos(angle),sn=rad*Math.sin(angle);
+            double bx=x+RX*c+UX*sn,by=y+RY*c+UY*sn,bz=z+RZ*c+UZ*sn;
+            quad(vc,m,rgb,x,y,z,a,ax,ay,az,0,bx,by,bz,0,x,y,z,a);
+            ax=bx;ay=by;az=bz;
+         }
+      }));
    }
 
    private static void octa(double x, double y, double z, double hw, double hh, double rot, int rgb, float alpha) {

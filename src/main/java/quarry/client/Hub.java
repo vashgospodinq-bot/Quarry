@@ -14,6 +14,51 @@ final class Hub extends Screen {
    private static final int W=420,H=360;
    private long entered;
    private boolean motion;
+   private int scope,recall,order;
+   private String buffer="",anchor="",versus="";
+   private JsonObject original,baseline;
+   private final Map<String,String> tags=new HashMap<>();
+   private final Map<String,Long> modified=new HashMap<>();
+   private String lookup="";
+   private List<String[]> matches=List.of();
+   private void historyStep(int step){
+      var sent=Assist.history.stream().filter(Assist.Line::mine).map(Assist.Line::text).toList();
+      if(sent.isEmpty())return;
+      if(recall==0)buffer=input;
+      recall=Math.clamp(recall+step,0,sent.size());
+      input=recall==0?buffer:sent.get(sent.size()-recall);
+      offset=0;
+   }
+   private void snapshotNow()throws IOException{
+      String name="Silk-"+java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyMMdd-HHmmss"));
+      java.nio.file.Files.createDirectories(BetaSystem.profiles());
+      java.nio.file.Files.writeString(BetaSystem.file(name),Config.snapshot().toString(),java.nio.file.StandardOpenOption.CREATE_NEW);
+      profiles=BetaSystem.names();latest=name;folder=offset=0;starred=false;input=overwrite="";status="Снимок сохранён  /  "+name;
+   }
+   private void scope(int i){
+      scope=i;offset=0;draft=SilkDesk.blend(baseline,original,i);changes=Profiles.diff(draft);
+   }
+   private void compare(String name)throws IOException{
+      if(anchor.isEmpty()||anchor.equals(name)){
+         anchor=anchor.isEmpty()?name:"";
+         status=anchor.isEmpty()?"Сравнение отменено":"ПКМ по второму профилю для сравнения";
+         return;
+      }
+      var a=BetaSystem.inspect(anchor);var b=BetaSystem.inspect(name);
+      changes=SilkDesk.compare(a,b);draft=b;versus=anchor+"  →  "+name;anchor="";
+      imported=false;offset=0;status="Сравнение  /  настройки не меняются";
+   }
+   private void glass(int x,int y,int w,int h,int color){
+      LiquidUI.panel(g,x,y,w,h,12,0xcc101427);
+      Ui.ring(g,x,y,w,h,12,0x36ffffff);
+      int length=w-30;
+      double time=motion?System.nanoTime()*1e-9:0;
+      for(int i=0;i<length;i++){
+         float p=i/(float)length;
+         int a=(int)(Math.sin(Math.PI*p)*(72+120*Math.pow(.5+.5*Math.sin(p*6-time*1.6),3)));
+         g.fill(x+15+i,y,x+16+i,y+1,a<<24|(color&0xffffff));
+      }
+   }
    private final Map<Integer,Smooth> hover=new HashMap<>();
 
    private final Screen parent;
@@ -57,7 +102,9 @@ final class Hub extends Screen {
       boolean hot=mx>=x && mx<x+w && my>=y && my<y+21;
       float glow=motion?hover.computeIfAbsent(x+4096*y,k->new Smooth()).to(hot?1:0,17):hot?1:0;
       if(on)Ui.themeBand(g,x,y,w,21,7,Config.theme(),.83F);
-      else LiquidUI.surface(g,x,y,w,21,7,Ui.lerp(0xff222b41,0xff435079,glow));
+      else LiquidUI.surface(g,x,y,w,21,7,Ui.lerp(0xff20253e,Config.uiAccent(),glow));
+      if(!on)Ui.ring(g,x,y,w,21,7,0x23cdcaff);
+      if(on)Ui.ring(g,x,y,w,21,7,0x58ffffff);
       if(glow>0)Ui.ring(g,x,y,w,21,7,((int)(132*glow)<<24)|0xffffff);
       String show=Ui.trim(textRenderer,s,w-7);
       label(show,x+(w-Ui.w(textRenderer,show))/2,y+7,w-4,-1);
@@ -65,7 +112,8 @@ final class Hub extends Screen {
    }
    private void field(String hint,int w){
       int y=tab==0 || tab==2&&!peer.isEmpty()?296:72;
-      LiquidUI.surface(g,14,y,w,24,8,0xff0b1020);Ui.ring(g,14,y,w,24,8,0x779e8be8);
+      LiquidUI.surface(g,14,y,w,24,8,0xff090d1c);Ui.ring(g,14,y,w,24,8,input.isEmpty()?0x66b5bde1:Config.uiAccent());
+      Ui.rrect(g,17,y+7,2,10,1,Config.uiAccent());
       String value=input;
       while(!value.isEmpty() && Ui.w(textRenderer,value)>w-20)value=value.substring(value.offsetByCodePoints(0,1));
       label(input.isBlank()?hint:value+(System.currentTimeMillis()%1000<500?"|":""),21,y+8,w-12,input.isBlank()?0xffaab4cb:-1);
@@ -89,6 +137,7 @@ final class Hub extends Screen {
       Ui.text(g,textRenderer,tabs[tab],45-edge,16-margin,-1,1.32F,true,false);
       button(span+edge-39,12-margin,25,"×",false,this::close);
       Ui.themeBand(g,14-edge,37-margin,span+2*edge-28,1,0,Config.theme(),.65F);
+      if(draft!=null || tab==0)glass(7,40,W-14,289,Config.uiAccent());
       if(draft!=null)preview();
       else switch(tab){
          case 0->assistant();
@@ -102,7 +151,7 @@ final class Hub extends Screen {
       m.popMatrix();g=null;
    }
    private void draft(JsonObject plan){
-      imported=false;entered=System.nanoTime();changes=Profiles.diff(plan);draft=plan;offset=0;status="До подтверждения настройки не изменятся";
+      imported=false;entered=System.nanoTime();original=plan;baseline=Config.snapshot();versus="";scope(0);status="До подтверждения настройки не изменятся";
    }
    private boolean medals;
    private int folder;
@@ -162,12 +211,25 @@ final class Hub extends Screen {
    }
    private void preview(){
       sample();
-      label("Изменения    /    "+changes.size(),15,49,360,-1);
+      boolean comparing=!versus.isEmpty();
+      label((comparing?versus:"Изменения")+"    /    "+changes.size(),18,49,comparing?380:125,-1);
+      if(!comparing)for(int i=0;i<4;i++){
+         int j=i;button(148+i*65,43,62,SilkDesk.scopes[i],scope==i,()->scope(j));
+      }
+      if(changes.isEmpty())label("Нет отличий",20,82,180,0xff9decd6);
       range(changes.size(),13);
       for(int i=0;i<13 && i+offset<changes.size();i++){
          String row=changes.get(i+offset);
-         label(row,19,71+i*17+rise(i),196,row.startsWith("+")?0xff88f4ce:row.startsWith("−")?0xffffa8bc:0xffcedaf8);
+         int ry=70+i*17+rise(i);
+         if(i%2==0)Ui.rrect(g,15,ry-2,201,15,5,0x10ffffff);
+         if(mx>=15&&mx<216&&my>=ry-2&&my<ry+13)tip=row;
+         label(row,19,ry,196,row.startsWith("+")?0xff88f4ce:row.startsWith("−")?0xffffa8bc:0xffcedaf8);
       }
+      if(comparing){
+         button(14,302,190,"К профилям",false,()->{draft=null;offset=0;status="";});
+         button(212,302,194,"Посмотреть второй",true,()->draft(draft));return;
+      }
+      button(224,260,182,"Копировать изменения",false,()->{client.keyboard.setClipboard(String.join("\n",changes));status="Список скопирован";});
       button(14,302,imported?124:190,"Применить",true,()->{
          BetaSystem.replace(draft);if(tab==0)Assist.reply("Готово! Конфиг применён. В Configs есть кнопка отката.");draft=null;offset=0;status="Готово. Откат доступен в Configs";
       });
@@ -176,7 +238,7 @@ final class Hub extends Screen {
    }
    private void plan(){
       if(input.isBlank())return;
-      Assist.ask(input);input=status="";offset=0;
+      recall=0;Assist.ask(input);input=status="";offset=0;
       if(Assist.pending!=null){draft(Assist.pending);Assist.pending=null;}
    }
    private int rise(int index){
@@ -231,6 +293,15 @@ final class Hub extends Screen {
          else LiquidUI.surface(g,x,y,w,h,9,0xff242f47);
          Ui.ring(g,x,y,w,h,9,0x24cfcaff);
          for(int k=0;k<lines.size();k++)label(lines.get(k),x+10,y+7+k*12,w-16,-1);
+         if(bot){
+            int bx=x,by=y;
+            if(mx>=bx&&mx<bx+w&&my>=by&&my<by+h){
+               Ui.ring(g,bx,by,w,h,9,0x999faaff);
+               tip=mine?"ЛКМ  /  Редактировать      ПКМ  /  Скопировать":"ПКМ  /  Скопировать ответ";
+            }
+            secondary.add(new Hit(x,y,w,h,()->{client.keyboard.setClipboard(line.text());status="Скопировано";}));
+            if(mine)hits.add(new Hit(x,y,w,h,()->{input=line.text();recall=0;offset=0;}));
+         }
          if(!bot && !mine && s.matches(".*Quarry [0-9]{6}$")){
             String code=s.substring(s.length()-6);
             hits.add(new Hit(x,y,w,h,()->{select(1);dismiss();importing=true;shortInput=code;status="Проверь код и нажми «Посмотреть»";}));
@@ -242,11 +313,28 @@ final class Hub extends Screen {
    }
    private void assistant(){
       Assist.hello();
-      label("Quarry Assist   ·   Локально",15,49,195,0xffcbbcff);
+      for(int i=0;i<9;i++){
+         int h=motion?3+(int)(9*(.5+.5*Math.sin(i*.9+System.nanoTime()*4e-9))):4+i%3*3;
+         Ui.rrect(g,18+i*3,54-h/2,2,h,1,Config.themeColor(Config.theme(),i*.12));
+      }
+      label("Quarry Assist  /  локально",52,49,154,0xffd6d1ff);
+      if(status.isEmpty())tip="↑ ↓  история    ·    Tab  дополнить    ·    ПКМ  копировать";
       if(!Assist.request.isEmpty())button(212,43,102,"Изменения",true,()->draft(Profiles.plan(Assist.request)));
-      button(319,43,87,"Новый чат",false,()->{Assist.clear();Assist.hello();offset=0;input=status="";});
+      button(319,43,87,"Новый чат",false,()->{Assist.clear();Assist.hello();recall=offset=0;buffer="";input=status="";});
       bubbles(List.of(),true,70,248);
-      int count=Assist.results.size();
+      if(!lookup.equals(input)){lookup=input;matches=SilkDesk.find(input);}
+      if(!matches.isEmpty()){
+         int step=396/matches.size();
+         for(int i=0;i<matches.size();i++){
+            var f=matches.get(i);boolean active=Config.saved(f[1]);
+            int x=14+i*step;
+            if(mx>=x&&mx<x+step&&my>=259&&my<280)tip=f[3];
+            button(x,259,step-4,(active?"− ":"+ ")+f[2],active,()->{
+               var plan=Config.snapshot();plan.addProperty(f[1],!active);draft(plan);
+            });
+         }
+      }
+      int count=matches.isEmpty()?Assist.results.size():0;
       for(int i=0;i<count;i++){
          var f=Assist.results.get(i);
          int step=396/count;
@@ -258,7 +346,7 @@ final class Hub extends Screen {
             draft(snapshot);
          });
       }
-      if(count==0)for(int i=0;i<4;i++){int j=i;button(14+i*99,259+rise(i),95,Profiles.prompts[i],false,()->{input=Profiles.prompts[j];plan();});}
+      if(count==0 && matches.isEmpty())for(int i=0;i<4;i++){int j=i;button(14+i*99,259+rise(i),95,Profiles.prompts[i],false,()->{input=Profiles.prompts[j];plan();});}
       field("Напиши сообщение или попроси собрать конфиг…",292);
       button(312,297,94,"Отправить",true,this::plan);
    }
@@ -420,10 +508,12 @@ final class Hub extends Screen {
       LiquidUI.panel(g,x,y,w,h,9,Ui.lerp(0xf016161e,0xfa282837,k));
       int bh=h-24;
       Ui.rrect(g,x+1,y+1,w-2,bh,8,Ui.lerp(0xff24232c,color,.42f+k*.16f));
-      for(int j=0;j<16;j++){
-         int start=x+6+(w-12)*j/16,end=x+6+(w-12)*(j+1)/16;
-         g.fill(start,y+1,end,y+bh,((16-j)*6<<24)|(color&0xffffff));
+      for(int j=0;j<64;j++){
+         int start=x+6+(w-12)*j/64,end=x+6+(w-12)*(j+1)/64;
+         g.fill(start,y+1,end,y+bh,((64-j)<<24)|(color&0xffffff));
       }
+      int shine=(int)((w-40)*(.5+.5*Math.sin((motion?System.nanoTime()*1e-9:0)+x*.02+y*.04)));
+      Ui.rrect(g,x+9+shine,y+1,21,1,0,0x66ffffff);
       Ui.ring(g,x,y,w,h,9,active?color:Ui.lerp(0x24ffffff,0x92ffffff,k));
    }
    private void tool(int x,int y,String icon,String hint,boolean on,Action fn){
@@ -438,9 +528,13 @@ final class Hub extends Screen {
    private String describe(String name){
       try{
          var data=BetaSystem.inspect(name);
-         int count=0;
-         for(var f:Config.FEATURES)if(data.has(f[1]) && data.get(f[1]).getAsBoolean())count++;
+         int count=0;StringBuilder active=new StringBuilder();
+         for(var f:Config.FEATURES)if(data.has(f[1]) && data.get(f[1]).getAsBoolean()){
+            count++;active.append(f[2]).append('|').append(f[1]).append('|');
+         }
+         tags.put(name,active.toString().toLowerCase(Locale.ROOT));
          var date=java.nio.file.Files.getLastModifiedTime(BetaSystem.file(name)).toInstant().atZone(java.time.ZoneId.systemDefault());
+         modified.put(name,date.toInstant().toEpochMilli());
          return count+" вкл.  ·  "+date.format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yy  HH:mm"));
       }catch(Exception e){return "Проверь файл профиля";}
    }
@@ -448,6 +542,9 @@ final class Hub extends Screen {
       if(importing || !sharing.isEmpty()){sharePanel();return;}
       tip="";
       int right=span-14;
+      button(span-232,12,94,"Снимок",false,()->{if(renaming.isEmpty())snapshotNow();});
+      button(span-134,12,88,new String[]{"По имени","Сначала новые","По активности"}[order],order!=0,()->{order=(order+1)%3;offset=0;});
+      if(status.isEmpty())tip="ПКМ  сравнить два профиля   ·   #rain  поиск по модулю";
       int fw=(span-28-5*4)/6;
       for(int i=0;i<CollectionsIndex.folders.length;i++){
          int j=i;button(14+i*(fw+4),43,fw,CollectionsIndex.folders[i],folder==i,()->{folder=j;offset=0;entered=System.nanoTime();});
@@ -460,10 +557,17 @@ final class Hub extends Screen {
       });
       button(right-48,73,48,"Откат",false,this::undo);
       String query=renaming.isEmpty()?input.strip().toLowerCase(Locale.ROOT):"";
+      boolean byModule=query.startsWith("#");
+      if(byModule||order!=0)for(String name:profiles)summary.computeIfAbsent(name,this::describe);
+      Comparator<String> sort=switch(order){
+         case 1->Comparator.comparingLong((String n)->modified.getOrDefault(n,0L)).reversed();
+         case 2->Comparator.comparingLong((String n)->tags.getOrDefault(n,"").chars().filter(c->c=='|').count()).reversed();
+         default->String.CASE_INSENSITIVE_ORDER;
+      };
       var visible=profiles.stream().filter(n->folder==0 || CollectionsIndex.get(n)==folder)
          .filter(n->!starred || CollectionsIndex.get("*"+n)>0)
-         .filter(n->n.toLowerCase(Locale.ROOT).contains(query))
-         .sorted(Comparator.comparing((String n)->CollectionsIndex.get("*"+n)==0).thenComparing(n->!n.equals(latest))).toList();
+         .filter(n->byModule?tags.getOrDefault(n,"").contains(query.substring(1)):n.toLowerCase(Locale.ROOT).contains(query))
+         .sorted(Comparator.comparing((String n)->CollectionsIndex.get("*"+n)==0).thenComparing(sort)).toList();
       int cols=Math.clamp((span-21)/184,2,4),w=(span-28-7*(cols-1))/cols;
       range((visible.size()+cols-1)/cols,3);
       if(visible.isEmpty())label("Нет профилей. Сохрани настройки или перетащи профиль JSON",18,127,span-36,0xffbdc7de);
@@ -473,11 +577,13 @@ final class Hub extends Screen {
          int x=14+i%cols*(w+7),y=103+i/cols*76+rise(i/cols);
          int color=CollectionsIndex.get("#"+name),group=CollectionsIndex.get(name);
          boolean star=CollectionsIndex.get("*"+name)>0,linked=name.equals(Utility.servers.get(server));
-         banner(x,y,w,69,color==0?Config.uiAccent():swatches[color],name.equals(latest));
+         banner(x,y,w,69,color==0?Config.uiAccent():swatches[color],name.equals(latest)||name.equals(anchor));
          Modern.icon(g,"configs/file",x+9,y+11,19,-1,19);
          Ui.text(g,textRenderer,Ui.trim(textRenderer,name,w-67),x+34,y+9,-1,1,true,false);
          label(summary.computeIfAbsent(name,this::describe),x+34,y+25,w-40,0xffe0dcf6);
          tool(x+w-24,y+5,star?"star_filled":"star","Закрепить профиль",star,()->{CollectionsIndex.set("*"+name,star?0:1);offset=0;});
+         if(name.equals(anchor))Ui.ring(g,x,y,w,69,9,0xff8aefca);
+         secondary.add(new Hit(x,y,w,44,()->compare(name)));
          Action view=()->draft(BetaSystem.inspect(name));
          hits.add(new Hit(x,y,w,44,view));
          int gap=(w-28)/8,bx=x+5,by=y+48;
@@ -743,6 +849,12 @@ final class Hub extends Screen {
          if(code==257 || code==335)run(this::receive);
          return true;
       }
+      if(!sharing.isEmpty())return true;
+      if(tab==0){
+         if(code==265||code==264){historyStep(code==265?1:-1);return true;}
+         if(code==258){var options=SilkDesk.find(input);if(!options.isEmpty())input=options.getFirst()[2];return true;}
+      }
+      if(tab==1&&renaming.isEmpty()&&(k.modifiers()&2)!=0&&code==83){run(this::snapshotNow);return true;}
       if(code==259 && !input.isEmpty()){input=input.substring(0,input.offsetByCodePoints(input.length(),-1));offset=0;}
       if((k.modifiers()&2)!=0 && code==86)append(client.keyboard.getClipboard());
       if((k.modifiers()&2)!=0 && code==65)input="";
