@@ -69,8 +69,6 @@ final class Gfx {
       vtx(x1, y1, z1, c1, a1);
    }
 
-   // debugQuads is already two-sided. Reversed copies blend twice.
-   static boolean targetPass;
    static void quad(
          double x0, double y0, double z0, int c0, float a0,
          double x1, double y1, double z1, int c1, float a1,
@@ -80,7 +78,6 @@ final class Gfx {
       vtx(x1, y1, z1, c1, a1);
       vtx(x2, y2, z2, c2, a2);
       vtx(x3, y3, z3, c3, a3);
-      if(targetPass)return;
       vtx(x3, y3, z3, c3, a3);
       vtx(x2, y2, z2, c2, a2);
       vtx(x1, y1, z1, c1, a1);
@@ -93,16 +90,6 @@ final class Gfx {
          return;
       }
 
-      if(targetPass){
-         double ax=x+rx*rad,ay=y+ry*rad,az=z+rz*rad;
-         for(int i=1;i<=24;i++){
-            double angle=i*Math.PI/12,c=rad*Math.cos(angle),s=rad*Math.sin(angle);
-            double bx=x+rx*c+ux*s,by=y+ry*c+uy*s,bz=z+rz*c+uz*s;
-            quad(x,y,z,rgb,a,ax,ay,az,rgb,0,bx,by,bz,rgb,0,x,y,z,rgb,a);
-            ax=bx;ay=by;az=bz;
-         }
-         return;
-      }
       double[] px=gx,py=gy,pz=gz;
 
       for (int k = 0; k <= 8; k++) {
