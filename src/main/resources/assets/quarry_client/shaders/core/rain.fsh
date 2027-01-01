@@ -11,6 +11,8 @@ layout(std140) uniform Storm {
     vec4 Studio;
     vec4 Frost;
     vec4 Ocean;
+    vec4 Touch,Season26,Hydro;
+    vec4 Marks[48];
 };
 flat in int material;
 flat in int shore;
@@ -580,6 +582,56 @@ vec4 weatherLight(vec3 ray,vec4 sky,vec4 env,vec4 place,float t){
     }
     return vec4(c/max(.28,a),min(.98,a));
 }
+// Each contact stores a camera-relative origin and its normalized age.
+// The second vec4 carries impact speed, footprint radius and surface kind.
+float wake26(bool water){
+    if(Touch.x<=0.||Hydro.x<.5)return 0.;
+    float value=0.;
+    for(int j=0;j<24;j++){
+        if(float(j)>=Hydro.x)break;
+        vec4 point=Marks[2*j],body=Marks[2*j+1];
+        vec3 offset=relative-point.xyz;
+        if(abs(offset.y)>(water?1.12:.25)||(!water&&body.z>.5))continue;
+        float age=point.w;
+        float d=length(offset.xz);
+        float radius=body.y*.42+(water?2.75:1.13)*age*(1.4-.4*age);
+        float width=.043+age*.046;
+        float front=exp(-pow(abs(d-radius)/width,2.));
+        float echo=exp(-pow(abs(d-radius+.175)/width,2.))*smoothstep(.06,.26,age);
+        value+=(front+.49*echo)*body.x*(1.-smoothstep(.04,1.,age));
+    }
+    return clamp(value*Touch.x,0.,1.);
+}
+float crown26(vec2 center,float phase26){
+    if(phase26<0.||phase26>.24)return 0.;
+    float a=phase26/.24;
+    vec2 q=uv-center;
+    float radius=.04+.14*a;
+    float d=length(q);
+    float angle=atan(q.y,q.x+.00001);
+    float lobes=pow(.5+.5*cos(8.*angle+center.x*73.),5.);
+    float arch=4.*a*(1.-a);
+    float arc=radius+lobes*.034*arch;
+    return (1.-smoothstep(.007,.024,abs(d-arc)))*arch*(.28+.72*lobes);
+}
+vec4 front26(vec3 ray,vec4 sky,float t){
+    float h=max(0.,ray.y);
+    vec2 dir=normalize(Climate.xy+vec2(.021,.008));
+    vec2 world=Tiles[2].xz/260.;
+    vec2 at=world+ray.xz/(h+.15);
+    float along=dot(at,dir);
+    float curl=silk(at*1.26-t*.024*dir);
+    float shelf=sin(along*.76-t*.115+curl*1.42);
+    float edge=smoothstep(-.39,.26,shelf);
+    float deck=smoothstep(.15,.78,curl+.36*edge-.18*h);
+    float rim=exp(-abs(shelf+.14)*7.)*(.3+curl);
+    vec3 storm=mix(vec3(.09,.125,.21),vec3(.46,.52,.66),curl*.8)*(1.-.48*edge);
+    storm+=vec3(.43,.47,.56)*rim;
+    float a=clamp((deck*.62+edge*.48+rim*.35)*Touch.z*smoothstep(-.04,.08,ray.y),0.,.95);
+    float opacity=a+(1.-a)*sky.a;
+    return vec4((sky.rgb*sky.a*(1.-a)+storm*a*Region.w)/max(opacity,.001),opacity);
+}
+
 void main(){
     float t=Weather.x;
     if(layer==6||layer==7){
@@ -605,6 +657,7 @@ void main(){
             fragColor=vec4((art.rgb*a+fragColor.rgb*fragColor.a*(1.-a))/max(.001,total),total);
         }
         fragColor=sky12(fragColor,ray,t);
+        if(Touch.z>0.&&Hydro.z>.5&&ray.y>-.04)fragColor=front26(ray,fragColor,t);
         return;
     }
     if(layer>=3){fragColor=plant(t);fragColor.a*=opacity;return;}
@@ -640,7 +693,13 @@ void main(){
         fragColor=vec4(magma12(magma,p,t),.90*opacity);return;
     }
     float rings=controls.w*(wave(impacts.xy,phase.x)+wave(impacts.zw,phase.y));
+    if(Season26.z>0.&&Weather.y>0.)rings+=Season26.z*(crown26(impacts.xy,phase.x)+crown26(impacts.zw,phase.y));
     if(material==2){
+        float wake=wake26(true);
+        rings+=wake;
+        if(Hydro.w>.5&&Touch.x>0.&&Weather.y<=0.){
+            fragColor=vec4(.78,.93,1.,opacity*min(.81,wake*.74));return;
+        }
         fragColor=pond12(ocean(p,normalize(relative),t),p,t);
         fragColor.rgb=mix(fragColor.rgb,vec3(.75,.94,1.),min(1.,rings));
         fragColor.a=opacity*min(.96,fragColor.a+rings*.71);
@@ -654,19 +713,33 @@ void main(){
     }
     if(material==4)highlight=Tree.x*smoothstep(.52,.9,silk(p*3.+.43*t))*.66;
     vec3 sun=vec3(1.,.95,.57)*Region.w;
+    float freeze26=0.;
+    vec3 snow26=vec3(0.);
     if(Climate.w>0.){
         vec2 dune=p+vec2(.28,-.21)*noise(p*.8);
         float drift=.5+.5*sin(dot(dune,vec2(2.,4.))+3.5*noise(p*.65));
         float cover=smoothstep(.0,.57,Climate.w);
         vec3 frost=powder(p,Region.w,.06*(1.-drift));
+        if(Hydro.y>.003&&Season26.x>0.&&material!=4){
+            float bank=silk(p*.52+vec2(.7,.23))*.75+.25*drift;
+            freeze26=smoothstep(.0,.18,Climate.w)*smoothstep(.4,.79,bank+Climate.w-.44);
+            snow26=frost;
+        }else{
         fragColor=vec4(frost,opacity*cover*.993);
         return;
+        }
     }
-    if(Weather.z==0. || material==4){
+    if((Weather.z==0. && Hydro.y<=.003)||material==4){
         fragColor=vec4(mix(vec3(.04,.07,.16),sun,highlight/max(.001,shade+highlight)),opacity*min(1.,shade+highlight));
         return;
     }
-    float wet=abs(controls.z);
+    float wet=max(abs(controls.z),Hydro.y);
+    if(Touch.w>0.){
+        float soil=silk(p*.62+vec2(.31,.73));
+        float absorb=material==3?.85:.13;
+        float dry=Hydro.z>.5?.22:.54;
+        wet=clamp(wet*(1.+Touch.w*(.19-absorb*dry+.28*(soil-.5))),0.,1.);
+    }
     vec2 ground=p;
     if(controls.z<0.){
         p*=.285;
@@ -676,6 +749,7 @@ void main(){
     if(controls.z<0.)basin+=.041;
     float edge=basin-(.686-.335*wet);
     float puddle=smoothstep(-.033,.034,edge);
+    rings+=wake26(false)*puddle;
     float lip=1.-smoothstep(.002,.039,abs(edge));
     vec3 eye=normalize(relative);
     float fresnel=pow(1.-clamp(-eye.y,0.,1.),3.);
@@ -693,5 +767,7 @@ void main(){
     float spec=pow(max(0.,dot(reflect(eye,vec3(0.,1.,0.)),normalize(vec3(.52,.34,.77)))),28.);
     result+=puddle*(spec*vec3(.82,.73,.58)+.09*vec3(.24,.43,.74));
     float alpha=wet*(.22+.19*fresnel+.41*puddle+.56*rings);
-    fragColor=vec4(mix(result*(1.-shade),sun,highlight),opacity*min(.94,alpha+shade+highlight));
+    vec3 wetColor=mix(result*(1.-shade),sun,highlight);
+    float wetAlpha=min(.94,alpha+shade+highlight);
+    fragColor=vec4(mix(wetColor,snow26,freeze26),opacity*mix(wetAlpha,.993,freeze26));
 }

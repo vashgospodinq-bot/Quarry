@@ -77,6 +77,7 @@ public class Commands {
          if(java.util.Set.of("accountcfg","altgroup","servertheme","fusion","bind21","layout21","timeline","bagview","frost").contains(head)){
             say(FrostDesk.command(mc,parts));return true;
          }
+         if(head.equals("tempest")){say(Tempest.command(args));return true;}
          if(head.equals("nova")){say(Supernova.command(args));return true;}
          if(head.equals("orbitreview")){say(OrbitReview.open());return true;}
          if(head.equals("localcmd")){say(LocalActions.configure(mc,args));return true;}

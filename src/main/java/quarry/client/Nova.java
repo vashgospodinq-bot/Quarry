@@ -24,8 +24,9 @@ final class Nova {
       System.arraycopy(Beyond22.MODULES,0,out,old.length+titles.length+Vesper.ITEMS.length,Beyond22.MODULES.length);
       System.arraycopy(FrostDesk.ITEMS,0,out,out.length-FrostDesk.ITEMS.length,FrostDesk.ITEMS.length);
       out[out.length-1-FrostDesk.ITEMS.length]=new String[]{"Visuals","infinity","Infinity","Обсерватория · четыре живых неба на 360°"};
-      String[][] added=Arrays.copyOf(out,out.length+Supernova.ITEMS.length);
+      String[][] added=Arrays.copyOf(out,out.length+Supernova.ITEMS.length+Tempest.ITEMS.length);
       System.arraycopy(Supernova.ITEMS,0,added,out.length,Supernova.ITEMS.length);
+      System.arraycopy(Tempest.ITEMS,0,added,out.length+Supernova.ITEMS.length,Tempest.ITEMS.length);
       return added;
    }
    static Map<String,List<Config.Setting>> settings(Map<String,List<Config.Setting>> old){
@@ -34,7 +35,7 @@ final class Nova {
           new Config.Setting("power","Opacity %",null,10,100,85),
           new Config.Setting("speed","Speed %",null,25,200,100));
       for(String id:ids)map.put(id,options);
-      Vesper.add(map);FrostDesk.settings(map);Supernova.settings(map);
+      Vesper.add(map);FrostDesk.settings(map);Supernova.settings(map);Tempest.settings(map);
       for(var mod:Beyond22.MODULES)map.put(mod[1],List.of());
       map.put("infinity",List.of(
          new Config.Setting("scene","Вселенная",new String[]{"Singularity","Meridian","Inferno","Binary"},0,3,0),

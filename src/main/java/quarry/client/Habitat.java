@@ -183,7 +183,7 @@ final class Habitat {
             ((s.isOf(Blocks.CAMPFIRE)||s.isOf(Blocks.SOUL_CAMPFIRE))&&s.get(CampfireBlock.LIT));
     }
     static void tick(MinecraftClient mc){
-        Living22.tick(mc);NovaPhysics.tick(mc);
+        Tempest.tick(mc);Living22.tick(mc);NovaPhysics.tick(mc);
         if(!mc.isPaused()){LivingProps.tick(mc); FrostWorld.tick(mc); Dandelions.tick(mc);}
         if(!mc.isPaused())GateMemory.tick(mc);
         if(level!=mc.world || mc.player==null){
@@ -349,13 +349,14 @@ final class Habitat {
             double wave=.52+.14*ridge+.09*cos(b*1.32-a*.44)+.045*sin(a*4.2+b*2);
             int blockX=x/4,blockZ=z/4,here=roof(blockX,blockZ);
             if(here!=Integer.MIN_VALUE){
-                double bank=0;
+                double bank=0,lee=0;
                 for(int k=-1;k<=1;k++)for(int l=-1;l<=1;l++)
                     if(roof(blockX+k,blockZ+l)>here){
                         double dx=x*.25-blockX-.5-k,dz=z*.25-blockZ-.5-l;
+                        if(Tempest.gain(5)>0)lee=max(lee,Tempest.drift(Rain.windX,Rain.windZ,-dx,-dz));
                         bank=max(bank,exp(-1.55*(dx*dx+dz*dz)));
                     }
-                wave+=.39*bank;
+                wave+=.39*bank+.78*lee*Tempest.gain(5);
             }
             int i=x*GRID+z;
             double edge=clamp((5.5-hypot(a-eye.x,b-eye.z))*.5,0.,1.);

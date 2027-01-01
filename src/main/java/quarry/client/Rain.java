@@ -33,7 +33,7 @@ public final class Rain {
       .withBlend(BlendFunction.TRANSLUCENT).withCull(false).build();
    // Each batch stays under the GL 3.3 minimum uniform block limit of 16 KiB.
    private static final int MAX=900, HEADER=256, STRIDE=30;
-   private static final ByteBuffer data=ByteBuffer.allocateDirect(HEADER+MAX*16+48).order(ByteOrder.nativeOrder());
+   private static final ByteBuffer data=ByteBuffer.allocateDirect(HEADER+MAX*16+48+Tempest.BYTES).order(ByteOrder.nativeOrder());
    private static final Matrix4f view=new Matrix4f();
    private static final String[] effects={"glasswater","sunpaths","waterlace","moonplankton","silksky","polarveil","dustlane","horizonfire","meadowwind","morningdew","wildflowers","canopywind","leaflight","leafdrift","cloudshade"};
    private static final int WATER=15, SKY=240, GRASS=1792, LEAVES=14336, SHADE=16384;
@@ -46,7 +46,7 @@ public final class Rain {
    private static long last=Long.MIN_VALUE;
    private static long retryAt;
    private static double wetness,snow,stormTime;
-   private static float film;
+   private static float film,runoff;
    static float snowLight=1;
    static float film(){return film;}
    private static long frameTime;
@@ -58,7 +58,7 @@ public final class Rain {
    private static void update(MinecraftClient mc,boolean rain){
       long now=System.nanoTime();
       if(climate!=mc.world){
-         film=0;wetness=0;snow=0;climate=mc.world;retryAt=frameTime=0;
+         runoff=film=0;wetness=0;snow=0;climate=mc.world;retryAt=frameTime=0;
       }
       double dt=frameTime==0||mc.isPaused()?0:Math.clamp((now-frameTime)*1e-9,0.,.12);
       frameTime=now;
@@ -80,7 +80,10 @@ public final class Rain {
       wetness=Habitat.season()==4&&!rain?0:rain?Math.min(1,Math.max(.28,wetness)+dt*.18)
           :Config.setting("rain","dry")==1?Math.max(0,wetness-dt/17):0;
       boolean winter=Habitat.season()==4 && Config.setting("yearcycle","cover")==1;
-      snow=winter?Math.min(1,Math.max(.72,snow)+dt/8):Math.max(0,snow-dt/5);
+      double prior=snow;
+      float thaw=Tempest.gain(4);
+      snow=winter?Math.min(1,Math.max(.72,snow)+dt/8):Math.max(0,snow-dt/(5+27*thaw));
+      runoff=winter||thaw==0?0:clampFilm((float)(runoff*Math.exp(-dt/20)+Math.max(0,prior-snow)*thaw*1.75));
    }
 
    private static final float[] sink=new float[SIZE];
@@ -194,8 +197,8 @@ public final class Rain {
       boolean winter=Habitat.season()==4;
       boolean rain=Config.get("rain")&&(!winter||Config.setting("yearcycle","replace")==0);
       float flurry=winter&&!rain?Config.setting("yearcycle","power")*.01F:0;
-      update(mc,rain);
-      boolean surface=wetness>0||snow>0||flurry>0;
+      Tempest.refresh();update(mc,rain);
+      boolean surface=runoff>.003||wetness>0||snow>0||flurry>0;
       int flags=surface?32768:0;
       for(int i=0;i<effects.length;i++)if(Config.get(effects[i]))flags|=1<<i;
       boolean studio=Config.get("surfacefx"),stars=Config.get("nightscape"),hole=Config.get("accretion");
@@ -208,6 +211,12 @@ public final class Rain {
       if(LivingYear.active())flags|=switch(Habitat.season()){case 1->(1<<9)|(1<<10);case 2->(1<<12)|(1<<1);case 3->(1<<13);default->0;};
       if(Config.get("qgrass"))flags|=1<<8;
       if(Config.get("qgrass"))wind=true;
+      boolean onlyWakes=(flags&WATER)==0&&!shore&&effectsMask(2)==0;
+      if(Tempest.gain(0)>0&&Tempest.hasWaves())flags|=1;
+      if(Tempest.gain(1)>0)flags|=1<<8;
+      if(Tempest.gain(2)>0&&rain)flags|=16;
+      Tempest.write(data,HEADER+MAX*16+48,cam,partial,runoff,rain);
+      data.putFloat(HEADER+MAX*16+48+44,onlyWakes?1:0);
       effectsMask(0);
       data.putFloat(HEADER+MAX*16+16,Config.setting("yearcycle","relief")*.01f)
           .putFloat(HEADER+MAX*16+20,Config.setting("yearcycle","twinkle")*.01f)
@@ -255,6 +264,7 @@ public final class Rain {
          if(LivingYear.active()&&(flags&(1<<i))!=0&&(i==14||i==9||i==10||i==12||i==13||i==1))weight=Math.max(weight,.62F);
          if(shore && i==0)weight=Math.max(weight,.82F);
          if(Supernova.on(9)&&i==0)weight=Math.max(weight,.45f);
+         if(i==8)weight=Math.max(weight,.87F*Tempest.gain(1));
          if(studio && i==0)weight=Math.max(weight,.57F);
          data.putFloat(weight);
       }

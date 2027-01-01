@@ -11,6 +11,8 @@ layout(std140) uniform Storm {
     vec4 Studio;
     vec4 Frost;
     vec4 Ocean;
+    vec4 Touch,Season26,Hydro;
+    vec4 Marks[48];
 };
 flat out int shore;
 out vec2 uv;
@@ -107,6 +109,13 @@ void main(){
             float h=fract(flake-t*(.056+.057*a.y)*Climate.z)*16.;
             float r=.063+.094*flake+.0018*dist;
             center+=vec2(.52*sin(t*.73+flake*47.),.33*cos(t+flake*32.))-Climate.xy*h*.23;
+            if(Season26.w>0.){
+                vec2 q=(cell+impacts.xy)*.69-Climate.xy*t*.71;
+                float spin=t*1.39+sin(q.x)+cos(q.y*1.7)+flake*6.28;
+                float vortex=(1.-smoothstep(.0,5.,h))*Season26.w;
+                center+=vec2(sin(spin),cos(spin))*vortex*(.4+.67*flake);
+                h+=.62*vortex*sin(spin*1.3)*smoothstep(0.,.82,h);
+            }
             center+=across*(uv.x-.5)*r;
             relative=vec3(center.x,base+h+(uv.y-.5)*r,center.y);
             opacity*=smoothstep(4.,10.,dist)*smoothstep(.0,1.,h)*(1.-smoothstep(13.,16.,h));
@@ -134,6 +143,21 @@ void main(){
             float nearby=1.-smoothstep(.15,1.25,length(center));
             center+=normalize(center+.0001)*nearby*.39*uv.y;
             y-=nearby*.17*uv.y;
+        }
+        if(grass&&Touch.y>0.){
+            vec2 bend=vec2(0.);
+            for(int j=0;j<24;j++){
+                if(float(j)>=Hydro.x)break;
+                vec4 mark=Marks[2*j],body=Marks[2*j+1];
+                if(abs(mark.y-tile.y)>.38||body.z>.5)continue;
+                vec2 d=tile.xz+(layer==3?a.xy:b.xy)*.6+.2-mark.xz;
+                float amount=(1.-smoothstep(.06,.43+body.y,length(d)))*body.x;
+                bend+=d/max(.13,length(d))*amount*exp(-3.5*mark.w)*cos(mark.w*6.4);
+            }
+            float magnitude=length(bend);
+            float pressure=Touch.y*min(magnitude,1.)*uv.y;
+            center+=bend/max(.001,magnitude)*.36*pressure;
+            y-=.18*pressure;
         }
         float width=layer==3?.55:.25;
         if(!grass && layer==4){
