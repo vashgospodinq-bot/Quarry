@@ -10,6 +10,7 @@ layout(std140) uniform Storm {
     vec4 Tiles[900];
     vec4 Studio;
     vec4 Frost;
+    vec4 Ocean;
 };
 flat in int material;
 flat in int shore;
@@ -194,6 +195,9 @@ vec4 ocean(vec2 p,vec3 eye,float t){
     vec2 swell=vec2(.83,.55)*cos(dot(drift,vec2(1.23,.81))-t*1.47)
              +vec2(-.36,.61)*cos(dot(drift,vec2(-1.91,3.23))-t*2.3);
     vec2 slope=.067*swell+.31*vec2(noise(v+vec2(.17,0.))-noise(v),noise(v+vec2(0.,.17))-noise(v));
+    float swell23=sin(dot(drift,vec2(.74,.43))-1.8*t+.62*noise(.56*p));
+    vec2 chop=vec2(.9,.39)*swell23+.54*vec2(-.67,.74)*sin(dot(drift,vec2(-1.2,1.6))-2.38*t);
+    slope+=Ocean.x*chop*.27;
     vec3 normal=normalize(vec3(slope.x,1.,slope.y));
     vec3 r=reflect(eye,normal);
     float fresnel=pow(1.-clamp(dot(-eye,normal),0.,1.),3.);
@@ -225,6 +229,14 @@ vec4 ocean(vec2 p,vec3 eye,float t){
         sea+=foam*vec3(.83,1.,.98);
         color+=.48*sea;
         alpha+=.48+.19*foam;
+    }
+    if(Ocean.w>.5){
+        float crest=smoothstep(.71,1.18,length(chop))*smoothstep(.37,.91,n);
+        float bubbles=smoothstep(.47,.76,noise(p*32.+slope*6.-t*.63));
+        float froth=Ocean.y*crest*(.43+.57*bubbles);
+        float flash=pow(max(0.,dot(r,normalize(vec3(.63,.38,.69)))),64.);
+        color+=vec3(.83,.98,1.)*froth*.64+vec3(1.,.86,.64)*flash*Ocean.z*Region.w;
+        alpha+=.36*froth+.16*Ocean.x;
     }
     float path=pow(max(0.,dot(r,normalize(vec3(.63,.38,.69)))),24.);
     float gold=Aqua.y*path*smoothstep(.66,1.15,n)*Region.w;

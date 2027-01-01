@@ -33,7 +33,7 @@ public final class Rain {
       .withBlend(BlendFunction.TRANSLUCENT).withCull(false).build();
    // Each batch stays under the GL 3.3 minimum uniform block limit of 16 KiB.
    private static final int MAX=900, HEADER=256, STRIDE=30;
-   private static final ByteBuffer data=ByteBuffer.allocateDirect(HEADER+MAX*16+32).order(ByteOrder.nativeOrder());
+   private static final ByteBuffer data=ByteBuffer.allocateDirect(HEADER+MAX*16+48).order(ByteOrder.nativeOrder());
    private static final Matrix4f view=new Matrix4f();
    private static final String[] effects={"glasswater","sunpaths","waterlace","moonplankton","silksky","polarveil","dustlane","horizonfire","meadowwind","morningdew","wildflowers","canopywind","leaflight","leafdrift","cloudshade"};
    private static final int WATER=15, SKY=240, GRASS=1792, LEAVES=14336, SHADE=16384;
@@ -200,7 +200,7 @@ public final class Rain {
       boolean studio=Config.get("surfacefx"),stars=Config.get("nightscape"),hole=Config.get("accretion");
       boolean weatherArt=Config.get("weatherscape");
       if(stars||hole||weatherArt)flags|=16;
-      if(studio)flags|=1;
+      if(studio||Supernova.on(9))flags|=1;
       if(weatherArt)flags|=(1<<8)|(1<<10)|(1<<11);
       boolean clouds=Config.get("volclouds"),shore=Config.get("reflections"),wind=Config.get("dynamicwind")||Config.get("gusts")||Config.get("windcloth")||LivingYear.active();
       if(Config.get("cloudplus")||LivingYear.active())flags|=SHADE;
@@ -211,7 +211,11 @@ public final class Rain {
       data.putFloat(HEADER+MAX*16+16,Config.setting("yearcycle","relief")*.01f)
           .putFloat(HEADER+MAX*16+20,Config.setting("yearcycle","twinkle")*.01f)
           .putFloat(HEADER+MAX*16+24,Config.get("qgrass")?1:0)
-          .putFloat(HEADER+MAX*16+28,0);
+          .putFloat(HEADER+MAX*16+28,0)
+          .putFloat(HEADER+MAX*16+32,Supernova.f(9,"wave"))
+          .putFloat(HEADER+MAX*16+36,Supernova.f(9,"foam"))
+          .putFloat(HEADER+MAX*16+40,Supernova.f(9,"light"))
+          .putFloat(HEADER+MAX*16+44,Supernova.on(9)?1:0);
       if(effectsMask(1)!=0)flags|=16;
       if(effectsMask(2)!=0)flags|=1;
       boolean lava=effectsMask(3)!=0||Config.get("lavashader");
@@ -249,6 +253,7 @@ public final class Rain {
          if(i==14&&Config.get("cloudplus"))weight=.78F+.21F*(float)Math.sin(stormTime*.31);
          if(LivingYear.active()&&(flags&(1<<i))!=0&&(i==14||i==9||i==10||i==12||i==13||i==1))weight=Math.max(weight,.62F);
          if(shore && i==0)weight=Math.max(weight,.82F);
+         if(Supernova.on(9)&&i==0)weight=Math.max(weight,.45f);
          if(studio && i==0)weight=Math.max(weight,.57F);
          data.putFloat(weight);
       }

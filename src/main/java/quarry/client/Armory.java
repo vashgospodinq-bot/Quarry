@@ -97,13 +97,16 @@ public final class Armory {
         var mc=MinecraftClient.getInstance();
         if(mc.world==null||mc.player==null||packet.getEntity(mc.world)!=mc.player)return;
         if(packet.getStatus()==29){MotionPack.shield();PulseGear.block();}
+        if(packet.getStatus()==29||packet.getStatus()==30)NovaPhysics.burst(Living22.at(mc.player).add(0,1.35,0).add(mc.player.getRotationVec(1)),false);
+        if(packet.getStatus()>=49&&packet.getStatus()<=52)NovaPhysics.burst(Living22.at(mc.player).add(0,1.73-(packet.getStatus()-49)*.48,0),true);
         if(packet.getStatus()==29||packet.getStatus()==30)shield=System.nanoTime();
         if(packet.getStatus()==30 && Config.get("shieldglass"))BeyondFx.burst(mc.player,5);
         if(packet.getStatus()==35 && Config.get("totemwings"))BeyondFx.burst(mc.player,6);
         if(packet.getStatus()==35){totem=System.nanoTime();FieldLife.sanctuary();Ledger.event(2);}
     }
     static void trail(MinecraftClient mc,double x,double y,double z,float pt,boolean third){
-        if(!Config.get("trailv2"))return;
+        NovaPhysics.chain(mc,third);
+        if(!Config.get("trailv2")&&!(Supernova.f(2,"trail")>0&&mc.player.getMainHandStack().isIn(net.minecraft.registry.tag.ItemTags.SWORDS)))return;
         var p=mc.player;float swing=p.getHandSwingProgress(pt);
         if(swing<=0||p.getMainHandStack().isEmpty())return;
         double side=p.getMainArm()==Arm.RIGHT?1:-1,yaw=toRadians(p.getYaw(pt));
@@ -117,7 +120,7 @@ public final class Armory {
                     double b=yaw+PI/2+side*(a-1.56);
                     xx=x+cos(b)*(1.29+.09*j);yy=y+1.54-u*.68+j*.08;zz=z+sin(b)*(1.29+.09*j);
                 }
-                float alpha=(float)((1-f)*sin(PI*swing));
+                float alpha=(float)((1-f)*sin(PI*swing))*(Config.get("trailv2")?1:Supernova.f(2,"trail"));
                 if(i>0){
                     int ink=Ui.lerp(Config.accent(),Config.accent2(),(float)f);
                     line(X,Y,Z,xx,yy,zz,.071,.052,ink,alpha,.74F*alpha);

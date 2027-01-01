@@ -71,7 +71,7 @@ public final class Utility {
          if(now!=null)FrostDesk.applyTheme(mc);
       }
       FrostDesk.tick(mc);
-      OrbitReview.sample(mc);
+      OrbitReview.sample(mc);Supernova.tick(mc);
       if(p==null)return;
       if(p.getX()!=lastX || p.getY()!=lastY || p.getZ()!=lastZ || p.getYaw()!=yaw || p.getPitch()!=pitch ||
             GLFW.glfwGetMouseButton(mc.getWindow().getHandle(),0)==1)active=System.nanoTime();

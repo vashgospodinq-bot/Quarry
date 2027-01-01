@@ -36,7 +36,7 @@ final class PostFX extends Screen {
     }
     static boolean active(MinecraftClient mc,ByteBuffer data){
         if(mc.world==null||mc.player==null)return false;
-        boolean on=Finale.prepare(mc)|Vesper.active()|Observatory.active(mc);
+        boolean on=Supernova.post()|Finale.prepare(mc)|Vesper.active()|Observatory.active(mc);
         for(int i=0;i<LIGHTS.length;i++){
             String key=LIGHTS[i];
             lightPower[i]=Config.get(key)?Config.setting(key,"power")*.01f:0f;
@@ -52,6 +52,7 @@ final class PostFX extends Screen {
             if(i==12)values[i]*=Rain.film();
             on|=values[i]>0;
         }
+        values[3]=max(values[3],Supernova.f(7,"focus"));values[0]=max(values[0],Supernova.f(7,"bloom"));
         float fog=Config.get("volfog")?Config.setting("volfog","power")*.01F:0;
         if(Config.get("caveair")&&FieldLife.inCave())fog=max(.22F,fog);
         if(Config.get("rain")&&(Habitat.season()!=4||Config.setting("yearcycle","replace")==0)&&Config.setting("rain","ssr")==1&&mc.world.getDimension().hasSkyLight()
@@ -122,6 +123,7 @@ final class PostFX extends Screen {
         Finale.write(data);
         Vesper.write(data,mc);
         Living22.uniforms(data,mc,eye,partial,cinematic);
+        Supernova.write(data,mc);
         Observatory.write(data,Observatory.active(mc)?Observatory.index(mc):-1,false);
         return true;
     }

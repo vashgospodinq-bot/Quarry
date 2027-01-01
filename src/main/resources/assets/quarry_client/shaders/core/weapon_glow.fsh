@@ -19,6 +19,7 @@ layout(std140) uniform GlowSettings {
     vec4 finishFX[12];
     vec4 vesper[6];
     vec4 live,critical,orb22,portal22;
+    vec4 novaAir,novaGrade,novaLens,novaTime;
     vec4 observatory,optics;
 };
 out vec4 fragColor;
@@ -957,6 +958,10 @@ vec3 sceneFilters(vec2 uv,vec2 size){
             p+=(offset*.45+vec2(-offset.y,offset.x)*.51)*power/proj;
         }
     }
+    if(abs(novaTime.y)>.001){
+        float wave=length(radial);
+        p+=radial*.095*novaTime.y*sin(wave*23.-t*18.)*exp(-wave*1.8);
+    }
     if(impact>.001){
         float wave=length(radial)-(.05+.67*(1.-impact));
         p+=radial*(.11*impact*sin(wave*49.)*exp(-abs(wave)*18.));
@@ -994,7 +999,7 @@ vec3 sceneFilters(vec2 uv,vec2 size){
         vec3 normal=stableNormal(uv,px,proj,center);
         for(int i=0;i<32;i++){
             float r=(float(i)+.5)/32.;
-            float angle=float(i)*2.399963;
+            float angle=float(i)*2.399963+.85*hash(floor(uv*size));
             vec2 sampleUV=uv+vec2(cos(angle),sin(angle))*px*(1.+r*clamp(107./z,3.,26.));
             vec3 delta=fromDepth(sampleUV,proj)-center;
             float d=length(delta);
@@ -1011,18 +1016,22 @@ vec3 sceneFilters(vec2 uv,vec2 size){
         vec3 reflection=reflect(normalize(pos),normal);
         float grazing=1.-abs(dot(normalize(pos),normal));
         float facing=abs(normal.y*cos(jewel.z)-normal.z*sin(jewel.z));
-        float wet=extra.x*smoothstep(.73,.97,facing);
+        float roughness=smoothstep(.02,.36,max(rgb.g-rgb.r,rgb.g-rgb.b));
+        float wet=extra.x*smoothstep(.73,.97,facing)*(1.-.72*roughness);
         float mirror=max(effect.x,wet*.84);
         if(mirror>0.){
             vec3 q=pos;
-            for(int i=1;i<=18;i++){
-                q+=reflection*(.045+.024*float(i));
+            for(int i=1;i<=32;i++){
+                q+=reflection*(.026+.014*float(i));
                 if(q.z<=.05)break;
                 vec2 at=.5+q.xy/(q.z*proj);
                 if(any(greaterThan(abs(at-.5),vec2(.495))))break;
                 float diff=q.z-zAt(at);
                 if(diff>0.&&diff<.34&&length(at-uv)>.012){
-                    rgb=mix(rgb,sampleScene(at),mirror*(.16+.59*grazing));
+                    float fade23=1.-smoothstep(.37,.49,max(abs(at.x-.5),abs(at.y-.5)));
+                    vec2 step23=px*(1.+roughness*3.);
+                    vec3 reflect23=(sampleScene(at)*2.+sampleScene(at+step23)+sampleScene(at-step23))*.25;
+                    rgb=mix(rgb,reflect23,fade23*mirror*(.16+.59*grazing));
                     break;
                 }
             }
@@ -1094,7 +1103,7 @@ vec3 sceneFilters(vec2 uv,vec2 size){
             visibility*=1.-.65*smoothstep(.035,.24,behind);
         }
         vec3 hue=lamp==128?vec3(.2,.78,1.):lamp==192?vec3(1.,.11,.045):vec3(1.,.53,.19);
-        float flux=(1.-smoothstep(5.,8.,dist))*(.96+.04*sin(t*11.))/(1.+.20*dist*dist);
+        float flux=(1.-smoothstep(5.,8.,dist))*(.96+.024*sin(t*11.)+.033*sin(t*19.+sin(t*4.)))/(1.+.20*dist*dist);
         rgb+=hue*(.16+.64*rgb)*(1.-rgb)*flux*(.14+.86*lambert*visibility);
     }
     if((flags&512)!=0){
@@ -1221,8 +1230,40 @@ vec3 sceneFilters(vec2 uv,vec2 size){
         if((liveMask&32)!=0)rgb*=1.-.46*exp(-4.*abs(sin(live.w*.046)))*eyeLight.w;
         if((liveMask&64)!=0)rgb+=vec3(.39,.45,.62)*live.z*eyeLight.w*(.28+.72*smoothstep(3.,120.,z));
     }
+    if(solar.z>.5 && dot(novaAir,vec4(1.))>.0){
+        vec3 ray23=afterBasis()*vec3((uv-.5)*proj,1.);
+        vec3 d=normalize(ray23);
+        float mu=clamp(dot(d,vec3(solar.xy,0.)),-1.,1.);
+        float day=smoothstep(-.22,.29,solar.y);
+        vec3 coeff=vec3(.16,.39,.93);
+        float path=1./max(.13,d.y+.13);
+        vec3 transmit=exp(-coeff*path*.22);
+        float mie=.036/pow(max(.035,1.72-1.68*mu),1.32);
+        vec3 light=mix(vec3(1.,.32,.09),vec3(1.,.94,.86),smoothstep(.02,.59,solar.y));
+        vec3 sky=(1.-transmit)*(.9+mu*mu*.33)+light*mie*novaAir.w;
+        if(z>1150.&&d.y>-.09)rgb=mix(rgb,sky,novaAir.x*day*(1.-solar.w*.65)*.65);
+        if(z<1150.){
+            vec3 wp=eyeLight.xyz+ray23*z;
+            vec2 cloudUV=wp.xz*.016+t*novaTime.x*vec2(.026,.007);
+            float shadow=smoothstep(.39,.74,cirrus(cloudUV));
+            rgb*=1.-novaAir.z*.37*shadow*day*eyeLight.w;
+        }
+        float fog=(1.-exp(-min(z,146.)*.007))*novaAir.y*day*eyeLight.w;
+        rgb=mix(rgb,light*(.68+.23*mie),fog);
+        rgb+=light*mie*.075*novaAir.w*day*eyeLight.w*smoothstep(1.,52.,z);
+    }
+    if(dot(abs(novaGrade),vec4(1.))+novaLens.x+novaLens.y>.001){
+        float luma=dot(rgb,vec3(.2126,.7152,.0722));
+        rgb=mix(vec3(luma),rgb,1.+novaGrade.z*2.);
+        rgb=(rgb-.43)*(1.+novaGrade.w*1.32)+.43;
+        rgb+=vec3(.28,.06,-.34)*novaGrade.x*luma+vec3(.105,-.125,.25)*novaGrade.y*(1.-luma);
+        rgb=mix(rgb,vec3(.21,.21,.27),.44*novaLens.x);
+        rgb+=novaLens.y*(hash(gl_FragCoord.xy+floor(t*24.))-.5)*.087;
+    }
+    rgb*=1.-novaLens.z*smoothstep(.24,.73,length(uv-.5));
     rgb=targetLight(rgb,uv,z,proj);
     for(int i=0;i<12;i+=3)if(finishFX[i].w>0.)rgb=finalLight(rgb,uv,z,proj,i);
+    if(min(uv.y,1.-uv.y)<novaLens.w*.22)rgb=vec3(0.);
     return clamp(rgb,0.,1.);
 }
 
@@ -1414,6 +1455,24 @@ void main() {
                 base=mix(vec3(.98,.37,.078),vec3(1.,.93,.37),optics.z);
                 opacity=max(opacity,min(1.,.28*edge)*optics.z*(.84+.16*sin(18.*clock)));
             }
+        }
+        if((bits&2048)!=0){
+            int alloy=int(novaAir.x);
+            vec2 q=p*vec2(15.,19.);
+            float marbling=noise(q*.53+noise(q*2.4)+clock*.21);
+            float bands=.5+.5*sin(marbling*57.+q.y*2.);
+            vec3 metal=sampleScene(vec2(1.-uv.x,uv.y)+.06*sin(q.yx+marbling*4.));
+            vec3 dye=vec3(.43,.56,.72);
+            if(alloy==1)dye=mix(vec3(.15,.17,.25),vec3(.63,.78,.83),bands);
+            if(alloy==2)dye=vec3(.12,.05,.23)+vec3(.47,.14,.86)*pow(bands,9.);
+            if(alloy==3)dye=vec3(.31,.76,.98)+vec3(.5)*pow(1.-bands,12.);
+            if(alloy==4)dye=vec3(.17,.05,.02)+vec3(1.,.38,.04)*pow(bands,5.);
+            vec3 coat=.48*metal+.77*dye;
+            float edge=0.;
+            for(int i=0;i<8;i++)edge+=1.-coverage(uv+rays[i]*vec2(6.)/size);
+            coat+=vec3(1.25,.31,.04)*novaAir.z*(.23+min(1.,edge*.36));
+            coat+=novaAir.w*(.9-.65*novaGrade.x)*vec3(.52,.27,.94)*pow(.5+.5*cos(q.x+q.y*2.-clock*4.),4.);
+            base=mix(opacity>.005?base:coat,coat,novaAir.y);opacity=max(opacity,novaAir.y);
         }
         fragColor = vec4(base,opacity);
         return;

@@ -10,6 +10,7 @@ layout(std140) uniform Storm {
     vec4 Tiles[900];
     vec4 Studio;
     vec4 Frost;
+    vec4 Ocean;
 };
 flat out int shore;
 out vec2 uv;

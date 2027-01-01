@@ -51,6 +51,7 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
          motion.update(time,rawSpeed,rawLift);
          float speed=motion.speed,lift=motion.lift;
          boolean sneak = pl.isInSneakingPose();
+         if(self)NovaDress.submit(ps,queue,pl,getContextModel(),time,speed,lift,light);
          Outfit look=self?Outfit.local():Presence.outfit(pl.getName().getString());
          boolean santa = look.hat()==0 && look.piece(0)==0 && Config.get("christmas") && Config.setting("christmas", self ? "hat_self" : "hat_others") == 1;
          boolean china = !santa && look.hat()==0 && look.piece(0)==0 && Config.get("chinahat") && Config.setting("chinahat", self ? "self" : "others") == 1;

@@ -183,7 +183,7 @@ final class Habitat {
             ((s.isOf(Blocks.CAMPFIRE)||s.isOf(Blocks.SOUL_CAMPFIRE))&&s.get(CampfireBlock.LIT));
     }
     static void tick(MinecraftClient mc){
-        Living22.tick(mc);
+        Living22.tick(mc);NovaPhysics.tick(mc);
         if(!mc.isPaused()){LivingProps.tick(mc); FrostWorld.tick(mc); Dandelions.tick(mc);}
         if(!mc.isPaused())GateMemory.tick(mc);
         if(level!=mc.world || mc.player==null){
@@ -362,6 +362,20 @@ final class Habitat {
             depths[i]=(float)(depth*wave*coverage[i]);
             shades[i]=Ui.lerp(0xa4bde1,0xf4fcff,(float)wave);
         }
+        var viewer=net.minecraft.client.MinecraftClient.getInstance().player;
+        if(viewer!=null)for(var body:level.getEntitiesByClass(net.minecraft.entity.LivingEntity.class,
+                viewer.getBoundingBox().expand(7),e->e!=viewer&&e.isOnGround()&&!e.isSpectator()&&!e.isInvisibleTo(viewer))){
+            double r=clamp(body.getWidth()*.63,.28,1.05);
+            int cx=(int)round((body.getX()-ox)*4),cz=(int)round((body.getZ()-oz)*4),span=(int)ceil(4*r);
+            for(int a=max(0,cx-span);a<=min(GRID-1,cx+span);a++)for(int b=max(0,cz-span);b<=min(GRID-1,cz+span);b++){
+                if(abs(roof(a/4,b/4)-body.getY())>.22)continue;
+                double dx=(ox+a*.25-body.getX())/r,dz=(oz+b*.25-body.getZ())/r;
+                float k=(float)max(0,1-dx*dx-dz*dz);
+                int i=a*GRID+b;
+                depths[i]*=1-.68f*k*k;
+                shades[i]=Ui.lerp(shades[i],0x849ab9,.46f*k);
+            }
+        }
         if(prints())for(Pulse p:pulses)if(p.kind==4&&abs(p.y-eye.y)<5){
             if(roof((int)floor(p.x)-ox,(int)floor(p.z)-oz)!=p.y)continue;
             int x=(int)round((p.x-ox)*4),z=(int)round((p.z-oz)*4);
@@ -498,7 +512,7 @@ final class Habitat {
     static void draw(MinecraftClient mc,Vec3d cam,float partial){
         if(mc.world!=level||level==null)return;
         double time=tick+partial,t=time*.05;
-        Living22.draw(mc,cam,partial);
+        Living22.draw(mc,cam,partial);NovaPhysics.draw(mc,cam,partial);
         FrostWorld.draw(mc,cam,t,season==4 && Rain.snow()>.01f && Config.setting("yearcycle","cover")==1);
         snowMesh=season==4&&Rain.snow()>.01F&&Config.setting("yearcycle","cover")==1&&Config.setting("yearcycle","drifts")>0;
         if(snowMesh)drifts(cam);

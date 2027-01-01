@@ -31,12 +31,12 @@ public final class WeaponGlow {
       .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
       .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withDepthWrite(false)
       .withCull(false).withBlend(BlendFunction.TRANSLUCENT).build();
-   private static final ByteBuffer DATA = ByteBuffer.allocateDirect(544+24*24*4+64+Finale.BYTES+Vesper.BYTES+96).order(ByteOrder.nativeOrder());
+   private static final ByteBuffer DATA = ByteBuffer.allocateDirect(544+24*24*4+64+Finale.BYTES+Vesper.BYTES+160).order(ByteOrder.nativeOrder());
    private static GpuBuffer settings;
    private static GpuTexture scene;
    private static GpuTextureView sceneView;
    private static boolean captured, held;
-   private static boolean materials(){return Config.get("qmetal")||Config.get("qmaterial")||Config.get("qdrops");}
+   private static boolean materials(){return Supernova.on(2)||Config.get("qmetal")||Config.get("qmaterial")||Config.get("qdrops");}
    private static boolean hand;
    private static boolean visible,enchanted;
    private static long impactAt;
@@ -130,6 +130,7 @@ public final class WeaponGlow {
       var archer=MinecraftClient.getInstance().player;
       if(archer!=null&&Config.get("bowheat")&&archer.isUsingItem()&&archer.getActiveItem().isOf(Items.BOW))extra|=1024;
       if(captured&&held){
+         if(visible&&Supernova.on(2))extra|=2048;
          if(visible&&Config.get("qmetal"))extra|=128;
          if(Config.get("qmaterial"))extra|=256;
          if(Config.get("qdrops")&&FrostWorld.wet>0)extra|=512;
@@ -173,6 +174,10 @@ public final class WeaponGlow {
          .putFloat((palette & 255)/255F).putFloat(mode==20?Config.setting("glintfx","weave"):1F);
       Armory.write(DATA,extra);
       while(DATA.hasRemaining())DATA.putFloat(0);
+      DATA.position(DATA.capacity()-96);
+      DATA.putFloat(Supernova.v(2,"metal")).putFloat(Supernova.f(2,"amount")).putFloat(NovaPhysics.heat())
+          .putFloat(archer!=null&&(archer.getMainHandStack().hasGlint()||archer.getOffHandStack().hasGlint())?Supernova.f(2,"glint"):0);
+      DATA.putFloat(archer==null?1:MinecraftClient.getInstance().world.getLightLevel(archer.getBlockPos())/15f);
       DATA.position(DATA.capacity()-32);
       float tension=(extra&1024)==0?0:Math.min(1f,archer.getItemUseTime()/20f);
       DATA.putFloat(Config.setting("qmaterial","surface")).putFloat(Config.setting("qmaterial","shine")*.01f)

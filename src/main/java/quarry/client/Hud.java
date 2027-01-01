@@ -689,7 +689,7 @@ public class Hud {
             return;
          }
 
-         Ledger.hud(ctx,mc,sw,sh);
+         Ledger.hud(ctx,mc,sw,sh);Supernova.hud(ctx,mc,sw,sh);
          Cinema.draw(ctx,sw,sh);
          Habitat.lens(ctx,mc,sw,sh);
          WorldLyrics.draw(ctx,mc,sw,sh);

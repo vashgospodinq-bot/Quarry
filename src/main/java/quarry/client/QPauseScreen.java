@@ -1,6 +1,7 @@
 package quarry.client;
 
 import net.minecraft.client.gui.Click;
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.Screen;
@@ -40,17 +41,18 @@ final class QPauseScreen extends Screen {
       last=now;
       if(oldX!=mx||oldY!=my){focus=-1;oldX=mx;oldY=my;}
       int hot=focus>=0?PauseLayout.ORDER[focus]:l.hit(mx,my);
-      int ink=switch(OrbitScene.name()){
-         case "Glacier"->0xff72daee;case "Solstice"->0xffffad75;case "Eclipse"->0xffff75aa;
-         default->Ui.lerp(0xffb19aff,Config.accent(),.22F);
-      };
+      int id=Config.setting("hudscale","edition");
+      int ink=Look.tone(id,.25),base=Ui.lerp(0xff080b14,Look.B[id],.078f);
+      float px=moving?Math.clamp(mx/(float)width-.5f,-.5f,.5f):0;
+      float py=moving?Math.clamp(my/(float)height-.5f,-.5f,.5f):0;
       int ice=Ui.lerp(ink,-1,.55F);
       for(int i=0;i<hover.length;i++)hover[i]+=((hot==i?1:0)-hover[i])*step;
-      g.fillGradient(0,0,width,height,0xb3060c13,0xee060810);
+      g.fillGradient(0,0,width,height,0x73000000|(base&0xffffff),0xd9060810);
       mesh(g,width,height,t,ink,moving?mx:-999,moving?my:-999);
       plane(g,l);
-      Ui.rrect(g,-9,-7,244,272,19,0xf00a1017);
-      Ui.ring(g,-9,-7,244,272,19,0x24ffffff);
+      if(Config.get("liquidui"))LiquidUI.lens(g,-9,-7,244,272,19,0xb0000000|(base&0xffffff),true);
+      else Ui.rrect(g,-9,-7,244,272,19,0xe9000000|(base&0xffffff));
+      Ui.ring(g,-9,-7,244,272,19,0x55000000|(ink&0xffffff));
       Ui.rrect(g,2,3,27,27,9,ink);
       g.fill(11,11,14,22,0xff171323);
       g.fill(17,11,20,22,0xff171323);
@@ -68,12 +70,12 @@ final class QPauseScreen extends Screen {
             clock=(hours<10?"0":"")+hours+":"+(min<10?"0":"")+min;
          }
          center(g,clock,202,14,0xffe6dfff,.96F,46);
-         stage(g,ink,t);
+         stage(g,id,ink,t,px,py);
       }
       g.getMatrices().popMatrix();
       if(l.wide()&&client.player!=null){
          InventoryScreen.drawEntity(g,l.sx(274),l.sy(31),l.sx(448),l.sy(199),
-            Math.round(73*l.scale()),.0625F,moving?mx:l.sx(361),moving?my:l.sy(106),client.player);
+            Math.max(1,Math.round(69*l.scale())),.0625F,moving?mx:l.sx(361),moving?my:l.sy(106),client.player);
       }
       plane(g,l);
       if(l.wide()&&client.player!=null){
@@ -96,7 +98,13 @@ final class QPauseScreen extends Screen {
          Ui.rrect(g,0,34,225,15,4,0xff101118);
          center(g,Info.session()+"   ·   Удары "+Report.hits+"   ×"+Report.combo,112,37,ice,.85F,217);
       }
-      for(int i:PauseLayout.ORDER)button(g,l,i,t,ink,ice,hot==i);
+      for(int i:PauseLayout.ORDER){
+         float a=moving?Math.clamp(((now-born)*1e-6f-i*14)/205f,0,1):1;
+         g.getMatrices().pushMatrix();
+         g.getMatrices().translate(0,6*(1-a)*(1-a));
+         button(g,l,i,t,ink,ice,hot==i);
+         g.getMatrices().popMatrix();
+      }
       g.getMatrices().popMatrix();
    }
    private static double ripple(double x,double y,double t){
@@ -132,35 +140,46 @@ final class QPauseScreen extends Screen {
          }
       }
    }
-   private static void stage(DrawContext g,int ink,double t){
-      Ui.rrect(g,251,-7,220,272,20,0xee090e15);
-      Ui.ring(g,251,-7,220,272,20,0x32ffffff);
-      int scene=switch(OrbitScene.name()){case "Glacier"->1;case "Solstice"->2;case "Eclipse"->0;default->3;};
-      g.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,Observatory.atlas(scene),
-          260,32,(float)(1040+140*Math.sin(t*.08)),40f,202,174,1130,975,3072,1056,0xbaffffff);
-      g.fillGradient(260,32,462,206,0x6c090e15,0xe4090e15);
-      for(int i=0;i<4;i++){
-         int x=(i&1)==0?260:461,y=i<2?32:205;
-         int dx=x==260?8:-8,dy=y==32?8:-8;
-         g.fill(Math.min(x,x+dx),y,Math.max(x,x+dx),y+1,0x77ffffff);
-         g.fill(x,Math.min(y,y+dy),x+1,Math.max(y,y+dy),0x77ffffff);
+   private static final net.minecraft.util.Identifier ART=net.minecraft.util.Identifier.of("quarry_client","textures/supernova.png");
+   private static final int[] PANELS={0,1,0,1,0,1,3,0,1,2,3,1,3,2,0,2,1,0,3};
+   private static void stage(DrawContext g,int id,int ink,double t,float dx,float dy){
+      int rgb=ink&0xffffff;
+      Ui.rrect(g,251,-7,220,272,20,0xe6090e15);
+      Ui.ring(g,251,-7,220,272,20,0x57000000|rgb);
+      int scene=PANELS[id];
+      float u=512*(scene%2)+35+dx*43,v=512*(scene/2)+62+dy*49;
+      g.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,ART,260,32,u,v,202,174,442,380,1024,1024,-1);
+      g.fillGradient(260,32,462,206,0x0d000000|rgb,0x94070a13);
+      for(int k=0;k<22;k++){
+         double a=k*2.4+t*.43;
+         int x=272+(k*53)%175+(int)(5*Math.sin(a)),y=43+(k*29)%140+(int)(6*Math.cos(a));
+         int intensity=(int)(68+62*Math.sin(a*1.8));
+         g.fill(x,y,x+2,y+2,(intensity<<24)|rgb);
       }
-      for(int j=0;j<7;j++)Ui.rrect(g,301+j*5,182+j,120-j*10,15-j*2,7-j,0x17000000|(ink&0xffffff));
+      for(int k=0;k<10;k++)Ui.rrect(g,291+k*5,182+k/2,140-k*10,18-k,8-k/2,0x10000000|rgb);
+      Ui.rrect(g,269,37,64,15,6,0xa30a0d19);
+      Ui.text(g,MinecraftClient.getInstance().textRenderer,Look.NAMES[id],275,41,-1,.77f,true,false);
    }
    private void button(DrawContext g,PauseLayout l,int i,double t,int ink,int ice,boolean selected){
       int x=l.left(i),y=l.top(i),w=l.width(i),h=l.height(i),r=l.radius(i);
       float a=hover[i];
       int color=i==0?Ui.lerp(ink,-1,.14F+.25F*a):Ui.lerp(0xff151e28,0xff2b3847,a);
-      Ui.rrect(g,x,y,w,h,r,color);
+      int id=Config.setting("hudscale","edition");
+      r=Math.min(h/2,id==10||id==16?4:id==2?6:r);
+      if(i==0){
+         Ui.rrect(g,x,y,w,h,r,color);
+         Ui.gradV(g,x+r,y+1,x+w-r,y+h-1,0x2effffff,0x33000000|(Look.B[id]&0xffffff));
+      }else if(id>=14)LiveHud.paint(g,id,x,y,w,h,r,210,.34f+a*.64f);
+      else Ui.rrect(g,x,y,w,h,r,Ui.lerp(color,ink,.045f+.14f*a));
       if(selected||i==6)Ui.ring(g,x,y,w,h,r,selected?ice:0x35ffffff);
       if(i>=4){
-         String label=i==6?OrbitScene.name():ITEMS[i];
+         String label=i==6?"Supernova":ITEMS[i];
          if(i==6)Ui.rrect(g,x+8,y+8,7,7,3,ink);
          center(g,label,x+w/2+(i==6?5:0),y+h/2-4,selected?-1:0xffd7d9e6,.9F,w-(i==6?25:14));
          return;
       }
       int cy=y+h/2,fg=i==0?0xff11111c:-1;
-      icon(g,i,x+18,cy,i==0?fg:ink,t);
+      icon(g,i,x+18,cy+(int)Math.round(a*1.45*Math.sin(t*6)),i==0?fg:ink,t);
       int tx=x+36+Math.round(3*a);
       Ui.text(g,textRenderer,ITEMS[i],tx,cy-(i==0?6:5),fg,i==0?1.16F:.98F,true,false);
       if(i==0){
@@ -202,7 +221,7 @@ final class QPauseScreen extends Screen {
    }
 
    private void open(int i){
-      if(i==6){OrbitScene.cycle();return;}
+      if(i==6){MenuAudio.play("tap");client.setScreen(new NovaLab(this));return;}
       MenuAudio.play("tap");
       switch(i){
          case 0 -> client.setScreen(null);

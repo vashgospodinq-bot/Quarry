@@ -178,7 +178,7 @@ public class Fx {
 
    private static void kill(MinecraftClient mc) {
       kills++;
-      Report.kills++;MotionPack.win(tracked);Stage.win();Nova.strike(tracked,true);
+      Report.kills++;NovaPhysics.finish(Living22.at(tracked));MotionPack.win(tracked);Stage.win();Nova.strike(tracked,true);
       if(Config.get("beyond"))Beyond.launch();
       streak++;
       if(!Config.get("killfx"))return;
