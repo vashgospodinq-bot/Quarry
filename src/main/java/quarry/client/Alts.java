@@ -25,6 +25,7 @@ public class Alts {
    static boolean contains(String name){return names.stream().anyMatch(name::equalsIgnoreCase);}
    static boolean pinned(String name){return stars.contains(name);}
    static boolean offline(){return original!=null;}
+   static String launcherName(MinecraftClient mc){return (original==null?mc.getSession():original).getUsername();}
    static boolean failed(){return failed;}
    static List<String> list(){
       if(!loaded){

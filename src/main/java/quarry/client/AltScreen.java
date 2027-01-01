@@ -1,180 +1,328 @@
 package quarry.client;
 
 import java.util.*;
+import java.util.function.Supplier;
 import net.minecraft.client.gui.Click;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.PlayerSkinDrawer;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
+import net.minecraft.client.render.entity.model.*;
+import net.minecraft.client.util.DefaultSkinHelper;
+import net.minecraft.client.gui.widget.PlayerSkinWidget;
+import net.minecraft.entity.player.SkinTextures;
 import net.minecraft.text.Text;
+import net.minecraft.util.Uuids;
 
 public final class AltScreen extends Screen {
-   private static final int W=446,H=278,ROWS=5;
-   private static final String RU="йцукенгшщзфывапролджячсмить", EN="qwertyuiopasdfghjklzxcvbnm";
-   private final Screen parent;
-   private final Smooth intro=new Smooth();
-   private final Smooth[] hover={new Smooth(),new Smooth(),new Smooth(),new Smooth(),new Smooth()};
+   private static final int W=558,H=338,ROWS=5;
+   private static final int MUTED=0xffb6bdd3,GREEN=0xff88f3ca;
+   private static final String RU="йцукенгшщзфывапролдячсмить",EN="qwertyuiopasdfghjklzxcvbnm";
+   private record Profile(String name,boolean launcher){
+      boolean favorite(){return !launcher&&Alts.pinned(name);}
+   }
    private record Hit(int x,int y,int w,int h,Runnable action){
       boolean inside(double a,double b){return a>=x&&b>=y&&a<x+w&&b<y+h;}
    }
+   private final Screen parent;
+   private final Smooth intro=new Smooth(),turn=new Smooth(28),tilt=new Smooth(-6);
+   private final Map<Profile,Smooth> hover=new HashMap<>();
    private final List<Hit> hits=new ArrayList<>();
-   private String query="",nick="",notice="",confirm="";
-   private boolean searching,stars;
-   private int offset,limit,mx,my;
-   private long expires;
-   private float scale=1,left,top;
-   public AltScreen(Screen parent){super(Text.literal("Quarry Accounts"));this.parent=parent;}
-   @Override public void close(){client.setScreen(parent);}
-   @Override public void renderBackground(DrawContext g,int x,int y,float delta){}
-   private void label(DrawContext g,String text,int x,int y,int w,int ink){
-      Ui.draw(g,textRenderer,Ui.trim(textRenderer,text,w),x,y,ink,false);
-   }
-   private void button(DrawContext g,int x,int y,int w,String name,boolean accent,Runnable action){
-      Hit hit=new Hit(x,y,w,21,action);
-      boolean hot=hit.inside(mx,my);
-      if(accent)Ui.themeBand(g,x,y,w,21,7,Config.theme(),hot?1F:.8F);
-      else Ui.rrect(g,x,y,w,21,7,hot?0x51ffffff:0x1affffff);
-      String s=Ui.trim(textRenderer,name,w-4);
-      Ui.draw(g,textRenderer,s,x+(w-Ui.w(textRenderer,s))/2,y+7,
-         name.equals("×")&&hot?0xffff94ae:name.equals("★")?0xffffd280:-1,false);
-      hits.add(hit);
-   }
-   private void field(DrawContext g,int x,int y,int w,boolean search,String hint){
-      boolean focus=searching==search;
-      String value=search?query:nick;
-      Ui.rrect(g,x,y,w,24,8,0x98070817);
-      Ui.ring(g,x,y,w,24,8,focus?Config.uiAccent():0x32ffffff);
-      boolean caret=focus&&System.currentTimeMillis()/500%2==0;
-      label(g,value.isEmpty()?hint:value+(caret?"|":""),x+8,y+8,w-14,value.isEmpty()?0xffa0a7be:-1);
-      hits.add(new Hit(x,y,w,24,()->searching=search));
-   }
-   // Stable, local identicons keep the manager usable without a skin provider.
-   private void avatar(DrawContext g,String name,int x,int y,int size){
-      int seed=name.toLowerCase(Locale.ROOT).hashCode()*0x9e3779b9;
-      int col=Config.themeColor(Config.theme(),(seed&255)*.024);
-      Ui.rrect(g,x,y,size,size,size/3,Ui.lerp(0xff12162c,col,.42F));
-      int step=size/7;
-      for(int j=0;j<5;j++)for(int i=0;i<5;i++){
-         int bit=j*3+Math.min(i,4-i);
-         if((seed>>>bit&1)==0 && !(i==2&&j==2))continue;
-         int a=x+(size-5*step)/2+i*step,b=y+(size-5*step)/2+j*step;
-         Ui.fill(g,a,b,a+step,b+step,Ui.lerp(col,-1,.82F-j*.11F));
+   private final Map<String,SkinTextures> faces=new HashMap<>();
+   private Supplier<SkinTextures> launcherSkin;
+   private Preview doll;
+   private final class Preview extends PlayerSkinWidget {
+      private float previousYaw=30,previousPitch=-5;
+      Preview(int w,int h,LoadedEntityModels models,Supplier<SkinTextures> supplier){
+         super(w,h,models,supplier);
       }
+      void paint(DrawContext g,float y,float p){
+         // 1.21.11 converts drag deltas to degrees and only consumes the deltas.
+         super.onDrag(null,(y-previousYaw)/2.5,(previousPitch-p)/2.5);
+         previousYaw=y;previousPitch=p;
+         super.renderWidget(g,0,0,0);
+      }
+   }
+   private Profile launcher,selected;
+   private String query="",nick="",notice="",confirm="";
+   private boolean adding,stars,dragging,scrolling,motion;
+   private int offset,limit,mx,my;
+   private long expires,confirmUntil;
+   private float scale=1,left,top,yaw=28,pitch=-6;
+   private double time;
+
+   public AltScreen(Screen parent){super(Text.literal("Аккаунты Quarry"));this.parent=parent;}
+   @Override protected void init(){
+      launcher=new Profile(Alts.launcherName(client),true);
+      launcherSkin=client.getSkinProvider().supplySkinTextures(client.getGameProfile(),true);
+      doll=null;
+      dragging=scrolling=false;hits.clear();
+      if(selected==null){
+         selected=active();
+         reveal(filtered());
+      }
+   }
+   private Profile active(){
+      return Alts.offline()?new Profile(client.getSession().getUsername(),false):launcher;
+   }
+   private SkinTextures skin(Profile p){
+      if(p.launcher&&launcherSkin!=null)return launcherSkin.get();
+      return faces.computeIfAbsent(p.name,n->DefaultSkinHelper.getSkinTextures(Uuids.getOfflinePlayerUuid(n)));
+   }
+   private List<Profile> filtered(){
+      List<Profile> result=new ArrayList<>();
+      String q=query.toLowerCase(Locale.ROOT);
+      if(!stars&&launcher.name.toLowerCase(Locale.ROOT).contains(q))result.add(launcher);
+      Alts.list().stream().filter(n->!stars||Alts.pinned(n)).filter(n->n.toLowerCase(Locale.ROOT).contains(q))
+         .sorted(Comparator.comparing((String n)->!Alts.pinned(n)).thenComparing(String.CASE_INSENSITIVE_ORDER))
+         .forEach(n->result.add(new Profile(n,false)));
+      return result;
+   }
+   private void reveal(List<Profile> rows){
+      int i=rows.indexOf(selected);
+      if(i<offset)offset=Math.max(0,i);
+      if(i>=offset+ROWS)offset=i-ROWS+1;
+      offset=Math.clamp(offset,0,Math.max(0,rows.size()-ROWS));
+   }
+   private void choose(Profile p){
+      selected=p;confirm="";notice="";yaw=28;pitch=-6;dragging=false;
+   }
+   private void refresh(){
+      var rows=filtered();
+      if(!rows.contains(selected))choose(rows.isEmpty()?null:rows.getFirst());
+      reveal(rows);
+   }
+   private void step(int direction){
+      var rows=filtered();if(rows.isEmpty())return;
+      choose(rows.get(Math.clamp(rows.indexOf(selected)+direction,0,rows.size()-1)));reveal(rows);
    }
    private void tell(String s){notice=s;expires=System.nanoTime()+3_000_000_000L;}
+   private void use(){
+      if(selected==null||selected.equals(active()))return;
+      if(!Alts.use(client,selected.launcher?null:selected.name)){tell("Не удалось сменить профиль");return;}
+      MenuAudio.play("tap");confirm="";
+      tell(selected.launcher?"Сессия лаунчера восстановлена":"Выбран локальный профиль "+selected.name);
+   }
    private void add(){
-      if(!Alts.valid(nick)){tell("Нужно 3–16 символов · A–Z, 0–9, _");return;}
+      if(!Alts.valid(nick)){tell("Нужно от 3 до 16 символов  ·  A–Z  0–9  _");return;}
       if(Alts.contains(nick)){tell("Такой ник уже есть");return;}
-      if(!Alts.add(nick)){tell("Не удалось записать файл");return;}
-      query=nick;nick="";offset=0;stars=false;searching=true;tell("Добавлено · выбери «Войти»");
+      if(!Alts.add(nick)){tell("Не удалось сохранить ник");return;}
+      adding=stars=false;query="";choose(new Profile(nick,false));nick="";
+      reveal(filtered());tell("Профиль добавлен");
    }
-   private void switchTo(String name){
-      tell(Alts.use(client,name)?name==null?"Сессия лаунчера восстановлена":"Выбран "+name:"Не удалось сменить профиль");
+   private void pin(Profile p){
+      if(p.launcher)return;
+      if(!Alts.pin(p.name)){tell("Ошибка записи");return;}
+      refresh();
    }
-   private void remove(String name){
-      if(!confirm.equals(name)||System.nanoTime()>=expires){
-         confirm=name;tell("Повтори × для удаления "+name);return;
+   private boolean confirming(){return selected!=null&&confirm.equals(selected.name)&&System.nanoTime()<confirmUntil;}
+   private void remove(){
+      if(selected==null||selected.launcher||selected.equals(active()))return;
+      if(!confirming()){confirm=selected.name;confirmUntil=System.nanoTime()+3_000_000_000L;return;}
+      if(!Alts.remove(selected.name)){tell("Ошибка записи");return;}
+      hover.remove(selected);faces.remove(selected.name);confirm="";refresh();tell("Профиль удалён");
+   }
+   @Override public void close(){client.setScreen(parent);}
+   @Override public void renderBackground(DrawContext g,int x,int y,float delta){}
+   private void label(DrawContext g,String s,int x,int y,int w,int color){
+      Ui.draw(g,textRenderer,Ui.trim(textRenderer,s,w),x,y,color,false);
+   }
+   private void center(DrawContext g,String s,int x,int y,int w,int color){
+      String value=Ui.trim(textRenderer,s,w-6);
+      label(g,value,x+(w-Ui.w(textRenderer,value))/2,y,w,color);
+   }
+   private void button(DrawContext g,int x,int y,int w,String s,boolean accent,Runnable action){
+      var hit=new Hit(x,y,w,24,action);boolean hot=hit.inside(mx,my);
+      if(accent)Ui.themeBand(g,x,y,w,24,9,Config.theme(),hot?1:.84f);
+      else Ui.rrect(g,x,y,w,24,9,hot?0x39ffffff:0x14ffffff);
+      Ui.ring(g,x,y,w,24,9,hot?0x88ffffff:0x24ffffff);
+      center(g,s,x,y+8,w,s.startsWith("Удалить")?0xffffa9ba:-1);
+      hits.add(hit);
+   }
+   private void toggleAdd(){adding=!adding;confirm=notice="";dragging=false;}
+   private void field(DrawContext g){
+      String value=adding?nick:query;
+      String hint=adding?"Новый локальный ник":"Поиск по нику";
+      Ui.rrect(g,18,54,208,26,10,0x90070a19);
+      Ui.ring(g,18,54,208,26,10,adding||!value.isEmpty()?Config.uiAccent():0x34ffffff);
+      boolean caret=System.currentTimeMillis()%1000<510;
+      label(g,value.isEmpty()?hint:value+(caret?"|":""),29,63,159,value.isEmpty()?MUTED:-1);
+      if(!value.isEmpty()){
+         center(g,"×",199,63,25,-1);
+         hits.add(new Hit(199,54,27,26,()->edit("")));
+      }else if(!adding)label(g,"Ctrl F",186,63,38,MUTED);
+      if(adding)button(g,233,55,77,"Случайный",false,()->edit(Alts.random()));
+      else button(g,233,55,77,stars?"★  Избранное":"☆  Все",stars,()->{stars=!stars;offset=0;refresh();});
+   }
+   private void list(DrawContext g){
+      field(g);
+      if(adding){
+         label(g,"Локальный профиль",24,111,270,-1);
+         label(g,"Используй латиницу и цифры или _",24,135,270,MUTED);
+         label(g,"Длина ника от 3 до 16 символов",24,150,270,MUTED);
+         label(g,"Вход Microsoft остаётся в лаунчере",24,180,270,MUTED);
+         button(g,18,232,292,"Добавить профиль",true,this::add);
+         button(g,18,263,292,"Отмена",false,this::toggleAdd);
+         return;
       }
-      confirm="";tell(Alts.remove(name)?"Профиль удалён":"Ошибка записи");
+      var rows=filtered();var current=active();
+      limit=Math.max(0,rows.size()-ROWS);offset=Math.clamp(offset,0,limit);
+      if(rows.isEmpty()){
+         center(g,stars?"Нет избранных профилей":"Ничего не найдено",18,173,292,MUTED);
+         button(g,94,194,140,"Показать все",false,()->{stars=false;edit("");refresh();});
+      }
+      int width=limit>0?284:292;
+      for(int i=0;i<ROWS&&i+offset<rows.size();i++){
+         Profile p=rows.get(offset+i);
+         int y=89+i*41;
+         boolean chosen=p.equals(selected),live=p.equals(current);
+         Hit row=new Hit(18,y,width,36,()->choose(p));
+         float target=row.inside(mx,my)?1:0;
+         float k=motion?hover.computeIfAbsent(p,v->new Smooth()).to(target,18):target;
+         if(chosen){
+            Ui.rrect(g,18,y,width,36,11,Ui.lerp(0xff1e2239,Config.uiAccent(),.32f));
+            Ui.ring(g,18,y,width,36,11,Ui.lerp(Config.uiAccent(),-1,.30f));
+         }else Ui.rrect(g,18,y,width,36,11,((int)(11+27*k)<<24)|0xffffff);
+         Ui.rrect(g,24,y+4,28,28,8,0x20ffffff);
+         PlayerSkinDrawer.draw(g,skin(p),28,y+8,20);
+         label(g,p.name,61,y+7,143,-1);
+         label(g,p.launcher?"Лаунчер":"Локальный",61,y+21,129,MUTED);
+         if(live){
+            Ui.rrect(g,18+width-91,y+15,6,6,3,GREEN);
+            label(g,"Сейчас",18+width-80,y+14,47,GREEN);
+         }
+         if(!p.launcher){
+            int x=18+width-32;
+            center(g,p.favorite()?"★":"☆",x,y+14,26,p.favorite()?0xffffd689:MUTED);
+            hits.add(new Hit(x,y+3,30,30,()->pin(p)));
+         }
+         hits.add(row);
+      }
+      if(limit>0){
+         int h=Math.max(12,200*ROWS/rows.size());
+         Ui.rrect(g,307,89,3,200,1,0x20ffffff);
+         Ui.rrect(g,307,89+(200-h)*offset/limit,3,h,1,0xffb7a9f7);
+      }
+   }
+   private Profile preview(){
+      return !adding?selected:nick.isEmpty()?null:new Profile(nick,false);
+   }
+   private void stage(DrawContext g){
+      int color=Ui.lerp(Config.uiAccent(),0xffb5a7ff,.38f);
+      Ui.rrect(g,326,54,214,235,16,0x60080618);
+      Ui.ring(g,326,54,214,235,16,0x2cffffff);
+      for(int i=0;i<32;i++){
+         int r=97-i*2;
+         Ui.rrect(g,433-r,163-r,r*2,r*2,r,0x04000000|(color&0xffffff));
+      }
+      for(int i=0;i<42;i++){
+         double phase=i*2.39996+time*.09;
+         double radius=64+31*Math.sin(i*53.4)*Math.sin(i*53.4);
+         int x=433+(int)(Math.cos(phase)*radius),y=159+(int)(Math.sin(phase)*radius*.86);
+         g.fill(x,y,x+1,y+1,((int)(64+50*Math.sin(time*1.7+i))<<24)|0xebe6ff);
+      }
+      var p=preview();
+      if(p==null){center(g,adding?"Введи ник":"Выбери профиль",326,162,214,MUTED);return;}
+      Ui.rrect(g,384,225,98,7,3,0x65050211);
+      Ui.rrect(g,397,226,72,3,1,0x44c1acff);
+      String name=Ui.trim(textRenderer,p.name,174);
+      Ui.text(g,textRenderer,name,433-Math.round(Ui.width(textRenderer,name,true)*.56f),66,-1,1.12f,true,false);
+      boolean current=p.equals(active());
+      if(adding)center(g,"Стандартный скин",326,255,214,MUTED);
+      else if(current)button(g,338,247,190,"Копировать ник",false,()->{client.keyboard.setClipboard(p.name);tell("Ник скопирован");});
+      else button(g,338,247,190,p.launcher?"Вернуть сессию":"Выбрать профиль",true,this::use);
+   }
+   private void model(DrawContext g){
+      Profile p=preview();if(p==null)return;
+
+      int x0=Math.round(left+338*scale),y0=Math.round(top+82*scale);
+      int x1=Math.round(left+528*scale),y1=Math.round(top+235*scale);
+      float turnY=motion?turn.to(yaw,21)+(float)Math.sin(time*.85)*3:yaw;
+      float turnX=motion?tilt.to(pitch,21):pitch;
+      if(doll==null||doll.getWidth()!=x1-x0||doll.getHeight()!=y1-y0){
+         doll=new Preview(x1-x0,y1-y0,client.getLoadedEntityModels(),()->skin(preview()));
+      }
+      doll.setPosition(x0,y0);
+      doll.paint(g,turnY,turnX);
    }
    @Override public void render(DrawContext g,int mouseX,int mouseY,float delta){
       Wallpaper.draw(g,width,height);
-      g.fillGradient(0,0,width,height,0x9d080918,0xe5060711);
-      float a=Config.setting("menustyle","motion")==3?1:intro.to(1,17);
-      scale=Math.min(1.35F,Math.min((width-10F)/W,(height-10F)/H));
-      left=(width-W*scale)/2;top=(height-H*scale)/2+7*(1-a);
+      g.fillGradient(0,0,width,height,0x9208081b,0xcf090817);
+      motion=Config.setting("menustyle","motion")!=3;
+      time=motion?System.nanoTime()*1e-9:0;
+      float a=motion?intro.to(1,16):1;
+      scale=Math.min(width*.93f/W,height*.92f/H);
+      left=(width-W*scale)/2;top=(height-H*scale)/2+9*(1-a);
       mx=(int)Math.floor((mouseX-left)/scale);my=(int)Math.floor((mouseY-top)/scale);
-      hits.clear();
-      var m=g.getMatrices();float old=Ui.GA;
-      m.pushMatrix();
+      hits.clear();var m=g.getMatrices();m.pushMatrix();
       try{
-         m.translate(left,top);m.scale(scale,scale);Ui.GA=a;
-         drawManager(g);
-      }finally{Ui.GA=old;m.popMatrix();}
-   }
-   private void drawManager(DrawContext g){
-      String current=client.getSession().getUsername();
-      var all=Alts.list();
-      int muted=0xffb2bbd7,accent=Ui.lerp(Config.uiAccent(),-1,.55F);
-      LiquidUI.panel(g,0,0,W,H,19,0xf0080b19);
-      Ui.tex(g,"quarry_mark",14,10,22,22,128,-1);
-      Ui.text(g,textRenderer,"Профили",43,15,-1,1.24F,true,false);
-      button(g,410,10,23,"×",false,this::close);
-      Ui.themeBand(g,15,39,416,1,0,Config.theme(),.74F);
-      LiquidUI.panel(g,13,49,151,216,13,0xf6141730);
-      avatar(g,current,25,61,36);
-      label(g,"СЕЙЧАС",69,66,85,0xff92ebcf);
-      label(g,Alts.offline()?"Локально":"Лаунчер",69,81,85,muted);
-      label(g,current,25,106,127,-1);
-      if(Alts.offline())button(g,24,121,129,"Вернуть сессию",false,()->switchTo(null));
-      else button(g,24,121,129,"Копировать ник",false,()->{client.keyboard.setClipboard(current);tell("Ник скопирован");});
-      label(g,"Новый локальный ник",25,158,130,accent);
-      field(g,24,174,129,false,"Введи ник");
-      button(g,24,205,129,"+  Добавить",true,this::add);
-      button(g,24,232,129,"Случайный ник",false,()->{nick=Alts.random();searching=false;});
-      field(g,175,49,179,true,"Поиск  ·  Ctrl + F");
-      button(g,360,50,73,stars?"★  Избранное":"☆  Все",stars,()->{stars=!stars;offset=0;});
-      var rows=all.stream().filter(n->!stars||Alts.pinned(n))
-         .filter(n->n.toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))
-         .sorted(Comparator.comparing((String n)->!Alts.pinned(n)).thenComparing(String.CASE_INSENSITIVE_ORDER)).toList();
-      limit=Math.max(0,rows.size()-ROWS);offset=Math.clamp(offset,0,limit);
-      label(g,rows.size()+" / "+all.size(),326,17,78,muted);
-      if(rows.isEmpty())label(g,all.isEmpty()?"Добавь первый ник слева":"Нет совпадений",188,148,222,muted);
-      for(int i=0;i<ROWS&&i+offset<rows.size();i++){
-         String n=rows.get(offset+i);
-         int y=81+34*i;
-         boolean active=current.equalsIgnoreCase(n),hot=mx>=175&&mx<429&&my>=y&&my<y+30;
-         float v=hover[i].to(hot?1:0,20);
-         LiquidUI.panel(g,175,y,254,30,9,Ui.lerp(active?0xf13e3264:0xe914192c,0xff414661,v));
-         if(active)Ui.ring(g,175,y,254,30,9,Config.uiAccent());
-         avatar(g,n,180,y+4,22);
-         label(g,n,208,y+11,108,active?accent:-1);
-         button(g,318,y+4,21,Alts.pinned(n)?"★":"☆",false,()->{if(!Alts.pin(n))tell("Ошибка записи");});
-         if(active)label(g,"Выбран",346,y+11,53,0xff91efc8);
-         else button(g,343,y+4,54,"Войти",false,()->switchTo(n));
-         if(!active)button(g,401,y+4,22,"×",confirm.equals(n)&&System.nanoTime()<expires,()->remove(n));
-      }
-      if(limit>0){
-         int h=166*ROWS/rows.size();h=Math.max(8,h);
-         Ui.rrect(g,432,81,2,166,1,0x30ffffff);
-         Ui.rrect(g,432,81+(166-h)*offset/limit,2,h,1,accent);
-      }
-      label(g,Alts.failed()?"Ошибка чтения списка":System.nanoTime()<expires?notice:"Локальные ники  ·  Esc для выхода",177,255,254,muted);
+         m.translate(left,top);m.scale(scale,scale);
+         Ui.shadow(g,0,0,W,H,22);
+         LiquidUI.lens(g,0,0,W,H,22,0xc20c1021);
+         Ui.rrect(g,0,0,W,H,22,0x97080919);
+         Ui.ring(g,0,0,W,H,22,0x55ebecff);
+         Ui.tex(g,"quarry_mark",18,15,20,20,128,-1);
+         Ui.text(g,textRenderer,"Аккаунты",46,19,-1,1.26f,true,false);
+         label(g,Integer.toString(Alts.list().size()+1),141,21,45,MUTED);
+         button(g,389,13,116,adding?"К списку":"+  Добавить",false,this::toggleAdd);
+         button(g,515,13,25,"×",false,this::close);
+         list(g);stage(g);
+         if(!adding&&selected!=null&&!selected.launcher&&!selected.equals(active()))
+            button(g,355,299,156,confirming()?"Удалить навсегда?":"Удалить из списка",false,this::remove);
+         else center(g,"Потяни для поворота",326,307,214,MUTED);
+         String message=Alts.failed()?"Ошибка чтения списка":System.nanoTime()<expires?notice:"";
+         if(message.isEmpty())message=adding?"Enter  добавить     Esc  назад":"↑ ↓  выбор      Enter  войти      Esc  назад";
+         label(g,message,21,307,293,System.nanoTime()<expires?GREEN:MUTED);
+      }finally{m.popMatrix();}
+      model(g);
    }
    @Override public boolean mouseClicked(Click c,boolean twice){
       if(c.button()!=0)return false;
-      for(Hit h:hits)if(h.inside((c.x()-left)/scale,(c.y()-top)/scale)){
-         h.action.run();hits.clear();return true;
-      }
+      double x=(c.x()-left)/scale,y=(c.y()-top)/scale;
+      dragging=x>=330&&x<539&&y>=80&&y<241;
+      scrolling=!adding&&limit>0&&x>=303&&x<316&&y>=89&&y<289;
+      if(scrolling){scroll(y);return true;}
+      if(dragging)return true;
+      for(Hit hit:hits)if(hit.inside(x,y)){hit.action.run();hits.clear();return true;}
       return false;
    }
+   private void scroll(double y){offset=Math.clamp((int)Math.round((y-89)*limit/200),0,limit);}
+   @Override public boolean mouseDragged(Click c,double dx,double dy){
+      if(c.button()!=0)return false;
+      if(scrolling){scroll((c.y()-top)/scale);return true;}
+      if(!dragging)return false;
+      yaw+=(float)dx*1.45f/scale;pitch=Math.clamp(pitch-(float)dy/scale,-28f,28f);return true;
+   }
+   @Override public boolean mouseReleased(Click c){dragging=scrolling=false;return true;}
    @Override public boolean mouseScrolled(double x,double y,double dx,double dy){
+      if(adding)return false;
       offset=Math.clamp(offset-(int)Math.signum(dy),0,limit);return true;
    }
    private void edit(String s){
-      if(searching){query=s;offset=0;}else nick=s;
-      confirm="";notice="";expires=0;
+      confirm=notice="";
+      if(adding)nick=s;else{query=s;offset=0;refresh();}
    }
    @Override public boolean charTyped(CharInput c){
       if(c.codepoint()>65535)return false;
-      char ch=(char)c.codepoint();
-      int k=RU.indexOf(Character.toLowerCase(ch));
-      if(k>=0)ch=Character.isUpperCase(ch)?Character.toUpperCase(EN.charAt(k)):EN.charAt(k);
-      String old=searching?query:nick;
+      char ch=(char)c.codepoint();int i=RU.indexOf(Character.toLowerCase(ch));
+      if(i>=0&&i<EN.length())ch=Character.isUpperCase(ch)?Character.toUpperCase(EN.charAt(i)):EN.charAt(i);
+      String old=adding?nick:query;
       if(old.length()<16&&ch<128&&(Character.isLetterOrDigit(ch)||ch=='_'))edit(old+ch);
       return true;
    }
    @Override public boolean keyPressed(KeyInput e){
       int k=e.key();boolean ctrl=(e.modifiers()&2)!=0;
-      String old=searching?query:nick;
-      if(k==256){if(searching&&!query.isEmpty())edit("");else close();}
-      else if(k==258)searching=!searching;
-      else if(ctrl&&k==70)searching=true;
+      String old=adding?nick:query;
+      if(k==256){if(adding)toggleAdd();else if(!query.isEmpty())edit("");else close();}
+      else if(k==258||ctrl&&k==78)toggleAdd();
+      else if(ctrl&&k==70){adding=false;edit("");}
       else if(ctrl&&k==86){
          String s=client.keyboard.getClipboard().strip();
          if(s.matches("[A-Za-z0-9_]{1,16}"))edit(s);else tell("Вставь только ник");
       }else if(k==259&&!old.isEmpty())edit(ctrl?"":old.substring(0,old.length()-1));
-      else if(k==257&&!searching)add();
+      else if(k==257||k==335){if(adding)add();else use();}
+      else if(!adding&&(k==264||k==265))step(k==264?1:-1);
       else return super.keyPressed(e);
       return true;
    }
