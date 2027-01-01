@@ -57,14 +57,18 @@ final class Supernova {
         return (v(4,"abcd".substring(k,k+1))+(v(4,"abcd".substring(k+1,k+2))-v(4,"abcd".substring(k,k+1)))*t*t*(3-2*t))*.01f;
     }
     static boolean darkroom(){for(int i=10;i<16;i++)if(on(i))return true;return false;}
-    static boolean post(){return darkroom()||on(0)||on(1)||on(7)||NovaPhysics.power()>0;}
+    static float mist25(){
+        if(Habitat.season()==4)return Config.setting("yearcycle","whiteout")*.01f;
+        return Config.get("rain")?-Config.setting("rain","downpour")*.01f:0;
+    }
+    static boolean post(){return mist25()!=0||darkroom()||on(0)||on(1)||on(7)||NovaPhysics.power()>0;}
     static void write(ByteBuffer b,MinecraftClient mc){
         for(int i=10;i<16;i++){
             boolean enabled=on(i);
             for(var s:Config.SETTINGS.get(ITEMS[i][1]))b.putFloat(enabled?v(i,s.key())*.01f:0);
         }
         float split=mc.currentScreen instanceof NovaLab lab&&lab.page>=10?lab.split:0;
-        b.putFloat(split).putFloat(darkroom()?1:0).putLong(0);
+        b.putFloat(split).putFloat(darkroom()?1:0).putFloat(mist25()).putFloat((float)Rain.windX);
         b.putFloat(f(0,"sky")).putFloat(f(0,"haze")).putFloat(f(0,"shadow")).putFloat(f(0,"sun"));
         b.putFloat(f(1,"white")-fifty(1)).putFloat(f(1,"tint")-fifty(1)).putFloat(f(1,"sat")-fifty(1)).putFloat(f(1,"curve")-fifty(1));
         b.putFloat(f(1,"fade")).putFloat(f(1,"grain")).putFloat(f(7,"edge")).putFloat(f(7,"bars"));

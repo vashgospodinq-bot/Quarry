@@ -315,7 +315,8 @@ final class Habitat {
             double start=-.175+i*.051;
             if(i==2)continue;
             double width=i<2?.055:i==6?.06:.073;
-            tread(p,cam,start,start+.025,width,width*.87,0x405d88,.8F*f*f,true);
+            tread(p,cam,start,start+.017,width,width*.85,0x4b6591,.67F*f*f,true);
+            tread(p,cam,start+.017,start+.024,width*.85,width*.79,0xdceaff,.48F*f,true);
         }
     }
     static double powderLift(Vec3d pos){
@@ -384,9 +385,14 @@ final class Habitat {
             for(int a=max(0,x-2);a<=min(48,x+2);a++)for(int b=max(0,z-2);b<=min(48,z+2);b++){
                 int i=a*GRID+b;
                 double dx=ox+.25*a-p.x,dz=oz+.25*b-p.z;
-                double f=(c*dx+s*dz)/.32,l=(s*dx-c*dz)/.21;
+                double f=(c*dx+s*dz)/.333,l=(s*dx-c*dz)/.226;
+                double edgeDist=f*f+l*l;
+                if(edgeDist>1.&&edgeDist<2.35){
+                    float lip=(float)sin(PI*(edgeDist-1.)/1.35);
+                    depths[i]+=Math.min(.016f*coverage[i],depths[i]*.16f)*pressure*lip;
+                }
                 float k=pressure*(float)max(0,1-f*f-l*l);
-                depths[i]*=1-.83F*k;
+                depths[i]*=1-.95F*k*(2-k);
                 shades[i]=Ui.lerp(shades[i],0x7489af,.57F*k);
             }
         }

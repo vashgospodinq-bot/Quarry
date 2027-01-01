@@ -1339,6 +1339,23 @@ vec3 sceneFilters(vec2 uv,vec2 size){
         rgb=mix(rgb,light*(.68+.23*mie),fog);
         rgb+=light*mie*.075*novaAir.w*day*eyeLight.w*smoothstep(1.,52.,z);
     }
+    if(abs(proof24.z)>.001&&solar.z>.5){
+        vec3 ray25=normalize(afterBasis()*vec3((uv-.5)*proj,1.));
+        float dawn=1.-smoothstep(.015,.35,abs(solar.y));
+        float day25=smoothstep(-.26,.25,solar.y);
+        float facing25=max(0.,dot(ray25,normalize(vec3(solar.xy,.001))));
+        float low=exp(-4.8*abs(ray25.y));
+        bool frost=proof24.z>0.;
+        vec3 base25=frost?mix(vec3(.15,.19,.33),vec3(.79,.84,.97),day25)
+                         :mix(vec3(.065,.085,.15),vec3(.34,.41,.53),day25);
+        vec3 glow25=vec3(1.,.55,.34)*dawn*low*(.13+.54*pow(facing25,6.));
+        float depth25=min(z,116.);
+        vec2 drifting=(eyeLight.xz+ray25.xz*depth25)*.031-t*vec2(.019+proof24.w*.025,.005);
+        float bands=.7+.5*cirrus(drifting);
+        float haze25=1.-exp(-max(0.,depth25-3.)*(frost?.042:.019)*bands);
+        float fog25=haze25*abs(proof24.z)*(.29+.71*low)*smoothstep(.0,.7,eyeLight.w);
+        rgb=mix(rgb,base25+glow25,clamp(fog25,0.,.93));
+    }
     if(dot(abs(novaGrade),vec4(1.))+novaLens.x+novaLens.y>.001){
         float luma=dot(rgb,vec3(.2126,.7152,.0722));
         rgb=mix(vec3(luma),rgb,1.+novaGrade.z*2.);

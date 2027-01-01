@@ -73,14 +73,16 @@ public final class AltScreen extends Screen {
    private List<Profile> filtered(){
       List<Profile> result=new ArrayList<>();
       String q=query.toLowerCase(Locale.ROOT);
-      if(!stars&&launcher.name.toLowerCase(Locale.ROOT).contains(q))result.add(launcher);
+
       Alts.list().stream().filter(n->!stars||Alts.pinned(n)).filter(n->n.toLowerCase(Locale.ROOT).contains(q)||FrostDesk.group(n).toLowerCase(Locale.ROOT).contains(q))
          .sorted(Comparator.comparing((String n)->!Alts.pinned(n)).thenComparing(n->FrostDesk.group(n),String.CASE_INSENSITIVE_ORDER).thenComparing(String.CASE_INSENSITIVE_ORDER))
          .forEach(n->result.add(new Profile(n,false)));
+      if(!stars&&launcher.name.toLowerCase(Locale.ROOT).contains(q))result.add((int)result.stream().filter(Profile::favorite).count(),launcher);
       return result;
    }
    private void reveal(List<Profile> rows){
       int i=rows.indexOf(selected);
+      if(grid){offset=Math.clamp(i/2-1,0,Math.max(0,(rows.size()+1)/2-4));return;}
       if(i<offset)offset=Math.max(0,i);
       if(i>=offset+ROWS)offset=i-ROWS+1;
       offset=Math.clamp(offset,0,Math.max(0,rows.size()-ROWS));
@@ -108,6 +110,7 @@ public final class AltScreen extends Screen {
       if(!Alts.valid(nick)){tell("Нужно от 3 до 16 символов  ·  A–Z  0–9  _");return;}
       if(Alts.contains(nick)){tell("Такой ник уже есть");return;}
       if(!Alts.add(nick)){tell("Не удалось сохранить ник");return;}
+      FieldKit.store("altDate."+nick,java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd.MM.yyyy")));
       adding=stars=false;query="";choose(new Profile(nick,false));nick="";
       reveal(filtered());tell("Профиль добавлен");
    }
@@ -246,8 +249,65 @@ public final class AltScreen extends Screen {
       doll.setPosition(x0,y0);
       doll.paint(g,turnY,turnX);
    }
+   private boolean grid=true;
+   private void grid(DrawContext g,int mouseX,int mouseY){
+      int h=254;
+      scale=Math.min(width*.91f/W,height*.71f/h);
+      left=(width-W*scale)/2;top=(height-h*scale)*.69f;
+      mx=(int)Math.floor((mouseX-left)/scale);my=(int)Math.floor((mouseY-top)/scale);
+      var m=g.getMatrices();hits.clear();
+      m.pushMatrix();m.translate(left,top);m.scale(scale,scale);
+      Ui.tex(g,"quarry_mark",255,-69,48,48,128,-1);
+      center(g,"Quarry Visuals",0,-16,W,-1);
+      Ui.shadow(g,0,0,W,h,17);
+      LiquidUI.lens(g,0,0,W,h,17,0xdd0b0c17);
+      Ui.rrect(g,0,0,W,h,17,0xbc10111b);
+      Ui.ring(g,0,0,W,h,17,0x35ffffff);
+      Ui.fill(g,167,12,168,h-12,0x18ffffff);
+      center(g,"Менеджер аккаунтов",8,19,152,-1);
+      center(g,"Локальные профили",8,34,152,MUTED);
+      button(g,13,58,141,adding?(nick.isEmpty()?"Никнейм  |":nick+" |"):"Новый ник",adding,()->{adding=true;confirm="";});
+      button(g,13,87,141,"Добавить",false,()->{if(adding)add();else adding=true;});
+      button(g,13,116,141,"Случайный ник",false,()->{adding=true;edit(Alts.random());});
+      button(g,13,157,141,"Аккаунт лаунчера",false,()->{adding=stars=false;query="";choose(launcher);reveal(filtered());use();});
+      button(g,13,186,141,"3D просмотр",false,()->{grid=false;adding=false;reveal(filtered());});
+      button(g,181,12,204,(query.isEmpty()?"Поиск":query)+(adding?"":"  |"),false,()->{adding=false;confirm="";});
+      button(g,391,12,113,stars?"Показать все":"Избранные",stars,()->{stars=!stars;offset=0;refresh();});
+      button(g,515,12,28,"×",false,this::close);
+      var rows=filtered();
+      limit=Math.max(0,(rows.size()+1)/2-4);offset=Math.clamp(offset,0,limit);
+      label(g,"Профили   /   "+rows.size(),183,45,168,MUTED);
+      if(selected!=null&&!selected.launcher&&!selected.equals(active())){
+         button(g,398,216,145,confirming()?"Удалить навсегда?":"Удалить",false,this::remove);
+      }
+      if(rows.isEmpty())center(g,"Нет совпадений",179,124,365,MUTED);
+      for(int j=0;j<8&&offset*2+j<rows.size();j++){
+         Profile p=rows.get(offset*2+j);
+         int x=181+j%2*184,y=60+j/2*38;
+         boolean live=p.equals(active()),chosen=p.equals(selected);
+         Hit card=new Hit(x,y,177,33,()->{adding=false;choose(p);});
+         float k=hover.computeIfAbsent(p,v->new Smooth()).to(card.inside(mx,my)?1:0,16);
+         Ui.rrect(g,x,y,177,33,9,Ui.lerp(0xff23232e,0xff514965,k*.62f));
+         if(chosen)Ui.ring(g,x,y,177,33,9,0xffcbb8ff);
+         PlayerSkinDrawer.draw(g,skin(p),x+7,y+7,19);
+         label(g,p.name,x+33,y+6,116,-1);
+         String tag=p.launcher?"Лаунчер":FieldKit.read("altDate."+p.name);
+         label(g,live?"В игре":tag.isBlank()?"Локальный":tag,x+33,y+19,119,live?GREEN:MUTED);
+         if(!p.launcher){
+            center(g,p.favorite()?"★":"☆",x+150,y+12,24,p.favorite()?0xffffd286:MUTED);
+            hits.add(new Hit(x+150,y,27,33,()->pin(p)));
+         }
+         hits.add(card);
+      }
+      if(limit>0)Ui.rrect(g,548,60+offset*116/limit,3,31,1,0xffcbbaff);
+      if(selected!=null)button(g,181,216,209,selected.equals(active())?"Активный профиль":"Войти  /  "+selected.name,true,this::use);
+      String msg=Alts.failed()?"Ошибка чтения":System.nanoTime()<expires?notice:"Enter  /  выбрать";
+      label(g,msg,13,224,145,MUTED);
+      m.popMatrix();
+   }
    @Override public void render(DrawContext g,int mouseX,int mouseY,float delta){
       Wallpaper.draw(g,width,height);
+      if(grid){g.fill(0,0,width,height,0x59080819);grid(g,mouseX,mouseY);return;}
       g.fillGradient(0,0,width,height,0x9208081b,0xcf090817);
       motion=Config.setting("menustyle","motion")!=3;
       time=motion?System.nanoTime()*1e-9:0;
@@ -265,6 +325,7 @@ public final class AltScreen extends Screen {
          Ui.tex(g,"quarry_mark",18,15,20,20,128,-1);
          Ui.text(g,textRenderer,"Аккаунты",46,19,-1,1.26f,true,false);
          label(g,Integer.toString(Alts.list().size()+1),141,21,45,MUTED);
+         button(g,274,13,104,"Сетка",false,()->{grid=true;reveal(filtered());});
          button(g,389,13,116,adding?"К списку":"+  Добавить",false,this::toggleAdd);
          button(g,515,13,25,"×",false,this::close);
          list(g);stage(g);
@@ -280,8 +341,8 @@ public final class AltScreen extends Screen {
    @Override public boolean mouseClicked(Click c,boolean twice){
       if(c.button()!=0)return false;
       double x=(c.x()-left)/scale,y=(c.y()-top)/scale;
-      dragging=x>=330&&x<539&&y>=80&&y<241;
-      scrolling=!adding&&limit>0&&x>=303&&x<316&&y>=89&&y<289;
+      dragging=!grid&&x>=330&&x<539&&y>=80&&y<241;
+      scrolling=!grid&&!adding&&limit>0&&x>=303&&x<316&&y>=89&&y<289;
       if(scrolling){scroll(y);return true;}
       if(dragging)return true;
       for(Hit hit:hits)if(hit.inside(x,y)){hit.action.run();hits.clear();return true;}
@@ -322,7 +383,8 @@ public final class AltScreen extends Screen {
          if(s.matches("[A-Za-z0-9_]{1,16}"))edit(s);else tell("Вставь только ник");
       }else if(k==259&&!old.isEmpty())edit(ctrl?"":old.substring(0,old.length()-1));
       else if(k==257||k==335){if(adding)add();else use();}
-      else if(!adding&&(k==264||k==265))step(k==264?1:-1);
+      else if(!adding&&(k==264||k==265))step((k==264?1:-1)*(grid?2:1));
+      else if(grid&&!adding&&(k==262||k==263))step(k==262?1:-1);
       else return super.keyPressed(e);
       return true;
    }

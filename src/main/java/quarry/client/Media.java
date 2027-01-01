@@ -146,6 +146,21 @@ public final class Media {
       track=next;
    }
 
+   private static long lastControl;
+   static boolean control(double x,double y,int width){
+      if(Look.id()!=2||width<=0||!WINDOWS||integrated()||Config.get("streamer")||!Config.get("hud_media"))return false;
+      double u=x*204/width-143,v=y*204/width;
+      if(u<0||u>=57||v<4||v>=25)return false;
+      Process session=process;
+      long now=System.nanoTime();
+      if(session==null||!session.isAlive()||track.title.isBlank()||now-lastControl<250000000L)return true;
+      lastControl=now;
+      try{
+         var out=session.getOutputStream();
+         out.write('0'+(int)(u/19));out.write(10);out.flush();
+      }catch(IOException e){Hud.notice("Нет связи с плеером");}
+      return true;
+   }
    public static int[] render(DrawContext ctx,TextRenderer font,int sw,int sh,int acc,int acc2,Smooth fade) {
       long now=System.currentTimeMillis();
       if(integrated() || Config.get("streamer"))return null;
@@ -153,20 +168,21 @@ public final class Media {
       boolean editing=Hud.editing();
       float p=fade.to(Config.get("hud_media") && (live || editing)?1:0,12);
       if (p<=.01F || (!live && !editing)) return null;
+      boolean quiet=Look.id()==2;
       int w=204,h=40;
       float sc=Math.min(Hud.scaleOf("media"),(sw-4F)/w);
       int width=Math.round(w*sc),height=Math.round(h*sc);
       double[] saved=Config.HUD_POS.get("media");
-      int x=Math.clamp(saved==null?(sw-width)/2:Math.round(saved[0]),0,sw-width);
-      int y=Math.clamp(saved==null?30+Math.round(Hud.shift()):Math.round(saved[1]),0,sh-height);
+      int x=Math.clamp(saved==null?(quiet?sw-width-6:(sw-width)/2):Math.round(saved[0]),0,sw-width);
+      int y=Math.clamp(saved==null?(quiet&&sw>680?6:30+Math.round(Hud.shift())):Math.round(saved[1]),0,sh-height);
       ctx.getMatrices().pushMatrix();
       ctx.getMatrices().translate((float)x,(float)y);
       ctx.getMatrices().scale(sc,sc);
       try {
          Ui.GA=p;
-         Hud.mediaCard(w,h);
+         if(quiet)Ui.rrect(ctx,0,0,w,h,9,0xd5111115);else Hud.mediaCard(w,h);
          acc=Hud.tint("media",acc);
-         Ui.rrect(ctx,3,10,2,20,1,acc);
+         if(!quiet)Ui.rrect(ctx,3,10,2,20,1,acc);
          if (live && cover) {
             ctx.drawTexture(RenderPipelines.GUI_TEXTURED,COVER,6,6,0F,0F,28,28,28,28,0xFFFFFF|(Math.round(255*p)<<24));
          } else {
@@ -178,9 +194,17 @@ public final class Media {
          }
          String title=live ? track.title : "Music HUD";
          String artist=live ? track.artist : "Waiting for playback";
-         Ui.draw(ctx,font,Ui.trim(font,title,134),42,6,-1,false);
-         Ui.draw(ctx,font,Ui.trim(font,artist,134),42,18,0xFFB9C2DA,false);
-         equalizer(ctx,182,16,acc,live && track.playing);
+         Ui.draw(ctx,font,Ui.trim(font,title,quiet?97:134),42,6,-1,false);
+         Ui.draw(ctx,font,Ui.trim(font,artist,quiet?97:134),42,18,0xFFB9C2DA,false);
+         if(quiet){
+            String[] controls={"◀",track.playing?"Ⅱ":"▶","▶"};
+            for(int i=0;i<3;i++){
+               int bx=143+i*19;
+               Ui.rrect(ctx,bx,6,17,18,6,0x22ffffff);
+               ctx.drawCenteredTextWithShadow(font,controls[i],bx+8,11,-1);
+               if(i!=1)Ui.fill(ctx,bx+(i==0?2:14),11,bx+(i==0?3:15),19,-1);
+            }
+         }else equalizer(ctx,182,16,acc,live && track.playing);
          if (Config.setting("hud_media","bar")==1 && live && track.duration>0) {
             float elapsed=elapsed();
             float fraction=Math.clamp(elapsed/track.duration,0F,1F);

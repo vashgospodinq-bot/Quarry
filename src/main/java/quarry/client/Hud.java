@@ -459,6 +459,10 @@ public class Hud {
          }
 
          if (mc.currentScreen instanceof StudioScreen studio && studio.toolbar(mx,my)) over=null;
+         if(down&&!wasDown&&!HudMenu.open()&&over!=null&&over.id().equals("media")&&mc.currentScreen instanceof net.minecraft.client.gui.screen.ChatScreen
+            &&Media.control(mx-over.x(),my-over.y(),over.w())){
+            wasDown=true;return;
+         }
          if(mc.currentScreen instanceof StudioScreen studio && studio.editor){
             studio.hover(over==null?null:over.id());
             if(marquee){
@@ -749,7 +753,17 @@ public class Hud {
          boolean adaptive=Config.get("adaptivehud")&&!edit;
          boolean fighting=Pvp.combatLeft()>0;
          boolean on = !privacy && Config.get("hud_coords") && (!adaptive||!fighting);
-         left.pill(
+         if(Look.id()==2){
+            if(on){
+               String xyz="X "+mc.player.getBlockX()+"   Y "+mc.player.getBlockY()+"   Z "+mc.player.getBlockZ();
+               int span=Ui.w(TR,xyz)+18;float scale=Math.min(scaleOf("coords"),(SW-6f)/span);
+               int ww=Math.round(scale*span),hh=Math.round(18*scale);
+               Box b=place("coords",SW-ww-5,SH-hh-6,ww,hh);
+               begin(b.x,b.y,scale);
+               Ui.rrect(G,b.x,b.y,span,18,7,0xd4111115);
+               Ui.draw(G,TR,xyz,b.x+9,b.y+5,-1,false);end();
+            }
+         }else left.pill(
             "coords",
             on,
             "XYZ",
@@ -1049,7 +1063,8 @@ public class Hud {
       boolean logo=brand && Config.setting("hud_watermark","logo")==1;
       int logoSpace=logo?20:0;
       int nameWidth = user.isEmpty() ? 0 : Ui.w(TR, user) + (portrait?22:9);
-      int brandWidth = brand ? Ui.width(TR, "Quarry", true) + nameWidth : 0;
+      boolean quiet=Look.id()==2;
+      int brandWidth = quiet&&!user.isEmpty()?nameWidth:brand ? Ui.width(TR, "Quarry", true) + nameWidth : 0;
       int digits = stable("fps", number, "000");
       int fpsWidth = fps ? digits + Ui.w(TR, "FPS") + (modern?24:4) : 0;
       boolean ping=brand && Config.setting("hud_watermark","ping")==1;
@@ -1098,7 +1113,7 @@ public class Hud {
       int top = clamp(saved == null ? Math.round(y) : (int)Math.round(saved[1]), 0, SH-h);
       hits.add(new Box("wm", x, top, w, h));
       begin(x, top, sc);
-      card(x, top, width, 22+extra, morph?11-Math.round(5*Math.max(progress,song)):10);
+      if(quiet)Ui.rrect(G,x,top,width,22+extra,8,0xd4111115);else card(x, top, width, 22+extra, morph?11-Math.round(5*Math.max(progress,song)):10);
 
       if(progress>.1F || music) Ui.rrect(G,x+10,top+21,width-20,1,0,0x33000000|(ACC&0xffffff));
       if (saved==null) shift+=h-22;
@@ -1124,7 +1139,7 @@ public class Hud {
       int cursor = x + 6 + logoSpace;
       if (brand) {
          double phase = Config.themePhase();
-         String brandText = "Quarry";
+         String brandText = quiet&&!user.isEmpty()?"":"Quarry";
          int offset = 0;
          for (int i=0; i<brandText.length(); i++) {
             String letter = brandText.substring(i,i+1);
@@ -1132,7 +1147,7 @@ public class Hud {
             Ui.text(G,TR,letter,cursor+offset,top+7,ink,1F,true,false);
             offset += Ui.width(TR,letter,true);
          }
-         cursor += Ui.width(TR, "Quarry", true);
+         cursor += Ui.width(TR, brandText, true);
          if (!user.isEmpty()) {
             if(portrait){
                PlayerSkinDrawer.draw(G,mc.player.getSkin(),cursor+4,top+4,14);
@@ -1188,6 +1203,28 @@ public class Hud {
          if (stack.isDamageable()) min = Math.min(min, durability(stack));
       }
       if (!show || (!equipped && !edit)) return min;
+      if(Look.id()==2){
+         int wide=vertical?22:88,tall=vertical?88:22;
+         float size=Math.min(scaleOf("armor"),Math.min((SW-4f)/wide,(SH-4f)/tall));
+         int aw=Math.round(wide*size),ah=Math.round(tall*size);
+         boolean beside=!vertical&&SW/2+100+aw+6<=SW;
+         Box b=place("armor",beside?SW/2+100:SW-aw-6,beside?SH-ah-2:SH-ah-33,aw,ah);
+         begin(b.x,b.y,size);
+         for(int i=0;i<4;i++){
+            int xx=b.x+(vertical?0:i*22),yy=b.y+(vertical?i*22:0);
+            ItemStack item=mc.player.getEquippedStack(ARMOR[i]);
+            Ui.rrect(G,xx,yy,21,21,5,0xd4111115);
+            if(!item.isEmpty()){
+               G.drawItem(item,xx+2,yy+1);
+               if(bars&&item.isDamageable()){
+                  int d=durability(item);
+                  Ui.rrect(G,xx+3,yy+18,15,1,0,0x55ffffff);
+                  Ui.rrect(G,xx+3,yy+18,Math.round(d*.15f),1,0,d<20?0xffff8396:0xffb2f5d2);
+               }
+            }
+         }
+         end();return min;
+      }
       int width = vertical ? 67 : (minimal()?142:126);
       int header=(nova||minimal())?15:0;
       int height = header+(vertical ? 92 : bars ? 40 : 35);
@@ -1404,7 +1441,7 @@ public class Hud {
       float sc=Math.min(scaleOf("keys"),Math.min((SW-4F)/kw,(SH-4F)/kh));
       double[] pos=Config.HUD_POS.get("keys");
       int bx=clamp(pos!=null?(int)Math.round(pos[0]):8,0,Math.max(0,SW-Math.round(kw*sc)));
-      int by=clamp(pos!=null?(int)Math.round(pos[1]):sh-24-Math.round(kh*sc),0,Math.max(0,sh-Math.round(kh*sc)));
+      int by=clamp(pos!=null?(int)Math.round(pos[1]):(Look.id()==2?(sh-Math.round(kh*sc))/2:sh-24-Math.round(kh*sc)),0,Math.max(0,sh-Math.round(kh*sc)));
       Box box=place("keys",bx,by,Math.round(kw*sc),Math.round(kh*sc));
       bx=box.x;by=box.y;
       begin(bx,by,sc);
@@ -1413,9 +1450,15 @@ public class Hud {
       key("A","A",bx,by+30,28,28,mc.options.leftKey.isPressed());
       key("S","S",bx+30,by+30,28,28,mc.options.backKey.isPressed());
       key("D","D",bx+60,by+30,28,28,mc.options.rightKey.isPressed());
+      if(Look.id()==2){
+         key("LMB","LMB",bx,by+60,43,18,mc.options.attackKey.isPressed());
+         key("RMB","RMB",bx+45,by+60,43,18,mc.options.useKey.isPressed());
+         key("SPC","",bx,by+80,88,10,mc.options.jumpKey.isPressed());
+      }else{
       key("SPC","",bx,by+60,88,10,mc.options.jumpKey.isPressed());
       key("LMB","LMB",bx,by+72,43,18,mc.options.attackKey.isPressed());
       key("RMB","RMB",bx+45,by+72,43,18,mc.options.useKey.isPressed());
+      }
       Ui.GA=1F;
       end();
    }
@@ -1425,6 +1468,13 @@ public class Hud {
       int opacity=HudMenu.value("keys","alpha");
       int alpha=opacity>0?Math.min(255,opacity*64):224;
       int fill=Ui.lerp(0xff141414,Ui.lerp(0xff141414,ACC,.48F),p);
+      if(Look.id()==2){
+         Ui.rrect(G,x,y,w,h,7,Ui.lerp(0xce111115,0xf3e5ddff,p));
+         int text=Ui.lerp(0xfffcfbff,0xff1b1723,p);
+         if(label.isEmpty())Ui.rrect(G,x+7,y+4,w-14,2,1,text);
+         else Ui.draw(G,TR,label,x+w/2-Ui.w(TR,label)/2,y+h/2-4,text,false);
+         return;
+      }
       Ui.rrect(G,x,y,w,h,3,(alpha<<24)|(fill&0xffffff));
       Ui.ring(G,x,y,w,h,3,Ui.lerp(0x22ffffff,0x99000000|(ACC&0xffffff),p));
       int tc=Ui.lerp(0xffeeeeee,0xffffffff,p);

@@ -25,12 +25,28 @@ function Cover($properties) {
   }
 }
 $last = ''
+$commands = [System.IO.StreamReader]::new([Console]::OpenStandardInput())
+$inputTask = $commands.ReadLineAsync()
 while ($true) {
   try {
     $s = $mgr.GetCurrentSession()
     if ($mode -ne 2) {
       $spotify = $mgr.GetSessions() | Where-Object { $_.SourceAppUserModelId -like '*Spotify*' } | Select-Object -First 1
       if ($mode -eq 1 -or ($spotify -and $spotify.GetPlaybackInfo().PlaybackStatus -eq 'Playing')) { $s = $spotify }
+    }
+    if ($inputTask -and $inputTask.IsCompleted) {
+      $button = $inputTask.Result
+      $inputTask = $null
+      if ($null -ne $button) {
+        $inputTask = $commands.ReadLineAsync()
+        if ($s) {
+          switch ($button) {
+            '0' { [void](Await ($s.TrySkipPreviousAsync()) ([bool])) }
+            '1' { [void](Await ($s.TryTogglePlayPauseAsync()) ([bool])) }
+            '2' { [void](Await ($s.TrySkipNextAsync()) ([bool])) }
+          }
+        }
+      }
     }
     if (!$s) { throw 'No session' }
     $p = Await ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])

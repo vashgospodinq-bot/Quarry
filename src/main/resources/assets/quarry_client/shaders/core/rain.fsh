@@ -129,6 +129,15 @@ vec4 astronomical(vec3 ray,float t,vec4 opts){
     }
     return vec4(col,clamp(max(max(col.r,col.g),col.b)*1.4,0.,1.));
 }
+float cloudField25(vec3 q){
+    float z=floor(q.z),f=fract(q.z);
+    return mix(noise(q.xy+z*vec2(31.,53.)),noise(q.xy+(z+1.)*vec2(31.,53.)),f*f*(3.-2.*f));
+}
+float vapor25(vec2 x,float z){
+    vec3 q=vec3(x,z*1.73);
+    float mass=.61*cloudField25(q)+.27*cloudField25(q*2.13)+.12*cloudField25(q*5.16);
+    return smoothstep(.31,.69,mass-.58*abs(z-.5));
+}
 vec4 skyLight(vec3 ray,float t){
     float h=max(0.,ray.y);
     vec2 p=ray.xz/(h+.22);
@@ -161,31 +170,42 @@ vec4 skyLight(vec3 ray,float t){
     bool slab=Tiles[0].w==947. && Tiles[2].w>0.;
     float centre=slab?Tiles[1].w-Tiles[2].y:190.;
     float thickness=slab?Tiles[2].w:34.;
-    if(Detail.x>0. && abs(ray.y)>.025 && centre*sign(ray.y)>-.5*thickness){
+    float mask=smoothstep(-.05,.08,ray.y);
+    if(Detail.x>0.){
+        float dy=abs(ray.y)<.0001?.0001:ray.y;
+        float t0=(centre-.5*thickness)/dy,t1=(centre+.5*thickness)/dy;
+        float entry=max(0.,min(t0,t1)),exitAt=min(1600.,max(t0,t1));
+        float stepLen=(exitAt-entry)/Detail.x;
         float trans=1.;
         vec3 cloudColor=vec3(0.);
-        for(int j=0;j<8;j++){
-            if(float(j)>=Detail.x || trans<.04)break;
-            float z=(float(j)+.5)/Detail.x;
-            if(ray.y<0.)z=1.-z;
-            float travel=(centre+thickness*(z-.5))/ray.y;
-            if(travel<0.)continue;
-            vec2 anchor=slab?Tiles[2].xz:vec2(0.);
-            vec2 samplePos=(anchor+ray.xz*travel)*.008+vec2(t*.019,t*.004);
-            float density=smoothstep(.37,.72,silk(samplePos*2.6)-.63*abs(z-.5));
-            float stepAlpha=1.-exp(-density*5./Detail.x);
-            float inner=silk(samplePos*2.6+vec2(.083,.051))-.63*abs(z-.42);
-            float shadow=exp(-3.4*max(0.,inner-.39));
-            float rim=pow(1.-density,3.)*smoothstep(.12,.41,density);
-            vec3 lit=mix(vec3(.31,.38,.62),vec3(1.,.94,.88),z)*(day+.12)*(.59+.47*shadow);
-            lit+=vec3(1.,.74,.59)*rim*day*.71;
+        vec2 anchor=slab?Tiles[2].xz:vec2(0.);
+        vec2 drift=t*(vec2(.008,.003)+Climate.xy*.019);
+        float storm=slab?Tiles[1].y:0.;
+        float shift=hash(floor(gl_FragCoord.xy))*.64+.18;
+        for(int j=0;j<32;j++){
+            if(float(j)>=Detail.x||trans<.012||stepLen<=0.)break;
+            float travel=entry+(float(j)+shift)*stepLen;
+            float z=.5+(travel*dy-centre)/max(1.,thickness);
+            vec2 samplePos=(anchor+ray.xz*travel)*.013+drift;
+            float density=vapor25(samplePos,z);
+            if(density<.001)continue;
+            float stepAlpha=1.-exp(-density*min(12.,stepLen)*(.114+.046*storm));
+            float shadow=0.;
+            for(int k=1;k<=4;k++){
+                float d=float(k)*.085;
+                shadow+=vapor25(samplePos+vec2(.72,.24)*d,z+d);
+            }
+            float light=exp(-shadow*.61);
+            vec3 lit=mix(vec3(.27,.34,.53),vec3(1.,.95,.87),.19+.43*z+.36*light);
+            lit*=day*(1.-.44*storm)+.065;
+            lit+=vec3(1.,.73,.57)*light*pow(1.-density,3.)*day*.46;
             cloudColor+=trans*stepAlpha*lit;
             trans*=1.-stepAlpha;
         }
         col=col*trans+cloudColor;
         alpha=1.-(1.-alpha)*trans;
+        mask=max(mask,1.-trans);
     }
-    float mask=Detail.x>0.&&centre<0.?smoothstep(.025,.12,abs(ray.y)):smoothstep(-.05,.08,ray.y);
     return vec4(col/max(.25,alpha),clamp(alpha,0.,.87)*mask);
 }
 vec4 ocean(vec2 p,vec3 eye,float t){
@@ -316,6 +336,9 @@ vec3 powder(vec2 p,float sun,float crease){
     pale+=vec3(.069,.089,.11)*back*(.4+.6*bank);
     pale+=vec3(.036,.052,.083)*(crust-.5)*mid;
     pale*=1.-.18*crease;
+    float dusk25=1.-smoothstep(.0,.34,abs(sun-.64));
+    pale+=vec3(.085,.027,.012)*dusk25*shade;
+    pale=mix(pale,vec3(.35,.45,.67),smoothstep(.04,.31,crease)*.48);
     color=mix(color,pale,Frost.x*.86);
     vec2 facets=p*18.;
     vec2 id21=floor(facets);
@@ -644,23 +667,28 @@ void main(){
         return;
     }
     float wet=abs(controls.z);
-    if(controls.z<0.)p*=.43;
+    vec2 ground=p;
+    if(controls.z<0.){
+        p*=.285;
+        p+=.16*vec2(silk(p*1.23),silk(p*1.17+17.));
+    }
     float basin=.68*noise(p*1.27)+.25*noise(p*3.21)+.07*noise(p*11.);
-    if(controls.z<0.)basin+=.056;
+    if(controls.z<0.)basin+=.041;
     float edge=basin-(.686-.335*wet);
     float puddle=smoothstep(-.033,.034,edge);
     float lip=1.-smoothstep(.002,.039,abs(edge));
     vec3 eye=normalize(relative);
     float fresnel=pow(1.-clamp(-eye.y,0.,1.),3.);
-    vec2 ripple=vec2(dFdx(rings),dFdy(rings))*.16;
+    vec2 ripple=vec2(dFdx(rings),dFdy(rings))*.34;
+    ripple+=.016*vec2(sin(ground.y*15.+t*3.),cos(ground.x*17.+t*2.));
     vec2 flow=.027*Climate.xy*t;
-    float cloud=noise(eye.xz*6.+p*.13+vec2(controls.x*.052,0.)+ripple-flow);
-    float grain=noise(p*27.);
+    float cloud=silk(eye.xz/(.15+abs(eye.y))*2.1+ground*.012+vec2(controls.x*.028,0.)+ripple-flow);
+    float grain=noise(ground*27.);
     float glint=smoothstep(.84,.99,dot(normalize(vec3(.5,-.47,.76)),eye)+.056*(grain-.5));
     vec3 sky=mix(vec3(.14,.25,.42),vec3(.69,.85,.98),cloud)*bounds.w;
     vec3 film=mix(vec3(.032,.055,.08),sky,.19+.58*fresnel+.17*grain);
     vec3 result=mix(film,sky*(.57+.66*fresnel)+vec3(.36,.39,.43)*glint,puddle);
-    result+=vec3(.56,.79,1.)*rings*mix(.25,1.,puddle);
+    result+=vec3(.46,.66,.87)*rings*mix(.14,.77,puddle);
     result+=lip*(.08+.19*fresnel)*sky;
     float spec=pow(max(0.,dot(reflect(eye,vec3(0.,1.,0.)),normalize(vec3(.52,.34,.77)))),28.);
     result+=puddle*(spec*vec3(.82,.73,.58)+.09*vec3(.24,.43,.74));

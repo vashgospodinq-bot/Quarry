@@ -1024,7 +1024,7 @@ public class Config {
          new Setting("power","Intensity %",null,10,100,80),new Setting("wind","Wind %",null,0,100,46),
          new Setting("immersive","Living seasons",onOff(),0,0,1),new Setting("traces","Footprints",onOff(),0,0,1),new Setting("flakes","Snow size %",null,40,175,100),new Setting("snowfall","Snow speed %",null,30,200,85),
          new Setting("crystals","Ice crystals",onOff(),0,0,1),new Setting("replace","Snow instead of rain",onOff(),0,0,1),
-         new Setting("drifts","Snow depth (cm)",null,0,30,14),new Setting("cover","Snow cover",onOff(),0,0,1),
+         new Setting("whiteout","Зимняя дымка %",null,0,100,65),new Setting("drifts","Snow depth (cm)",null,0,30,14),new Setting("cover","Snow cover",onOff(),0,0,1),
          new Setting("snowrange","Snow distance",null,20,64,60),new Setting("relief","Powder relief %",null,0,100,76),new Setting("twinkle","Crystal glints %",null,0,100,64),
          new Setting("lens","Frost",onOff(),0,0,1),new Setting("quality","Quality",new String[]{"Low","Medium","High","Ultra"},0,0,1))),
       Map.entry("gusts",List.of(new Setting("force","Wind %",null,10,180,85))),
@@ -1038,7 +1038,7 @@ public class Config {
       Map.entry("rain",List.of(new Setting("wide","Rain Pro",onOff(),0,0,1),new Setting("distance","Distance (blocks)",null,16,64,48),new Setting("density","Rain density",null,10,100,78),new Setting("wet","Wet ground",null,0,100,85),new Setting("ripples","Ripples",null,0,100,85),
          new Setting("wind","Wind %",null,0,100,42),new Setting("bearing","Wind angle",null,0,359,30),
          new Setting("gust","Gusts",onOff(),0,0,1),new Setting("fall","Fall speed %",null,50,170,100),
-         new Setting("ssr","Puddle reflections",onOff(),0,0,0),new Setting("dry","Dry after rain",onOff(),0,0,1))),
+         new Setting("downpour","Грозовая дымка %",null,0,100,51),new Setting("ssr","Puddle reflections",onOff(),0,0,1),new Setting("dry","Dry after rain",onOff(),0,0,1))),
       Map.entry("liquidui",List.of(new Setting("bend","Refraction",null,0,100,68),new Setting("shade","Shade %",null,15,95,56))),
       Map.entry("menustyle",List.of(new Setting("skin","Стиль меню",Look.MENU,0,0,0),new Setting("scale","Menu scale %",null,65,180,122),new Setting("motion","Animation",new String[]{"Float","Slide","Zoom","Instant"},0,0,0),new Setting("opacity","Opacity %",null,30,100,95),
          new Setting("speed","Animation %",null,50,200,100),new Setting("layout","Layout",new String[]{"Grid","List"},0,0,0),
@@ -1167,7 +1167,7 @@ public class Config {
          new Setting("size","Size %",null,60,160,100),
          new Setting("offset","Offset ms",null,-3000,3000,0))),
       Map.entry("hud_media", List.of(new Setting("source","Source",new String[]{"Auto","Spotify","System"},0,0,0), new Config.Setting("bar", "Progress Bar", onOff(), 0, 0, 1))),
-      Map.entry("mainmenu", List.of(new Setting("wall","Wallpaper",new String[]{"Meadow","Stars","Orbit","Dusk","Glacier","Neon Drive","Moonrise"},0,0,0),new Setting("intro","Intro",onOff(),0,0,1),new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
+      Map.entry("mainmenu", List.of(new Setting("winter","Зимняя деревня",onOff(),0,0,1),new Setting("wall","Wallpaper",new String[]{"Meadow","Stars","Orbit","Dusk","Glacier","Neon Drive","Moonrise"},0,0,0),new Setting("intro","Intro",onOff(),0,0,1),new Config.Setting("clock", "Show Clock", onOff(), 0, 0, 1))),
       Map.entry(
          "attackind", List.of(new Config.Setting("style", "Style", new String[]{"Ring", "Bar"}, 0, 0, 0), new Config.Setting("size", "Size", null, 6, 20, 11))
       ),
@@ -1486,7 +1486,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-rc.24";
+   public static final String VERSION = "1.16.0-rc.25";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

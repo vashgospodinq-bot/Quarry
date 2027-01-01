@@ -5,7 +5,6 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.text.Text;
-import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 import org.lwjgl.glfw.GLFW;
 import static java.lang.Math.*;
 
@@ -75,6 +74,19 @@ public final class PrismBar {
       int bg=alpha<<24|0x090c19;
       boolean still=Config.setting("menustyle","motion")==3||option("motion")==0;
       double phase=still?0:System.nanoTime()*2.8e-9;
+      if(Look.id()==2&&style==0){
+         Ui.rrect(g,x-1,y-1,184,24,8,alpha<<24|0x0d0e12);
+         for(int i=0;i<9;i++){
+            int sx=x+2+20*i;
+            Ui.rrect(g,sx,y+2,18,18,5,0x16ffffff);
+            if(Utility.locked(i))Ui.rrect(g,sx+13,y+2,4,4,2,0xffffc46a);
+            if(option("keys")==1)Ui.text(g,MinecraftClient.getInstance().textRenderer,""+(i+1),sx,y+1,-1,.65f,false,false);
+         }
+         int cursor=x+1+round(pos*20);
+         Ui.rrect(g,cursor,y+1,20,20,6,0x41eeeaff);
+         Ui.ring(g,cursor,y+1,20,20,6,0xb9ffffff);
+         return;
+      }
       if(style==0||style==2){
          LiquidUI.panel(g,x,y,182,22,8,bg);
          Ui.rrect(g,x+1,y+1,180,20,7,(alpha/3<<24)|0x07081b);
@@ -127,7 +139,7 @@ public final class PrismBar {
          return;
       }
       if(!valid||!pressed||mc.currentScreen!=null)return;
-      int key=KeyBindingHelper.getBoundKeyOf(binding).getCode();
+      int key=net.minecraft.client.util.InputUtil.fromTranslationKey(binding.getBoundKeyTranslationKey()).getCode();
       if(key>=32&&key<=GLFW.GLFW_KEY_LAST)mc.setScreen(new Dial(key,mc.player));
    }
    private static final class Dial extends Screen {

@@ -77,7 +77,8 @@ public final class Rain {
       windX=force*Math.cos(angle);windZ=force*Math.sin(angle);
       boolean soak=rain||(Habitat.season()!=4&&mc.world!=null&&mc.world.isRaining());
       film=clampFilm(film+(float)(soak?dt/4:-dt/14));
-      wetness=Habitat.season()==4&&!rain?0:rain?1:Config.setting("rain","dry")==1?Math.max(0,wetness-dt/10):0;
+      wetness=Habitat.season()==4&&!rain?0:rain?Math.min(1,Math.max(.28,wetness)+dt*.18)
+          :Config.setting("rain","dry")==1?Math.max(0,wetness-dt/17):0;
       boolean winter=Habitat.season()==4 && Config.setting("yearcycle","cover")==1;
       snow=winter?Math.min(1,Math.max(.72,snow)+dt/8):Math.max(0,snow-dt/5);
    }
@@ -259,7 +260,7 @@ public final class Rain {
       }
       // Skip four invisible quads per tile when only ground/water shaders are active.
       int stride=flurry>0 || rain || (flags&((1<<8)|(1<<10)|(1<<11)|(1<<13)))!=0?STRIDE:6;
-      data.putFloat(stride).putFloat(clouds?(Config.get("optimize")?4:8):0).putFloat(shore?1:0).putFloat(weatherArt?2:wind?1:0).putFloat(flurry);
+      data.putFloat(stride).putFloat(clouds?32:0).putFloat(shore?1:0).putFloat(weatherArt?2:wind?1:0).putFloat(flurry);
       mc.gameRenderer.getBasicProjectionMatrix(QuarryClient.worldFov).get(176,data);
       data.position(240);
       data.putFloat((float)windX).putFloat((float)windZ).putFloat(flurry>0?Config.setting("yearcycle","snowfall")*.01F:Config.setting("rain","fall")*.01F).putFloat((float)snow);
