@@ -41,11 +41,12 @@ final class FightStats {
          apples=inv.count(Items.GOLDEN_APPLE)+inv.count(Items.ENCHANTED_GOLDEN_APPLE);
          pearls=inv.count(Items.ENDER_PEARL);totems=inv.count(Items.TOTEM_OF_UNDYING);
       }
-      if(Config.get("pvpshield")){
+      if(Config.get("pvpshield")||Config.get("shieldfall")){
          var held=p.getOffHandStack().isOf(Items.SHIELD)?p.getOffHandStack():p.getMainHandStack();
          boolean equipped=held.isOf(Items.SHIELD);
          boolean cooling=equipped && p.getItemCooldownManager().getCooldownProgress(held,0F)>0;
-         if(equipped && shieldCooling!=cooling)Hud.notice(cooling?"Щит на перезарядке":"Щит готов");
+         if(cooling&&!shieldCooling)Living22.shield(p);
+         if(Config.get("pvpshield")&&equipped && shieldCooling!=cooling)Hud.notice(cooling?"Щит на перезарядке":"Щит готов");
          shieldCooling=cooling;
       }else shieldCooling=false;
    }

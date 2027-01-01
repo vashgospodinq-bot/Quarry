@@ -19,7 +19,7 @@ public final class Cinema {
    private static Object world;
    private static long start;
    private static float yaw;
-   private static boolean custom,manual;
+   private static boolean custom,manual,guides;
    private static float tilt,range;
    private static void stop(MinecraftClient mc){
       if(previous!=null && mc.options.getPerspective()==Perspective.THIRD_PERSON_BACK)mc.options.setPerspective(previous);
@@ -52,6 +52,13 @@ public final class Cinema {
    static String command(MinecraftClient mc,String[] args){
       tick(mc);
       String op=args.length==0?"orbit":args[0];
+      if(op.equals("grid")){guides=!guides;return guides?"Сетка включена":"Сетка выключена";}
+      if(op.equals("undo")||op.equals("reverse")){
+         if(path.isEmpty())return "Маршрут пуст";
+         stop(mc);
+         if(op.equals("undo")){path.removeLast();return "Осталось точек · "+path.size();}
+         java.util.Collections.reverse(path);return "Маршрут развёрнут";
+      }
       if(op.equals("save")||op.equals("load"))return route(mc,op,args);
       if(op.equals("stop")){stop(mc);return "Cinema · стоп";}
       if(op.equals("clear")){stop(mc);path.clear();return "Точки удалены";}
@@ -99,15 +106,24 @@ public final class Cinema {
       range=clamp(range-dir*.4F,1.5F,12F);
       return true;
    }
+   private static double smooth(double a,double b,double c,double d,double t){
+      double v=c-b;
+      double m=(b-a)*v<=0?0:2*(b-a)*v/(c-a);
+      double n=(d-c)*v<=0?0:2*(d-c)*v/(d-b);
+      return b+t*(m+t*(3*v-2*m-n+t*(m+n-2*v)));
+   }
    private static Key sample(){
       if(manual)return new Key(yaw,tilt,range);
       double u=progress();
       if(!custom)return new Key(yaw+(float)(360*u),(float)(12-15*sin(TAU*u)),Config.setting("cinema","radius")*(float)(.85+.15*cos(TAU*u)));
-      double x=u*(path.size()-1);int i=min(path.size()-2,(int)x);
+      double x=u*u*(3-2*u)*(path.size()-1);int i=min(path.size()-2,(int)x);
       Key a=path.get(i),b=path.get(i+1);
-      float f=(float)(x-i);f=f*f*(3-2*f);
-      return new Key(a.yaw+(float)IEEEremainder(b.yaw-a.yaw,360)*f,a.pitch+(b.pitch-a.pitch)*f,a.distance+(b.distance-a.distance)*f,
-         a.fixed,a.x+(b.x-a.x)*f,a.y+(b.y-a.y)*f,a.z+(b.z-a.z)*f);
+      double f=x-i;
+      Key p=path.get(max(0,i-1)),q=path.get(min(path.size()-1,i+2));
+      double end=a.yaw+IEEEremainder(b.yaw-a.yaw,360);
+      return new Key((float)smooth(a.yaw+IEEEremainder(p.yaw-a.yaw,360),a.yaw,end,end+IEEEremainder(q.yaw-b.yaw,360),f),
+         (float)smooth(p.pitch,a.pitch,b.pitch,q.pitch,f),(float)smooth(p.distance,a.distance,b.distance,q.distance,f),a.fixed,
+         smooth(p.x,a.x,b.x,q.x,f),smooth(p.y,a.y,b.y,q.y,f),smooth(p.z,a.z,b.z,q.z,f));
    }
    public static net.minecraft.util.math.Vec3d position(){
       if(ArrowTake.active())return ArrowTake.eye();
@@ -123,6 +139,7 @@ public final class Cinema {
          Ui.gradV(g,0,h*2/3,w,h,0,0x48050819);
       }
       if(previous==null)return;
+      if(guides)for(int i=1;i<3;i++){g.fill(w*i/3,0,w*i/3+1,h,0x56ffffff);g.fill(0,h*i/3,w,h*i/3+1,0x56ffffff);}
       if(Config.setting("cinema","focus")==1){
          int pad=w/7;
          for(int i=0;i<2;i++)LiquidUI.lens(g,i==0?0:w-pad,0,pad,h,0,0x26050512,true);

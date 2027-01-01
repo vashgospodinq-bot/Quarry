@@ -139,6 +139,13 @@ final class ClimateFX {
             double ox=x+side*cos(yaw)*1.15,oz=z+side*sin(yaw)*1.15;
             for(int i=0;i<12;i++){
                 double k=i*.25,l=k+.25;
+                double speed=clamp(velocity.length()-.57,0,1);
+                if(speed>0){
+                    double angle=side*(i*.65+mc.player.age*.26);
+                    double radius=.08+.024*i;
+                    glow(ox+back.x*k+radius*cos(angle)*cos(yaw),y+.42+back.y*k+radius*sin(angle),
+                         oz+back.z*k+radius*cos(angle)*sin(yaw),.13+.024*i,0xe0f8ff,(float)(.31*speed*(1-i/12.)));
+                }
                 float alpha=(12-i)*.045F;
                 line(ox+back.x*k,y+.42+back.y*k,oz+back.z*k,ox+back.x*l,y+.42+back.y*l,oz+back.z*l,
                     .034,.028,side==1?Config.accent():Config.accent2(),alpha,alpha-.045F);

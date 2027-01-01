@@ -169,7 +169,7 @@ final class LivingYear {
                 double k=1.1+.29*pow(sin(8*a+t),4);
                 line(u,v,r*sin(a),x+(u-x)*k,y+(v-y)*k,r*sin(a)*k,.19,.03,0xff9546,.83F,0);
             }
-            double shift=sin(t*.046)*4;
+            double shift=sin((((mc.world.getTime()+mc.getRenderTickCounter().getTickProgress(false))*.05)%4096)*.046)*4;
             for(int j=0;j<64;j++){
                 double a=TAU*j/64,b=TAU*(j+1)/64;
                 quad(x*.94,y*.94,shift,0x100d19,1,x*.94+sin(phase)*4.4*cos(a),y*.94-cos(phase)*4.4*cos(a),shift+4.4*sin(a),0x100d19,1,x*.94+sin(phase)*4.4*cos(b),y*.94-cos(phase)*4.4*cos(b),shift+4.4*sin(b),0x100d19,1,x*.94,y*.94,shift,0x100d19,1);

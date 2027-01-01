@@ -31,7 +31,7 @@ public final class WeaponGlow {
       .withVertexFormat(VertexFormats.EMPTY, VertexFormat.DrawMode.TRIANGLES)
       .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST).withDepthWrite(false)
       .withCull(false).withBlend(BlendFunction.TRANSLUCENT).build();
-   private static final ByteBuffer DATA = ByteBuffer.allocateDirect(544+24*24*4+64+Finale.BYTES+Vesper.BYTES+32).order(ByteOrder.nativeOrder());
+   private static final ByteBuffer DATA = ByteBuffer.allocateDirect(544+24*24*4+64+Finale.BYTES+Vesper.BYTES+96).order(ByteOrder.nativeOrder());
    private static GpuBuffer settings;
    private static GpuTexture scene;
    private static GpuTextureView sceneView;
@@ -127,6 +127,8 @@ public final class WeaponGlow {
       boolean outline = visible && (Config.get("weaponglow")||evolution);
       int mode = visible&&Config.get("bladecraft")?21+Config.setting("bladecraft","style"):Config.get("portalhands")? 19 : enchanted ? 20 : Config.get("prismforge") ? 4+Config.setting("prismforge","style") : visible && Config.get("crystalweapons") ? 2 : captured && Config.get("liquidglass") ? 3 : Config.get("galaxyhand") ? 1 : 0;
       int extra=Armory.flags(visible);
+      var archer=MinecraftClient.getInstance().player;
+      if(archer!=null&&Config.get("bowheat")&&archer.isUsingItem()&&archer.getActiveItem().isOf(Items.BOW))extra|=1024;
       if(captured&&held){
          if(visible&&Config.get("qmetal"))extra|=128;
          if(Config.get("qmaterial"))extra|=256;
@@ -172,9 +174,10 @@ public final class WeaponGlow {
       Armory.write(DATA,extra);
       while(DATA.hasRemaining())DATA.putFloat(0);
       DATA.position(DATA.capacity()-32);
+      float tension=(extra&1024)==0?0:Math.min(1f,archer.getItemUseTime()/20f);
       DATA.putFloat(Config.setting("qmaterial","surface")).putFloat(Config.setting("qmaterial","shine")*.01f)
           .putFloat(Config.setting("qmaterial","warp")*.01f).putFloat(Config.setting("qmaterial","emit")*.01f)
-          .putFloat(Config.setting("qmaterial","flow")*.01f).putFloat(FrostWorld.wet).putFloat(0).putFloat(0);
+          .putFloat(Config.setting("qmaterial","flow")*.01f).putFloat(FrostWorld.wet).putFloat(tension).putFloat(0);
       DATA.flip();
       submit(color,depth,captured||(extra&16)!=0);
    }

@@ -14,7 +14,7 @@ import org.lwjgl.glfw.GLFW;
 /** Local data only. Links contain profile names and never session credentials. */
 final class FrostDesk {
     static final String[][] ITEMS={
-      {"Visuals","qmetal","Liquid Metal","Хром и отражения на инструментах"},
+      {"Visuals","qmetal","Liquid Metal","Хром и отражение окружения на клинках"},
       {"Visuals","qflame","Real Fire","Языки пламени над огнём и кострами"},
       {"Visuals","qdrops","Water Droplets","Капли на предметах после выхода из воды"},
       {"Visuals","qgrass","Dynamic Grass","Расступается шейдерная трава рядом с игроком"},

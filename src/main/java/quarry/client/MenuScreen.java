@@ -103,6 +103,7 @@ public class MenuScreen extends Screen {
       m.wardrobe=action.equals("@outfits");m.syncDialog=action.equals("@sync");return m;
    }
    static MenuScreen edit(String id){MenuScreen m=new MenuScreen();home=false;themes=false;m.settingsFor=id;return m;}
+   private final int originalLook=Look.menuId(),originalHud=Config.setting("hudscale","edition");
    public MenuScreen() {
       super(Text.literal("Quarry"));
       if(cosCat==0 || cosCat==3)desiredYaw=160;
@@ -163,9 +164,15 @@ public class MenuScreen extends Screen {
       try {
          Ui.minimalMenu=false;
          Look.inMenu=true;
+         boolean compare=Config.get("lookdiff")&&Beyond22.alt();
+         if(compare)Look.compare=originalLook;
          this.renderMenu(ctx, mouseX, mouseY, delta, p);
+         if(compare){
+            Ui.rrect(ctx,6,6,154,20,8,0xf00b0c19);
+            Ui.draw(ctx,textRenderer,"До  /  "+Look.NAMES[originalLook],14,12,-1,false);
+         }
       } finally {
-         Look.inMenu=false;
+         Look.compare=-1;Look.inMenu=false;
          Ui.minimalMenu=false;
          Ui.GA = 1.0F;
       }
@@ -287,7 +294,11 @@ public class MenuScreen extends Screen {
             Ui.rrect(g,(px+trailX[k]-d)/2,(py+trailY[k]-d)/2,d,d,d/2,((12-j)*9<<24)|(color&0xffffff));
          LiquidUI.surface(g,trailX[k]-d/2,trailY[k]-d/2,d,d,d/2,((12-j)*14<<24)|(color&0xffffff));
       }
-      Ui.ring(g,mx-5,my-5,10,10,5,0x96000000|(color&0xffffff));
+      double speed=trail>1?Math.hypot(mx-trailX[(trail-2)%12],my-trailY[(trail-2)%12]):0;
+      int r=5+(int)Math.min(4,speed*.17);
+      LiquidUI.surface(g,mx-r,my-r,r*2,r*2,r,0x46000000|(color&0xffffff));
+      Ui.ring(g,mx-r,my-r,r*2,r*2,r,0x99000000|(color&0xffffff));
+      Ui.rrect(g,mx-r/2,my-r/2,3,2,1,0xdfffffff);
    }
    private void miniature(DrawContext g,int x,int y,int acc){
       String key=settingsFor==null?underCursor:settingsFor;
@@ -436,7 +447,8 @@ public class MenuScreen extends Screen {
    }
    private boolean stylesOpen;
    private long stylesSince;
-   private int stylesX,stylesY;
+   private int stylesX,stylesY,styleFirst;
+   private static final int VISIBLE=12;
    private static final int STYLE_COL=134,STYLE_ROW=19;
    private void drawStyles(DrawContext g,int mx,int my){
       int x=stylesX,y=stylesY;
@@ -445,24 +457,30 @@ public class MenuScreen extends Screen {
       Ui.GA*=t;
       g.getMatrices().pushMatrix();
       g.getMatrices().translate(0,-9*(1-t)*(1-t));
-      int h=32+STYLE_ROW*Look.MENU.length;
+      int h=72+STYLE_ROW*VISIBLE;
+      int demoId=Look.compare>=0?originalHud:Config.setting("hudscale","edition");
+      int hoveredRow=(my-y-25)/STYLE_ROW;
+      if(mx>=x+6&&mx<x+135&&my>=y+25&&hoveredRow<VISIBLE&&styleFirst+hoveredRow<Look.NAMES.length)
+         demoId=styleFirst+hoveredRow;
       Ui.rrect(g,x-3,y-1,282,h+7,15,0x62000000);
       Ui.rrect(g,x,y,276,h,12,0xff10111d);
       Ui.ring(g,x,y,276,h,12,0x586f739a);
-      Ui.fill(g,x+137,y+12,x+138,y+h-10,0x24ffffff);
+      Ui.fill(g,x+137,y+12,x+138,y+h-50,0x24ffffff);
       for(int col=0;col<2;col++){
          int left=x+6+col*STYLE_COL;
          String[] names=col==0?Look.NAMES:Look.MENU;
          int selected=col==0?Config.setting("hudscale","edition"):Config.setting("menustyle","skin");
-         Ui.draw(g,textRenderer,col==0?"HUD":"Меню",left+8,y+9,0xffd9dafa,false);
-         for(int n=0;n<names.length;n++){
+         if(Look.compare>=0)selected=col==0?originalHud:originalLook+1;
+         Ui.draw(g,textRenderer,(col==0?"HUD":"Меню")+"   "+(styleFirst+1)+"–"+Math.min(names.length,styleFirst+VISIBLE)+" / "+names.length,left+8,y+9,0xffd9dafa,false);
+         for(int n=styleFirst;n<Math.min(names.length,styleFirst+VISIBLE);n++){
             int i=col==0?n:n==0?Config.setting("hudscale","edition"):n-1;
-            int top=y+25+n*STYLE_ROW;
+            int top=y+25+(n-styleFirst)*STYLE_ROW;
             boolean on=selected==n,hot=mx>=left&&mx<left+129&&my>=top&&my<top+STYLE_ROW;
             int tint=Look.tone(i,.4);
             if(on||hot)Ui.rrect(g,left,top,129,18,6,on?Ui.lerp(0xff171929,tint,.24f):0xff272839);
-            Ui.rrect(g,left+7,top+5,15,8,4,Look.A[i]);
-            Ui.rrect(g,left+13,top+5,9,8,4,Look.B[i]);
+            if(i>=14)LiveHud.paint(g,i,left+4,top+3,21,12,4,255,.84F);
+            else Ui.rrect(g,left+7,top+5,15,8,4,Look.A[i]);
+            if(i<14)Ui.rrect(g,left+13,top+5,9,8,4,Look.B[i]);
             Ui.draw(g,textRenderer,names[n],left+28,top+5,on?-1:0xffc5c6dc,false);
             if(on){
                Ui.ring(g,left,top,129,18,6,0x66000000|(tint&0xffffff));
@@ -470,14 +488,28 @@ public class MenuScreen extends Screen {
             }
          }
       }
+      int foot=y+h-39;
+      int colA=Look.A[demoId],colB=Look.B[demoId];
+      Ui.fill(g,x+9,foot-6,x+267,foot-5,0x24ffffff);
+      if(demoId>=14)LiveHud.paint(g,demoId,x+8,foot,152,30,8,248,.8f);
+      else {
+         Ui.rrect(g,x+8,foot,152,30,8,Ui.lerp(0xff101118,colA,.15f));
+         Ui.ring(g,x+8,foot,152,30,8,0x76000000|(colB&0xffffff));
+      }
+      Ui.draw(g,textRenderer,"Quarry",x+17,foot+10,-1,false);
+      Ui.draw(g,textRenderer,client.getCurrentFps()+" fps",x+76,foot+10,colA,false);
+      Ui.draw(g,textRenderer,Look.NAMES[demoId],x+168,foot+3,colB,false);
+      Ui.text(g,textRenderer,"Колесо • листать",x+168,foot+18,0xffb1b6cf,.76f,false,false);
       g.getMatrices().popMatrix();
+      Ui.rrect(g,x+272,y+25+styleFirst*STYLE_ROW*VISIBLE/Look.MENU.length,2,VISIBLE*STYLE_ROW*VISIBLE/Look.MENU.length,1,0xb8c1acff);
       Ui.GA=saved;
    }
    private void chooseStyle(double mx,double my,int button){
       stylesOpen=false;
       if(button!=0||my<stylesY+25||mx<stylesX+6)return;
       int offset=(int)(mx-stylesX-6),col=offset/STYLE_COL,n=(int)(my-stylesY-25)/STYLE_ROW;
-      if(col>1||offset%STYLE_COL>=129)return;
+      if(col>1||offset%STYLE_COL>=129||n>=VISIBLE)return;
+      n+=styleFirst;
       String[] names=col==0?Look.NAMES:Look.MENU;
       if(n>=names.length)return;
       Config.setSetting(col==0?"hudscale":"menustyle",col==0?"edition":"skin",n);
@@ -1132,7 +1164,7 @@ public class MenuScreen extends Screen {
       }else if(title.equals("Interface")){
          stylesX=x+13;stylesY=y+29;
          homeButton(ctx,x+75,y+2,84,"Стили",stylesOpen,()->{
-            stylesOpen=true;stylesSince=System.nanoTime();dropKey=null;
+            styleFirst=Math.clamp(Config.setting("hudscale","edition")-5,0,Look.MENU.length-VISIBLE);stylesOpen=true;stylesSince=System.nanoTime();dropKey=null;
          });
          for(int i=0;i<3;i++)Ui.fill(ctx,x+143+i,y+11+i,x+148-i,y+12+i,-1);
       }else{
@@ -1751,7 +1783,7 @@ public class MenuScreen extends Screen {
    }
 
    public boolean mouseScrolled(double mx, double my, double scrollX, double scrollY) {
-      if(stylesOpen)return true;
+      if(stylesOpen){styleFirst=Math.clamp(styleFirst-(int)Math.signum(scrollY)*2,0,Look.MENU.length-VISIBLE);return true;}
       if (cosmeticsTab){
          if(!syncDialog && !wardrobe && mx>=pvX && mx<pvX+pvW && my>=pvY && my<pvY+pvH)
             zoomTarget=Math.clamp(zoomTarget+(float)scrollY*.12F,.65F,2.4F);

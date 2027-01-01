@@ -14,6 +14,7 @@ public final class AuroraHud {
       var mc=MinecraftClient.getInstance();
       if(packet.getStatus()!=35 || mc.world==null || mc.player==null)return;
       var target=packet.getEntity(mc.world);
+      Living22.totem(target);
       if(target==mc.player)Report.pops++;
       else if(target instanceof net.minecraft.entity.player.PlayerEntity player)Pvp.pop(player);
    }

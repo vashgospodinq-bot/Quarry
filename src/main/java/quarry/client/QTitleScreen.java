@@ -54,6 +54,7 @@ public final class QTitleScreen extends Screen {
          OrbitScene.draw(g,width*3/4,height/2+(int)tilt,(int)(height*1.65*planetZoom),time+spin);
       }else Wallpaper.draw(g,width,height);
       m.popMatrix();
+      Beyond22.wall(g,width,height,mx,my,time);
       g.fillGradient(0,0,width,height,0x41060b13,0x81060b11);
       boolean festive=Config.get("christmas");
       if(festive && Config.setting("christmas","menu_snow")==1)

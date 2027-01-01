@@ -133,8 +133,8 @@ final class Ledger {
         var p=mc.player;var tr=mc.textRenderer;
         int x=w/2,y=h/2,ink=Config.uiAccent();
         if(Config.get("biomefade")&&nextTint!=0){
-            int c=Ui.lerp(nextTint,tint,blend/80F)&0xffffff;
-            int haze=(int)(26*sin(PI*blend/80.));
+            int c=Ui.lerp(nextTint,tint,(.5f-.5f*(float)cos(PI*blend/80.)))&0xffffff;
+            int haze=(int)(40*pow(sin(PI*blend/80.),2));
             if(haze>0)g.fillGradient(0,h/4,w,h,(haze<<24)|c,c);
             g.fillGradient(0,0,w,h,0x16000000|c,0x03000000|c);
             g.fillGradient(0,h*2/3,w,h,c,0x1b000000|c);

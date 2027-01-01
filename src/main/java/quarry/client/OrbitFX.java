@@ -10,6 +10,8 @@ final class OrbitFX {
    private static boolean perfect,slash;
    private static Object world;
    static void hit(Object level,LivingEntity e,boolean critical){
+      OrbitReview.mark(e);
+      if(critical)Living22.critical(e);
       perfect=critical && Config.get("perfecthit");
       slash=Config.get("swordimpact")||Config.get("freezehit");
       if(!perfect&&!slash)return;

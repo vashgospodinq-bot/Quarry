@@ -56,6 +56,7 @@ final class PostFX extends Screen {
         if(Config.get("caveair")&&FieldLife.inCave())fog=max(.22F,fog);
         if(Config.get("rain")&&(Habitat.season()!=4||Config.setting("yearcycle","replace")==0)&&Config.setting("rain","ssr")==1&&mc.world.getDimension().hasSkyLight()
             &&mc.world.isSkyVisible(mc.player.getBlockPos().up()))values[12]=max(values[12],Config.setting("rain","wet")*.008F);
+        int cinematic=Living22.effects(mc);on|=cinematic!=0;
         int flags=Scenes.air();
         if(MirrorPool.active(mc))flags|=256;
         if(IrisWind.active(mc)||LivingProps.hanging())flags|=1024;
@@ -120,6 +121,7 @@ final class PostFX extends Screen {
             .putFloat(mc.world.getLightLevel(net.minecraft.world.LightType.SKY,pos)/15f);
         Finale.write(data);
         Vesper.write(data,mc);
+        Living22.uniforms(data,mc,eye,partial,cinematic);
         Observatory.write(data,Observatory.active(mc)?Observatory.index(mc):-1,false);
         return true;
     }

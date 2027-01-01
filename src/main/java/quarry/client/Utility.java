@@ -71,6 +71,7 @@ public final class Utility {
          if(now!=null)FrostDesk.applyTheme(mc);
       }
       FrostDesk.tick(mc);
+      OrbitReview.sample(mc);
       if(p==null)return;
       if(p.getX()!=lastX || p.getY()!=lastY || p.getZ()!=lastZ || p.getYaw()!=yaw || p.getPitch()!=pitch ||
             GLFW.glfwGetMouseButton(mc.getWindow().getHandle(),0)==1)active=System.nanoTime();
@@ -221,7 +222,7 @@ public final class Utility {
          Ui.draw(g,mc.textRenderer,Ui.trim(mc.textRenderer,"Ctrl+F   "+search+(typing?"_":""),169),w/2-84,6,-1,false);
       }
       if(!typing)Pack.tip(g,hovered,mx);
-      if(!typing&&hovered!=null)Ledger.inspect(g,hovered.getStack(),mx<w/2?w-110:6,Math.max(4,h/2-50));
+      if(!typing&&hovered!=null&&Beyond22.alt())Ledger.inspect(g,hovered.getStack(),mx<w/2?w-110:6,Math.max(4,h/2-50));
       if(!Config.get("shulkerpeek") || hovered==null || typing)return;
       long win=mc.getWindow().getHandle();
       if(Config.setting("shulkerpeek","trigger")==1 && GLFW.glfwGetKey(win,340)!=1 && GLFW.glfwGetKey(win,344)!=1)return;

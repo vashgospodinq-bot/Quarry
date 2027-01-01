@@ -173,7 +173,11 @@ vec4 skyLight(vec3 ray,float t){
             vec2 samplePos=(anchor+ray.xz*travel)*.008+vec2(t*.019,t*.004);
             float density=smoothstep(.37,.72,silk(samplePos*2.6)-.63*abs(z-.5));
             float stepAlpha=1.-exp(-density*5./Detail.x);
-            vec3 lit=mix(vec3(.35,.41,.63),vec3(1.,.94,.88),z)*(day+.12);
+            float inner=silk(samplePos*2.6+vec2(.083,.051))-.63*abs(z-.42);
+            float shadow=exp(-3.4*max(0.,inner-.39));
+            float rim=pow(1.-density,3.)*smoothstep(.12,.41,density);
+            vec3 lit=mix(vec3(.31,.38,.62),vec3(1.,.94,.88),z)*(day+.12)*(.59+.47*shadow);
+            lit+=vec3(1.,.74,.59)*rim*day*.71;
             cloudColor+=trans*stepAlpha*lit;
             trans*=1.-stepAlpha;
         }

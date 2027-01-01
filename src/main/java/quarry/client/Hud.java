@@ -370,6 +370,12 @@ public class Hud {
          double nearest=origin;
          int gap=Config.setting("hudscale","gap");
          double threshold=Config.setting("hudscale","snap")+.1;
+         if(Config.get("magnet")){
+            for(int guide:new int[]{gap,limit-gap-length,(limit-length)/2}){
+               double delta=Math.abs(origin-guide);
+               if(delta<threshold){threshold=delta;nearest=guide;}
+            }
+         }
          for (Box b:prevHits) {
             if (b.id.equals(id)) continue;
             int start=axis==0?b.x:b.y, size=axis==0?b.w:b.h;
@@ -507,6 +513,11 @@ public class Hud {
                      if(f[0]!=a)Ui.fill(ctx,(int)f[0],0,(int)f[0]+1,SH,ink);
                      if(f[1]!=v)Ui.fill(ctx,0,(int)f[1],SW,(int)f[1]+1,ink);
                      if(!Config.get("magnet")){f[0]=a;f[1]=v;}
+                     else if(a!=f[0]||v!=f[1]){
+                        int lx=(int)f[0]-(dragId.equals("al")?b.w:0),ly=(int)f[1];
+                        Ui.ring(ctx,lx-2,ly-2,b.w+4,b.h+4,6,ink);
+                        Ui.draw(ctx,TR,lx+" × "+ly,lx,Math.max(1,ly-12),-1,false);
+                     }
                   }
                   boolean al = dragId.equals("al");
                   f[0] = Math.max(al ? (double)b.w() : 0.0, Math.min(al ? (double)ctx.getScaledWindowWidth() : (double)(ctx.getScaledWindowWidth() - b.w()), f[0]));
@@ -631,6 +642,7 @@ public class Hud {
    }
 
    public static void render(DrawContext ctx, RenderTickCounter tick) {
+      LiveHud.sample(MinecraftClient.getInstance());
       FrostDesk.drawHud(MinecraftClient.getInstance(),()->frame21(ctx,tick));
    }
    private static void frame21(DrawContext ctx,RenderTickCounter tick){
@@ -1209,6 +1221,14 @@ public class Hud {
                continue;
             }
             G.drawItem(stack,cx-8,top);
+            if(Config.get("wearcrack")&&stack.isDamageable()){
+               float damage=(float)stack.getDamage()/stack.getMaxDamage();
+               for(int j=0;j<(int)(damage*15);j++){
+                  int dx=cx-5+j%7+(int)Math.round(1.4*Math.sin(j*1.5)),dy=top+1+j;
+                  G.fill(dx,dy,dx+2,dy+1,0xee160f24);
+                  G.fill(dx+1,dy,dx+2,dy+1,damage>.75f?0xfffe7062:0xffdfbf98);
+               }
+            }
             boolean damageable = stack.isDamageable();
             int pct = damageable ? durability(stack) : 100;
             int col = pct <= 10 ? 0xFFFF617D : pct <= 30 ? 0xFFFFC46B : Ui.lerp(ACC,0xffa2ffde,.66F);

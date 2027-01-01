@@ -175,7 +175,7 @@ public class Config {
       {"Visuals","winhalo","Victory Crown","Венец после победы"},
       {"Visuals","finisher","Combo Finisher","Разные эффекты за серию ударов"},
       {"Helper","arrowfilm","Arrow Camera","Повтор полёта своей стрелы · .arrow"},
-      {"Interface","magnet","HUD Magnet","Привязка панелей при перемещении"},
+      {"Interface","magnet","HUD Magnet","Привязка к краям и панелям · Shift для свободного движения"},
       {"Interface","livecolor","Live Theme Editor",".tint · изменение цвета с предпросмотром"},
       {"Interface","favwheel","Quick Settings","Удерживай клавишу H для избранного"},
       {"Helper","fuzzy","Smart Search","Поиск по описанию и опечаткам"},
@@ -219,7 +219,7 @@ public class Config {
       {"Interface","silkslots","Living Inventory","Шёлковые переливы под зачарованными предметами"},
       {"Interface","stackfill","Stack Gauge","Индикатор заполнения неполных стопок"},
       {"Interface","slotshadow","Soft Item Shadows","Мягкие тени под предметами в контейнерах"},
-      {"Interface","itemstage","Item Inspector","Вращающаяся 3D модель при наведении и по I"},
+      {"Interface","itemstage","Item Inspector","Alt в инвентаре · Вращающаяся 3D модель при наведении и по I"},
       {"Interface","exitstats","Session Recap","Итоги сессии по Esc"},
       {"Interface","adaptiveaim","Adaptive Crosshair","Прицел под оружие"},
       {"Helper","qmemories","Quarry Memories","Автоснимки в screenshots при победе и смене биома"},
@@ -345,7 +345,7 @@ public class Config {
       {"Visuals","reactwings","Reactive Wings","Крылья реагируют на прыжок и посадку"},
       {"Visuals","musicaura","Music Aura","Ритм HUD · .beat on для Stereo Mix"},
       {"Visuals","footprints","Footprints","Отпечатки на земле, снегу и песке"},
-      {"Visuals","cinema","Quarry Cinema","Камера · .cine point / mark / play / save / load"},
+      {"Visuals","cinema","Quarry Cinema","Плавный маршрут · Камера · .cine point / mark / play / save / load"},
       {"Visuals","emotestudio","Emote Studio","Своя хореография вместо Диско в колесе V"},
       {"Interface","targetmodel","Target HUD 3D","Модель цели в Target HUD"},
       {"Interface","islandstats","Island Stats","Статистика в Dynamic Island во время боя"},
@@ -1486,7 +1486,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-rc.21";
+   public static final String VERSION = "1.16.0-rc.22";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),

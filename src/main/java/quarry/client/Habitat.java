@@ -183,6 +183,7 @@ final class Habitat {
             ((s.isOf(Blocks.CAMPFIRE)||s.isOf(Blocks.SOUL_CAMPFIRE))&&s.get(CampfireBlock.LIT));
     }
     static void tick(MinecraftClient mc){
+        Living22.tick(mc);
         if(!mc.isPaused()){LivingProps.tick(mc); FrostWorld.tick(mc); Dandelions.tick(mc);}
         if(!mc.isPaused())GateMemory.tick(mc);
         if(level!=mc.world || mc.player==null){
@@ -497,6 +498,7 @@ final class Habitat {
     static void draw(MinecraftClient mc,Vec3d cam,float partial){
         if(mc.world!=level||level==null)return;
         double time=tick+partial,t=time*.05;
+        Living22.draw(mc,cam,partial);
         FrostWorld.draw(mc,cam,t,season==4 && Rain.snow()>.01f && Config.setting("yearcycle","cover")==1);
         snowMesh=season==4&&Rain.snow()>.01F&&Config.setting("yearcycle","cover")==1&&Config.setting("yearcycle","drifts")>0;
         if(snowMesh)drifts(cam);

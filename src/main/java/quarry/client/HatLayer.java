@@ -35,6 +35,15 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
             pl = other;
          }
          if (pl == null || state.spectator) return;
+         if(Config.get("wearcrack")){
+            var model=getContextModel();
+            seams(ps,queue,model.head,pl,EquipmentSlot.HEAD,5.12f,-8.72f,2.42f,light);
+            seams(ps,queue,model.body,pl,EquipmentSlot.CHEST,3.12f,-.48f,11.8f,light);
+            for(var leg:new net.minecraft.client.model.ModelPart[]{model.leftLeg,model.rightLeg}){
+               seams(ps,queue,leg,pl,EquipmentSlot.LEGS,2.63f,.3f,5.45f,light);
+               seams(ps,queue,leg,pl,EquipmentSlot.FEET,3.12f,6.55f,5.18f,light);
+            }
+         }
          float time = state.age * .05F;
          float rawSpeed = (float)Math.min(1, Math.hypot(pl.getX()-pl.lastX, pl.getZ()-pl.lastZ)*3);
          float rawLift = (float)Math.clamp(pl.getVelocity().y, -.65, .65);
@@ -170,6 +179,39 @@ public class HatLayer extends FeatureRenderer<PlayerEntityRenderState, PlayerEnt
       return mode == 1
          ? Fx.hsv((float)(u + time * 0.15), 0.55F, 1.0F)
          : Ui.lerp(Config.accent(), Config.accent2(), (float)(0.5 + 0.5 * Math.sin(u * 12.566 + time * 2.0)));
+   }
+
+   private static void seams(MatrixStack ps,net.minecraft.client.render.command.OrderedRenderCommandQueue queue,
+                              net.minecraft.client.model.ModelPart part,PlayerEntity player,EquipmentSlot slot,
+                              float depth,float top,float height,int light){
+      var stack=player.getEquippedStack(slot);
+      if(!stack.isDamageable()||stack.isOf(net.minecraft.item.Items.ELYTRA))return;
+      float wear=(float)stack.getDamage()/stack.getMaxDamage();
+      if(wear<.14f)return;
+      ps.push();
+      part.applyTransform(ps);
+      queue.submitCustom(ps,net.minecraft.client.render.RenderLayers.entityCutoutNoCull(WEAVE_TEXTURE),(entry,vc)->{
+         Matrix4f m=entry.getPositionMatrix();
+         float width=slot==EquipmentSlot.HEAD||slot==EquipmentSlot.CHEST?4.2f:2.1f;
+         for(int face:new int[]{-1,1})for(int j=0;j<1+(int)(wear*3);j++){
+            float root=(float)Math.cos(j*2.4+face)*width*.69f;
+            float x=root,y=top;
+            for(int k=1;k<=8;k++){
+               float u=root+(float)Math.sin(2.18*k+j*11)*width*.22f,v=top+height*(.22f+.78f*wear)*k/8f;
+               float w=.05f+.15f*wear;
+               for(int pass=0;pass<2;pass++){
+                  float a=pass==0?-w:0,b=pass==0?w:w*.67f;
+                  int rgb=pass==0?0x26192b:wear>.78f?0xff672c:0xebd0a9;
+                  int illumination=pass==1&&wear>.78f?FULL:light;
+                  float z=face*(depth+pass*.016f)/16f;
+                  vert(m,vc,(x+a)/16,y/16,z,rgb,illumination);vert(m,vc,(x+b)/16,y/16,z,rgb,illumination);
+                  vert(m,vc,(u+b)/16,v/16,z,rgb,illumination);vert(m,vc,(u+a)/16,v/16,z,rgb,illumination);
+               }
+               x=u;y=v;
+            }
+         }
+      });
+      ps.pop();
    }
 
    static void vert(Matrix4f m, VertexConsumer vc, float x, float y, float z, int rgb, int light) {
