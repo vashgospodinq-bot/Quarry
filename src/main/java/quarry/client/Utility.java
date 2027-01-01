@@ -62,12 +62,15 @@ public final class Utility {
          if(session!=null&&now==null)Ledger.leaving();
          Report.reset();Combat.reset();Pvp.reset();FightStats.reset();Beyond.reset();Roster.reset();Assist.clear();
          session=now;messages.clear();conversations.clear();unread.clear();active=System.nanoTime();full=false;lastTool="";
+         FrostDesk.connected(mc,now!=null);
          String profile=servers.get(server(mc));
          if(now!=null && profile!=null && Config.get("smartprofiles")){
             try{BetaSystem.loadProfile(profile);Hud.notice("Profile  /  "+profile);}
             catch(Exception e){Hud.notice("Profile unavailable");}
          }
+         if(now!=null)FrostDesk.applyTheme(mc);
       }
+      FrostDesk.tick(mc);
       if(p==null)return;
       if(p.getX()!=lastX || p.getY()!=lastY || p.getZ()!=lastZ || p.getYaw()!=yaw || p.getPitch()!=pitch ||
             GLFW.glfwGetMouseButton(mc.getWindow().getHandle(),0)==1)active=System.nanoTime();
@@ -133,6 +136,7 @@ public final class Utility {
       if(search.length()<42 && !Character.isISOControl(cp))search+=Character.toString(cp);
       return true;
    }
+   public static void release21(int key){ FrostDesk.release(key); }
    public static boolean key(KeyInput k,boolean first){
       active=System.nanoTime();
       var mc=MinecraftClient.getInstance();
@@ -155,6 +159,7 @@ public final class Utility {
       if(first && mc.currentScreen instanceof ChatScreen && ctrl && key==70 && (Config.get("chatsearch")||Config.get("chatcopy")||Config.get("chattabs"))){
          mc.setScreen(new Hub(mc.currentScreen,3));return true;
       }
+      if(mc.player!=null&&mc.currentScreen==null&&k.modifiers()==0&&FrostDesk.press(key,first))return true;
       if(first && mc.player!=null && mc.currentScreen==null && k.modifiers()==0 && LocalActions.key(mc,key))return true;
       if(first && mc.player!=null && mc.currentScreen==null && k.modifiers()==0 && (Config.get("quickbind")||Config.get("keymap")) && binds.containsKey(key)){
          Config.toggle(binds.get(key));return true;
@@ -165,6 +170,12 @@ public final class Utility {
    public static void back(DrawContext g,Slot s,boolean hot){
       background(g,s,hot);
       Prismatic.begin(g,s,hot);
+      if(Config.get("qitems")&&hot&&!s.getStack().isEmpty()){
+         float tick=(float)((System.nanoTime()%62831853072L)*1e-9);
+         float f=1.10f+.05f*(float)Math.sin(tick*3);
+         var matrix=g.getMatrices();matrix.translate(s.x+8f,s.y+6f);matrix.rotate((float)Math.sin(tick*2)*.08f);
+         matrix.scale(f,f);matrix.translate(-s.x-8f,-s.y-8f);
+      }
    }
    private static void background(DrawContext g,Slot s,boolean hot){
       boolean styled=Config.get("packstyle") && MinecraftClient.getInstance().currentScreen instanceof net.minecraft.client.gui.screen.ingame.InventoryScreen;

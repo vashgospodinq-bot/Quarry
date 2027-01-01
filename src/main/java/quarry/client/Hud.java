@@ -631,6 +631,9 @@ public class Hud {
    }
 
    public static void render(DrawContext ctx, RenderTickCounter tick) {
+      FrostDesk.drawHud(MinecraftClient.getInstance(),()->frame21(ctx,tick));
+   }
+   private static void frame21(DrawContext ctx,RenderTickCounter tick){
       if(PlayerBoard.covers(ctx))return;
       EclipseWorld.transition(ctx);
       MinecraftClient mc = MinecraftClient.getInstance();

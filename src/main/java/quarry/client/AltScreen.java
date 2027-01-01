@@ -74,8 +74,8 @@ public final class AltScreen extends Screen {
       List<Profile> result=new ArrayList<>();
       String q=query.toLowerCase(Locale.ROOT);
       if(!stars&&launcher.name.toLowerCase(Locale.ROOT).contains(q))result.add(launcher);
-      Alts.list().stream().filter(n->!stars||Alts.pinned(n)).filter(n->n.toLowerCase(Locale.ROOT).contains(q))
-         .sorted(Comparator.comparing((String n)->!Alts.pinned(n)).thenComparing(String.CASE_INSENSITIVE_ORDER))
+      Alts.list().stream().filter(n->!stars||Alts.pinned(n)).filter(n->n.toLowerCase(Locale.ROOT).contains(q)||FrostDesk.group(n).toLowerCase(Locale.ROOT).contains(q))
+         .sorted(Comparator.comparing((String n)->!Alts.pinned(n)).thenComparing(n->FrostDesk.group(n),String.CASE_INSENSITIVE_ORDER).thenComparing(String.CASE_INSENSITIVE_ORDER))
          .forEach(n->result.add(new Profile(n,false)));
       return result;
    }
@@ -143,7 +143,7 @@ public final class AltScreen extends Screen {
    private void toggleAdd(){adding=!adding;confirm=notice="";dragging=false;}
    private void field(DrawContext g){
       String value=adding?nick:query;
-      String hint=adding?"Новый локальный ник":"Поиск по нику";
+      String hint=adding?"Новый локальный ник":"Ник или группа";
       Ui.rrect(g,18,54,208,26,10,0x90070a19);
       Ui.ring(g,18,54,208,26,10,adding||!value.isEmpty()?Config.uiAccent():0x34ffffff);
       boolean caret=System.currentTimeMillis()%1000<510;
@@ -187,7 +187,7 @@ public final class AltScreen extends Screen {
          Ui.rrect(g,24,y+4,28,28,8,0x20ffffff);
          PlayerSkinDrawer.draw(g,skin(p),28,y+8,20);
          label(g,p.name,61,y+7,143,-1);
-         label(g,p.launcher?"Лаунчер":"Локальный",61,y+21,129,MUTED);
+         label(g,p.launcher?"Лаунчер":FrostDesk.group(p.name).isEmpty()?"Локальный":FrostDesk.group(p.name),61,y+21,129,MUTED);
          if(live){
             Ui.rrect(g,18+width-91,y+15,6,6,3,GREEN);
             label(g,"Сейчас",18+width-80,y+14,47,GREEN);

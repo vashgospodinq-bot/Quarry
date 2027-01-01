@@ -35,7 +35,8 @@ public final class WeaponGlow {
    private static GpuBuffer settings;
    private static GpuTexture scene;
    private static GpuTextureView sceneView;
-   private static boolean captured;
+   private static boolean captured, held;
+   private static boolean materials(){return Config.get("qmetal")||Config.get("qmaterial")||Config.get("qdrops");}
    private static boolean hand;
    private static boolean visible,enchanted;
    private static long impactAt;
@@ -50,7 +51,7 @@ public final class WeaponGlow {
 
    public static void beginFrame() {
       visible = enchanted = false;
-      captured = hand = false;
+      held = captured = hand = false;
 
       if (failed && !Config.get("saturation") && !Config.get("prismforge") && !Config.get("weaponglow") && !Config.get("galaxyhand")
          && !Config.get("liquidglass") && !Config.get("crystalweapons")) failed = false;
@@ -59,7 +60,7 @@ public final class WeaponGlow {
    public static void worldFilters(){
       MinecraftClient mc=MinecraftClient.getInstance();
       if(!PostFX.active(mc,DATA)){
-         if(!Config.get("liquidglass")&&!grade()&&!Config.get("dissolve"))releaseScene();
+         if(!Config.get("liquidglass")&&!grade()&&!materials()&&!Config.get("dissolve"))releaseScene();
          return;
       }
       if(failed||mc.getFramebuffer().getDepthAttachmentView()==null)return;
@@ -68,7 +69,7 @@ public final class WeaponGlow {
    public static void captureBackground(){capture(false);}
    private static void capture(boolean post) {
       boolean grade=grade();
-      if (failed || (!post && !grade && !Config.get("liquidglass")&&!Armory.dissolving())) return;
+      if (failed || (!post && !grade && !Config.get("liquidglass")&&!materials()&&!Armory.dissolving())) return;
       MinecraftClient mc = MinecraftClient.getInstance();
       if (!post && !grade && (mc.options.hudHidden || !mc.options.getPerspective().isFirstPerson())) return;
       var source = mc.getFramebuffer().getColorAttachment();
@@ -91,7 +92,7 @@ public final class WeaponGlow {
             renderPass(mc.getFramebuffer().getColorAttachmentView(),depth,sceneView,atlas);
             return;
          }
-         captured=Config.get("liquidglass");
+         captured=Config.get("liquidglass")||materials();
          if(grade){
             DATA.clear();
             DATA.putFloat(0).putFloat(0).putFloat(0).putFloat(0);
@@ -113,6 +114,7 @@ public final class WeaponGlow {
       hand = true;
       enchanted |= s.hasEnchantments() && Config.get("glintfx");
       if (s.isEmpty()) return;
+      held=true;
       visible |= s.isIn(ItemTags.SWORDS) || s.isIn(ItemTags.AXES) || s.isIn(ItemTags.PICKAXES)
          || s.isIn(ItemTags.SHOVELS) || s.isIn(ItemTags.HOES) || s.isIn(ItemTags.SPEARS)
          || s.isOf(Items.MACE) || s.isOf(Items.TRIDENT) || s.isOf(Items.BOW) || s.isOf(Items.CROSSBOW);
@@ -123,8 +125,13 @@ public final class WeaponGlow {
       if (!hand || failed) return;
       boolean evolution=Config.get("swordlevel")&&Combat.combo>0;
       boolean outline = visible && (Config.get("weaponglow")||evolution);
-      int mode = visible&&Config.get("bladecraft")?21+Config.setting("bladecraft","style"):Config.get("portalhands")? 19 : enchanted ? 20 : Config.get("prismforge") ? 4+Config.setting("prismforge","style") : visible && Config.get("crystalweapons") ? 2 : captured ? 3 : Config.get("galaxyhand") ? 1 : 0;
+      int mode = visible&&Config.get("bladecraft")?21+Config.setting("bladecraft","style"):Config.get("portalhands")? 19 : enchanted ? 20 : Config.get("prismforge") ? 4+Config.setting("prismforge","style") : visible && Config.get("crystalweapons") ? 2 : captured && Config.get("liquidglass") ? 3 : Config.get("galaxyhand") ? 1 : 0;
       int extra=Armory.flags(visible);
+      if(captured&&held){
+         if(visible&&Config.get("qmetal"))extra|=128;
+         if(Config.get("qmaterial"))extra|=256;
+         if(Config.get("qdrops")&&FrostWorld.wet>0)extra|=512;
+      }
       if (mode == 0 && !outline && extra==0) return;
       String feature = mode>=21?"bladecraft":mode==19?"portalhands":mode==20?"glintfx":mode >= 4 ? "prismforge" : mode == 2 ? "crystalweapons" : mode == 3 ? "liquidglass" : "galaxyhand";
       MinecraftClient mc = MinecraftClient.getInstance();
@@ -164,6 +171,10 @@ public final class WeaponGlow {
          .putFloat((palette & 255)/255F).putFloat(mode==20?Config.setting("glintfx","weave"):1F);
       Armory.write(DATA,extra);
       while(DATA.hasRemaining())DATA.putFloat(0);
+      DATA.position(DATA.capacity()-32);
+      DATA.putFloat(Config.setting("qmaterial","surface")).putFloat(Config.setting("qmaterial","shine")*.01f)
+          .putFloat(Config.setting("qmaterial","warp")*.01f).putFloat(Config.setting("qmaterial","emit")*.01f)
+          .putFloat(Config.setting("qmaterial","flow")*.01f).putFloat(FrostWorld.wet).putFloat(0).putFloat(0);
       DATA.flip();
       submit(color,depth,captured||(extra&16)!=0);
    }

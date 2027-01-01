@@ -46,9 +46,10 @@ final class QPauseScreen extends Screen {
       };
       int ice=Ui.lerp(ink,-1,.55F);
       for(int i=0;i<hover.length;i++)hover[i]+=((hot==i?1:0)-hover[i])*step;
-      g.fillGradient(0,0,width,height,0xa205060b,0xde090911);
+      g.fillGradient(0,0,width,height,0xb3060c13,0xee060810);
+      mesh(g,width,height,t,ink,moving?mx:-999,moving?my:-999);
       plane(g,l);
-      Ui.rrect(g,-9,-7,244,272,19,0xe00d0e14);
+      Ui.rrect(g,-9,-7,244,272,19,0xf00a1017);
       Ui.ring(g,-9,-7,244,272,19,0x24ffffff);
       Ui.rrect(g,2,3,27,27,9,ink);
       g.fill(11,11,14,22,0xff171323);
@@ -67,7 +68,7 @@ final class QPauseScreen extends Screen {
             clock=(hours<10?"0":"")+hours+":"+(min<10?"0":"")+min;
          }
          center(g,clock,202,14,0xffe6dfff,.96F,46);
-         stage(g,ink);
+         stage(g,ink,t);
       }
       g.getMatrices().popMatrix();
       if(l.wide()&&client.player!=null){
@@ -98,21 +99,58 @@ final class QPauseScreen extends Screen {
       for(int i:PauseLayout.ORDER)button(g,l,i,t,ink,ice,hot==i);
       g.getMatrices().popMatrix();
    }
-   private static void stage(DrawContext g,int ink){
-      Ui.rrect(g,251,-7,220,272,20,0xb8101118);
-      Ui.ring(g,251,-7,220,272,20,0x32ffffff);
-      int rgb=ink&0xffffff;
-      for(int i=0;i<13;i++){
-         int k=i*15;
-         g.fill(271+k,32,272+k,202,0x13ffffff);
-         if(i<12)g.fill(267,34+k,455,35+k,0x13ffffff);
+   private static double ripple(double x,double y,double t){
+      return 12*Math.sin(.022*x+.014*y+t*.55)+7*Math.cos(.012*x-.034*y-t*.36);
+   }
+   private static void mesh(DrawContext g,int w,int h,double t,int ink,int mx,int my){
+      double unit=Math.max(13,w/45.),step=unit*Math.sqrt(3);
+      for(int k=-1;k<20;k++)for(int i=-1;i<2+w/(1.5*unit);i++){
+         double x=i*unit*1.5,y=k*step+(i&1)*step*.5;
+         double depth=.12+y/(22*step);
+         double sy=h*(.38+.66*depth*depth)+ripple(x,y,t);
+         double edge=Math.min(1,Math.abs(x-w*.5)/(w*.4));
+         double glow=Math.exp(-Math.pow(Math.hypot(x-mx,sy-my)/64,2));
+         double wave=Math.pow(.5+.5*Math.cos(.034*x+.012*y-t*.76),12);
+         int alpha=(int)(edge*(21+23*wave)+55*glow);
+         if(alpha<2)continue;
+         int rgb=Ui.lerp(ink,0xffffce62,(float)(wave*.82))&0xffffff;
+         for(int n=0;n<3;n++){
+            double a=n*Math.PI/3,b=a+Math.PI/3;
+            double u=x+unit*Math.cos(a),v=y+unit*Math.sin(a);
+            double p=x+unit*Math.cos(b),q=y+unit*Math.sin(b);
+            double r=h*(.38+.66*Math.pow(.12+v/(22*step),2))+ripple(u,v,t);
+            double s=h*(.38+.66*Math.pow(.12+q/(22*step),2))+ripple(p,q,t);
+            var m=g.getMatrices();
+            m.pushMatrix();m.translate((float)u,(float)r);
+            m.rotate((float)Math.atan2(s-r,p-u));m.scale((float)Math.hypot(s-r,p-u),.62f);
+            g.fill(0,0,1,1,alpha<<24|rgb);m.popMatrix();
+            if(n==0&&(wave>.89||glow>.72)){
+               int a1=(int)(edge*wave*109+glow*116);
+               Ui.rrect(g,(int)u-3,(int)r-3,7,7,3,(a1/6)<<24|rgb);
+               g.fill((int)u,(int)r,(int)u+2,(int)r+2,a1<<24|rgb);
+            }
+         }
       }
-      for(int j=0;j<7;j++)Ui.rrect(g,301+j*5,182+j,120-j*10,15-j*2,7-j,0x17000000|rgb);
+   }
+   private static void stage(DrawContext g,int ink,double t){
+      Ui.rrect(g,251,-7,220,272,20,0xee090e15);
+      Ui.ring(g,251,-7,220,272,20,0x32ffffff);
+      int scene=switch(OrbitScene.name()){case "Glacier"->1;case "Solstice"->2;case "Eclipse"->0;default->3;};
+      g.drawTexture(net.minecraft.client.gl.RenderPipelines.GUI_TEXTURED,Observatory.atlas(scene),
+          260,32,(float)(1040+140*Math.sin(t*.08)),40f,202,174,1130,975,3072,1056,0xbaffffff);
+      g.fillGradient(260,32,462,206,0x6c090e15,0xe4090e15);
+      for(int i=0;i<4;i++){
+         int x=(i&1)==0?260:461,y=i<2?32:205;
+         int dx=x==260?8:-8,dy=y==32?8:-8;
+         g.fill(Math.min(x,x+dx),y,Math.max(x,x+dx),y+1,0x77ffffff);
+         g.fill(x,Math.min(y,y+dy),x+1,Math.max(y,y+dy),0x77ffffff);
+      }
+      for(int j=0;j<7;j++)Ui.rrect(g,301+j*5,182+j,120-j*10,15-j*2,7-j,0x17000000|(ink&0xffffff));
    }
    private void button(DrawContext g,PauseLayout l,int i,double t,int ink,int ice,boolean selected){
       int x=l.left(i),y=l.top(i),w=l.width(i),h=l.height(i),r=l.radius(i);
       float a=hover[i];
-      int color=i==0?Ui.lerp(ink,-1,.14F+.25F*a):Ui.lerp(0xff1b1c25,0xff323241,a);
+      int color=i==0?Ui.lerp(ink,-1,.14F+.25F*a):Ui.lerp(0xff151e28,0xff2b3847,a);
       Ui.rrect(g,x,y,w,h,r,color);
       if(selected||i==6)Ui.ring(g,x,y,w,h,r,selected?ice:0x35ffffff);
       if(i>=4){

@@ -9,6 +9,7 @@ layout(std140) uniform Storm {
     vec4 Climate;
     vec4 Tiles[900];
     vec4 Studio;
+    vec4 Frost;
 };
 flat in int material;
 flat in int shore;
@@ -275,7 +276,13 @@ vec3 powder(vec2 p,float sun,float crease){
     float fine=1.-smoothstep(.004,.027,px),mid=1.-smoothstep(.03,.15,px);
     vec2 q=turn(.54)*p;
     float bank=silk(q*vec2(.8,1.3)),grain=noise(p*83.)-.5;
-    float h=.027*silk(q*3.3)+.0026*noise(q*18.)*mid;
+    // Wind-carved snow with a soft base below the fine surface crystals.
+    vec2 flow=turn(-.31)*q;
+    float roll=flow.y*6.4+3.7*bank+.76*sin(1.9*flow.x)+.34*noise(q*5.);
+    float ripples=pow(.5+.5*cos(roll),3.);
+    float crust=noise(p*26.)*.62+noise(p*52.)*.38;
+    float h=.023*silk(q*3.3)+.0016*noise(q*18.)*mid;
+    h+=Frost.x*(.029*ripples+.027*bank+.0032*crust*mid+.00065*grain*fine);
     if(fx(m,0))h+=.026*pow(.5+.5*cos(16.*q.y+10.*bank+2.*sin(2.1*q.x)),3.);
     if(fx(m,1))h+=.098*smoothstep(.16,.89,bank);
     if(fx(m,2))h+=fine*.004*(grain+noise(p*137.))+.006*noise(41.*q)*mid;
@@ -288,6 +295,19 @@ vec3 powder(vec2 p,float sun,float crease){
     float light=dot(normal,normalize(vec3(.66,.84,.35)));
     float shade=clamp(.34+.53*light+.16*(bank-.5)-crease,.03,.98);
     vec3 color=mix(vec3(.61,.74,.89),vec3(1.,.995,.976),shade);
+    vec3 pale=mix(vec3(.47,.63,.84),vec3(1.,.985,.964),smoothstep(.12,.98,shade));
+    float back=pow(max(0.,dot(normalize(relative+.0001),vec3(.74,-.31,.59))),4.);
+    pale+=vec3(.069,.089,.11)*back*(.4+.6*bank);
+    pale+=vec3(.036,.052,.083)*(crust-.5)*mid;
+    pale*=1.-.18*crease;
+    color=mix(color,pale,Frost.x*.86);
+    vec2 facets=p*18.;
+    vec2 id21=floor(facets);
+    float seed21=hash(id21);
+    vec2 delta=fract(facets)-.16-.68*vec2(seed21,hash(id21+4.));
+    float flick=pow(.5+.5*cos(seed21*176.+dot(normalize(relative+.001),vec3(15.,7.,11.))+t*.43),22.);
+    float gleam=exp(-dot(delta,delta)*130.)+.29*exp(-min(abs(delta.x),abs(delta.y))*67.-length(delta)*9.);
+    color+=Frost.y*vec3(.39,.48,.6)*fine*flick*gleam*step(.56,seed21);
     if(fx(m,5))color=mix(color,vec3(.29,.52,.76),.42*clamp(crease*2.+.5-light,0.,1.));
     if(fx(m,3)){
         vec2 id=floor(p*26.);
@@ -559,6 +579,8 @@ void main(){
             vec2 local=d*vec2(cos(arm),sin(arm));
             float branch=min(local.y,abs(local.y-abs(local.x-.246)*.72)+max(.24-local.x,0.));
             float aa=clamp(fwidth(d),.013,.2);
+            float fork=abs(local.y-.72*(local.x-.105))+max(.105-local.x,0.)+max(0.,local.x-.207);
+            branch=min(branch,fork);
             float core=(1.-smoothstep(.008,.02+aa,branch))*(1.-smoothstep(.34,.484,d));
             float mist=1.-smoothstep(.02,.49,d);
             float alpha=mix(.95*mist,.38*mist+.78*core,1.-smoothstep(.07,.17,aa));

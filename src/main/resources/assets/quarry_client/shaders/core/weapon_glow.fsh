@@ -819,9 +819,22 @@ vec3 infinitySky(vec3 d){
     vec3 bg=textureLod(Atlas,st,0.).rgb;
     float scint=.8+.2*sin(4.*t+380.*ray.x+210.*ray.z);
     bg=bg*1.39+max(bg-.57,0.)*scint;
+    if(optics.w>1.5){
+        float arc=lat+.12*sin(lon*25.13274+t*.24)+.047*sin(lon*62.83185-t*.48);
+        float haze=exp(-12.*abs(arc-.36));
+        if(scene==0)bg+=vec3(.45,.18,.82)*haze*(.4+.6*pow(.5+.5*sin(86.*arc+t*1.7),3.));
+        else if(scene==3)bg+=vec3(.08,.54,.72)*haze*(.52+.48*sin(lon*175.929+t+3.*sin(arc*5.)));
+        else for(int i=0;i<3;i++){
+            float k=float(i)+1.,signY=scene==2?-1.:1.;
+            vec2 cell=vec2(lon*96.,lat*16.)*k+t*vec2(.28*k,signY*.83);
+            float seed=hash(floor(cell));
+            vec2 local=fract(cell)-.5-.29*sin(vec2(12.,37.)*seed+t*.6);
+            bg+=(scene==2?vec3(1.,.35,.065):vec3(.5,.8,1.))*step(.79,seed)*exp(-340.*dot(local,local))*(.6+.4*sin(43.*seed+t*2.));
+        }
+    }
     if(front<=0. || r>5.)return bg;
     vec3 color=bg;
-    float aa=max(.001,optics.w*.003);
+    float aa=.003;
     if(scene==0){
         vec2 a=spinFX(.22)*p;
         float h=.535;
@@ -1298,6 +1311,33 @@ void main() {
             if(band<.022 || (jewel.w>5.&&abs(band-.045)<.005)){
                 base=mix(jewel.rgb,vec3(1.),pow(.5+.5*cos(p.x*(60.+jewel.w*12.)+clock*3.),8.));
                 opacity=.93;
+            }
+        }
+        if((bits&384)!=0){
+            bool custom=(bits&256)!=0;
+            vec4 m=custom?observatory:vec4(-1.,.91,.65,.15);
+            float tm=clock*(custom?optics.x:.67);
+            float a=p.x*17.+p.y*8.+tm+sin(p.y*15.+tm)*m.z*3.;
+            float b=sin(a)+.45*cos(1.73*a+tm)+.3*sin(p.y*41.+tm);
+            vec2 offset=vec2(sin(a),cos(b*2.))*m.z;
+            vec3 env=sampleScene(vec2(1.-uv.x,uv.y)+offset*.21);
+            vec3 dye=m.x<0.?vec3(.77,.86,1.):m.x<.5?vec3(.4,.76,1.):m.x<1.5?.6+.36*cos(b+tm*.4+vec3(0,2,4)):m.x<2.5?vec3(.18,.11,.3):vec3(1.,.57,.13);
+            float spec=pow(.5+.5*cos(b*3.),16.);
+            vec3 coat=dye*(.37+.24*b+m.w*.55)+m.y*(env*.75+spec*vec3(1.,.95,.9));
+            base=mix(opacity>.01?base:coat,coat,.76);opacity=max(opacity,.72);
+        }
+        if((bits&512)!=0){
+            vec2 field=p*26.;
+            field.y+=clock*.6+sin(field.x*.8)*.24;
+            float seed=hash(floor(field));
+            vec2 q=fract(field)-.5-.23*sin(seed*vec2(61.,22.));
+            q.y*=.8;
+            float rad=(.07+.155*seed)*sqrt(optics.y);
+            if(length(q)<rad && seed>.45){
+                q/=rad;
+                float gleam=exp(-35.*dot(q-vec2(-.3,.42),q-vec2(-.3,.42)));
+                vec3 bead=sampleScene(uv-q*.042)*.7+gleam+.51*pow(length(q),6.);
+                base=mix(opacity>.01?base:bead,bead,.81);opacity=max(opacity,.83);
             }
         }
         fragColor = vec4(base,opacity);

@@ -10,6 +10,7 @@ import quarry.client.Config;
 abstract class MixerMixin {
    @Inject(method="getAdjustedVolume(Lnet/minecraft/client/sound/SoundInstance;)F",at=@At("RETURN"),cancellable=true)
    private void quarry$mix(SoundInstance sound,CallbackInfoReturnable<Float> ci){
+      if(sound.getId().getPath().contains("explode")&&Config.get("qblast"))quarry.client.FrostWorld.blast(sound);
       if(!Config.get("soundmix"))return;
       String path=sound.getId().getPath();
       String key=path.startsWith("weather.rain")?"rain":path.contains("portal")?"portal":

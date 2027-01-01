@@ -56,7 +56,7 @@ final class Observatory extends Screen {
         if(preview&&Config.setting("menustyle","motion")==3)time=0;
         data.putFloat(time).putFloat((float)Math.toRadians(option("azimuth")))
             .putFloat((float)Math.toRadians(option("height"))).putFloat(Math.max(0,id));
-        data.putFloat(option("size")*.01F).putFloat(id<0?0:option("light")*.01F).putFloat(option("cycle")).putFloat(1);
+        data.putFloat(option("size")*.01F).putFloat(id<0?0:option("light")*.01F).putFloat(option("cycle")).putFloat(Config.get("qweather")?2:1);
     }
     private void reset(){yaw=option("azimuth");pitch=-option("height");zoom=1.36f;}
     private void choose(int next){scene=Math.floorMod(next,4);reset();MenuAudio.play("tap");}

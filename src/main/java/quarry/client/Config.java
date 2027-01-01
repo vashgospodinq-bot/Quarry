@@ -1025,6 +1025,7 @@ public class Config {
          new Setting("immersive","Living seasons",onOff(),0,0,1),new Setting("traces","Footprints",onOff(),0,0,1),new Setting("flakes","Snow size %",null,40,175,100),new Setting("snowfall","Snow speed %",null,30,200,85),
          new Setting("crystals","Ice crystals",onOff(),0,0,1),new Setting("replace","Snow instead of rain",onOff(),0,0,1),
          new Setting("drifts","Snow depth (cm)",null,0,30,14),new Setting("cover","Snow cover",onOff(),0,0,1),
+         new Setting("snowrange","Snow distance",null,20,64,60),new Setting("relief","Powder relief %",null,0,100,76),new Setting("twinkle","Crystal glints %",null,0,100,64),
          new Setting("lens","Frost",onOff(),0,0,1),new Setting("quality","Quality",new String[]{"Low","Medium","High","Ultra"},0,0,1))),
       Map.entry("gusts",List.of(new Setting("force","Wind %",null,10,180,85))),
       Map.entry("lensrain",List.of(new Setting("amount","Drops",null,6,48,24))),
@@ -1485,7 +1486,7 @@ public class Config {
    public static final Map<String, Float> HUD_SCALE = new HashMap<>();
    private static int theme = 6;
    private static final class Storage { static final Path FILE=FabricLoader.getInstance().getConfigDir().resolve("quarry_client.json"); }
-   public static final String VERSION = "1.16.0-rc.20";
+   public static final String VERSION = "1.16.0-rc.21";
 
    private static List<Setting> material(int strength, int speed) {
       return List.of(new Setting("strength", "Strength", null, 5, 100, strength),
@@ -1856,7 +1857,7 @@ public class Config {
       for(int i=0;i<3;i++) if(outfits[i]!=null) o.add("outfit"+i,outfits[i]);
       for (String id:favorites) o.addProperty("fav."+id,true);
       o.addProperty("vesperWallpaper",true);
-      o.addProperty("theme", theme);
+      o.addProperty("theme", FrostDesk.globalTheme(theme));
       inks.forEach((id,n)->o.addProperty("ink."+id,n));
       for(int i=0;i<6;i++) o.addProperty("gradient"+i,gradients[i]);
       Spectrum.write(o,"stop",Spectrum.active);

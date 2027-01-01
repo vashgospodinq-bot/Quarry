@@ -14,6 +14,7 @@ abstract class UtilityKeysMixin {
    }
    @Inject(method="onKey",at=@At("HEAD"),cancellable=true)
    private void quarry$key(long window,int action,KeyInput input,CallbackInfo ci){
+      if(action==0)Utility.release21(input.key());
       if(action!=0 && Utility.key(input,action==1))ci.cancel();
    }
 }

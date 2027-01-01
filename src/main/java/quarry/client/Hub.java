@@ -150,6 +150,9 @@ final class Hub extends Screen {
       label(!tip.isEmpty()?tip:status.isEmpty()?"Esc  /  Назад     ·     Колесо  /  Прокрутка":status,15,337,307,status.isEmpty()?0xff8592af:0xffcbbeff);
       m.popMatrix();g=null;
    }
+   static Hub composite(JsonObject plan){
+      Hub hub=new Hub(null,1);hub.draft(plan);hub.imported=true;return hub;
+   }
    private void draft(JsonObject plan){
       imported=false;entered=System.nanoTime();original=plan;baseline=Config.snapshot();versus="";scope(0);status="До подтверждения настройки не изменятся";
    }

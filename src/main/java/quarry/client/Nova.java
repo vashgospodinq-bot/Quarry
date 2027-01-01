@@ -17,11 +17,12 @@ final class Nova {
       for(int i=0;i<ids.length;i++)ids[i]="nova"+(100+slots[i]);
    }
    static String[][] modules(String[][] old){
-      String[][] out=new String[old.length+titles.length+Vesper.ITEMS.length+1][];
+      String[][] out=new String[old.length+titles.length+Vesper.ITEMS.length+1+FrostDesk.ITEMS.length][];
       for(int i=0;i<titles.length;i++)out[i]=new String[]{"Visuals",ids[i],titles[i],"Nova · "+family[slots[i]/8]};
       System.arraycopy(old,0,out,titles.length,old.length);
       for(int j=0;j<Vesper.ITEMS.length;j++)out[titles.length+old.length+j]=Arrays.copyOf(Vesper.ITEMS[j],4);
-      out[out.length-1]=new String[]{"Visuals","infinity","Infinity","Обсерватория · четыре живых неба на 360°"};
+      System.arraycopy(FrostDesk.ITEMS,0,out,out.length-FrostDesk.ITEMS.length,FrostDesk.ITEMS.length);
+      out[out.length-1-FrostDesk.ITEMS.length]=new String[]{"Visuals","infinity","Infinity","Обсерватория · четыре живых неба на 360°"};
       return out;
    }
    static Map<String,List<Config.Setting>> settings(Map<String,List<Config.Setting>> old){
@@ -30,7 +31,7 @@ final class Nova {
           new Config.Setting("power","Opacity %",null,10,100,85),
           new Config.Setting("speed","Speed %",null,25,200,100));
       for(String id:ids)map.put(id,options);
-      Vesper.add(map);
+      Vesper.add(map);FrostDesk.settings(map);
       map.put("infinity",List.of(
          new Config.Setting("scene","Вселенная",new String[]{"Singularity","Meridian","Inferno","Binary"},0,3,0),
          new Config.Setting("light","Яркость %",null,0,100,95),
@@ -72,6 +73,7 @@ final class Nova {
       int samples=64;
       for(int i=0;i<ids.length;i++){
          int id=slots[i];
+         if(id==12)continue;
          String key=ids[i];
          if(!Config.get(key))continue;
          int group=id/8;

@@ -9,6 +9,7 @@ layout(std140) uniform Storm {
     vec4 Climate;
     vec4 Tiles[900];
     vec4 Studio;
+    vec4 Frost;
 };
 flat out int shore;
 out vec2 uv;
@@ -128,7 +129,7 @@ void main(){
         float gust=sin(dot(cell,vec2(.13,.06))-Weather.x*1.45);
         center.x+=wind*.1*uv.y*uv.y;
         center+=Detail.z*Climate.xy*(.56+.24*gust)*uv.y*uv.y;
-        if(Detail.z>1.5 && grass){
+        if((Detail.z>1.5 || Frost.z>.5) && grass && abs(tile.y)<2.35){
             float nearby=1.-smoothstep(.15,1.25,length(center));
             center+=normalize(center+.0001)*nearby*.39*uv.y;
             y-=nearby*.17*uv.y;

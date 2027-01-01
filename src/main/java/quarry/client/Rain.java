@@ -33,7 +33,7 @@ public final class Rain {
       .withBlend(BlendFunction.TRANSLUCENT).withCull(false).build();
    // Each batch stays under the GL 3.3 minimum uniform block limit of 16 KiB.
    private static final int MAX=900, HEADER=256, STRIDE=30;
-   private static final ByteBuffer data=ByteBuffer.allocateDirect(HEADER+MAX*16+16).order(ByteOrder.nativeOrder());
+   private static final ByteBuffer data=ByteBuffer.allocateDirect(HEADER+MAX*16+32).order(ByteOrder.nativeOrder());
    private static final Matrix4f view=new Matrix4f();
    private static final String[] effects={"glasswater","sunpaths","waterlace","moonplankton","silksky","polarveil","dustlane","horizonfire","meadowwind","morningdew","wildflowers","canopywind","leaflight","leafdrift","cloudshade"};
    private static final int WATER=15, SKY=240, GRASS=1792, LEAVES=14336, SHADE=16384;
@@ -82,6 +82,18 @@ public final class Rain {
       snow=winter?Math.min(1,Math.max(.72,snow)+dt/8):Math.max(0,snow-dt/5);
    }
 
+   private static final float[] sink=new float[SIZE];
+   static int roofY(net.minecraft.world.World level,int x,int z,BlockPos.Mutable pos){
+      int h=level.getTopY(Heightmap.Type.MOTION_BLOCKING,x,z);
+      for(int k=0;k<4;k++){
+         pos.set(x,h-1,z);
+         var st=level.getBlockState(pos);
+         if(!st.getFluidState().isEmpty() || st.isIn(net.minecraft.registry.tag.BlockTags.LEAVES)
+               || !st.getCollisionShape(level,pos).isEmpty() || st.isOf(net.minecraft.block.Blocks.SNOW))break;
+         --h;
+      }
+      return h;
+   }
    private static void sample(MinecraftClient mc,int x,int z,int range,int enabled,long tick){
       if(world!=mc.world || tick<last){
          java.util.Arrays.fill(expiry,Long.MIN_VALUE);
@@ -99,22 +111,25 @@ public final class Rain {
             expiry[i]=tick+(d<100?1:5+(i%12));
             type[i]=-1;
             if(!mc.world.isChunkLoaded(wx>>4,wz>>4)){expiry[i]=tick+1;continue;}
-            int h=mc.world.getTopY(Heightmap.Type.MOTION_BLOCKING,wx,wz);
+            int h=roofY(mc.world,wx,wz,pos);
             pos.set(wx,h-1,wz);
             var state=mc.world.getBlockState(pos);
-            if(state.isOf(net.minecraft.block.Blocks.SHORT_GRASS) || state.isOf(net.minecraft.block.Blocks.TALL_GRASS)){
-               do{
-                  h--;
-                  pos.set(wx,h-1,wz);
-                  state=mc.world.getBlockState(pos);
-               }while(state.isOf(net.minecraft.block.Blocks.TALL_GRASS));
-            }
+            sink[i]=0;
             height[i]=h;
             if(state.isOf(net.minecraft.block.Blocks.LAVA)&&state.getFluidState().isStill())type[i]=5;
             else if(state.isOf(net.minecraft.block.Blocks.WATER) && state.getFluidState().isStill())type[i]=2;
             else if(state.isOf(net.minecraft.block.Blocks.GRASS_BLOCK))type[i]=3;
             else if(state.isIn(net.minecraft.registry.tag.BlockTags.LEAVES))type[i]=4;
             else type[i]=state.getFluidState().isEmpty() && state.isSideSolidFullSquare(mc.world,pos,Direction.UP)?1:0;
+            if(type[i]==0 && state.getFluidState().isEmpty()){
+               var shape=state.getOutlineShape(mc.world,pos);
+               if(!shape.isEmpty() && shape.getBoundingBoxes().size()==1){
+                  var box=shape.getBoundingBox();
+                  if(box.minX==0&&box.minZ==0&&box.maxX==1&&box.maxZ==1&&box.maxY<=1){
+                     sink[i]=(float)(1-box.maxY);type[i]=1;
+                  }
+               }
+            }
          }
          int kind=type[i];
          if(kind<0)continue;
@@ -190,7 +205,13 @@ public final class Rain {
       boolean clouds=Config.get("volclouds"),shore=Config.get("reflections"),wind=Config.get("dynamicwind")||Config.get("gusts")||Config.get("windcloth")||LivingYear.active();
       if(Config.get("cloudplus")||LivingYear.active())flags|=SHADE;
       if(LivingYear.active())flags|=switch(Habitat.season()){case 1->(1<<9)|(1<<10);case 2->(1<<12)|(1<<1);case 3->(1<<13);default->0;};
+      if(Config.get("qgrass"))flags|=1<<8;
+      if(Config.get("qgrass"))wind=true;
       effectsMask(0);
+      data.putFloat(HEADER+MAX*16+16,Config.setting("yearcycle","relief")*.01f)
+          .putFloat(HEADER+MAX*16+20,Config.setting("yearcycle","twinkle")*.01f)
+          .putFloat(HEADER+MAX*16+24,Config.get("qgrass")?1:0)
+          .putFloat(HEADER+MAX*16+28,0);
       if(effectsMask(1)!=0)flags|=16;
       if(effectsMask(2)!=0)flags|=1;
       boolean lava=effectsMask(3)!=0||Config.get("lavashader");
@@ -206,6 +227,7 @@ public final class Rain {
       var depth=fb.getDepthAttachmentView();
       if(color==null || depth==null)return;
       int range=surface?Config.setting("rain","distance"):40;
+      if(winter)range=Config.setting("yearcycle","snowrange");
       if(!surface && FieldKit.quality()<65)range=Math.min(range,25);
       if(!surface && Config.get("optimize"))range=Math.min(range,32);
       long tick=mc.world.getTime();
@@ -250,7 +272,7 @@ public final class Rain {
          int count=0;
          for(int j=0;j<total;j++){
             int i=visible[j];
-            float x=(float)(xs[i]-cam.x),z=(float)(zs[i]-cam.z),y=(float)(height[i]-cam.y);
+            float x=(float)(xs[i]-cam.x),z=(float)(zs[i]-cam.z),y=(float)(height[i]-sink[i]-cam.y);
             if(y>range || (!rain && flurry==0 && y < -range))continue;
             int kind=type[i];
             if(kind==5){if(!lava){if(!rain && flurry==0)continue;kind=0;}y-=.111F;}

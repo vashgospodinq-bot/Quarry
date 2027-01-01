@@ -183,7 +183,7 @@ final class Habitat {
             ((s.isOf(Blocks.CAMPFIRE)||s.isOf(Blocks.SOUL_CAMPFIRE))&&s.get(CampfireBlock.LIT));
     }
     static void tick(MinecraftClient mc){
-        if(!mc.isPaused())LivingProps.tick(mc);
+        if(!mc.isPaused()){LivingProps.tick(mc); FrostWorld.tick(mc); Dandelions.tick(mc);}
         if(!mc.isPaused())GateMemory.tick(mc);
         if(level!=mc.world || mc.player==null){
             watches.clear();pulses.clear();sites.clear();level=mc.world;
@@ -218,7 +218,7 @@ final class Habitat {
     private static final int[] shades=new int[GRID*GRID];
     private static boolean snowMesh;
     private static int meshX,meshZ;
-    private static final double BASE=.001;
+    private static final double BASE=.0019;
     private static final int[] tops=new int[144];
     private static int roof(int x,int z){
         return !snowMesh||x<0||z<0||x>=12||z>=12?Integer.MIN_VALUE:tops[12*x+z];
@@ -317,6 +317,15 @@ final class Habitat {
             tread(p,cam,start,start+.025,width,width*.87,0x405d88,.8F*f*f,true);
         }
     }
+    static double powderLift(Vec3d pos){
+        if(!snowMesh)return 0;
+        double x=(pos.x-meshX)*4,z=(pos.z-meshZ)*4;
+        int a=(int)floor(x),b=(int)floor(z);
+        int h=roof(a>>2,b>>2);
+        if(h==Integer.MIN_VALUE||abs(pos.y-h)>.2)return 0;
+        int i=a*GRID+b;
+        return max(0,h+.009+BASE+SnowPatch.lift(x-a,z-b,depths[i],depths[i+GRID],depths[i+GRID+1],depths[i+1])-pos.y);
+    }
     private static void drifts(Vec3d eye){
         double depth=Rain.snow()*Config.setting("yearcycle","drifts")*.01;
         int ox=(int)round(eye.x)-6,oz=(int)round(eye.z)-6;
@@ -326,7 +335,7 @@ final class Habitat {
         Arrays.fill(tops,Integer.MIN_VALUE);
         for(int x=0;x<12;x++)for(int z=0;z<12;z++){
             if(!level.isChunkLoaded((ox+x)>>4,(oz+z)>>4))continue;
-            int h=level.getTopY(net.minecraft.world.Heightmap.Type.MOTION_BLOCKING,ox+x,oz+z);
+            int h=Rain.roofY(level,ox+x,oz+z,pos);
             if(abs(h-eye.y)>7||hypot(ox+x+.5-eye.x,oz+z+.5-eye.z)>6.7)continue;
             pos.set(ox+x,h-1,oz+z);
             if(!level.getBlockState(pos).isSideSolidFullSquare(level,pos,Direction.UP))continue;
@@ -334,7 +343,18 @@ final class Habitat {
         }
         for(int x=0;x<GRID;x++)for(int z=0;z<GRID;z++){
             double a=ox+x*.25,b=oz+z*.25;
-            double wave=.61+.16*sin(a*1.8+b)+.14*cos(b*1.6-a*.4)+.08*sin(a*4.2+b*2);
+            double ridge=sin(.71*a+.26*b+1.35*cos(.68*b));
+            double wave=.52+.14*ridge+.09*cos(b*1.32-a*.44)+.045*sin(a*4.2+b*2);
+            int blockX=x/4,blockZ=z/4,here=roof(blockX,blockZ);
+            if(here!=Integer.MIN_VALUE){
+                double bank=0;
+                for(int k=-1;k<=1;k++)for(int l=-1;l<=1;l++)
+                    if(roof(blockX+k,blockZ+l)>here){
+                        double dx=x*.25-blockX-.5-k,dz=z*.25-blockZ-.5-l;
+                        bank=max(bank,exp(-1.55*(dx*dx+dz*dz)));
+                    }
+                wave+=.39*bank;
+            }
             int i=x*GRID+z;
             double edge=clamp((5.5-hypot(a-eye.x,b-eye.z))*.5,0.,1.);
             coverage[i]=(float)(edge*edge*(3-2*edge)*min(1.,Rain.snow()*2));
@@ -351,7 +371,7 @@ final class Habitat {
                 double dx=ox+.25*a-p.x,dz=oz+.25*b-p.z;
                 double f=(c*dx+s*dz)/.32,l=(s*dx-c*dz)/.21;
                 float k=pressure*(float)max(0,1-f*f-l*l);
-                depths[i]*=1-.73F*k;
+                depths[i]*=1-.83F*k;
                 shades[i]=Ui.lerp(shades[i],0x7489af,.57F*k);
             }
         }
@@ -477,8 +497,10 @@ final class Habitat {
     static void draw(MinecraftClient mc,Vec3d cam,float partial){
         if(mc.world!=level||level==null)return;
         double time=tick+partial,t=time*.05;
+        FrostWorld.draw(mc,cam,t,season==4 && Rain.snow()>.01f && Config.setting("yearcycle","cover")==1);
         snowMesh=season==4&&Rain.snow()>.01F&&Config.setting("yearcycle","cover")==1&&Config.setting("yearcycle","drifts")>0;
         if(snowMesh)drifts(cam);
+        Dandelions.render(cam,partial);
         for(Pulse p:pulses)event(p,cam,time);
         LivingYear.scene(mc,cam,t);DetailPass.dimension(mc,cam,t);Echoes.world(mc,cam,t);PulseGear.render(mc,cam,t);
         if(enabled==0)return;

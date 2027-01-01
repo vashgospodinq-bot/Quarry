@@ -54,6 +54,14 @@ public class MenuScreen extends Screen {
    private final int[] enabledCounts=new int[CATS.length];
    private boolean matches(String[] f,String[] terms){
       String haystack=(f[1]+" "+f[2]+" "+f[3]+" "+caption(f)+" "+ShaderShelf.keywords(f[1])+" "+FeatureFinder.searchAliases(f[1])).toLowerCase(java.util.Locale.ROOT).replace('ё','е');
+      if(terms.length>0){
+         StringBuilder more=new StringBuilder(haystack);
+         for(var option:Config.SETTINGS.getOrDefault(f[1],List.of())){
+            more.append(' ').append(option.key()).append(' ').append(option.label());
+            if(option.choices()!=null)for(var choice:option.choices())more.append(' ').append(choice);
+         }
+         haystack=more.toString().toLowerCase(java.util.Locale.ROOT).replace('ё','е');
+      }
       for(String word:terms)if(!haystack.contains(word.replace('ё','е'))&&!(Config.get("fuzzy")&&Deck.near(haystack,word)))return false;
       return true;
    }
@@ -283,6 +291,19 @@ public class MenuScreen extends Screen {
    }
    private void miniature(DrawContext g,int x,int y,int acc){
       String key=settingsFor==null?underCursor:settingsFor;
+      if("qmaterial".equals(key)){
+         int col=new int[]{0xff80cbff,0xffb295ff,0xff38245e,0xffffa842}[Config.setting(key,"surface")];
+         double t=(System.nanoTime()%62831853072L)*1e-11*Config.setting(key,"flow");
+         for(int j=-20;j<=20;j++)for(int i=-52;i<=52;i++){
+            double u=i/52.,v=j/20.,r=1-u*u-v*v;
+            if(r<=0)continue;
+            double a=u*6+v*2+t+Math.sin(4*v+t)*.024*Config.setting(key,"warp");
+            float shine=(float)Math.pow(.5+.5*Math.cos(a),10)*Config.setting(key,"shine")*.01f;
+            int c=Ui.lerp(0xff0b0a18,col,(float)(.52*Math.sqrt(r)+.22*Math.sin(a)+.0024*Config.setting(key,"emit")+.21));
+            g.fill(x+i,y+j,x+i+1,y+j+1,Ui.lerp(c,0xffffffff,Math.min(1,shine+(float)Math.pow(1-r,6)*.6f)));
+         }
+         return;
+      }
       if(key==null || !Config.get("menupreview"))return;
       if(key.equals("menustyle")){
          int r=Petal.radius();
@@ -1446,7 +1467,7 @@ public class MenuScreen extends Screen {
             default -> true;
          };
       }).toList();
-      boolean demo=Config.get("menupreview")&&(pend||"menustyle".equals(settingsFor)||"yearcycle".equals(settingsFor)||"rain".equals(settingsFor));
+      boolean demo="qmaterial".equals(settingsFor)||Config.get("menupreview")&&(pend||"menustyle".equals(settingsFor)||"yearcycle".equals(settingsFor)||"rain".equals(settingsFor));
       int full = 46 + 40+(demo?52:0);
 
       for (Config.Setting s : list) {
