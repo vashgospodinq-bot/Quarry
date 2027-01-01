@@ -19,6 +19,7 @@ layout(std140) uniform GlowSettings {
     vec4 finishFX[12];
     vec4 vesper[6];
     vec4 live,critical,orb22,portal22;
+    vec4 mini24,ink24,detail24,red24,chroma24,duo24,proof24;
     vec4 novaAir,novaGrade,novaLens,novaTime;
     vec4 observatory,optics;
 };
@@ -913,6 +914,92 @@ vec3 infinitySky(vec3 d){
     return mix(bg,color,1.-smoothstep(3.,5.,r));
 }
 
+// Darkroom uses raw scene samples for neighbourhood filters and adds their
+// difference to the processed image so upstream lighting survives the pass.
+vec3 pigment24(float h) {
+    return clamp(abs(fract(h+vec3(0.,.6666667,.3333333))*6.-3.)-1.,0.,1.);
+}
+vec3 darkroom24(vec3 rgb,vec2 uv,vec2 px) {
+    const vec3 Y=vec3(.2126,.7152,.0722);
+    vec3 src=sampleScene(uv);
+    vec2 unit=px*clamp(1./(px.y*1080.),.55,2.8);
+    if(mini24.x>0.){
+        float angle=(mini24.w-.5)*3.141593;
+        vec2 axis=vec2(sin(angle),cos(angle));
+        float height=abs(dot((uv-vec2(.5,mini24.y))*vec2(px.y/px.x,1.),axis));
+        float blur=smoothstep(.012+mini24.z*.28,.19+mini24.z*.29,height)*mini24.x;
+        if(blur>.001){
+            vec3 bokeh=vec3(0.);float sum=0.;
+            for(int i=0;i<36;i++){
+                float a=float(i)*2.399963;
+                vec2 offset=vec2(cos(a),sin(a))*sqrt((float(i)+.5)/36.);
+                vec3 c=sampleScene(uv+unit*offset*blur*19.);
+                float weight=1.+pow(max(0.,dot(c,Y)),4.)*4.;
+                bokeh+=c*weight;sum+=weight;
+            }
+            rgb+=(bokeh/sum-src)*smoothstep(0.,.3,blur);
+        }
+    }
+    if(ink24.x>0.){
+        vec3 paint=vec3(0.);float sum=0.;
+        for(int q=0;q<4;q++){
+            vec2 dir=vec2((q&1)==0?-1.:1.,q<2?-1.:1.);
+            vec3 mean=vec3(0.);float square=0.;
+            for(int x=0;x<4;x++)for(int y=0;y<4;y++){
+                vec3 c=sampleScene(uv+vec2(x,y)*dir*unit*(.55+ink24.y*2.65));
+                mean+=c;square+=dot(c,Y)*dot(c,Y);
+            }
+            mean*=.0625;
+            float variance=max(0.,square*.0625-dot(mean,Y)*dot(mean,Y));
+            float weight=1./(1.+pow(variance*(55.+1400.*ink24.z),2.));
+            sum+=weight;paint+=mean*weight;
+        }
+        rgb+=ink24.x*(paint/max(sum,.0000001)-src);
+        float grain=hash(floor(gl_FragCoord.xy*.66))-.5;
+        rgb+=ink24.w*grain*.082*ink24.x;
+    }
+    if(detail24.x>0.){
+        float l=dot(src,Y),avg=0.,sum=0.;
+        for(int i=0;i<16;i++){
+            float a=float(i)*2.399963;
+            vec2 d=vec2(cos(a),sin(a))*(.5+float(i))*(.12+detail24.y*2.35);
+            float v=dot(sampleScene(uv+d*unit),Y);
+            float w=exp(-abs(l-v)*detail24.z*13.);
+            avg+=v*w;sum+=w;
+        }
+        float delta=l-avg/max(.000001,sum);
+        rgb+=detail24.x*clamp(delta,-.13,.13)*smoothstep(.0,.012+detail24.w*.09,abs(delta));
+    }
+    if(red24.x>0.){
+        float halo=0.;
+        for(int i=0;i<32;i++){
+            float a=float(i)*2.399963,r=(float(i)+.5)/32.;
+            vec2 d=vec2(cos(a),sin(a))*(1.+r*r*(4.+42.*red24.y));
+            float l=dot(sampleScene(uv+d*unit),Y);
+            halo+=smoothstep(.24+.56*red24.z,.5+.5*red24.z,l)*(1.-.65*r);
+        }
+        rgb+=halo*.038*red24.x*max(0.,1.-dot(src,Y))*vec3(1.,.08+.52*red24.w,.045);
+    }
+    if(chroma24.x>0.){
+        float l=dot(rgb,Y);
+        vec3 key=pigment24(chroma24.y);
+        vec3 c=rgb-vec3(dot(rgb,vec3(1./3.)));
+        vec3 k=key-vec3(dot(key,vec3(1./3.)));
+        float sine=dot(c,k)/max(.00001,length(c)*length(k));
+        float edge=cos(.07+2.96*chroma24.z);
+        float mask=smoothstep(edge-.19,edge+.014,sine);
+        rgb=mix(rgb,vec3(l),chroma24.x*(1.-mask));
+        rgb+=mask*chroma24.x*chroma24.w*c*.73;
+    }
+    if(duo24.x>0.){
+        float l=clamp(dot(rgb,Y),0.,1.);
+        vec3 a=pigment24(duo24.y),b=pigment24(duo24.z);
+        vec3 ramp=mix(a,b,smoothstep(.02+.43*duo24.w,.51+.47*duo24.w,l));
+        rgb=mix(rgb,vec3(l)+(ramp-dot(ramp,Y))*min(l,1.-l)*1.45,duo24.x);
+    }
+    return rgb;
+}
+
 vec3 sceneFilters(vec2 uv,vec2 size){
     vec2 px=1./size;
     vec2 proj=vec2(size.x/size.y,1.)*extra.w;
@@ -1259,6 +1346,11 @@ vec3 sceneFilters(vec2 uv,vec2 size){
         rgb+=vec3(.28,.06,-.34)*novaGrade.x*luma+vec3(.105,-.125,.25)*novaGrade.y*(1.-luma);
         rgb=mix(rgb,vec3(.21,.21,.27),.44*novaLens.x);
         rgb+=novaLens.y*(hash(gl_FragCoord.xy+floor(t*24.))-.5)*.087;
+    }
+    if(proof24.y>.5)rgb=darkroom24(rgb,uv,px);
+    if(proof24.x>0.){
+        if(uv.x<proof24.x)rgb=sampleScene(uv);
+        if(abs(uv.x-proof24.x)<px.x)rgb=vec3(.89,.82,1.);
     }
     rgb*=1.-novaLens.z*smoothstep(.24,.73,length(uv-.5));
     rgb=targetLight(rgb,uv,z,proj);

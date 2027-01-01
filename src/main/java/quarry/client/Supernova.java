@@ -18,12 +18,24 @@ final class Supernova {
       {"Interface","snhud","HUD Canvas","Свои строки с данными · .nova hud"},
       {"Visuals","snphoto","Photo Lens","Оптика и кадрирование · .nova photo"},
       {"Visuals","snparticles","Volume Dust","Плавающие пылинки с глубиной"},
-      {"Visuals","snocean","Ocean Surface","Волны и пена над открытой водой"}
+      {"Visuals","snocean","Ocean Surface","Волны и пена над открытой водой"},
+      {"Visuals","snmini","Tilt Shift","Миниатюра с наклоном плоскости фокуса"},
+      {"Visuals","snink","Gouache","Живописные мазки по контурам мира"},
+      {"Visuals","sndetail","Micro Contrast","Объём фактур без резких ореолов"},
+      {"Visuals","snred","Film Halation","Рыжая кайма вокруг яркого света"},
+      {"Visuals","snchroma","Color Key","Один цвет на монохромном фоне"},
+      {"Visuals","snduo","Duotone","Раздельные оттенки света и теней"}
     };
-    static final String[] names={"Атмосфера","Цветокор","Оружие","Бой","Победа","Ткань","Мой HUD","Объектив","Частицы","Океан"};
+    static final String[] names={"Атмосфера","Цветокор","Оружие","Бой","Победа","Ткань","Мой HUD","Объектив","Частицы","Океан","Миниатюра","Гуашь","Фактура","Плёнка","Акцент","Два тона"};
     static Config.Setting opt(String key,String label,int def){return new Config.Setting(key,label,null,0,100,def);}
     static Config.Setting pick(String key,String label,String... values){return new Config.Setting(key,label,values,0,values.length-1,0);}
     static void settings(Map<String,List<Config.Setting>> m){
+        m.put("snmini",List.of(opt("power","Размытие",74),opt("level","Линия фокуса",50),opt("span","Ширина",32),opt("tilt","Наклон",50)));
+        m.put("snink",List.of(opt("power","Краска",86),opt("size","Мазок",54),opt("edge","Контуры",67),opt("paper","Бумага",37)));
+        m.put("sndetail",List.of(opt("power","Рельеф",52),opt("size","Радиус",44),opt("limit","Защита границ",74),opt("noise","Порог",27)));
+        m.put("snred",List.of(opt("power","Сила",68),opt("size","Радиус",46),opt("limit","Порог света",58),opt("warm","Оттенок",41)));
+        m.put("snchroma",List.of(opt("power","Обесцвечивание",100),opt("hue","Цвет",75),opt("span","Допуск",19),opt("boost","Усиление",42)));
+        m.put("snduo",List.of(opt("power","Смешивание",74),opt("dark","Тени",69),opt("bright","Свет",9),opt("balance","Баланс",49)));
         m.put("snworld",List.of(opt("sky","Рассеяние",56),opt("haze","Воздух",23),opt("shadow","Облачные тени",54),opt("sun","Свет",62),opt("speed","Ветер",36)));
         m.put("sngrade",List.of(opt("white","Теплота",55),opt("tint","Тон теней",61),opt("sat","Насыщенность",57),opt("curve","Контраст",58),opt("fade","Матовый чёрный",9),opt("grain","Зерно",12)));
         m.put("snblade",List.of(pick("metal","Материал","Сталь","Дамаск","Обсидиан","Лёд","Расплав"),opt("amount","Покрытие",64),opt("heat","Накал",89),opt("trail","Лента",60),opt("chain","Цепочка",48),opt("glint","Чары",66)));
@@ -44,8 +56,15 @@ final class Supernova {
         float t=(float)(u-k);
         return (v(4,"abcd".substring(k,k+1))+(v(4,"abcd".substring(k+1,k+2))-v(4,"abcd".substring(k,k+1)))*t*t*(3-2*t))*.01f;
     }
-    static boolean post(){return on(0)||on(1)||on(7)||NovaPhysics.power()>0;}
+    static boolean darkroom(){for(int i=10;i<16;i++)if(on(i))return true;return false;}
+    static boolean post(){return darkroom()||on(0)||on(1)||on(7)||NovaPhysics.power()>0;}
     static void write(ByteBuffer b,MinecraftClient mc){
+        for(int i=10;i<16;i++){
+            boolean enabled=on(i);
+            for(var s:Config.SETTINGS.get(ITEMS[i][1]))b.putFloat(enabled?v(i,s.key())*.01f:0);
+        }
+        float split=mc.currentScreen instanceof NovaLab lab&&lab.page>=10?lab.split:0;
+        b.putFloat(split).putFloat(darkroom()?1:0).putLong(0);
         b.putFloat(f(0,"sky")).putFloat(f(0,"haze")).putFloat(f(0,"shadow")).putFloat(f(0,"sun"));
         b.putFloat(f(1,"white")-fifty(1)).putFloat(f(1,"tint")-fifty(1)).putFloat(f(1,"sat")-fifty(1)).putFloat(f(1,"curve")-fifty(1));
         b.putFloat(f(1,"fade")).putFloat(f(1,"grain")).putFloat(f(7,"edge")).putFloat(f(7,"bars"));
@@ -66,7 +85,7 @@ final class Supernova {
             return FieldKit.store("canvas."+args[1],line)?"Строка сохранена":"Ошибка записи";
         }
         if(op.equals("shot")){photo();return "Снимок запланирован";}
-        request=switch(op){case "hud"->6;case "photo"->7;case "kill"->4;case "fabric"->5;default->0;};
+        request=switch(op){case "film"->10;case "hud"->6;case "photo"->7;case "kill"->4;case "fabric"->5;default->0;};
         return "Supernova";
     }
     static void photo(){
@@ -97,6 +116,9 @@ final class Supernova {
     static String line(MinecraftClient mc,int i){
         String text=FieldKit.read("canvas."+i);
         if(text.isBlank())text=i==1?"{fps} FPS  ·  {hp} HP":"-";
+        return format(mc,text);
+    }
+    static String format(MinecraftClient mc,String text){
         if(text.equals("-")||mc.player==null||Config.get("streamer"))return "";
         var p=mc.player;
         return text.replace("{fps}",""+mc.getCurrentFps()).replace("{hp}",""+(int)ceil(p.getHealth()))
